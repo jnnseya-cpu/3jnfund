@@ -57,7 +57,7 @@ export default function ApprovalsPage() {
               location: project.location,
               stage: project.investmentStage,
               fundingType: project.type as any,
-              targetAmount: project.targetAmount,
+              targetAmount: project.fundingTarget,
               description: project.fullDescription,
             });
             return { ...project, aiSuggestion: suggestion };
@@ -166,8 +166,8 @@ export default function ApprovalsPage() {
                                 <DialogContent className="rounded-none max-w-2xl">
                                     <DialogHeader><DialogTitle className="uppercase font-black tracking-widest">Project Audit Run</DialogTitle></DialogHeader>
                                     <div className="space-y-6 pt-6 font-bold text-xs uppercase">
-                                        <p>Problem: {p.problemStatement}</p>
-                                        <p>Solution: {p.solution}</p>
+                                        <p>Summary: {p.shortSummary}</p>
+                                        <p>Use of funds: {p.useOfFunds}</p>
                                         <Separator />
                                         <Label className="text-[10px] font-black uppercase">Decision Notes</Label>
                                         <Textarea placeholder="Reviewer notes..." value={adminNotes[p.id] || ""} onChange={e => setAdminNotes(prev => ({...prev, [p.id]: e.target.value}))} />

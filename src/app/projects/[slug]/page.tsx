@@ -36,7 +36,7 @@ export async function generateMetadata(
     }
   }
 
-  const projectImage = getPlaceholderImage(project.imageHint);
+  const projectImage = getPlaceholderImage(project.imageHint ?? '');
 
   try {
     const aiSEO = await generateSeoMetadata({
@@ -44,7 +44,7 @@ export async function generateMetadata(
       category: project.category,
       country: project.location,
       fundingType: project.type,
-      summary: project.shortDescription
+      summary: project.shortSummary
     });
 
     const url = `${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/projects/${project.slug}`;
@@ -81,7 +81,7 @@ export async function generateMetadata(
     console.error("AI SEO generation failed, using fallback.", error);
      return {
       title: `${project.title} | 3JN Fund`,
-      description: project.shortDescription,
+      description: project.shortSummary,
     }
   }
 }
@@ -95,23 +95,23 @@ export default async function ProjectDetailsPage({ params }: Props) {
     notFound();
   }
   
-  const projectImage = getPlaceholderImage(project.imageHint);
+  const projectImage = getPlaceholderImage(project.imageHint ?? '');
   
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'Product',
     'name': project.title,
     'image': projectImage.imageUrl,
-    'description': project.longDescription,
+    'description': project.fullDescription,
     'brand': {
         '@type': 'Brand',
-        'name': project.owner.name,
+        'name': project.ownerName,
     },
     'offers': {
         '@type': 'Offer',
         'url': `${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/projects/${project.slug}`,
         'priceCurrency': project.currency,
-        'price': project.targetAmount,
+        'price': project.fundingTarget,
         'availability': 'https://schema.org/InStock',
         'itemCondition': 'https://schema.org/NewCondition'
     },

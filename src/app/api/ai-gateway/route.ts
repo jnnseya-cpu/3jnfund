@@ -17,7 +17,7 @@ import type { AcuTransaction, AiStrategicOutput } from '@/lib/types';
  * Strictly round all ACU deductions to whole integers.
  */
 
-const FEATURE_FLOWS: Record<string, Function> = {
+const FEATURE_FLOWS: Record<string, (input: any) => Promise<unknown>> = {
   NICHE_FINDER: discoverNiches,
   PROJECT_READINESS: generateReadinessScore,
   SUGGEST_TERMS: suggestFundingTerms,

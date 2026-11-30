@@ -61,15 +61,15 @@ export default function ProjectsPage() {
     const max = parseFloat(maxAmount);
 
     return allProjects.filter((project) => {
-      const isLive = project.status === 'live';
+      const isLive = project.status === 'LIVE';
       if (!isLive) return false;
 
       const isCategoryMatch = categories.length === 0 || categories.some(cat => project.category.includes(cat));
       const isTypeMatch = type === 'all' || project.type === type;
       const isStageMatch = stage === 'all' || project.investmentStage === stage;
       const isSearchMatch = project.title.toLowerCase().includes(searchTerm.toLowerCase());
-      const isMinMatch = !min || project.targetAmount >= min;
-      const isMaxMatch = !max || project.targetAmount <= max;
+      const isMinMatch = !min || project.fundingTarget >= min;
+      const isMaxMatch = !max || project.fundingTarget <= max;
 
       return isCategoryMatch && isTypeMatch && isStageMatch && isSearchMatch && isMinMatch && isMaxMatch;
     });

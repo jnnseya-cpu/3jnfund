@@ -1,6 +1,7 @@
 
 'use client';
 
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -142,7 +143,7 @@ export default function FinancialProjectionsPage() {
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
                 <FormField control={form.control} name="industry" render={({ field }) => (
-                    <FormItem><FormLabel className="text-[10px] font-black uppercase">Sector</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="rounded-none h-10 border-2"><SelectValue placeholder="Focus Node" /></SelectTrigger></FormControl><SelectContent>{projectCategories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</Select></FormItem>
+                    <FormItem><FormLabel className="text-[10px] font-black uppercase">Sector</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="rounded-none h-10 border-2"><SelectValue placeholder="Focus Node" /></SelectTrigger></FormControl><SelectContent>{projectCategories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></FormItem>
                 )} />
                 <div className="grid grid-cols-2 gap-4">
                     <FormField control={form.control} name="currency" render={({ field }) => (<FormItem><FormLabel className="text-[10px] font-black uppercase">Currency</FormLabel><FormControl><Input {...field} className="rounded-none h-10 border-2" /></FormControl></FormItem>)} />

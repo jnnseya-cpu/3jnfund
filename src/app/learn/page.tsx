@@ -1,4 +1,5 @@
 'use client';
+import { CheckCircle, TrendingUp } from 'lucide-react';
 import React, { useState, useEffect } from 'react';
 import Header from '@/components/header';
 import Footer from '@/components/footer';
@@ -12,14 +13,14 @@ import '@/lib/i18n';
 import { useSearchParams } from 'next/navigation';
 import { ShieldCheck, Scale, Zap, Landmark } from 'lucide-react';
 
-const ResponsiveContainer = dynamic(() => import('recharts').then(mod => mod.ResponsiveContainer), { ssr: false });
-const LineChart = dynamic(() => import('recharts').then(mod => mod.LineChart), { ssr: false });
-const Line = dynamic(() => import('recharts').then(mod => mod.Line), { ssr: false });
-const XAxis = dynamic(() => import('recharts').then(mod => mod.XAxis), { ssr: false });
-const YAxis = dynamic(() => import('recharts').then(mod => mod.YAxis), { ssr: false });
-const ChartTooltip = dynamic(() => import('recharts').then(mod => mod.Tooltip), { ssr: false });
-const Legend = dynamic(() => import('recharts').then(mod => mod.Legend), { ssr: false });
-const CartesianGrid = dynamic(() => import('recharts').then(mod => mod.CartesianGrid), { ssr: false });
+const ResponsiveContainer = dynamic<any>(() => import('recharts').then(mod => mod.ResponsiveContainer), { ssr: false });
+const LineChart = dynamic<any>(() => import('recharts').then(mod => mod.LineChart), { ssr: false });
+const Line = dynamic<any>(() => import('recharts').then(mod => mod.Line), { ssr: false });
+const XAxis = dynamic<any>(() => import('recharts').then(mod => mod.XAxis), { ssr: false });
+const YAxis = dynamic<any>(() => import('recharts').then(mod => mod.YAxis), { ssr: false });
+const ChartTooltip = dynamic<any>(() => import('recharts').then(mod => mod.Tooltip), { ssr: false });
+const Legend = dynamic<any>(() => import('recharts').then(mod => mod.Legend), { ssr: false });
+const CartesianGrid = dynamic<any>(() => import('recharts').then(mod => mod.CartesianGrid), { ssr: false });
 
 const equityVsProfitData = [
   { name: 'Month 1', Equity: 1000, ProfitShare: 1200 },
@@ -126,7 +127,7 @@ export default function LearnItPage() {
                         <LineChart data={equityVsProfitData}>
                            <CartesianGrid vertical={false} strokeDasharray="3 3" opacity={0.1} />
                           <XAxis dataKey="name" fontSize={10} axisLine={false} tickLine={false} tick={{fontWeight: 'bold'}}/>
-                          <YAxis fontSize={10} axisLine={false} tickLine={false} tick={{fontWeight: 'bold'}} tickFormatter={(v) => `£${v}`} />
+                          <YAxis fontSize={10} axisLine={false} tickLine={false} tick={{fontWeight: 'bold'}} tickFormatter={(v: number) => `£${v}`} />
                           <ChartTooltip />
                           <Legend iconType="rect" wrapperStyle={{fontSize: '10px', fontWeight: 'black', textTransform: 'uppercase'}} />
                           <Line type="monotone" dataKey="Equity" stroke="hsl(var(--primary))" strokeWidth={3} dot={false} />

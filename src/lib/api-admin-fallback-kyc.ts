@@ -2,7 +2,7 @@
 import { apiRequest } from "./api-client";
 
 export async function getPendingFallbackKyc() {
-  return apiRequest("/admin/fallback-kyc/pending", { method: "GET" });
+  return apiRequest<any[]>("/admin/fallback-kyc/pending", { method: "GET" });
 }
 
 export async function decideFallbackKyc(id: string, decision: "approved" | "rejected", reason?: string) {

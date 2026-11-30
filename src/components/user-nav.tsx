@@ -64,7 +64,7 @@ export function UserNav() {
   const appUser = user as AppUser;
   const role = appUser.role || 'Investor';
   const displayName = user.name || user.email || 'User';
-  const isAdmin = role === 'Admin' || role === 'SuperAdmin';
+  const isAdmin = role === 'ADMIN' || role === 'SUPER_ADMIN';
   
   const avatarImage = getPlaceholderImage(appUser.avatarHint || 'user-avatar-4');
 

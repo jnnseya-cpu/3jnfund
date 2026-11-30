@@ -1,6 +1,7 @@
 
 'use client';
 
+import { CardFooter } from '@/components/ui/card';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Badge } from '@/components/ui/badge';
@@ -103,7 +104,7 @@ export function ProjectDetailsClient({ project }: { project: Project }) {
                 <TabsContent value="story" className="mt-12 space-y-12">
                     <section className="space-y-6">
                         <h4 className="text-sm font-black uppercase tracking-tighter text-primary">Founder Narrative</h4>
-                        <div className="p-10 bg-white border-2 border-primary/5 shadow-xl font-bold text-lg leading-relaxed uppercase tracking-tight italic">"{project.campaignPitch}"</div>
+                        <div className="p-10 bg-white border-2 border-primary/5 shadow-xl font-bold text-lg leading-relaxed uppercase tracking-tight italic">"{project.campaignShortPitch}"</div>
                         <p className="text-base font-bold leading-loose text-foreground/80 uppercase tracking-tight">{project.fullDescription}</p>
                     </section>
                 </TabsContent>
@@ -112,7 +113,7 @@ export function ProjectDetailsClient({ project }: { project: Project }) {
                     <div className="grid md:grid-cols-2 gap-12">
                         <section className="space-y-4">
                             <h4 className="text-xs font-black uppercase tracking-widest text-primary flex items-center gap-2"><TrendingUp size={16}/> Market Opportunity</h4>
-                            <p className="text-sm font-bold leading-loose uppercase tracking-tight opacity-70">{project.targetMarket}</p>
+                            <p className="text-sm font-bold leading-loose uppercase tracking-tight opacity-70">{[project.category, project.location].filter(Boolean).join(' · ')}</p>
                         </section>
                     </div>
                 </TabsContent>

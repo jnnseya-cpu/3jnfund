@@ -30,7 +30,7 @@ export default function MarketplacePage() {
         try {
             const data = await getPublicProjects();
             // Server-authoritative filtering for status == LIVE
-            setAllProjects(Array.isArray(data) ? data.filter(p => p.status === 'LIVE' || p.status === 'live') : []);
+            setAllProjects(Array.isArray(data) ? data.filter(p => p.status === 'LIVE') : []);
         } catch (error) {
             console.error("OS_MARKETPLACE_FAULT:", error);
         } finally {

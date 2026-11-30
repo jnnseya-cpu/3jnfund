@@ -31,7 +31,7 @@ export default function QuickLoginPage() {
   function quickLogin(role: UserRole) {
     setIsLoading(true);
     
-    const mockUser: Partial<User> = {
+    const mockUser: Partial<User> & { createdAt?: string; updatedAt?: string; lastLoginAt?: string } = {
         uid: `node_${role.toLowerCase()}_001`,
         id: `node_${role.toLowerCase()}_001`,
         email: `${role.toLowerCase()}@intelligence.os`,

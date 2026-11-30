@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   return {
     title: `${project.title} | Sovereign Asset Node`,
-    description: project.shortDescription,
+    description: project.shortSummary,
   }
 }
 

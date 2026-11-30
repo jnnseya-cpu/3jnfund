@@ -123,7 +123,7 @@ function VerificationTab() {
                       <AlertTitle className="text-[10px] font-black uppercase">Verified</AlertTitle>
                       <AlertDescription className="text-xs font-bold uppercase">Institutional node active. Capital transit enabled.</AlertDescription>
                   </Alert>
-              ) : appUser.kycStatus === 'SUBMITTED' || appUser.kycStatus === 'pending' ? (
+              ) : appUser.kycStatus === 'SUBMITTED' ? (
                   <Alert className="bg-amber-50 border-amber-200 text-amber-800 rounded-none">
                       <Loader2 className="h-4 w-4 animate-spin text-amber-600" />
                       <AlertTitle className="text-[10px] font-black uppercase">In Review</AlertTitle>

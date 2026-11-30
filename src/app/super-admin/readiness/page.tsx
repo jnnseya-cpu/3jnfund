@@ -1,5 +1,8 @@
 'use client';
 
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Cpu } from 'lucide-react';
+import { Progress } from '@/components/ui/progress';
 import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';

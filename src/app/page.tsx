@@ -72,10 +72,10 @@ export default function LandingPage() {
       try {
         const projectsData = await getPublicProjects();
         const safeData = Array.isArray(projectsData) ? projectsData : [];
-        const liveProjects = safeData.filter(p => p.status === 'live');
+        const liveProjects = safeData.filter(p => p.status === 'LIVE');
         
         const totalRaised = safeData.reduce((sum, p) => sum + (p.raisedAmount || 0), 0);
-        const fundedProjectsCount = safeData.filter(p => (p.raisedAmount || 0) >= (p.targetAmount || 1)).length;
+        const fundedProjectsCount = safeData.filter(p => (p.raisedAmount || 0) >= (p.fundingTarget || 1)).length;
         const uniqueCountries = new Set(safeData.map(p => p.location)).size;
 
         setLandingData({
@@ -116,7 +116,7 @@ export default function LandingPage() {
   }, []);
 
   return (
-    <LandingPageClient landingData={landingData || { stats: { countries: 0, investedUSD: '0', projectsFunded: 0, totalInvestors: 0 }, testimonials: [] }}>
+    <LandingPageClient projects={projects} landingData={landingData || { stats: { countries: 0, investedUSD: '0', projectsFunded: 0, totalInvestors: 0 }, testimonials: [] }}>
         <div className="container mx-auto px-4 -mt-16 relative z-30">
             <AIResponseBlock response={globalIntelligence} />
         </div>

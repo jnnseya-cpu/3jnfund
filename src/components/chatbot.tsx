@@ -149,7 +149,7 @@ export function Chatbot() {
                        <AvatarFallback className="bg-primary text-white rounded-none text-[10px] font-black">OS</AvatarFallback>
                     ) : (
                       <>
-                        <AvatarImage src={user.photoURL || ''} alt={displayName} className="rounded-none" />
+                        <AvatarImage src={user.avatarUrl || ''} alt={displayName} className="rounded-none" />
                         <AvatarFallback className="rounded-none">{getInitials(displayName)}</AvatarFallback>
                       </>
                     )}

@@ -83,7 +83,7 @@ export default function InvestmentLedgerPage() {
                                 <Badge className="rounded-none text-[8px] font-black uppercase tracking-widest">{inv.status}</Badge>
                             </TableCell>
                             <TableCell className="text-right font-black text-xs">{formatCurrency(inv.investmentAmount)}</TableCell>
-                            <TableCell className="text-right pr-8 font-black text-xs text-muted-foreground">{formatCurrency(inv.investorProcessingFeeAmount)}</TableCell>
+                            <TableCell className="text-right pr-8 font-black text-xs text-muted-foreground">{formatCurrency(inv.investorProcessingFeeAmount ?? 0)}</TableCell>
                         </TableRow>
                     )) : (<TableRow><TableCell colSpan={5} className="h-48 text-center text-[10px] font-bold uppercase opacity-30">No investment nodes detected.</TableCell></TableRow>)}
                 </TableBody>

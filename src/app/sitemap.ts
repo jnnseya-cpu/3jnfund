@@ -7,7 +7,7 @@ import { initializeFirebase } from '@/firebase';
 async function fetchLiveProjects(firestore: Firestore): Promise<Project[]> {
   try {
     const projectsRef = collection(firestore, 'projects');
-    const q = query(projectsRef, where('status', '==', 'live'));
+    const q = query(projectsRef, where('status', '==', 'LIVE'));
     const querySnapshot = await getDocs(q);
     const projects: Project[] = [];
     querySnapshot.forEach((doc) => {

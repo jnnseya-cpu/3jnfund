@@ -1,5 +1,6 @@
 
 // frontend/src/lib/api-frontend-services.ts
+import { z } from "zod";
 import { apiRequest } from "./api-client";
 import type { Project, InvestmentNode, Notification, User, KycApplication, AdminTelemetry, StripeAccountNode, AiRequestNode, SystemHealthLogNode, GlobalHealthState } from "./types";
 
@@ -148,4 +149,34 @@ export async function getUserCampaigns() {
 
 export async function getNotifications() {
     return apiRequest<Notification[]>('/notifications', { method: 'GET' });
+}
+
+// ==== Newsletter ====
+export const newsletterRequestSchema = z.object({
+  audience: z.enum(['all_users', 'investors', 'project_owners', 'filtered_users']),
+  topic: z.string().min(3, 'Topic is required.'),
+  subject: z.string().optional(),
+  message: z.string().min(20, 'Message body must be at least 20 characters.'),
+  ctaUrl: z.string().url('Must be a valid URL.').optional().or(z.literal('')),
+  ctaLabel: z.string().optional(),
+});
+
+export type NewsletterRequest = z.infer<typeof newsletterRequestSchema>;
+
+export async function previewNewsletter(payload: NewsletterRequest) {
+  return apiRequest<{ subject: string; preview: string; html: string }>("/admin/newsletters/preview", {
+    method: "POST",
+    body: payload,
+  });
+}
+
+export async function sendNewsletter(payload: NewsletterRequest) {
+  return apiRequest<{ id: string; subject: string; preview: string; status: string }>("/admin/newsletters/send", {
+    method: "POST",
+    body: payload,
+  });
+}
+
+export async function getNewsletterHistory() {
+  return apiRequest<any[]>("/admin/newsletters/history", { method: "GET" });
 }

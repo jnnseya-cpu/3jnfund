@@ -42,7 +42,7 @@ export default function AdminNewslettersPage() {
   const { toast } = useToast();
 
   const appUser = user as AppUser | null;
-  const isAdmin = appUser?.role === 'Admin' || appUser?.role === 'SuperAdmin';
+  const isAdmin = appUser?.role === 'ADMIN' || appUser?.role === 'SUPER_ADMIN';
 
   const form = useForm<NewsletterFormValues>({
     resolver: zodResolver(newsletterSchema),
@@ -138,7 +138,7 @@ export default function AdminNewslettersPage() {
                           <SelectItem value="investors">Investors</SelectItem>
                           <SelectItem value="project_owners">Project Owners</SelectItem>
                           <SelectItem value="filtered_users" disabled>Filtered Users (coming soon)</SelectItem>
-                           {appUser?.role === 'SuperAdmin' && <SelectItem value="all_users">All Users</SelectItem>}
+                           {appUser?.role === 'SUPER_ADMIN' && <SelectItem value="all_users">All Users</SelectItem>}
                         </SelectContent>
                       </Select>
                       <FormMessage />

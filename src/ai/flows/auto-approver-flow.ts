@@ -47,7 +47,7 @@ const autoApproverFlow = ai.defineFlow(
     inputSchema: AutoApproverInputSchema,
     outputSchema: AutoApproverOutputSchema,
   },
-  async (input) => {
+  async (input): Promise<AutoApproverOutput> => {
     const { user, entity, type } = input;
 
     // Rule 2: Reject automatically if any red flags are present

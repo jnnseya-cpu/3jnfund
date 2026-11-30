@@ -1,6 +1,7 @@
 
 'use client';
 
+import { Target } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -244,7 +245,7 @@ function StepPitch({ form }: { form: any }) {
                 <FormItem><FormLabel className="text-[10px] font-black uppercase">Short discovery pitch (120 Nodes)</FormLabel><FormControl><Textarea rows={3} {...field} className="rounded-none border-2" /></FormControl><FormMessage /></FormItem>
             )} />
             <FormField control={form.control} name="campaignFullPitch" render={({ field }) => (
-                <FormItem><FormLabel className="text-[10px] font-black uppercase">Institutional Technical Annex (Full Narrative)</FormLabel><FormControl><Textarea rows={10} {...field} className="rounded-none border-2" /></FormControl><FormMessage /></FormMessage></FormItem>
+                <FormItem><FormLabel className="text-[10px] font-black uppercase">Institutional Technical Annex (Full Narrative)</FormLabel><FormControl><Textarea rows={10} {...field} className="rounded-none border-2" /></FormControl><FormMessage /></FormItem>
             )} />
             <div className="grid md:grid-cols-2 gap-8">
                  <FormField control={form.control} name="investorFaq" render={({ field }) => (

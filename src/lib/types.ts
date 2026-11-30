@@ -151,7 +151,7 @@ export interface ShareAssets {
   whatsapp: string[];
   facebook: string[];
   linkedin: string[];
-  email: string[];
+  email: { subject: string; body: string }[];
   videoScripts: string[];
   headlines: string[];
 }
@@ -214,4 +214,59 @@ export interface AcuTransaction {
   platformMargin: number;
   transactionType: 'DEBIT' | 'CREDIT' | 'GRANT';
   createdAt: string;
+}
+
+// --- Types still used by pages (restored from the earlier version) ---
+export type BlogPost = {
+  id: string;
+  title: string;
+  slug: string;
+  language: 'en' | 'fr' | 'es';
+  meta_title: string;
+  meta_description: string;
+  keywords: string[];
+  canonical_url: string;
+  excerpt: string;
+  content_markdown: string;
+  hero_image_url: string;
+  hero_image_hint: string;
+  status: 'draft' | 'published';
+  scheduled_for?: string;
+  published_at?: string;
+  seo_score?: number;
+  primary_keyword: string;
+  secondary_keywords: string[];
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type Notification = {
+  id: string;
+  userId: string;
+  title: string;
+  description: string;
+  date: string;
+  read: boolean;
+};
+
+export type Investment = {
+  id: string;
+  userId: string;
+  projectId: string;
+  project: Pick<Project, 'title' | 'slug' | 'type' | 'imageUrl' | 'imageHint'>;
+  amount: number;
+  platform_fee?: number;
+  total_paid?: number;
+  status: 'Active' | 'Completed';
+  date: string;
+  roi: number;
+  ownership?: number;
+  repaid?: number;
+};
+
+export interface StripeAccountNode {
+  accountId?: string | null;
+  status: StripeConnectStatus;
+  chargesEnabled?: boolean;
+  payoutsEnabled?: boolean;
 }
