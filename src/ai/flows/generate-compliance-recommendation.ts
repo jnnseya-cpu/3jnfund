@@ -1,5 +1,3 @@
-
-'use server';
 /**
  * @fileOverview AI agent to assess a funded project's compliance status and recommend fund release.
  *

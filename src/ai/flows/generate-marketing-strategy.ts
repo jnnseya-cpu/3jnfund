@@ -1,5 +1,3 @@
-
-'use server';
 /**
  * @fileOverview AI agent to generate a marketing and implementation strategy for a funded campaign.
  *

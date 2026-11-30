@@ -1,0 +1,54 @@
+{
+  "agent_kyc-compliance": {
+    "tools": [{ "name": "find_possible_duplicates" }, { "name": "get_previous_applications" }],
+    "output": {
+      "recommendation": "APPROVE",
+      "confidence": 0.95,
+      "checks": [
+        { "check": "Identity document", "result": "pass", "detail": "Passport appears genuine and in date." },
+        { "check": "Name and date of birth", "result": "pass", "detail": "Match the application." },
+        { "check": "Selfie match", "result": "pass", "detail": "Same person." }
+      ],
+      "riskFlags": ["Sanctions/PEP screening not performed"],
+      "summary": "All document checks passed.",
+      "messageToApplicant": ""
+    }
+  },
+  "agent_listing-review": {
+    "tools": [{ "name": "check_funding_math" }, { "name": "get_founder_record" }, { "name": "get_similar_live_projects", "input": { "keyword": "solar" } }],
+    "output": {
+      "recommendation": "APPROVE",
+      "readinessScore": 86,
+      "strengths": ["Clear use of funds"],
+      "issues": [{ "field": "forecasts", "severity": "low", "problem": "Year 3 is optimistic", "fix": "Add a conservative scenario" }],
+      "summary": "Complete, consistent listing.",
+      "noteToFounder": ""
+    }
+  },
+  "agent_launch-announcer": {
+    "output": { "headline": "Now open: Test Solar Farm", "notification": "A new solar opportunity in Kenya is open for investment. Capital at risk.", "socialPost": "Back clean energy in Kenya on 3JN Fund." }
+  },
+  "agent_ops-monitor": {
+    "tools": [{ "name": "get_activity_last_24h" }, { "name": "get_review_queues" }, { "name": "get_unusual_investments" }, { "name": "get_funding_progress" }],
+    "output": { "status": "amber", "headline": "Steady day, two reviews waiting", "highlights": ["New sign-ups"], "risks": ["KYC queue growing"], "recommendedActions": ["Clear the KYC queue"] }
+  },
+  "agent_support-concierge": {
+    "tools": [{ "name": "get_platform_rules" }],
+    "output": {
+      "answer": "Investors pay a 2% processing fee. Founders pay a 5% success fee.",
+      "links": [{ "label": "Fee policy", "href": "/fee-policy" }, { "label": "Elsewhere", "href": "https://evil.example/phish" }],
+      "handoff": false
+    }
+  },
+  "prompt_discoverNichesPrompt": {
+    "output": {
+      "niches": [
+        { "nicheName": "A", "competitivenessScore": 3, "successProspectScore": 8, "marketGap": "g", "targetAudience": "t", "entryBarrier": "e", "revenueModel": "r" },
+        { "nicheName": "B", "competitivenessScore": 3, "successProspectScore": 8, "marketGap": "g", "targetAudience": "t", "entryBarrier": "e", "revenueModel": "r" },
+        { "nicheName": "C", "competitivenessScore": 3, "successProspectScore": 8, "marketGap": "g", "targetAudience": "t", "entryBarrier": "e", "revenueModel": "r" },
+        { "nicheName": "D", "competitivenessScore": 3, "successProspectScore": 8, "marketGap": "g", "targetAudience": "t", "entryBarrier": "e", "revenueModel": "r" },
+        { "nicheName": "E", "competitivenessScore": 3, "successProspectScore": 8, "marketGap": "g", "targetAudience": "t", "entryBarrier": "e", "revenueModel": "r" }
+      ]
+    }
+  }
+}

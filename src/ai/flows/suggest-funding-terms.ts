@@ -1,5 +1,3 @@
-'use server';
-
 /**
  * @fileOverview AI agent to suggest funding terms for a project based on location and sector benchmarks.
  *
@@ -9,7 +7,7 @@
  */
 
 import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
+import { z } from 'zod';
 
 const SuggestFundingTermsInputSchema = z.object({
   location: z

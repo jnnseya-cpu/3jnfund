@@ -5,6 +5,7 @@ import { route, json, readJson, rateLimit, ApiError } from '@/server/http';
 import { requireUser } from '@/server/auth';
 import { toPublicKyc } from '@/server/kyc';
 import { audit, notify } from '@/server/audit';
+import { onKycSubmitted } from '@/server/agents/triggers';
 
 const fileId = z.string().uuid();
 const body = z.object({
@@ -51,5 +52,6 @@ export const POST = route(async (req) => {
 
   await audit({ actorId: user.id, action: 'kyc.submitted', entityType: 'kyc', entityId: app.id });
   await notify(user.id, 'Verification submitted', 'We are reviewing your documents. This usually takes one to two working days.', '/dashboard/account?tab=verification');
+  onKycSubmitted(app.id);
   return json(toPublicKyc(app, user), 201);
 });

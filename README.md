@@ -1,31 +1,42 @@
+# 3JN Fund
 
-# 3JN Fund: AI Infrastructure Operating System
+Equity and share crowdfunding for every investor, from individuals to institutions. Built with Next.js 15, PostgreSQL and a multi-provider AI layer (Claude, ChatGPT and Gemini) that runs much of the day-to-day operation through AI agents.
 
-3JN Fund is a high-velocity intelligence infrastructure designed to bridge global capital and visionary projects through agentic AI and predictive diligence.
+## What's inside
 
-## Core Identity
-- **Intelligence Layer**: The central brain supporting every function, workflow, and operational outcome.
-- **Decision Engine**: Proactively helps users make high-alpha decisions rather than just displaying records.
-- **Agentic Workflow**: Specialized agents (Strategy, Compliance, Commercial, etc.) orchestrating the business process.
-- **Institutional Memory**: Structured user, workspace, process, and intelligence memory levels.
+- **Marketplace:** filterable equity, profit-share and hybrid deals with live market insights.
+- **Accounts:** email and password sign-in, roles (investor, project owner, admin, super admin, compliance, support, accounting), httpOnly sessions.
+- **Investing:** identity verification (KYC) gate, investment limits, Stripe Checkout and webhooks, Stripe Connect payouts for founders.
+- **AI gateway** (`src/server/ai`): one interface over Anthropic, OpenAI and Google SDKs, with tool calling, structured output, automatic failover, and usage and cost logging.
+- **AI agents** (`src/server/agents`):
+  - KYC Compliance: reviews documents and selfies, then recommends or approves.
+  - Listing Review: reviews submitted projects and sets a readiness score.
+  - Launch Announcer: notifies investors when a project goes live.
+  - Operations Monitor: sends a daily briefing to staff.
+  - Support Concierge: chat for visitors and users, with read-only tools.
 
-## Commercial Operating Model
-- **ACU Wallet**: 100 ACUs = $1 USD.
-- **Monetization**: 3x markup on actual AI provider costs.
-- **Predictive Billing**: Automated cost estimation and hard-stop balance gating.
+  Each agent can be set to Off, Recommend (a person approves) or Auto (acts within its safety rules) in **Dashboard › AI Control Centre**.
 
-## Platform Standards
-- **Mandatory Autosave**: Every mutation is versioned, timestamped, and summarised by AI.
-- **Standardized Outputs**: All intelligence follows the Situation-Insight-Risk-Recommendation (SIRR) protocol.
-- **Market Positioning**: Built to replace fragmented manual admin with unified intelligence infrastructure.
+## Getting started
 
-## Tech Stack
-- **Next.js 15**: App Router / Server Components.
-- **Firebase**: Auth, Firestore, Functions, App Check.
-- **Genkit**: AI Framework for multi-agent orchestration.
-- **Tailwind + ShadCN**: Institutional-grade UI.
+```bash
+npm install
+cp .env.example .env.local   # then fill in DATABASE_URL and any keys you have
+npm run db:migrate
+npm run create-admin -- --email you@company.com --name "Your Name"
+npm run dev
+```
 
-## Getting Started
-1. Install dependencies: `npm install`
-2. Configure `.env` with OS-level keys.
-3. Deploy functions: `firebase deploy --only functions`
+Optional local sample data (never on a live site): `npm run db:seed`.
+
+## Configuration
+
+See `.env.example`. Without Stripe keys, payments show "not available yet". Without any AI key, AI features and agents are skipped with a clear message. Neither case ever charges anyone.
+
+## Tests
+
+```bash
+npm run build && npm run test:api   # API + agent integration tests (needs Postgres)
+npm run test:unit                   # AI gateway unit tests
+npx vitest run                      # other unit tests
+```

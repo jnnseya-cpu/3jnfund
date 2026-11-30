@@ -1,5 +1,3 @@
-
-'use server';
 /**
  * @fileOverview AI agent to generate draft legal documents for a funded campaign.
  *

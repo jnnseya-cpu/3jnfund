@@ -1,4 +1,3 @@
-'use server';
 /**
  * @fileOverview A gatekeeper flow to enforce KYC rules for critical actions.
  *

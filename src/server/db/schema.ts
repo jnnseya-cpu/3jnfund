@@ -282,7 +282,10 @@ export const aiRequests = pgTable(
     projectId: uuid('project_id').references(() => projects.id, { onDelete: 'set null' }),
     feature: varchar('feature', { length: 60 }).notNull(),
     status: varchar('status', { length: 20 }).notNull(),
+    provider: varchar('provider', { length: 20 }).notNull().default(''),
     model: varchar('model', { length: 80 }).notNull().default(''),
+    latencyMs: integer('latency_ms').notNull().default(0),
+    agentRunId: uuid('agent_run_id'),
     inputTokens: integer('input_tokens').notNull().default(0),
     outputTokens: integer('output_tokens').notNull().default(0),
     providerCost: doublePrecision('provider_cost').notNull().default(0),
@@ -382,3 +385,44 @@ export const settings = pgTable('settings', {
   updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+/* -------------------------------------------------------------------------- */
+/* AI agent runs                                                               */
+/* -------------------------------------------------------------------------- */
+
+export const agentRuns = pgTable(
+  'agent_runs',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    agent: varchar('agent', { length: 60 }).notNull(),
+    /** event | schedule | manual | chat */
+    trigger: varchar('trigger', { length: 20 }).notNull(),
+    subjectType: varchar('subject_type', { length: 40 }),
+    subjectId: varchar('subject_id', { length: 80 }),
+    /** RUNNING | COMPLETED | AWAITING_APPROVAL | APPLIED | DISMISSED | FAILED */
+    status: varchar('status', { length: 24 }).notNull().default('RUNNING'),
+    provider: varchar('provider', { length: 20 }),
+    model: varchar('model', { length: 80 }),
+    /** The agent's structured conclusion (recommendation, summary, etc.). */
+    output: jsonb('output'),
+    /** Tool calls the agent made, for audit. */
+    steps: jsonb('steps').$type<{ tool: string; input: unknown; ok: boolean; ms: number }[]>().notNull().default([]),
+    /** What the agent proposes to change, applied automatically or after approval. */
+    proposedAction: jsonb('proposed_action'),
+    inputTokens: integer('input_tokens').notNull().default(0),
+    outputTokens: integer('output_tokens').notNull().default(0),
+    costUsd: doublePrecision('cost_usd').notNull().default(0),
+    error: text('error'),
+    requestedBy: uuid('requested_by').references(() => users.id, { onDelete: 'set null' }),
+    decidedBy: uuid('decided_by').references(() => users.id, { onDelete: 'set null' }),
+    decidedAt: timestamp('decided_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+  },
+  (t) => ({
+    agentIdx: index('agent_runs_agent_idx').on(t.agent, t.createdAt),
+    statusIdx: index('agent_runs_status_idx').on(t.status),
+    subjectIdx: index('agent_runs_subject_idx').on(t.subjectType, t.subjectId),
+  })
+);
+export type AgentRunRow = typeof agentRuns.$inferSelect;

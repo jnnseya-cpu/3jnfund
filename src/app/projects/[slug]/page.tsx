@@ -6,7 +6,6 @@ import Footer from '@/components/footer';
 import { ProjectDetailsClient } from '@/components/project-details-client';
 import type { Project } from '@/lib/types';
 import { getPublicProject } from '@/lib/api-frontend-services';
-import { generateSeoMetadata } from '@/ai/flows/generate-seo-metadata';
 import type { Metadata } from 'next';
 import { getPlaceholderImage } from '@/lib/assets/placeholder-images';
 
@@ -38,52 +37,21 @@ export async function generateMetadata(
 
   const projectImage = getPlaceholderImage(project.imageHint ?? '');
 
-  try {
-    const aiSEO = await generateSeoMetadata({
-      title: project.title,
-      category: project.category,
-      country: project.location,
-      fundingType: project.type,
-      summary: project.shortSummary
-    });
-
-    const url = `${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/projects/${project.slug}`;
-
-    return {
-      title: aiSEO.meta_title,
-      description: aiSEO.meta_description,
-      keywords: aiSEO.keywords,
-      alternates: {
-        canonical: url,
-      },
-      openGraph: {
-        title: aiSEO.og_title,
-        description: aiSEO.og_description,
-        url: url,
-        images: [
-          {
-            url: projectImage.imageUrl,
-            width: 1200,
-            height: 630,
-            alt: aiSEO.og_title,
-          },
-        ],
-        type: 'article',
-      },
-      twitter: {
-        card: 'summary_large_image',
-        title: aiSEO.twitter_title,
-        description: aiSEO.twitter_description,
-        images: [projectImage.imageUrl],
-      },
-    }
-  } catch (error) {
-    console.error("AI SEO generation failed, using fallback.", error);
-     return {
-      title: `${project.title} | 3JN Fund`,
-      description: project.shortSummary,
-    }
-  }
+  // Built from the project's own data: instant, free and always accurate.
+  // (Previously an AI call ran on every page view.)
+  const url = `${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/projects/${project.slug}`;
+  const deal = project.type === 'Royalty' ? 'profit-share' : project.type === 'Hybrid' ? 'hybrid equity and profit-share' : 'equity';
+  const title = `${project.title}: invest in this ${deal} opportunity | 3JN Fund`;
+  const description = (project.shortSummary || `Invest in ${project.title} on 3JN Fund.`).slice(0, 160);
+  const image = project.imageUrl || projectImage.imageUrl;
+  return {
+    title,
+    description,
+    keywords: [project.category, project.location, `${deal} crowdfunding`, 'invest', project.title].filter(Boolean),
+    alternates: { canonical: url },
+    openGraph: { title, description, url, images: [{ url: image, width: 1200, height: 630, alt: project.title }], type: 'article' },
+    twitter: { card: 'summary_large_image', title, description, images: [image] },
+  };
 }
 
 // This is now a Server Component

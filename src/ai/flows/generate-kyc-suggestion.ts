@@ -1,5 +1,3 @@
-'use server';
-
 /**
  * @fileOverview AI agent to provide a suggestion for a user KYC verification request.
  *
@@ -9,7 +7,7 @@
  */
 
 import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
+import { z } from 'zod';
 
 const GenerateKycSuggestionInputSchema = z.object({
   userName: z.string().describe('The name of the user.'),

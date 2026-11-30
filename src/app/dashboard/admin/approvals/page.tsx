@@ -25,13 +25,14 @@ import Image from 'next/image';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useToast } from '@/hooks/use-toast';
 import type { Project, KycApplication } from '@/lib/types';
-import { generateReadinessScore, GenerateReadinessScoreOutput } from '@/ai/flows/generate-readiness-score';
+import type { GenerateReadinessScoreOutput } from '@/ai/flows/generate-readiness-score';
 import { cn, formatCurrency } from '@/lib/utils';
 import { adminGetPendingKyc, adminReviewKyc, adminGetSubmittedProjects, adminDecideProject } from '@/lib/api-frontend-services';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
+import { runAiFeature } from '@/lib/api-frontend-services';
 
 type CampaignWithAISuggestion = Project & {
     aiSuggestion?: GenerateReadinessScoreOutput;
@@ -52,7 +53,7 @@ export default function ApprovalsPage() {
       const projectsWithSuggestions = await Promise.all(
         (projects || []).map(async (project) => {
           try {
-            const suggestion = await generateReadinessScore({
+            const suggestion = await runAiFeature<GenerateReadinessScoreOutput>('READINESS_REVIEW', {
               sector: project.category,
               location: project.location,
               stage: project.investmentStage,

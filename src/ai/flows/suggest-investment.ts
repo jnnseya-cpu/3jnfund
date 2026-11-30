@@ -1,5 +1,3 @@
-'use server';
-
 /**
  * @fileOverview AI agent to provide investment analysis for a potential investor.
  *
@@ -9,7 +7,7 @@
  */
 
 import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
+import { z } from 'zod';
 
 const FinancialProjectionSchema = z.object({
   month: z.string(),

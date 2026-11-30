@@ -1,5 +1,3 @@
-
-'use server';
 /**
  * @fileOverview AI agent to discover profitable and high-potential niches.
  *

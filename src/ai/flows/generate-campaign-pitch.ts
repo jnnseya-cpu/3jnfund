@@ -1,5 +1,3 @@
-'use server';
-
 /**
  * @fileOverview AI-powered campaign pitch generator for project owners.
  *
@@ -9,7 +7,7 @@
  */
 
 import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
+import { z } from 'zod';
 
 const GenerateCampaignPitchInputSchema = z.object({
   industry: z.string().describe('The industry of the project.'),

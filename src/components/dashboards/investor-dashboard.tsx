@@ -23,11 +23,12 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { getUserInvestments, getPublicProjects } from '@/lib/api-frontend-services';
-import { suggestProjects, SuggestProjectsOutput } from '@/ai/flows/suggest-projects';
+import type { SuggestProjectsOutput } from '@/ai/flows/suggest-projects';
 import { formatCurrency, cn } from '@/lib/utils';
 import type { Project, InvestmentNode, User as AppUser } from '@/lib/types';
 import { AIResponseBlock } from '@/components/ui/ai-response-block';
 import { Skeleton } from '@/components/ui/skeleton';
+import { runAiFeature } from '@/lib/api-frontend-services';
 
 /**
  * @fileOverview Investor Yield HUD V48.
@@ -63,7 +64,7 @@ export default function InvestorDashboard() {
       async function runAgenticMatching() {
           if (!user || availableProjects.length === 0 || aiSuggestions) return;
           try {
-              const result = await suggestProjects({
+              const result = await runAiFeature<SuggestProjectsOutput>('SUGGEST_PROJECTS', {
                   investorProfile: {
                       riskAppetite: 'medium',
                       portfolio: investments.map(i => ({

@@ -54,5 +54,8 @@ jobs:
       - name: Unit tests
         run: npx vitest run
 
+      - name: AI gateway unit tests
+        run: npm run test:unit
+
       - name: API integration tests
         run: npm run test:api

@@ -1,4 +1,3 @@
-'use server';
 /**
  * @fileOverview A general-purpose AI assistant for the crowdfunding platform.
  *
@@ -8,7 +7,7 @@
  */
 
 import { ai } from '@/ai/genkit';
-import { z } from 'genkit';
+import { z } from 'zod';
 
 const MessageSchema = z.object({
   role: z.enum(['user', 'model']),

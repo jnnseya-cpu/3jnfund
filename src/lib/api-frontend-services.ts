@@ -11,6 +11,15 @@ import type { Project, InvestmentNode, Notification, User, KycApplication, Admin
 
 // ==== AI Gateway Node ====
 
+/** Runs an AI feature through the authenticated, credit-charged gateway and returns its parsed result. */
+export async function runAiFeature<T>(feature: string, context: unknown, projectId?: string): Promise<T> {
+  const res = await apiRequest<{ result: string; acuCharged: number }>("/ai-gateway", {
+    method: "POST",
+    body: { feature, context, ...(projectId ? { projectId } : {}) },
+  });
+  return JSON.parse(res.result) as T;
+}
+
 export async function callAiGateway(payload: { feature: string; prompt: string; context?: any }) {
   return apiRequest<{ result: string; acuCharged: number; requestId: string }>("/ai-gateway", {
     method: "POST",

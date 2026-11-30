@@ -48,7 +48,7 @@ import {
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { Badge } from '@/components/ui/badge';
-import { Chatbot } from '@/components/chatbot';
+import { Concierge } from '@/components/concierge';
 import { Notifications } from '@/components/notifications';
 import type { User as AppUser, UserRole } from '@/lib/types';
 import { AuthWrapper } from '@/lib/auth';
@@ -93,6 +93,7 @@ const navItems: NavItem[] = [
   { href: '/dashboard/account', icon: Settings, label: 'Settings', roles: ['PROJECT_OWNER', 'INVESTOR', 'ADMIN', 'SUPER_ADMIN'] },
 
   // --- Admin Command Hub ---
+  { href: '/dashboard/admin/ai', icon: Bot, label: 'AI Control Centre', roles: ['SUPER_ADMIN', 'ADMIN', 'COMPLIANCE_OFFICER', 'ACCOUNTING_OPERATOR'] },
   { href: '/dashboard/admin/approvals', icon: ShieldCheck, label: 'Diligence Queue', roles: ['SUPER_ADMIN', 'ADMIN', 'COMPLIANCE_OFFICER'] },
   { href: '/dashboard/admin/compliance', icon: FileSearch, label: 'Compliance Runs', roles: ['SUPER_ADMIN', 'ADMIN', 'COMPLIANCE_OFFICER'] },
   { href: '/dashboard/admin/matching', icon: Sparkles, label: 'AI Matching', roles: ['SUPER_ADMIN', 'ADMIN'] },
@@ -181,7 +182,7 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
             </div>
             {children}
           </main>
-          <Chatbot />
+          <Concierge />
         </SidebarInset>
       </SidebarProvider>
     );

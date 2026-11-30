@@ -1,4 +1,3 @@
-'use server';
 /**
  * @fileOverview AI agent to suggest optimal platform fees.
  *

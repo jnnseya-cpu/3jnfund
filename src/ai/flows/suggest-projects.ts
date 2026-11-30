@@ -1,7 +1,3 @@
-
-
-'use server';
-
 /**
  * @fileOverview AI agent to suggest new investment opportunities to an investor based on their portfolio.
  *
@@ -11,7 +7,7 @@
  */
 
 import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
+import { z } from 'zod';
 
 const ProjectInfoSchema = z.object({
   id: z.string(),

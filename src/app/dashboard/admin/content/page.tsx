@@ -57,13 +57,14 @@ import {
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { generateBlogPost, GenerateBlogPostOutput } from '@/ai/flows/generate-blog-post';
+import type { GenerateBlogPostOutput } from '@/ai/flows/generate-blog-post';
 import type { BlogPost } from '@/lib/types';
 import { projectCategories } from '@/lib/data';
 import { Input } from '@/components/ui/input';
 import slugify from 'slugify';
 import { nanoid } from 'nanoid';
 import ReactMarkdown from 'react-markdown';
+import { runAiFeature } from '@/lib/api-frontend-services';
 
 
 const TOPIC_BUCKETS = [
@@ -100,7 +101,7 @@ export default function ContentManagementPage() {
     setIsGenerating(true);
     toast({ title: "Generating Article...", description: "The AI is crafting a new blog post. This may take a moment." });
     try {
-        const result = await generateBlogPost(data);
+        const result = await runAiFeature<GenerateBlogPostOutput>('BLOG_POST', data);
         const newPost: BlogPost = {
             id: nanoid(),
             slug: slugify(result.title, { lower: true, strict: true }),

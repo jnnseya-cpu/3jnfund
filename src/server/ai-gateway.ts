@@ -1,23 +1,44 @@
 import 'server-only';
 import { z } from 'zod';
-import { getDb, schema } from './db';
 import { route, json, readJson, rateLimit, ApiError } from './http';
-import { requireUser } from './auth';
+import { requireUser, isStaff, type Role } from './auth';
 import { adjustAcu } from './wallet';
+import { runAi, AiNotConfiguredError, ProviderRefusalError, anyProviderConfigured } from './ai/gateway';
 import { discoverNiches } from '@/ai/flows/discover-niches';
 import { generateReadinessScore } from '@/ai/flows/generate-readiness-score';
 import { suggestFundingTerms } from '@/ai/flows/suggest-funding-terms';
 import { generateFinancialProjections } from '@/ai/flows/generate-financial-projections';
 import { generateCampaignPitch } from '@/ai/flows/generate-campaign-pitch';
 import { chatAssistant } from '@/ai/flows/assistant-flow';
+import { suggestProjects } from '@/ai/flows/suggest-projects';
+import { generateShareAssets } from '@/ai/flows/generate-share-assets';
+import { generateBlogPost } from '@/ai/flows/generate-blog-post';
+import { suggestPlatformFees } from '@/ai/flows/suggest-platform-fees';
 
-const FEATURES: Record<string, { flow: (input: any) => Promise<unknown>; acu: number }> = {
-  NICHE_FINDER: { flow: discoverNiches, acu: 25 },
-  PROJECT_READINESS: { flow: generateReadinessScore, acu: 50 },
-  SUGGEST_TERMS: { flow: suggestFundingTerms, acu: 15 },
-  FINANCIAL_PROJECTIONS: { flow: generateFinancialProjections, acu: 100 },
-  PITCH_GENERATION: { flow: generateCampaignPitch, acu: 75 },
-  CHAT_ASSISTANT: { flow: chatAssistant, acu: 5 },
+type Feature = {
+  flow: (input: any) => Promise<unknown>;
+  /** AI credits charged to non-staff users on success. */
+  acu: number;
+  /** Who may use it. Staff can use every feature free of charge. */
+  roles: Role[] | 'any';
+};
+
+const ALL: Role[] | 'any' = 'any';
+const STAFF: Role[] = ['ADMIN', 'SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'SUPPORT', 'ACCOUNTING_OPERATOR'];
+
+/** Every AI feature reachable from the app, with its price and audience. */
+export const FEATURES: Record<string, Feature> = {
+  NICHE_FINDER: { flow: discoverNiches, acu: 25, roles: ALL },
+  PROJECT_READINESS: { flow: generateReadinessScore, acu: 50, roles: ALL },
+  SUGGEST_TERMS: { flow: suggestFundingTerms, acu: 15, roles: ALL },
+  FINANCIAL_PROJECTIONS: { flow: generateFinancialProjections, acu: 100, roles: ALL },
+  PITCH_GENERATION: { flow: generateCampaignPitch, acu: 75, roles: ALL },
+  CHAT_ASSISTANT: { flow: chatAssistant, acu: 5, roles: ALL },
+  SUGGEST_PROJECTS: { flow: suggestProjects, acu: 10, roles: ['INVESTOR', ...STAFF] },
+  SHARE_ASSETS: { flow: generateShareAssets, acu: 20, roles: ['PROJECT_OWNER', ...STAFF] },
+  BLOG_POST: { flow: generateBlogPost, acu: 0, roles: ['ADMIN', 'SUPER_ADMIN'] },
+  PLATFORM_FEES: { flow: suggestPlatformFees, acu: 0, roles: ['ADMIN', 'SUPER_ADMIN', 'ACCOUNTING_OPERATOR'] },
+  READINESS_REVIEW: { flow: generateReadinessScore, acu: 0, roles: STAFF },
 };
 
 const body = z.object({
@@ -33,15 +54,18 @@ export const aiGatewayPOST = route(async (req) => {
   const input = await readJson(req, body);
   const feature = FEATURES[input.feature];
   if (!feature) throw new ApiError(400, 'Unknown AI feature.', 'UNKNOWN_FEATURE');
-
-  if (!process.env.GEMINI_API_KEY && !process.env.GOOGLE_GENAI_API_KEY) {
+  const staff = isStaff(user);
+  if (feature.roles !== 'any' && !feature.roles.includes(user.role) && !(user.role === 'SUPER_ADMIN')) {
+    throw new ApiError(403, 'This AI tool is not available for your account.', 'FORBIDDEN');
+  }
+  if (!(await anyProviderConfigured())) {
     throw new ApiError(503, 'AI features are not configured yet. Please try again later.', 'AI_NOT_CONFIGURED');
   }
 
-  const free = user.role === 'SUPER_ADMIN';
+  const charge = staff ? 0 : feature.acu;
   const balance = user.acuPaidBalance + user.acuPromoBalance;
-  if (!free && balance < feature.acu) {
-    throw new ApiError(402, `This needs ${feature.acu} AI credits; you have ${balance}. Please top up your wallet.`, 'INSUFFICIENT_CREDITS');
+  if (balance < charge) {
+    throw new ApiError(402, `This needs ${charge} AI credits; you have ${balance}. Please top up your wallet.`, 'INSUFFICIENT_CREDITS');
   }
 
   let flowInput: unknown = input.context ?? {};
@@ -53,40 +77,21 @@ export const aiGatewayPOST = route(async (req) => {
     }
   }
 
-  const db = getDb();
   let result: unknown;
   try {
     result = await feature.flow(flowInput);
   } catch (e) {
-    await db.insert(schema.aiRequests).values({
-      userId: user.id,
-      projectId: input.projectId ?? null,
-      feature: input.feature,
-      status: 'FAILED',
-      error: e instanceof Error ? e.message.slice(0, 1000) : String(e),
-    });
+    if (e instanceof z.ZodError) throw new ApiError(400, `Missing or invalid details: ${e.errors[0]?.path.join('.') || 'input'}.`, 'VALIDATION_ERROR');
+    if (e instanceof AiNotConfiguredError) throw new ApiError(503, 'AI features are not configured yet.', 'AI_NOT_CONFIGURED');
+    if (e instanceof ProviderRefusalError) throw new ApiError(422, 'The AI declined this request. Please rephrase it.', 'AI_REFUSED');
+    console.error('[ai-gateway]', e);
     throw new ApiError(502, 'The AI service could not complete this request. You have not been charged.', 'AI_FAILED');
   }
 
-  const charge = free ? 0 : feature.acu;
-  const request = await db.transaction(async (tx) => {
-    const [r] = await tx
-      .insert(schema.aiRequests)
-      .values({
-        userId: user.id,
-        projectId: input.projectId ?? null,
-        feature: input.feature,
-        status: 'SUCCESS',
-        model: 'googleai/gemini-2.5-flash',
-        acuCharged: charge,
-        output: result as object,
-      })
-      .returning();
-    if (charge > 0) {
-      await adjustAcu({ userId: user.id, amount: -charge, type: 'AI_DEBIT', note: input.feature, reference: r.id }, tx);
-    }
-    return r;
-  });
-
-  return json({ result: JSON.stringify(result), acuCharged: charge, requestId: request.id });
+  if (charge > 0) {
+    await adjustAcu({ userId: user.id, amount: -charge, type: 'AI_DEBIT', note: input.feature });
+  }
+  return json({ result: JSON.stringify(result), acuCharged: charge });
 });
+
+export { runAi };

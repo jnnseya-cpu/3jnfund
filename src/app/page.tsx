@@ -1,6 +1,7 @@
 import { LuxNav } from '@/components/landing/nav';
 import { LuxFooter } from '@/components/landing/sections';
 import { LandingClient } from '@/components/landing/landing-client';
+import { Concierge } from '@/components/concierge';
 import { listProjects, marketplaceStats, marketplaceFacets } from '@/server/marketplace';
 import type { Project } from '@/lib/types';
 
@@ -26,6 +27,7 @@ export default async function LandingPage() {
         <LandingClient {...data} />
       </main>
       <LuxFooter />
+      <Concierge />
     </div>
   );
 }

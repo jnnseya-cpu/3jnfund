@@ -11,9 +11,9 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { generateCampaignPitch, type GenerateCampaignPitchOutput } from '@/ai/flows/generate-campaign-pitch';
-import { generateFinancialProjections, type GenerateFinancialProjectionsOutput } from '@/ai/flows/generate-financial-projections';
-import { suggestFundingTerms, type SuggestFundingTermsOutput } from '@/ai/flows/suggest-funding-terms';
+import type { GenerateCampaignPitchOutput } from '@/ai/flows/generate-campaign-pitch';
+import type { GenerateFinancialProjectionsOutput } from '@/ai/flows/generate-financial-projections';
+import type { SuggestFundingTermsOutput } from '@/ai/flows/suggest-funding-terms';
 import { Loader2, Sheet, FileText } from 'lucide-react';
 import { countries } from '@/lib/countries';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -22,6 +22,7 @@ import { useToast } from '@/hooks/use-toast';
 import { projectCategories } from '@/lib/data';
 import jsPDF from 'jspdf';
 import 'jspdf-autotable';
+import { runAiFeature } from '@/lib/api-frontend-services';
 
 // Schemas for forms
 const pitchFormSchema = z.object({
@@ -76,7 +77,7 @@ function PitchGenerator() {
         setIsLoading(true);
         setPitch(null);
         try {
-            const result = await generateCampaignPitch(values);
+            const result = await runAiFeature<GenerateCampaignPitchOutput>('PITCH_GENERATION', values);
             setPitch(result);
             toast({ title: "Pitch Generated", description: "Your AI-powered pitch is ready."});
         } catch (error) {
@@ -126,7 +127,7 @@ function TermsGenerator() {
         setIsLoading(true);
         setTerms(null);
         try {
-            const result = await suggestFundingTerms(values);
+            const result = await runAiFeature<SuggestFundingTermsOutput>('SUGGEST_TERMS', values);
             setTerms(result);
             toast({ title: "Terms Suggested", description: "AI-powered term suggestions are ready."});
         } catch (error) {
@@ -177,7 +178,7 @@ function FinancialsGenerator() {
         setProjections(null);
         setCurrency(values.currency);
         try {
-            const result = await generateFinancialProjections(values);
+            const result = await runAiFeature<GenerateFinancialProjectionsOutput>('FINANCIAL_PROJECTIONS', values);
             setProjections(result);
             toast({ title: "Projections Generated", description: "Your 3-year financial forecast is ready."});
         } catch (error) {

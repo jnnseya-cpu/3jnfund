@@ -1,4 +1,3 @@
-'use server';
 /**
  * @fileOverview Generates 3-year cash flow and P&L projections for project owners.
  *
@@ -8,7 +7,7 @@
  */
 
 import {ai} from '@/ai/genkit';
-import {z} from 'genkit';
+import { z } from 'zod';
 
 const GenerateFinancialProjectionsInputSchema = z.object({
   industry: z.string().describe('The industry of the project.'),

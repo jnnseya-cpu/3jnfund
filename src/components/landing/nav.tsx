@@ -6,7 +6,7 @@ import { Menu, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const links = [
-  { href: '/#opportunities', label: 'Opportunities' },
+  { href: '/projects', label: 'Opportunities' },
   { href: '/how-it-works', label: 'How it works' },
   { href: '/signup?role=owner', label: 'Raise capital' },
   { href: '/learn', label: 'Learn' },

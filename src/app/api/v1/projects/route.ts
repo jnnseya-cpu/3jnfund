@@ -4,6 +4,7 @@ import { route, json, readJson, rateLimit, ApiError } from '@/server/http';
 import { requireRole } from '@/server/auth';
 import { toPublicProject, uniqueSlug, publicTargetFor, SUCCESS_FEE_RATE } from '@/server/projects';
 import { audit } from '@/server/audit';
+import { onProjectSubmitted } from '@/server/agents/triggers';
 import { listProjects } from '@/server/marketplace';
 
 export const dynamic = 'force-dynamic';
@@ -129,5 +130,6 @@ export const POST = route(async (req) => {
     .returning();
 
   await audit({ actorId: owner.id, action: submit ? 'project.submitted' : 'project.created', entityType: 'project', entityId: row.id });
+  if (submit) onProjectSubmitted(row.id);
   return json(toPublicProject(row, owner.name), 201);
 });

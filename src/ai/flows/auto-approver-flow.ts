@@ -1,4 +1,3 @@
-'use server';
 /**
  * @fileOverview A deterministic AI agent to automatically approve or reject platform actions.
  *

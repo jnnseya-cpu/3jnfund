@@ -1,0 +1,92 @@
+import 'server-only';
+import { eq } from 'drizzle-orm';
+import { getDb, schema } from './db';
+import { ApiError } from './http';
+import { audit, notify } from './audit';
+
+/**
+ * Decisions shared by staff endpoints and AI agents, so both follow exactly
+ * the same rules. `reviewerId` is null when an agent acts on its own.
+ */
+
+export async function reviewKyc(opts: { applicationId: string; status: 'APPROVED' | 'REJECTED'; notes?: string | null; reviewerId: string | null; agentRunId?: string }) {
+  const { applicationId, status, notes, reviewerId } = opts;
+  if (status === 'REJECTED' && !notes?.trim()) throw new ApiError(400, 'Please give a reason so the person can fix it.');
+  const db = getDb();
+  const updated = await db.transaction(async (tx) => {
+    const [k] = await tx.select().from(schema.kycApplications).where(eq(schema.kycApplications.id, applicationId)).for('update');
+    if (!k) throw new ApiError(404, 'Application not found.');
+    if (k.status !== 'SUBMITTED') throw new ApiError(400, 'This application has already been reviewed.');
+    if (reviewerId && k.userId === reviewerId) throw new ApiError(403, 'You cannot review your own application.', 'FORBIDDEN');
+    const [u] = await tx
+      .update(schema.kycApplications)
+      .set({ status, adminNotes: notes ?? null, reviewedBy: reviewerId, reviewedAt: new Date(), updatedAt: new Date() })
+      .where(eq(schema.kycApplications.id, applicationId))
+      .returning();
+    await tx.update(schema.users).set({ kycStatus: status, updatedAt: new Date() }).where(eq(schema.users.id, k.userId));
+    return u;
+  });
+  await notify(
+    updated.userId,
+    status === 'APPROVED' ? 'Identity verified' : 'Verification needs attention',
+    status === 'APPROVED' ? 'You can now invest and raise on 3JN Fund.' : notes ?? '',
+    '/dashboard/account?tab=verification'
+  );
+  await audit({
+    actorId: reviewerId,
+    action: `kyc.${status.toLowerCase()}`,
+    entityType: 'kyc',
+    entityId: applicationId,
+    details: { adminNotes: notes, ...(opts.agentRunId ? { agentRunId: opts.agentRunId, by: 'ai-agent' } : {}) },
+  });
+  return updated;
+}
+
+export async function decideProject(opts: {
+  projectId: string;
+  decision: 'LIVE' | 'REJECTED' | 'REVISION_REQUESTED';
+  notes?: string | null;
+  reviewerId: string | null;
+  agentRunId?: string;
+}) {
+  const { projectId, decision, notes, reviewerId } = opts;
+  const db = getDb();
+  const [row] = await db
+    .select({ project: schema.projects, ownerKyc: schema.users.kycStatus })
+    .from(schema.projects)
+    .innerJoin(schema.users, eq(schema.projects.ownerId, schema.users.id))
+    .where(eq(schema.projects.id, projectId));
+  if (!row) throw new ApiError(404, 'Project not found.');
+  if (!['PENDING_REVIEW', 'SUBMITTED'].includes(row.project.status)) throw new ApiError(400, 'This project is not waiting for review.');
+  if (decision !== 'LIVE' && !notes?.trim()) throw new ApiError(400, 'Please explain the decision so the founder knows what to change.');
+  if (decision === 'LIVE' && row.ownerKyc !== 'APPROVED') {
+    throw new ApiError(400, "The founder's identity must be verified before the project can go live.", 'OWNER_KYC_REQUIRED');
+  }
+  const now = new Date();
+  const [updated] = await db
+    .update(schema.projects)
+    .set({
+      status: decision,
+      reviewNotes: notes ?? null,
+      reviewedBy: reviewerId,
+      updatedAt: now,
+      ...(decision === 'LIVE' && { launchedAt: now, endDate: new Date(now.getTime() + row.project.campaignDurationDays * 86400_000) }),
+    })
+    .where(eq(schema.projects.id, projectId))
+    .returning();
+
+  const msg = {
+    LIVE: ['Your project is live', `${updated.title} is now open to investors.`],
+    REJECTED: ['Your project was not approved', notes ?? ''],
+    REVISION_REQUESTED: ['Changes requested on your project', notes ?? ''],
+  }[decision];
+  await notify(updated.ownerId, msg[0], msg[1], `/projects/${updated.slug}`);
+  await audit({
+    actorId: reviewerId,
+    action: `project.${decision.toLowerCase()}`,
+    entityType: 'project',
+    entityId: projectId,
+    details: { notes, ...(opts.agentRunId ? { agentRunId: opts.agentRunId, by: 'ai-agent' } : {}) },
+  });
+  return updated;
+}

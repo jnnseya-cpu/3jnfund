@@ -32,8 +32,9 @@ import { getPlaceholderImage } from "@/lib/assets/placeholder-images";
 import { getUserCampaigns, getUserInvestments } from "@/lib/api-frontend-services";
 import { formatCurrency } from "@/lib/utils";
 import { motion } from "framer-motion";
-import { generateShareAssets } from "@/ai/flows/generate-share-assets";
+
 import { useToast } from "@/hooks/use-toast";
+import { runAiFeature } from '@/lib/api-frontend-services';
 
 function ShareWarRoom({ project }: { project: Project }) {
     const [assets, setAssets] = useState<ShareAssets | null>(null);
@@ -43,7 +44,7 @@ function ShareWarRoom({ project }: { project: Project }) {
     const loadAssets = async () => {
         setLoading(true);
         try {
-            const result = await generateShareAssets({
+            const result = await runAiFeature<any>('SHARE_ASSETS', {
                 projectTitle: project.title,
                 shortSummary: project.shortSummary,
                 fundingType: project.type as any,

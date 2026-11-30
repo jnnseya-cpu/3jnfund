@@ -11,13 +11,14 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from '@/components/ui/separator';
-import { suggestPlatformFees, SuggestPlatformFeesOutput } from '@/ai/flows/suggest-platform-fees';
+import type { SuggestPlatformFeesOutput } from '@/ai/flows/suggest-platform-fees';
 import { useState, useEffect } from 'react';
 import { Bot, Loader2, Sparkles, Save } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useAutosave } from '@/hooks/use-autosave';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+import { runAiFeature } from '@/lib/api-frontend-services';
 
 const settingsFormSchema = z.object({
   commissionRate: z.coerce.number().min(0).max(100),
@@ -66,7 +67,7 @@ export default function PlatformSettingsPage() {
     setIsLoadingSuggestion(true);
     setSuggestion(null);
     try {
-        const result = await suggestPlatformFees({
+        const result = await runAiFeature<SuggestPlatformFeesOutput>('PLATFORM_FEES', {
             currentOwnerFee: form.getValues('commissionRate'),
             currentInvestorFee: 2,
             marketAnalysis: {

@@ -1,5 +1,3 @@
-
-'use server';
 /**
  * @fileOverview AI agent to assess a project's investment readiness.
  *

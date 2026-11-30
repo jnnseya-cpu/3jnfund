@@ -1,5 +1,3 @@
-
-'use server';
 /**
  * @fileOverview AI agent to generate multi-channel sharing assets for project growth.
  *
@@ -7,7 +5,7 @@
  */
 
 import { ai } from '@/ai/genkit';
-import { z } from 'genkit';
+import { z } from 'zod';
 
 const GenerateShareAssetsInputSchema = z.object({
   projectTitle: z.string(),

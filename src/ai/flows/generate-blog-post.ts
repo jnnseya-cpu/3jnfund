@@ -1,5 +1,3 @@
-
-'use server';
 /**
  * @fileOverview AI agent to generate SEO-optimized blog articles.
  *

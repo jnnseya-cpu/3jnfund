@@ -220,7 +220,7 @@ describe('projects, review and investing', () => {
 });
 
 describe('wallet, AI credits and drafts', () => {
-  it('tops up (simulated), refuses unknown packages, and never charges for unavailable AI', async () => {
+  it('tops up (simulated), refuses unknown packages, and never charges for failed AI requests', async () => {
     const { c } = await signup();
     expect((await c.post('/api/v1/wallet/topup', { package_gbp: 7 })).status).toBe(400);
     const top = await c.post('/api/v1/wallet/topup', { package_gbp: 10 });
@@ -229,8 +229,9 @@ describe('wallet, AI credits and drafts', () => {
     expect(w.data.balance.total).toBe(1100);
     expect(w.data.ledger.map((l: any) => l.type)).toEqual(['PAYMENT_CREDIT', 'WELCOME_BONUS']);
 
-    const ai = await c.post('/api/v1/ai-gateway', { feature: 'NICHE_FINDER', context: {} });
-    expect(ai.status).toBe(503);
+    // Invalid input is rejected without charging.
+    const bad = await c.post('/api/v1/ai-gateway', { feature: 'NICHE_FINDER', context: {} });
+    expect(bad.status).toBe(400);
     expect((await c.get('/api/v1/wallet')).data.balance.total).toBe(1100);
   });
 
