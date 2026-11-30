@@ -1,0 +1,83 @@
+/* Premium landing styles. Scoped under .lux so the rest of the app is unaffected. */
+.lux {
+  --lux-ink: 240 6% 4%;          /* near-black */
+  --lux-ink-2: 240 5% 7%;        /* raised surface */
+  --lux-ink-3: 240 4% 11%;
+  --lux-text: 40 18% 92%;        /* warm white */
+  --lux-muted: 40 6% 62%;
+  --lux-faint: 40 5% 42%;
+  --lux-gold: 39 45% 61%;        /* champagne gold */
+  --lux-gold-soft: 41 50% 78%;
+  --lux-line: 40 10% 100% / 0.09;
+  --lux-danger: 8 60% 62%;
+
+  background: hsl(var(--lux-ink));
+  color: hsl(var(--lux-text));
+  font-family: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  font-feature-settings: 'ss01', 'cv11';
+  -webkit-font-smoothing: antialiased;
+}
+
+.lux .font-display {
+  font-family: 'Cormorant Garamond', 'Times New Roman', serif;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+
+.lux .eyebrow {
+  font-size: 0.72rem;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: hsl(var(--lux-gold));
+}
+
+/* Subtle film grain over photography for a cinematic finish. */
+.lux .grain::after {
+  content: '';
+  position: absolute;
+  inset: -50%;
+  pointer-events: none;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  animation: lux-grain 1.2s steps(6) infinite;
+}
+@keyframes lux-grain {
+  0% { transform: translate(0, 0); }
+  20% { transform: translate(-3%, 2%); }
+  40% { transform: translate(2%, -3%); }
+  60% { transform: translate(-2%, -1%); }
+  80% { transform: translate(3%, 3%); }
+  100% { transform: translate(0, 0); }
+}
+
+.lux .btn-gold {
+  display: inline-flex; align-items: center; gap: 0.6rem;
+  height: 3.25rem; padding: 0 1.75rem;
+  background: hsl(var(--lux-gold)); color: hsl(var(--lux-ink));
+  font-size: 0.82rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase;
+  transition: background .3s ease, transform .3s ease;
+}
+.lux .btn-gold:hover { background: hsl(var(--lux-gold-soft)); }
+.lux .btn-ghost {
+  display: inline-flex; align-items: center; gap: 0.6rem;
+  height: 3.25rem; padding: 0 1.75rem;
+  border: 1px solid hsl(var(--lux-text) / 0.35); color: hsl(var(--lux-text));
+  font-size: 0.82rem; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase;
+  transition: border-color .3s ease, background .3s ease;
+}
+.lux .btn-ghost:hover { border-color: hsl(var(--lux-text)); background: hsl(var(--lux-text) / 0.06); }
+.lux .btn-gold:focus-visible, .lux .btn-ghost:focus-visible, .lux a:focus-visible {
+  outline: 1px solid hsl(var(--lux-gold)); outline-offset: 3px;
+}
+
+.lux .hairline { border-color: hsl(var(--lux-line)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .lux .grain::after { animation: none; }
+  .lux .kenburns { animation: none !important; }
+}
+.lux .kenburns { animation: lux-kenburns 14s ease-out forwards; }
+@keyframes lux-kenburns {
+  from { transform: scale(1.12); }
+  to { transform: scale(1.0); }
+}

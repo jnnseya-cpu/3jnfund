@@ -1,13 +1,18 @@
 
 import type { Metadata } from 'next';
 import './globals.css';
+import '@fontsource/cormorant-garamond/400.css';
+import '@fontsource/cormorant-garamond/500.css';
+import '@fontsource/cormorant-garamond/400-italic.css';
+import '@fontsource-variable/inter';
+import '@/components/landing/lux.css';
 import { cn } from '@/lib/utils';
 import { FirebaseClientProvider } from '@/firebase/client-provider';
 import Script from 'next/script';
 
 export const metadata: Metadata = {
-  title: '3JN CrowdFunding Platform',
-  description: 'A multi-user crowdfunding platform for all kinds of projects.',
+  title: '3JN Fund: Equity crowdfunding for every investor',
+  description: 'Invest in vetted private businesses and own real equity. 3JN Fund connects founders with individual, professional and institutional investors.',
 };
 
 const PIXEL_ID = process.env.NEXT_PUBLIC_FACEBOOK_PIXEL_ID;
