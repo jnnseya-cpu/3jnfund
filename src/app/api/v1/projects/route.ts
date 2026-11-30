@@ -1,67 +1,17 @@
 import { z } from 'zod';
-import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { getDb, schema } from '@/server/db';
 import { route, json, readJson, rateLimit, ApiError } from '@/server/http';
 import { requireRole } from '@/server/auth';
 import { toPublicProject, uniqueSlug, publicTargetFor, SUCCESS_FEE_RATE } from '@/server/projects';
 import { audit } from '@/server/audit';
-import { SECTOR_FILTERS } from '@/lib/project-options';
+import { listProjects } from '@/server/marketplace';
 
 export const dynamic = 'force-dynamic';
 
-const PUBLIC_STATUSES = ['LIVE', 'FUNDED'] as const;
-
-const listQuery = z.object({
-  q: z.string().trim().max(100).optional(),
-  sector: z.string().max(40).optional(),
-  stage: z.string().max(80).optional(),
-  type: z.enum(['Equity', 'Royalty', 'Hybrid']).optional(),
-  country: z.string().max(120).optional(),
-  status: z.enum(['LIVE', 'FUNDED', 'all']).optional(),
-  sort: z.enum(['newest', 'most_funded', 'closing_soon', 'target_high', 'target_low']).default('newest'),
-  limit: z.coerce.number().int().min(1).max(100).default(60),
-});
-
 /** Public marketplace: live and funded projects, filterable. Returns an array. */
 export const GET = route(async (req) => {
-  const params = Object.fromEntries(new URL(req.url).searchParams);
-  const f = listQuery.parse(params);
-  const p = schema.projects;
-
-  const where: SQL[] = [
-    f.status === 'LIVE' || f.status === 'FUNDED' ? eq(p.status, f.status) : inArray(p.status, [...PUBLIC_STATUSES]),
-  ];
-  if (f.type) where.push(eq(p.type, f.type));
-  if (f.stage) where.push(eq(p.investmentStage, f.stage));
-  if (f.country) where.push(eq(p.location, f.country));
-  if (f.q) {
-    const like = `%${f.q.replace(/[%_]/g, '\\$&')}%`;
-    where.push(or(ilike(p.title, like), ilike(p.shortSummary, like), ilike(p.category, like))!);
-  }
-  if (f.sector) {
-    const sector = SECTOR_FILTERS.find((s) => s.value === f.sector);
-    if (sector) where.push(or(...sector.match.map((m) => ilike(p.category, `%${m}%`)))!);
-  }
-
-  const order = {
-    newest: [desc(p.launchedAt), desc(p.createdAt)],
-    most_funded: [desc(sql`${p.raisedAmount}::float / greatest(${p.fundingTarget}, 1)`)],
-    closing_soon: [asc(p.endDate)],
-    target_high: [desc(p.fundingTarget)],
-    target_low: [asc(p.fundingTarget)],
-  }[f.sort];
-
-  const rows = await getDb()
-    .select({ project: p, ownerName: schema.users.name })
-    .from(p)
-    .innerJoin(schema.users, eq(p.ownerId, schema.users.id))
-    .where(and(...where))
-    .orderBy(...order)
-    .limit(f.limit);
-
-  return json(rows.map((r) => toPublicProject(r.project, r.ownerName)), {
-    headers: { 'Cache-Control': 'public, max-age=30, stale-while-revalidate=120' },
-  });
+  const projects = await listProjects(Object.fromEntries(new URL(req.url).searchParams));
+  return json(projects, { headers: { 'Cache-Control': 'public, max-age=30, stale-while-revalidate=120' } });
 });
 
 const num = (max = 1e12) => z.coerce.number().min(0).max(max);

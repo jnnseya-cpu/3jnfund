@@ -9,13 +9,20 @@ export const DEAL_TYPES = [
 
 export const dealTypeLabel = (t: string) => DEAL_TYPES.find((d) => d.value === t)?.label ?? t;
 
-/** Broad sectors used for filtering; each maps to a keyword found in project categories. */
+/**
+ * Broad sectors used for filtering. Each keyword matches the start of a word in
+ * the project category (so "ai" matches "AI-powered" but not "Retail").
+ */
 export const SECTOR_FILTERS = [
-  { value: 'agri', label: 'Agriculture & food', match: ['agri', 'food', 'farm', 'aqua', 'beverage', 'coffee'] },
+  { value: 'agri', label: 'Agriculture & food', match: ['agri', 'food', 'farm', 'aqua', 'beverage', 'coffee', 'fisher'] },
   { value: 'energy', label: 'Energy & climate', match: ['energy', 'solar', 'climate', 'renewable', 'wind', 'e-mobility'] },
   { value: 'property', label: 'Real estate', match: ['housing', 'real estate', 'property', 'construction'] },
-  { value: 'tech', label: 'Technology', match: ['tech', 'ai', 'software', 'fintech', 'blockchain', 'digital'] },
+  { value: 'tech', label: 'Technology', match: ['tech', 'ai', 'software', 'fintech', 'blockchain', 'digital', 'saas'] },
   { value: 'health', label: 'Health', match: ['health', 'medical', 'pharma', 'clinic'] },
   { value: 'industry', label: 'Manufacturing & logistics', match: ['manufactur', 'logistic', 'industrial', 'automotive', 'aviation', 'mining'] },
   { value: 'consumer', label: 'Retail & consumer', match: ['retail', 'consumer', 'fashion', 'brand', 'tourism', 'hospitality', 'arts'] },
 ] as const;
+
+export function categoryMatches(category: string, keyword: string) {
+  return new RegExp(`(^|[^a-z])${keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i').test(category);
+}

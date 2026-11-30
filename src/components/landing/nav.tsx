@@ -6,17 +6,17 @@ import { Menu, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 const links = [
-  { href: '/projects', label: 'Opportunities' },
+  { href: '/#opportunities', label: 'Opportunities' },
   { href: '/how-it-works', label: 'How it works' },
-  { href: '/signup', label: 'Raise capital' },
+  { href: '/signup?role=owner', label: 'Raise capital' },
   { href: '/learn', label: 'Learn' },
 ];
 
 export function Wordmark({ className }: { className?: string }) {
   return (
     <Link href="/" className={cn('flex items-baseline gap-2', className)} aria-label="3JN Fund home">
-      <span className="font-display text-[1.7rem] leading-none tracking-tight">3JN</span>
-      <span className="text-[0.62rem] tracking-[0.42em] uppercase text-[hsl(var(--lux-gold))]">Fund</span>
+      <span className="font-display text-[1.6rem] leading-none">3JN</span>
+      <span className="text-grad text-[0.7rem] font-extrabold uppercase tracking-[0.3em]">Fund</span>
     </Link>
   );
 }
@@ -49,7 +49,7 @@ export function LuxNav() {
             <Link
               key={l.href}
               href={l.href}
-              className="text-[0.8rem] tracking-[0.06em] text-[hsl(var(--lux-text)/0.72)] transition-colors hover:text-[hsl(var(--lux-text))]"
+              className="text-[0.9rem] font-semibold text-[hsl(var(--lux-text)/0.75)] transition-colors hover:text-white"
             >
               {l.label}
             </Link>
@@ -57,10 +57,10 @@ export function LuxNav() {
         </nav>
 
         <div className="hidden items-center gap-6 md:flex">
-          <Link href="/login" className="text-[0.8rem] tracking-[0.06em] text-[hsl(var(--lux-text)/0.72)] hover:text-[hsl(var(--lux-text))]">
+          <Link href="/login" className="text-[0.9rem] font-semibold text-[hsl(var(--lux-text)/0.75)] hover:text-white">
             Sign in
           </Link>
-          <Link href="/signup" className="btn-ghost !h-10 !px-5 !text-[0.72rem]">
+          <Link href="/signup" className="btn-gold !h-10 !px-5 !text-[0.85rem]">
             Get started
           </Link>
         </div>
