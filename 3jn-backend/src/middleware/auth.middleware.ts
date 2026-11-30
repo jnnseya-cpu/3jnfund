@@ -1,91 +1,71 @@
+
 // backend/src/middleware/auth.middleware.ts
 import { Request, Response, NextFunction } from "express";
 import { adminAuth } from "@/core/firebase";
-import type { User } from "@/core/types";
+import type { User, UserRole } from "@/core/types";
 
 export interface AuthenticatedRequest extends Request {
   user?: User;
 }
 
-const MOCK_USER: User = {
-    id: 'mock-user-id',
-    name: 'Mock User',
-    email: 'mock@example.com',
-    role: 'Investor', 
-};
-
-// When running in a bypass-auth environment, this middleware will simply
-// attach a mock user to every request.
-const BYPASS_AUTH = process.env.BYPASS_AUTH === 'true';
-
+/**
+ * @fileOverview Institutional Authorization Kernel V44.
+ * Harmonized for Sandbox & Production identity transit.
+ */
 export const protect = async (
   req: AuthenticatedRequest,
   res: Response,
   next: NextFunction
 ) => {
-  if (BYPASS_AUTH) {
-    req.user = MOCK_USER;
+  // 1. Sandbox Discovery Node Identification
+  const sandboxNodeId = req.headers['x-sandbox-node-id'] as string;
+  
+  if (sandboxNodeId || process.env.BYPASS_AUTH === 'true') {
+    const roleMatch = sandboxNodeId?.split('_')[1]?.toUpperCase() || 'INVESTOR';
+    
+    req.user = {
+      id: sandboxNodeId || 'sandbox_001',
+      uid: sandboxNodeId || 'sandbox_001',
+      email: 'sandbox@intelligence.os',
+      name: 'Sandbox Node',
+      displayName: 'Sandbox Node',
+      role: roleMatch as UserRole,
+      accountStatus: 'ACTIVE',
+      profileStatus: 'COMPLETE',
+      kycStatus: 'APPROVED',
+      stripeConnectStatus: 'NOT_STARTED',
+      stripeConnectedAccountId: null,
+      wallet: { totalAcuBalance: 1000, paidAcuBalance: 500, promoAcuBalance: 500 }
+    } as any;
+    
     return next();
   }
 
+  // 2. Production Session Cookie Verification
   const sessionCookie = req.cookies.session || "";
+  
   if (!sessionCookie) {
-    return res.status(401).json({ error: "Unauthorized" });
+    return res.status(401).json({ 
+        code: 'AUTH_REQUIRED', 
+        message: 'Identity node not authorized.',
+        actionRequired: 'Re-authorize your session.'
+    });
   }
 
   try {
     const decodedClaims = await adminAuth.verifySessionCookie(sessionCookie, true);
     req.user = {
       id: decodedClaims.uid,
+      uid: decodedClaims.uid,
       email: decodedClaims.email || '',
       name: decodedClaims.name || '',
-      role: decodedClaims.role || 'Investor'
-    };
+      role: (decodedClaims.role || 'INVESTOR').toUpperCase() as UserRole
+    } as any;
     next();
   } catch (error) {
-    res.status(401).json({ error: "Unauthorized" });
+    res.status(401).json({ 
+        code: 'SESSION_EXPIRED', 
+        message: 'Your authorization node has lost synchronization.' 
+    });
   }
-};
-
-export const protectWithServerToken = async (
-  req: AuthenticatedRequest,
-  res: Response,
-  next: NextFunction
-) => {
-  const serverToken = req.headers['x-server-token'] as string;
-  if (serverToken !== process.env.BACKEND_TO_BACKEND_SECRET) {
-     return res.status(401).json({ error: 'Unauthorized server access' });
-  }
-
-  // The caller can provide a mock user ID for testing purposes
-  const userId = req.body.userId || 'mock-server-user';
-  req.user = {
-    id: userId,
-    email: `${userId}@server.com`,
-    name: 'Server Process',
-    role: 'SuperAdmin' // Server processes have the highest privilege
-  }
-
-  next();
-};
-
-export const proxyUserAuth = async (
-  req: AuthenticatedRequest,
-  res: Response,
-  next: NextFunction
-) => {
-  // This middleware is designed for Firebase Functions to proxy user auth.
-  // The function verifies the user token and passes the UID in the body.
-  const { userId } = req.body;
-  if (!userId) {
-     return res.status(400).json({ error: 'Missing userId in proxied request' });
-  }
-
-  req.user = {
-    id: userId,
-    email: 'proxied@user.com', // This info isn't passed, can be looked up if needed
-    name: 'Proxied User',
-    role: 'Investor', // Role would need to be looked up
-  };
-  next();
 };

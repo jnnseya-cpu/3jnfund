@@ -1,4 +1,4 @@
-// backend/src/routes/api.ts
+
 import { Router } from 'express';
 import authRouter from './auth.routes';
 import projectsRouter from './projects.routes';
@@ -68,3 +68,4 @@ router.use('/admin/auto-approval', adminAutoApprovalRouter);
 
 
 export default router;
+

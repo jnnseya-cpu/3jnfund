@@ -1,14 +1,18 @@
-# Settings to manage and configure a Firebase App Hosting backend.
-# https://firebase.google.com/docs/app-hosting/configure
+
+# Institutional App Hosting Configuration
+# Environment management is handled via the Firebase Console environment variables.
 
 runConfig:
-  # Increase this value if you'd like to automatically spin up
-  # more instances in response to increased traffic.
-  maxInstances: 2
+  maxInstances: 10
+  memory: 512Mi
 
-# Specifies the ID of the backend this file is associated with.
-# This is NOT the name of the backend resource.
-backendId: 3jn-backend
+env:
+  - variable: APP_ENV
+    value: development # Override this per backend in Firebase Console
+  - variable: FRONTEND_URL
+    value: http://localhost:3000
 
-# Set ingress to internal-only to make the service private
-ingress: internal-only
+# Metadata nodes
+labels:
+  os-layer: intelligence
+  tier: institutional

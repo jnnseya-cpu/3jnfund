@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -14,31 +15,38 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/
 import { useAuth } from "@/firebase";
 import { getNotifications } from "@/lib/api-frontend-services";
 
+/**
+ * @fileOverview Institutional Notification HUD.
+ * Gated for active identity nodes only.
+ */
+
 export function Notifications() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const { user } = useAuth();
 
   useEffect(() => {
     async function fetchNotifications() {
-        if (!user) {
+        // Exit node if identity is purged (Logout state)
+        if (!user?.id) {
             setLoading(false);
+            setNotifications([]);
             return;
         };
+        
         try {
             setLoading(true);
             const data = await getNotifications();
             setNotifications(data || []);
         } catch (error) {
-            console.error(error);
+            console.error("OS_NOTIF_INGEST_FAULT:", error);
         } finally {
             setLoading(false);
         }
     }
-    if (user) {
-      fetchNotifications();
-    }
-  }, [user]);
+    
+    fetchNotifications();
+  }, [user?.id]); // Depend on ID specifically for session transitions
 
   const unreadCount = notifications.filter(n => !n.read).length;
 
@@ -49,6 +57,9 @@ export function Notifications() {
   const handleMarkAllRead = () => {
     setNotifications(notifications.map(n => ({...n, read: true})));
   }
+
+  // Hide HUD if identity is unauthorized
+  if (!user) return null;
 
   return (
     <Popover>

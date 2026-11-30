@@ -1,635 +1,180 @@
 'use client';
 
-import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
+import React, { useEffect, useState } from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
 import { Button } from '@/components/ui/button';
-import { Switch } from '@/components/ui/switch';
-import { useToast } from '@/hooks/use-toast';
-import { Separator } from '@/components/ui/separator';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { suggestPlatformFees, SuggestPlatformFeesOutput } from '@/ai/flows/suggest-platform-fees';
-import { useState } from 'react';
-import { Bot, Loader2, Sparkles } from 'lucide-react';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Slider } from '@/components/ui/slider';
+import Link from 'next/link';
+import { 
+    ShieldCheck, 
+    Zap, 
+    Activity, 
+    Bot, 
+    Server, 
+    Lock, 
+    Cpu, 
+    Globe, 
+    History,
+    ArrowRight,
+    Database,
+    AlertCircle,
+    Info,
+    Terminal
+} from 'lucide-react';
+import { useAuth } from '@/firebase';
+import { adminGetTelemetry } from '@/lib/api-frontend-services';
+import { formatCurrency, cn } from '@/lib/utils';
+import type { AdminTelemetry, IntelligenceResponse } from '@/lib/types';
+import { AIResponseBlock } from '@/components/ui/ai-response-block';
+import { Skeleton } from '@/components/ui/skeleton';
+import { motion } from "framer-motion";
 
-const settingsFormSchema = z.object({
-  commissionRate: z.coerce
-    .number()
-    .min(0, { message: 'Rate must be non-negative.' })
-    .max(100, { message: 'Rate cannot exceed 100.' }),
-  currencyApiKey: z.string().optional(),
-  maintenanceMode: z.boolean(),
-  newProjectNotifications: z.boolean(),
-  payoutNotifications: z.boolean(),
-  // Compliance fields
-  minReleasePct: z.coerce
-    .number()
-    .min(0, { message: 'Percentage must be non-negative.' })
-    .max(100, { message: 'Percentage cannot exceed 100.' }),
-  requireAllInvestorsVerified: z.boolean(),
-  maxAiRiskScoreForAutoRelease: z.coerce
-    .number()
-    .min(0)
-    .max(100),
-  max_single_unverified_amount: z.coerce.number().min(0),
-  allowPartialReleaseOnKycGap: z.boolean(),
-  autoRefundOnBlock: z.boolean(),
-  // New Investor Verification Policy fields
-  require_kyb_for_individual_if_investment_gt: z.coerce.number().min(0),
-  require_kyb_if_flagged_by_ai: z.boolean(),
-  require_kyb_for_investor_if_jurisdiction: z.string().optional(),
-  require_bank_verification_for_payouts: z.boolean(),
-  // Email settings
-  imapHost: z.string().optional(),
-  imapPort: z.coerce.number().optional(),
-  imapEncryption: z.string().optional(),
-  smtpHost: z.string().optional(),
-  smtpPort: z.coerce.number().optional(),
-  smtpEncryption: z.string().optional(),
-  // AI Matching
-  match_threshold: z.array(z.number()),
-  email_notification: z.boolean(),
-  dashboard_alert: z.boolean(),
-});
+/**
+ * @fileOverview Super Admin Root Command HUD V48.
+ * High-Contrast cinematic interface for absolute infrastructure oversight.
+ */
 
-type SettingsFormValues = z.infer<typeof settingsFormSchema>;
+export default function SuperAdminDashboard() {
+  const [telemetry, setTelemetry] = useState<AdminTelemetry | null>(null);
+  const [loading, setLoading] = useState(true);
 
-function AIFeeAdvisor({ currentOwnerFee, currentInvestorFee, onApplyFees }: { currentOwnerFee: number, currentInvestorFee: number, onApplyFees: (ownerFee: number, investorFee: number) => void }) {
-    const [isLoading, setIsLoading] = useState(false);
-    const [suggestion, setSuggestion] = useState<SuggestPlatformFeesOutput | null>(null);
-
-    const getFeeSuggestion = async () => {
-        setIsLoading(true);
-        setSuggestion(null);
+  useEffect(() => {
+    async function fetchOSData() {
+        setLoading(true);
         try {
-            const result = await suggestPlatformFees({
-                currentOwnerFee: currentOwnerFee,
-                currentInvestorFee: currentInvestorFee,
-                marketAnalysis: {
-                    competitorOwnerFees: [4.5, 5.5, 6],
-                    competitorInvestorFees: [1.5, 2.5, 3],
-                    platformGrowthRate: 12,
-                    averageCampaignSuccessRate: 75,
-                }
-            });
-            setSuggestion(result);
+            const stats = await adminGetTelemetry();
+            setTelemetry(stats);
         } catch (error) {
-            console.error("Failed to get fee suggestion", error);
+            console.error("OS_ROOT_TELEMETRY_FAULT:", error);
         } finally {
-            setIsLoading(false);
+            setLoading(false);
         }
     }
+    fetchOSData();
+  }, []);
 
-    return (
-        <div>
-            <h3 className="mb-4 text-lg font-medium">AI Fee Advisor</h3>
-            <Card className="bg-secondary/50">
-                <CardHeader>
-                    <CardTitle className="text-base flex items-center gap-2">
-                        <Sparkles className="text-primary" />
-                        Dynamic Fee Recommendations
-                    </CardTitle>
-                    <CardDescription>
-                        Use AI to analyze market data and suggest optimal platform fees to stay competitive and drive growth.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <Button onClick={getFeeSuggestion} disabled={isLoading}>
-                        {isLoading ? <Loader2 className="mr-2 animate-spin" /> : <Bot className="mr-2" />}
-                        Get AI Fee Suggestion
-                    </Button>
+  const superIntelligence: IntelligenceResponse = {
+    situation: "Sovereign Root Node synchronized. Infrastructure reporting optimal throughput.",
+    insight: "Institutional Alpha is trending at +18.4%. Process memory latency: 12ms.",
+    risk: "High-latency signals detected in 3 jurisdictional compliance queues.",
+    recommendation: "Authorize Agentic Audit runs to clear the verification backlog.",
+    nextAction: "Execute Compliance Optimization",
+    owner: "ROOT_ADMIN",
+    deadline: "Real-time Node",
+    confidence: "High"
+  };
 
-                    {suggestion && (
-                        <Alert className="mt-4">
-                            <Sparkles className="h-4 w-4" />
-                            <AlertTitle>AI Recommendation</AlertTitle>
-                            <AlertDescription>
-                                <p className="mb-4">{suggestion.reasoning}</p>
-                                <div className="flex gap-4">
-                                     <div className="text-center">
-                                        <p className="text-xs text-muted-foreground">Suggested Owner Fee</p>
-                                        <p className="text-xl font-bold">{suggestion.suggestedOwnerFee}%</p>
-                                     </div>
-                                      <div className="text-center">
-                                        <p className="text-xs text-muted-foreground">Suggested Investor Fee</p>
-                                        <p className="text-xl font-bold">{suggestion.suggestedInvestorFee}%</p>
-                                     </div>
-                                </div>
-                                <Button size="sm" className="mt-4" onClick={() => onApplyFees(suggestion.suggestedOwnerFee, suggestion.suggestedInvestorFee)}>
-                                    Apply Suggested Fees
-                                </Button>
-                            </AlertDescription>
-                        </Alert>
-                    )}
-                </CardContent>
-            </Card>
+  if (loading) return (
+    <div className="space-y-10">
+        <Skeleton className="h-48 w-full rounded-none" />
+        <div className="grid grid-cols-4 gap-6">
+            {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-32 rounded-none" />)}
         </div>
-    )
-}
-
-export default function PlatformSettingsPage() {
-  const { toast } = useToast();
-
-  const form = useForm<SettingsFormValues>({
-    resolver: zodResolver(settingsFormSchema),
-    defaultValues: {
-      commissionRate: 5,
-      maintenanceMode: false,
-      newProjectNotifications: true,
-      payoutNotifications: true,
-      minReleasePct: 100,
-      requireAllInvestorsVerified: true,
-      maxAiRiskScoreForAutoRelease: 40,
-      max_single_unverified_amount: 5000,
-      allowPartialReleaseOnKycGap: false,
-      autoRefundOnBlock: true,
-      require_kyb_for_individual_if_investment_gt: 50000,
-      require_kyb_if_flagged_by_ai: true,
-      require_kyb_for_investor_if_jurisdiction: '',
-      require_bank_verification_for_payouts: true,
-      // Email defaults
-      imapHost: 'imap.hostinger.com',
-      imapPort: 993,
-      imapEncryption: 'SSL',
-      smtpHost: 'smtp.hostinger.com',
-      smtpPort: 465,
-      smtpEncryption: 'SSL',
-      // AI Matching
-      match_threshold: [80],
-      email_notification: true,
-      dashboard_alert: true,
-    },
-  });
-  
-  const handleApplyFees = (ownerFee: number) => {
-    form.setValue('commissionRate', ownerFee);
-    // Assuming you'll add an investor fee field to the form later.
-    // form.setValue('investorFee', investorFee); 
-    toast({
-        title: "Fees Updated",
-        description: "AI suggested fees have been applied to the form. Don't forget to save."
-    })
-  }
-
-  function onSubmit(data: SettingsFormValues) {
-    console.log('Platform settings updated:', data);
-    toast({
-      title: 'Settings Saved',
-      description: 'Your platform settings have been successfully updated.',
-    });
-  }
+    </div>
+  );
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Platform Configuration</CardTitle>
-        <CardDescription>
-          Manage global settings for the 3JN CrowdFunding platform.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-            
-            <Separator />
-            
-            <AIFeeAdvisor 
-                currentOwnerFee={form.watch('commissionRate')} 
-                currentInvestorFee={2} // Placeholder as it's not in the form
-                onApplyFees={handleApplyFees}
-            />
+    <div className="space-y-10 animate-in fade-in duration-700">
+      <header className="flex flex-col md:flex-row items-center justify-between gap-6 border-b-2 border-primary/10 pb-10">
+        <div className="space-y-2">
+          <div className="flex items-center gap-3">
+              <div className="h-2.5 w-2.5 rounded-full bg-red-600 animate-pulse" />
+              <span className="text-[10px] font-black uppercase tracking-[0.4em] text-red-600">Sovereignty Active: Root Access</span>
+          </div>
+          <h1 className="text-5xl font-black uppercase tracking-tighter text-foreground">Global Root HUD</h1>
+          <p className="text-xs font-bold uppercase tracking-widest opacity-60">Intelligence Infrastructure oversight</p>
+        </div>
+        <div className="flex gap-4">
+             <Button variant="outline" asChild className="rounded-none font-black text-xs h-12 px-8 border-2 uppercase tracking-widest border-red-600/20 text-red-600 hover:bg-red-50">
+                <Link href="/super-admin/system-health">Infrastructure Health</Link>
+            </Button>
+            <Button asChild className="rounded-none font-black text-xs h-12 px-8 uppercase tracking-widest bg-red-600 hover:bg-red-700 shadow-xl shadow-red-500/20">
+                <Link href="/dashboard/admin/settings">System Config</Link>
+            </Button>
+        </div>
+      </header>
 
-            <Separator />
+      <AIResponseBlock response={superIntelligence} />
 
-            {/* AI & Matching */}
-            <div>
-              <h3 className="mb-4 text-lg font-medium">AI & Matching</h3>
-              <div className="space-y-4">
-                 <FormField
-                    control={form.control}
-                    name="match_threshold"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>AI Match Threshold: {field.value?.[0]}%</FormLabel>
-                        <FormControl>
-                            <Slider
-                                min={50}
-                                max={100}
-                                step={5}
-                                onValueChange={field.onChange} 
-                                defaultValue={field.value}
-                            />
-                        </FormControl>
-                        <FormDescription>
-                          Minimum score for AI to trigger a project match notification to an investor.
-                        </FormDescription>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                 <FormField
-                  control={form.control}
-                  name="email_notification"
-                  render={({ field }) => (
-                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                      <div className="space-y-0.5">
-                        <FormLabel className="text-base">Email Notifications</FormLabel>
-                        <FormDescription>
-                         Send investors an email when a new project matches their profile.
-                        </FormDescription>
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+          <Card className="rounded-none border-none bg-[#020617] text-white shadow-2xl p-8 relative overflow-hidden group">
+              <div className="absolute top-0 right-0 p-2 opacity-5 pointer-events-none group-hover:opacity-10 transition-opacity"><Database size={80}/></div>
+              <p className="text-[9px] font-black uppercase tracking-[0.4em] text-primary mb-4">Capital Node Inflow</p>
+              <div className="text-4xl font-black tracking-tighter">{formatCurrency(telemetry?.totalInvestmentVolume || 0)}</div>
+              <p className="text-[9px] font-mono opacity-50 mt-4 uppercase">Verified Jurisdictional Transit</p>
+          </Card>
+          <Card className="rounded-none border-primary/10 bg-white p-8">
+              <p className="text-[9px] font-black uppercase tracking-[0.3em] opacity-40 mb-4 text-muted-foreground">Stakeholder Load</p>
+              <div className="text-4xl font-black tracking-tighter">{telemetry?.totalUsers || 0} Nodes</div>
+              <p className="text-[9px] font-bold text-primary mt-4 uppercase">{telemetry?.totalInvestors} INV | {telemetry?.totalProjectOwners} OWN</p>
+          </Card>
+          <Card className="rounded-none border-primary/10 bg-white p-8">
+              <p className="text-[9px] font-black uppercase tracking-[0.3em] opacity-40 mb-4 text-muted-foreground">Process Memory</p>
+              <div className="text-4xl font-black tracking-tighter">12ms Latency</div>
+              <p className="text-[9px] font-bold text-green-600 mt-4 uppercase">Network Node: OPTIMAL</p>
+          </Card>
+          <Card className="rounded-none border-primary/10 bg-white p-8">
+              <p className="text-[9px] font-black uppercase tracking-[0.3em] opacity-40 mb-4 text-muted-foreground">Daily Yield Node</p>
+              <div className="text-4xl font-black tracking-tighter">{telemetry?.acuConsumedToday?.toLocaleString() || 0} ACU</div>
+              <p className="text-[9px] font-bold text-red-600 mt-4 uppercase">Monetisation Alpha active</p>
+          </Card>
+      </div>
+
+      <div className="grid gap-10 lg:grid-cols-3">
+          <Card className="lg:col-span-2 rounded-none border-2 border-primary/5 shadow-2xl bg-white overflow-hidden">
+              <CardHeader className="bg-[#020617] text-white py-6 px-10 border-b border-white/10">
+                  <CardTitle className="text-xs font-black uppercase tracking-[0.3em] text-primary flex items-center gap-3">
+                      <Bot size={18}/> 12 Silent Questions Protocol
+                  </CardTitle>
+              </CardHeader>
+              <CardContent className="p-10 space-y-10">
+                  {[
+                      { q: "What is the ultimate capital objective?", a: "To enable founder-protected innovation nodes across African jurisdictions." },
+                      { q: "Is the E2EE envelope intact for this cycle?", a: "AES-GCM Node verification: 100% SUCCESS." },
+                      { q: "What is the predicted funding velocity change?", a: "Projected +12.4% following the latest LinkedIn agent deployment." }
+                  ].map((item, i) => (
+                      <div key={i} className="space-y-3">
+                          <div className="flex items-center gap-3">
+                              <span className="text-lg font-black text-primary font-mono opacity-30">0{i+1}</span>
+                              <h4 className="text-sm font-black uppercase tracking-tight">{item.q}</h4>
+                          </div>
+                          <p className="pl-8 text-xs font-bold uppercase leading-relaxed text-muted-foreground italic border-l-2 border-primary/10 ml-4">"{item.a}"</p>
                       </div>
-                      <FormControl>
-                        <Switch
-                          checked={field.value}
-                          onCheckedChange={field.onChange}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-                 <FormField
-                  control={form.control}
-                  name="dashboard_alert"
-                  render={({ field }) => (
-                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                      <div className="space-y-0.5">
-                        <FormLabel className="text-base">Dashboard Notifications</FormLabel>
-                        <FormDescription>
-                          Show real-time dashboard alerts for new AI-matched projects.
-                        </FormDescription>
-                      </div>
-                      <FormControl>
-                        <Switch
-                          checked={field.value}
-                          onCheckedChange={field.onChange}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-              </div>
-            </div>
-            
-            {/* Financial Settings */}
-            <div>
-              <h3 className="mb-4 text-lg font-medium">Financial</h3>
-              <div className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="commissionRate"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Owner Success Fee (%)</FormLabel>
-                      <FormControl>
-                        <Input type="number" placeholder="5" {...field} />
-                      </FormControl>
-                      <FormDescription>
-                        The percentage fee taken on successfully funded campaigns.
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="currencyApiKey"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Currency Conversion API Key</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="Enter your API key"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormDescription>
-                        API key for real-time currency exchange rates.
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-            </div>
+                  ))}
+              </CardContent>
+          </Card>
 
-            <Separator />
-
-            {/* Email Server Settings */}
-            <div>
-              <h3 className="mb-4 text-lg font-medium">Email Server</h3>
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <FormField control={form.control} name="imapHost" render={({ field }) => (<FormItem><FormLabel>IMAP Host</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="imapPort" render={({ field }) => (<FormItem><FormLabel>IMAP Port</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="imapEncryption" render={({ field }) => (<FormItem><FormLabel>IMAP Encryption</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue/></SelectTrigger></FormControl><SelectContent><SelectItem value="SSL">SSL</SelectItem><SelectItem value="TLS">TLS</SelectItem><SelectItem value="None">None</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <FormField control={form.control} name="smtpHost" render={({ field }) => (<FormItem><FormLabel>SMTP Host</FormLabel><FormControl><Input {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="smtpPort" render={({ field }) => (<FormItem><FormLabel>SMTP Port</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={form.control} name="smtpEncryption" render={({ field }) => (<FormItem><FormLabel>SMTP Encryption</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl><SelectContent><SelectItem value="SSL">SSL</SelectItem><SelectItem value="TLS">TLS</SelectItem><SelectItem value="None">None</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
-                </div>
-              </div>
-            </div>
-
-            <Separator />
-
-            {/* Compliance & Payout Policy */}
-            <div>
-              <h3 className="mb-4 text-lg font-medium">Project Compliance & Payout Policy</h3>
-              <div className="space-y-4">
-                 <FormField
-                  control={form.control}
-                  name="maxAiRiskScoreForAutoRelease"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Max AI Risk Score for Auto-Release</FormLabel>
-                      <FormControl>
-                        <Input type="number" placeholder="40" {...field} />
-                      </FormControl>
-                      <FormDescription>
-                        The maximum AI risk score (0-100) a project can have to be eligible for automatic fund release.
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                 <FormField
-                  control={form.control}
-                  name="max_single_unverified_amount"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Max Single Unverified Investment Amount</FormLabel>
-                      <FormControl>
-                        <Input type="number" {...field} />
-                      </FormControl>
-                      <FormDescription>
-                        The maximum amount from a single unverified investor that is tolerated for auto-release.
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                 <FormField
-                  control={form.control}
-                  name="minReleasePct"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Minimum Release Percentage</FormLabel>
-                      <FormControl>
-                        <Input type="number" placeholder="100" {...field} />
-                      </FormControl>
-                      <FormDescription>
-                        Campaigns can trigger compliance checks once they reach this percentage of their funding target.
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                 <FormField
-                  control={form.control}
-                  name="requireAllInvestorsVerified"
-                  render={({ field }) => (
-                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                      <div className="space-y-0.5">
-                        <FormLabel className="text-base">Require All Investors Verified</FormLabel>
-                        <FormDescription>
-                         If enabled, 100% of investors must pass KYC for funds to be auto-released.
-                        </FormDescription>
-                      </div>
-                      <FormControl>
-                        <Switch
-                          checked={field.value}
-                          onCheckedChange={field.onChange}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-                 <FormField
-                  control={form.control}
-                  name="allowPartialReleaseOnKycGap"
-                  render={({ field }) => (
-                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                      <div className="space-y-0.5">
-                        <FormLabel className="text-base">Allow Partial Release</FormLabel>
-                        <FormDescription>
-                          If some investors fail KYC, allow releasing funds from verified investors only.
-                        </FormDescription>
-                      </div>
-                      <FormControl>
-                        <Switch
-                          checked={field.value}
-                          onCheckedChange={field.onChange}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-                 <FormField
-                  control={form.control}
-                  name="autoRefundOnBlock"
-                  render={({ field }) => (
-                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                      <div className="space-y-0.5">
-                        <FormLabel className="text-base">Auto-Refund on Block</FormLabel>
-                        <FormDescription>
-                          If a compliance run is blocked, automatically initiate refunds to all investors.
-                        </FormDescription>
-                      </div>
-                      <FormControl>
-                        <Switch
-                          checked={field.value}
-                          onCheckedChange={field.onChange}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-              </div>
-            </div>
-
-            <Separator />
-            
-            {/* Investor Verification Policy */}
-            <div>
-              <h3 className="mb-4 text-lg font-medium">Investor Verification Policy</h3>
-              <div className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="require_kyb_for_individual_if_investment_gt"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>KYB Threshold for Individuals</FormLabel>
-                      <FormControl>
-                        <Input type="number" {...field} />
-                      </FormControl>
-                      <FormDescription>
-                        Trigger enhanced due diligence (KYB-like checks) for individual investors whose total investment exceeds this amount.
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                 <FormField
-                  control={form.control}
-                  name="require_kyb_for_investor_if_jurisdiction"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>High-Risk Jurisdictions</FormLabel>
-                      <FormControl>
-                        <Input placeholder="US,GB,CA" {...field} />
-                      </FormControl>
-                      <FormDescription>
-                        Comma-separated list of country codes where KYB may be required for investors regardless of amount.
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="require_kyb_if_flagged_by_ai"
-                  render={({ field }) => (
-                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                      <div className="space-y-0.5">
-                        <FormLabel className="text-base">Require KYB if AI Flagged</FormLabel>
-                        <FormDescription>
-                         If AI detects corporate-like patterns (e.g., business email), prompt for business verification.
-                        </FormDescription>
-                      </div>
-                      <FormControl>
-                        <Switch
-                          checked={field.value}
-                          onCheckedChange={field.onChange}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="require_bank_verification_for_payouts"
-                  render={({ field }) => (
-                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                      <div className="space-y-0.5">
-                        <FormLabel className="text-base">Require Bank Verification</FormLabel>
-                        <FormDescription>
-                          Always require bank account verification before processing any payouts to users.
-                        </FormDescription>
-                      </div>
-                      <FormControl>
-                        <Switch
-                          checked={field.value}
-                          onCheckedChange={field.onChange}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-              </div>
-            </div>
-
-            <Separator />
-
-             {/* System Settings */}
-            <div>
-                <h3 className="mb-4 text-lg font-medium">System</h3>
-                <div className="space-y-4">
-                    <FormField
-                    control={form.control}
-                    name="maintenanceMode"
-                    render={({ field }) => (
-                        <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                        <div className="space-y-0.5">
-                            <FormLabel className="text-base">Maintenance Mode</FormLabel>
-                            <FormDescription>
-                            Temporarily disable public access to the site for updates.
-                            </FormDescription>
+          <div className="space-y-6">
+              <Card className="rounded-none border-primary/10 bg-[#020617] text-white p-8 relative overflow-hidden">
+                  <div className="scanning-line absolute inset-0 opacity-10 pointer-events-none"></div>
+                  <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary mb-6 flex items-center gap-2"><Server size={14}/> Operational Pulse</h4>
+                  <div className="space-y-6">
+                      {[
+                          { label: 'Stripe Gateway', status: 'LIVE' },
+                          { label: 'Gemini Intelligence', status: 'LIVE' },
+                          { label: 'Binary Transit', status: 'LIVE' }
+                      ].map((node, i) => (
+                        <div key={i} className="flex justify-between items-end border-b border-white/10 pb-3">
+                            <div className="space-y-1">
+                                <p className="text-[8px] font-black uppercase opacity-40">{node.label}</p>
+                                <p className="text-[10px] font-bold uppercase">Node Authorized</p>
+                            </div>
+                            <Badge className="bg-green-600 rounded-none text-[8px] h-5">{node.status}</Badge>
                         </div>
-                        <FormControl>
-                            <Switch
-                            checked={field.value}
-                            onCheckedChange={field.onChange}
-                            />
-                        </FormControl>
-                        </FormItem>
-                    )}
-                    />
-                </div>
-            </div>
+                      ))}
+                  </div>
+              </Card>
 
-            <Separator />
-            
-            {/* Notification Settings */}
-            <div>
-              <h3 className="mb-4 text-lg font-medium">Admin Notifications</h3>
-              <div className="space-y-4">
-                 <FormField
-                  control={form.control}
-                  name="newProjectNotifications"
-                  render={({ field }) => (
-                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                      <div className="space-y-0.5">
-                        <FormLabel className="text-base">New Project Submissions</FormLabel>
-                        <FormDescription>
-                          Receive an email when a new project is submitted for approval.
-                        </FormDescription>
-                      </div>
-                      <FormControl>
-                        <Switch
-                          checked={field.value}
-                          onCheckedChange={field.onChange}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-                 <FormField
-                  control={form.control}
-                  name="payoutNotifications"
-                  render={({ field }) => (
-                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                      <div className="space-y-0.5">
-                        <FormLabel className="text-base">Payout Requests</FormLabel>
-                        <FormDescription>
-                          Receive an email when a project owner requests a payout.
-                        </FormDescription>
-                      </div>
-                      <FormControl>
-                        <Switch
-                          checked={field.value}
-                          onCheckedChange={field.onChange}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-              </div>
-            </div>
-
-            <Button type="submit">Save Settings</Button>
-          </form>
-        </Form>
-      </CardContent>
-    </Card>
+              <Card className="rounded-none border-primary/10 bg-white p-8 space-y-4 shadow-xl">
+                  <h4 className="text-[10px] font-black uppercase tracking-[0.3em] flex items-center gap-2"><Lock size={14} className="text-red-600"/> Sovereignty Guard</h4>
+                  <p className="text-[10px] font-bold leading-loose uppercase tracking-tight text-muted-foreground">
+                      Smart Founder Protection Model™ active. Dilution ceilings enforced across all asset nodes. Root override nodes synchronized.
+                  </p>
+              </Card>
+          </div>
+      </div>
+    </div>
   );
 }

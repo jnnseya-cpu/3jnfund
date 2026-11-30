@@ -8,7 +8,7 @@ import Header from '@/components/header';
 import Footer from '@/components/footer';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Search } from 'lucide-react';
+import { Search, Loader2 } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { projectCategories as categoryOptionsData } from '@/lib/data';
 import { MultiSelect } from '@/components/ui/multi-select';
@@ -46,7 +46,9 @@ export default function ProjectsPage() {
             const data = await getPublicProjects();
             setAllProjects(data || []);
         } catch (error) {
-            console.error("Failed to fetch projects", error);
+            console.error("TELEMETRY_INGESTION_FAULT:", error);
+            // OS continues with cached or empty set
+            setAllProjects([]);
         } finally {
             setLoading(false);
         }
@@ -61,7 +63,7 @@ export default function ProjectsPage() {
     return allProjects.filter((project) => {
       const isLive = project.status === 'live';
       if (!isLive) return false;
-      
+
       const isCategoryMatch = categories.length === 0 || categories.some(cat => project.category.includes(cat));
       const isTypeMatch = type === 'all' || project.type === type;
       const isStageMatch = stage === 'all' || project.investmentStage === stage;
@@ -84,18 +86,18 @@ export default function ProjectsPage() {
       <main className="flex-grow">
         <div className="container mx-auto px-4 py-12">
           <div className="text-center mb-12">
-            <h1 className="text-4xl md:text-5xl font-bold font-headline">Explore Opportunities</h1>
-            <p className="text-muted-foreground max-w-2xl mx-auto mt-2">
-              Find the next big thing. Filter by category and investment type to discover projects that match your interests.
+            <h1 className="text-4xl md:text-5xl font-bold font-headline uppercase tracking-tighter">Asset Discovery</h1>
+            <p className="text-muted-foreground max-w-2xl mx-auto mt-2 text-sm font-medium">
+              Access the global deals pipeline. Every asset node is pre-vetted by the Intelligence Compliance Agent.
             </p>
           </div>
 
-          <div className="grid gap-4 mb-8 p-4 bg-card border rounded-lg md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-4 mb-8 p-4 bg-card/50 backdrop-blur-md border rounded-lg md:grid-cols-2 lg:grid-cols-3">
             <div className="relative flex-grow lg:col-span-3">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground opacity-50" />
               <Input
-                placeholder="Search by name or keyword..."
-                className="pl-10"
+                placeholder="Search OS project nodes..."
+                className="pl-10 text-xs font-bold uppercase h-10 bg-background/50 border-none"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
               />
@@ -105,12 +107,12 @@ export default function ProjectsPage() {
                 options={categoryOptions}
                 selected={categories}
                 onChange={setCategories}
-                placeholder="Filter by categories..."
+                placeholder="Sector focus..."
                 className="w-full"
               />
             </div>
             <Select value={stage} onValueChange={setStage}>
-                <SelectTrigger>
+                <SelectTrigger className="bg-background/50 border-none text-xs font-bold uppercase">
                   <SelectValue placeholder="All Stages" />
                 </SelectTrigger>
                 <SelectContent>
@@ -121,7 +123,7 @@ export default function ProjectsPage() {
                 </SelectContent>
             </Select>
             <Select value={type} onValueChange={setType}>
-                <SelectTrigger>
+                <SelectTrigger className="bg-background/50 border-none text-xs font-bold uppercase">
                   <SelectValue placeholder="All Types" />
                 </SelectTrigger>
                 <SelectContent>
@@ -132,15 +134,10 @@ export default function ProjectsPage() {
             </Select>
             <Input
                 type="number"
-                placeholder="Min Amount"
+                placeholder="Min Target"
+                className="bg-background/50 border-none text-xs font-bold h-10"
                 value={minAmount}
                 onChange={(e) => setMinAmount(e.target.value)}
-            />
-            <Input
-                type="number"
-                placeholder="Max Amount"
-                value={maxAmount}
-                onChange={(e) => setMaxAmount(e.target.value)}
             />
           </div>
 
@@ -155,9 +152,9 @@ export default function ProjectsPage() {
               ))}
             </div>
           ) : (
-            <div className="text-center py-20 bg-card rounded-lg">
-              <h3 className="text-xl font-semibold">No Projects Found</h3>
-              <p className="text-muted-foreground mt-2">Try adjusting your filters to find what you're looking for.</p>
+            <div className="text-center py-20 bg-card/30 rounded-lg border-2 border-dashed">
+              <h3 className="text-xl font-bold uppercase tracking-tight">No Asset Nodes Detected</h3>
+              <p className="text-muted-foreground mt-2 text-sm">Adjust operational filters to re-scan the intelligence layer.</p>
             </div>
           )}
         </div>

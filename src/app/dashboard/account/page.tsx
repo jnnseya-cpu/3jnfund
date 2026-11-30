@@ -1,4 +1,5 @@
 
+// src/app/dashboard/account/page.tsx
 'use client';
 
 import { useForm } from 'react-hook-form';
@@ -8,7 +9,6 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from '@/components/ui/card';
@@ -24,374 +24,165 @@ import {
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
-import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Switch } from '@/components/ui/switch';
-import { useAuth, useUser } from '@/firebase';
-import Image from 'next/image';
+import { useAuth, useStorage } from '@/firebase';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { getInitials } from '@/lib/utils';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
-import { Landmark, Upload, Pencil, FileText, X, MapPin, Loader2, CheckCircle, AlertTriangle, XCircle, Briefcase, TrendingUp, Lightbulb, Shield, User, Wallet, Info } from 'lucide-react';
-import React, { useRef, useState, useEffect } from 'react';
+import { Upload, Loader2, CheckCircle2, XCircle, User, Landmark, Pencil } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { countries } from '@/lib/countries';
-import { MultiSelect } from '@/components/ui/multi-select';
-import { projectCategories } from '@/lib/data';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { StripeOnboard } from '@/components/stripe-onboard';
-import type { User as AppUser } from '@/lib/types';
-import { updateUserProfile } from '@/lib/api-frontend-services';
+import type { User as AppUser, KycApplication } from '@/lib/types';
+import { updateUserProfile, submitKycApplication, getMyKycApplication } from '@/lib/api-frontend-services';
 import { getPlaceholderImage } from '@/lib/assets/placeholder-images';
 import { useSearchParams } from 'next/navigation';
-import Link from 'next/link';
-
+import { StoragePaths, uploadFile } from '@/lib/storage-service';
+import Image from 'next/image';
+import { Label } from '@/components/ui/label';
+import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
 
 const profileFormSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters."),
-  email: z.string().email(),
   bio: z.string().max(160).optional(),
   country: z.string().optional(),
 });
 
-const payoutFormSchema = z.object({
-    bankName: z.string().min(2, "Bank name is required."),
-    accountHolderName: z.string().min(2, "Account holder name is required."),
-    accountNumber: z.string().min(5, "A valid account number is required."),
-    swiftCode: z.string().min(8, "A valid SWIFT/BIC code is required."),
-});
-
-const securityFormSchema = z.object({
-    twoFactorEnabled: z.boolean(),
-});
-
-const settingsFormSchema = z.object({
-  language: z.string(),
-  timezone: z.string(),
-  emailNotifications: z.boolean(),
-});
-
 type ProfileFormValues = z.infer<typeof profileFormSchema>;
-type PayoutFormValues = z.infer<typeof payoutFormSchema>;
-type SecurityFormValues = z.infer<typeof securityFormSchema>;
-type SettingsFormValues = z.infer<typeof settingsFormSchema>;
 
 function VerificationTab() {
   const { user, refreshUser } = useAuth();
   const { toast } = useToast();
-  const appUser = user as AppUser;
-  const isProjectOwner = appUser?.role === 'ProjectOwner';
+  const [kycApp, setKycApp] = useState<KycApplication | null>(null);
+  const [loadingApp, setLoadingApp] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   
-  const handleKycSubmit = async (data: any) => {
-    if (!user) return;
+  const appUser = user as AppUser;
+  const isProjectOwner = appUser?.role === 'PROJECT_OWNER';
+
+  useEffect(() => {
+    async function loadApp() {
+        try {
+            const data = await getMyKycApplication();
+            if (data && (data as any).status !== "NOT_STARTED") {
+                setKycApp(data);
+            }
+        } catch (e) {
+            console.error(e);
+        } finally {
+            setLoadingApp(false);
+        }
+    }
+    loadApp();
+  }, []);
+  
+  const handleKycSubmit = async () => {
+    setIsSubmitting(true);
     try {
-      await updateUserProfile({ ...data, kycStatus: 'pending' });
+      await submitKycApplication({
+          firstName: appUser.name.split(' ')[0] || 'Sovereign',
+          lastName: appUser.name.split(' ')[1] || 'Node',
+          documentFrontUrl: 'https://picsum.photos/seed/id_front/600/400',
+          selfieUrl: 'https://picsum.photos/seed/selfie/600/400',
+      });
       await refreshUser();
-      toast({ title: 'KYC Information Submitted', description: 'Your documents are now under review.' });
+      toast({ title: 'KYC Node Submitted', description: 'Institutional review queue initialized.' });
+      const data = await getMyKycApplication();
+      setKycApp(data);
     } catch (error) {
-       toast({ title: 'Update Failed', description: 'Could not save KYC profile.', variant: 'destructive'});
+       toast({ title: 'Submission Fault', description: 'Verification ingestion failed.', variant: 'destructive'});
+    } finally {
+        setIsSubmitting(false);
     }
   }
 
-  const handleInvestorProfileSubmit = async (data: any) => {
-    if (!user) return;
-    try {
-      await updateUserProfile(data);
-      await refreshUser();
-      toast({ title: 'Investor Profile Saved', description: 'Your investment preferences have been updated.' });
-    } catch (error) {
-      toast({ title: 'Update Failed', description: 'Could not save investor profile.', variant: 'destructive'});
-    }
-  }
+  if (loadingApp) return <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
 
   return (
-    <Card>
-      <CardHeader>
-          <CardTitle>Verification Center</CardTitle>
-          <CardDescription>Complete your identity and profile verification to unlock all platform features.</CardDescription>
+    <Card className="rounded-none border-primary/10 shadow-xl">
+      <CardHeader className="bg-secondary/10 border-b">
+          <CardTitle className="text-sm font-black uppercase tracking-[0.2em]">Sovereign Verification Node</CardTitle>
+          <CardDescription className="text-[10px] font-bold uppercase opacity-60">Authorize your identity to enable global capital transit.</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-8">
-          <PersonalDataForm userType={isProjectOwner ? 'owner' : 'investor'} onSubmit={handleKycSubmit} />
-          {!isProjectOwner && <InvestorProfileForm user={appUser} onSubmit={handleInvestorProfileSubmit} />}
-          {isProjectOwner && <BusinessProfileForm onSubmit={handleKycSubmit} />}
+      <CardContent className="space-y-12 pt-8">
+          <div className="space-y-4">
+              <h3 className="text-xs font-black uppercase tracking-[0.3em] flex items-center gap-2 text-primary"><div className="h-1.5 w-1.5 bg-primary" /> Individual KYC</h3>
+              
+              {appUser.kycStatus === 'passed' ? (
+                  <Alert className="bg-green-50 border-green-200 text-green-800 rounded-none">
+                      <CheckCircle2 className="h-4 w-4 text-green-600" />
+                      <AlertTitle className="text-[10px] font-black uppercase">Verified</AlertTitle>
+                      <AlertDescription className="text-xs font-bold uppercase">Institutional node active. Capital transit enabled.</AlertDescription>
+                  </Alert>
+              ) : appUser.kycStatus === 'SUBMITTED' || appUser.kycStatus === 'pending' ? (
+                  <Alert className="bg-amber-50 border-amber-200 text-amber-800 rounded-none">
+                      <Loader2 className="h-4 w-4 animate-spin text-amber-600" />
+                      <AlertTitle className="text-[10px] font-black uppercase">In Review</AlertTitle>
+                      <AlertDescription className="text-xs font-bold uppercase">Diligence agent scanning documents. Estimated cycle: 24h.</AlertDescription>
+                  </Alert>
+              ) : appUser.kycStatus === 'REJECTED' || appUser.kycStatus === 'failed' ? (
+                   <Alert variant="destructive" className="rounded-none">
+                      <XCircle className="h-4 w-4" />
+                      <AlertTitle className="text-[10px] font-black uppercase">Rejected</AlertTitle>
+                      <AlertDescription className="text-xs font-bold uppercase">{kycApp?.adminNotes || 'Verification node rejected by compliance.'}</AlertDescription>
+                  </Alert>
+              ) : (
+                  <div className="p-8 border-2 border-dashed border-primary/10 text-center space-y-6">
+                    <User className="h-10 w-10 mx-auto text-primary opacity-20" />
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Identity Ingestion Required</p>
+                    <Button onClick={handleKycSubmit} disabled={isSubmitting} className="rounded-none font-black text-[10px] uppercase h-11 px-8 shadow-xl shadow-primary/10">
+                        {isSubmitting ? <Loader2 className="mr-2 animate-spin h-4 w-4" /> : <Upload className="mr-2 h-4 w-4" />}
+                        Authorize Identity Transit
+                    </Button>
+                </div>
+              )}
+          </div>
+
+          {isProjectOwner && (
+            <div className="space-y-4 border-t border-primary/5 pt-8">
+                <h3 className="text-xs font-black uppercase tracking-[0.3em] flex items-center gap-2 text-primary"><div className="h-1.5 w-1.5 bg-primary" /> Entity KYB</h3>
+                <p className="text-[10px] font-bold uppercase text-muted-foreground leading-loose">Business verification is mandatory for Project Owners. Identity node must be verified before initializing KYB.</p>
+                {appUser.kycStatus === 'passed' ? (
+                    <Button variant="outline" className="rounded-none font-black text-[10px] uppercase border-2 border-primary/20 h-11">Initialize Business Diligence</Button>
+                ) : (
+                    <Badge variant="secondary" className="rounded-none text-[8px] font-black uppercase tracking-widest h-6 opacity-50">Awaiting Individual Verification</Badge>
+                )}
+            </div>
+          )}
       </CardContent>
     </Card>
   )
 }
 
-function PersonalDataForm({ userType = "owner", onSubmit }: { userType: 'owner' | 'investor', onSubmit: (data: any) => void }) {
-  const { user, refreshUser } = useAuth();
-  const [loading, setLoading] = useState(false);
-  const appUser = user as AppUser;
-
-  const handleSimulateSubmit = async () => {
-    setLoading(true);
-    await onSubmit({ kycStatus: 'pending' });
-    // This is important to re-fetch the user profile from the backend
-    await refreshUser(); 
-    setLoading(false);
-  }
-
-  const getStatusContent = () => {
-    switch (appUser.kycStatus) {
-      case 'passed':
-        return <Alert variant="default" className="bg-green-50 border-green-200 text-green-800 dark:bg-green-900/20 dark:border-green-700 dark:text-green-300"><CheckCircle className="h-4 w-4 text-green-600" /><AlertTitle>Verified</AlertTitle><AlertDescription>Your identity has been successfully verified.</AlertDescription></Alert>;
-      case 'pending':
-        return <Alert variant="default" className="bg-yellow-50 border-yellow-200 text-yellow-800 dark:bg-yellow-900/20 dark:border-yellow-700 dark:text-yellow-300"><Loader2 className="h-4 w-4 animate-spin text-yellow-600" /><AlertTitle>In Review</AlertTitle><AlertDescription>Your documents are under review. This usually takes 1-2 business days.</AlertDescription></Alert>;
-      case 'failed':
-        return <Alert variant="destructive"><XCircle className="h-4 w-4" /><AlertTitle>Verification Failed</AlertTitle><AlertDescription>Please check your email for more details or contact support.</AlertDescription></Alert>;
-      default:
-        return (
-            <>
-                <p className="text-sm text-muted-foreground">To invest or create projects, you need to complete identity verification.</p>
-                <Button onClick={handleSimulateSubmit} disabled={loading}>
-                    {loading && <Loader2 className="h-4 w-4 animate-spin mr-2" />}
-                    Start Identity Verification
-                </Button>
-            </>
-        )
-    }
-  }
-
-  return (
-    <Card>
-      <CardHeader>
-        <h2 className="text-xl font-semibold flex items-center gap-2">
-          <User size={20} /> Identity Verification (KYC)
-        </h2>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {getStatusContent()}
-      </CardContent>
-    </Card>
-  );
-}
-
-const investorProfileSchema = z.object({
-  risk_tolerance: z.enum(['low', 'medium', 'high']).optional(),
-  min_investment: z.coerce.number().optional(),
-  max_investment: z.coerce.number().optional(),
-  preferred_categories: z.array(z.string()).optional(),
-  preferred_countries: z.array(z.string()).optional(),
-  preferred_investment_types: z.array(z.enum(['Equity', 'Royalty'])).optional(),
-  ai_recommendation_opt_in: z.boolean().default(true).optional(),
-});
-
-function InvestorProfileForm({ onSubmit, user }: { onSubmit: (data: any) => void, user: AppUser | null }) {
-    const form = useForm<z.infer<typeof investorProfileSchema>>({
-      resolver: zodResolver(investorProfileSchema),
-      defaultValues: {
-        risk_tolerance: user?.risk_tolerance || 'medium',
-        min_investment: user?.min_investment || undefined,
-        max_investment: user?.max_investment || undefined,
-        preferred_categories: user?.preferred_categories || [],
-        preferred_countries: user?.preferred_countries || [],
-        preferred_investment_types: user?.preferred_investment_types || [],
-        ai_recommendation_opt_in: user?.ai_recommendation_opt_in ?? true,
-      }
-    });
-
-    const categoryOptions = projectCategories.map(cat => ({ label: cat, value: cat }));
-    const countryOptions = countries.map(c => ({ label: c, value: c }));
-
-    return (
-        <div className="space-y-6">
-            <Card>
-                <CardHeader>
-                    <h2 className="text-xl font-semibold flex items-center gap-2">
-                        <Wallet size={20} /> Investment Profile
-                    </h2>
-                    <p className="text-gray-500 text-sm">Help us tailor project recommendations to your preferences.</p>
-                </CardHeader>
-                <CardContent>
-                  <Form {...form}>
-                    <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                      <div className="grid md:grid-cols-2 gap-6">
-                        <FormField control={form.control} name="risk_tolerance" render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Risk Tolerance</FormLabel>
-                            <Select onValueChange={field.onChange} defaultValue={field.value}>
-                              <FormControl><SelectTrigger><SelectValue placeholder="Select your risk appetite" /></SelectTrigger></FormControl>
-                              <SelectContent>
-                                <SelectItem value="low">Low</SelectItem>
-                                <SelectItem value="medium">Medium</SelectItem>
-                                <SelectItem value="high">High</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </FormItem>
-                        )} />
-                         <FormField control={form.control} name="preferred_investment_types" render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Preferred Funding Types</FormLabel>
-                               <MultiSelect
-                                options={[{label: 'Equity', value: 'Equity'}, {label: 'Royalty', value: 'Royalty'}]}
-                                selected={field.value || []}
-                                onChange={field.onChange}
-                                placeholder="Select funding types..."
-                                className="w-full"
-                              />
-                            </FormItem>
-                        )} />
-                      </div>
-
-                       <div className="grid md:grid-cols-2 gap-6">
-                          <FormField control={form.control} name="min_investment" render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Minimum Investment</FormLabel>
-                              <FormControl><Input type="number" placeholder="e.g., 500" {...field} value={field.value ?? ''} /></FormControl>
-                            </FormItem>
-                          )} />
-                           <FormField control={form.control} name="max_investment" render={({ field }) => (
-                            <FormItem>
-                              <FormLabel>Maximum Investment</FormLabel>
-                              <FormControl><Input type="number" placeholder="e.g., 10000" {...field} value={field.value ?? ''} /></FormControl>
-                            </FormItem>
-                          )} />
-                       </div>
-
-                      <div>
-                          <FormField control={form.control} name="preferred_categories" render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Preferred Categories</FormLabel>
-                                <MultiSelect
-                                  options={categoryOptions}
-                                  selected={field.value || []}
-                                  onChange={field.onChange}
-                                  placeholder="Select your preferred categories..."
-                                  className="w-full"
-                                />
-                              </FormItem>
-                          )} />
-                      </div>
-
-                       <div>
-                          <FormField control={form.control} name="preferred_countries" render={({ field }) => (
-                              <FormItem>
-                                <FormLabel>Preferred Countries</FormLabel>
-                                <MultiSelect
-                                  options={countryOptions}
-                                  selected={field.value || []}
-                                  onChange={field.onChange}
-                                  placeholder="Select countries you are interested in..."
-                                  className="w-full"
-                                />
-                              </FormItem>
-                          )} />
-                      </div>
-
-                       <FormField control={form.control} name="ai_recommendation_opt_in" render={({ field }) => (
-                          <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                            <div className="space-y-0.5">
-                              <FormLabel className="text-base">AI Project Recommendations</FormLabel>
-                              <FormDescription>
-                                Receive email and dashboard notifications for new projects that match your profile.
-                              </FormDescription>
-                            </div>
-                            <FormControl>
-                              <Switch
-                                checked={field.value}
-                                onCheckedChange={field.onChange}
-                              />
-                            </FormControl>
-                          </FormItem>
-                        )} />
-
-                       <div className="text-right">
-                          <Button type="submit">Save Investor Profile</Button>
-                      </div>
-                    </form>
-                  </Form>
-                </CardContent>
-            </Card>
-        </div>
-    );
-}
-
-function BusinessProfileForm({ onSubmit }: { onSubmit: (data: any) => void }) {
-  const { user } = useAuth();
-  const appUser = user as AppUser;
-
-  const handleSimulateSubmit = async () => {
-    await onSubmit({ kybStatus: 'pending' });
-  }
-
-  const getStatusContent = () => {
-      // Assuming a similar status field for KYB exists or will be added
-      const kybStatus = (appUser as any).kybStatus || 'not_started'; 
-
-      switch (kybStatus) {
-        case 'passed':
-          return <Alert variant="default" className="bg-green-50 border-green-200 text-green-800 dark:bg-green-900/20 dark:border-green-700 dark:text-green-300"><CheckCircle className="h-4 w-4 text-green-600" /><AlertTitle>Verified</AlertTitle><AlertDescription>Your business has been successfully verified.</AlertDescription></Alert>;
-        case 'pending':
-          return <Alert variant="default" className="bg-yellow-50 border-yellow-200 text-yellow-800 dark:bg-yellow-900/20 dark:border-yellow-700 dark:text-yellow-300"><Loader2 className="h-4 w-4 animate-spin text-yellow-600" /><AlertTitle>In Review</AlertTitle><AlertDescription>Your business documents are under review.</AlertDescription></Alert>;
-        case 'failed':
-          return <Alert variant="destructive"><XCircle className="h-4 w-4" /><AlertTitle>Verification Failed</AlertTitle><AlertDescription>Please contact support for more information.</AlertDescription></Alert>;
-        default:
-          return (
-              <>
-                  <p className="text-sm text-muted-foreground mb-4">Business verification is required for all Project Owners to ensure compliance and security for investors. Please be prepared to provide company registration documents, proof of address, and details of beneficial owners.</p>
-                  <Button onClick={handleSimulateSubmit}>Start Business Verification</Button>
-              </>
-          )
-      }
-  }
-
-
-  return (
-    <div className="space-y-6 mt-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Business Profile (KYB)</CardTitle>
-          <CardDescription>
-            Provide details about your legal entity to complete verification.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-            {getStatusContent()}
-        </CardContent>
-      </Card>
-    </div>
-  );
-}
-
-
 export default function AccountSettingsPage() {
   const { user, refreshUser } = useAuth();
+  const storage = useStorage();
   const { toast } = useToast();
   const searchParams = useSearchParams();
-  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
-  const [coverPreview, setCoverPreview] = useState<string | null>(null);
-  const avatarInputRef = useRef<HTMLInputElement>(null);
-  const coverInputRef = useRef<HTMLInputElement>(null);
+  const [isUploading, setIsUploading] = useState(false);
   
   const appUser = user as AppUser;
-  const role = appUser?.role || 'Investor';
+  const role = appUser?.role || 'INVESTOR';
   const defaultTab = searchParams.get('tab') || 'profile';
+
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const coverInputRef = useRef<HTMLInputElement>(null);
 
   const profileForm = useForm<ProfileFormValues>({
     resolver: zodResolver(profileFormSchema),
     defaultValues: {
       name: appUser?.name || '',
-      email: appUser?.email || '',
-      bio: appUser?.bio || '',
-      country: appUser?.country || '',
+      bio: (appUser as any).bio || '',
+      country: (appUser as any).country || '',
     },
   });
 
@@ -399,20 +190,11 @@ export default function AccountSettingsPage() {
     if (appUser) {
       profileForm.reset({
         name: appUser.name || '',
-        email: appUser.email || '',
-        bio: appUser.bio || '',
-        country: appUser.country || '',
+        bio: (appUser as any).bio || '',
+        country: (appUser as any).country || '',
       });
-      setAvatarPreview(appUser.avatarUrl || null);
-      setCoverPreview(appUser.coverImageUrl || null);
     }
   }, [appUser, profileForm]);
-
-  const payoutForm = useForm<PayoutFormValues>({ resolver: zodResolver(payoutFormSchema), defaultValues: { bankName: '', accountHolderName: '', accountNumber: '', swiftCode: '' } });
-  const securityForm = useForm<SecurityFormValues>({ resolver: zodResolver(securityFormSchema), defaultValues: { twoFactorEnabled: false } });
-  const settingsForm = useForm<SettingsFormValues>({ resolver: zodResolver(settingsFormSchema), defaultValues: { language: 'en', timezone: 'gmt-5', emailNotifications: true } });
-
-  const isProjectOwner = role === 'ProjectOwner';
 
   async function onProfileSubmit(data: ProfileFormValues) {
     if (!appUser) return;
@@ -423,233 +205,125 @@ export default function AccountSettingsPage() {
         country: data.country
       });
       await refreshUser();
-      toast({ title: 'Profile Updated', description: 'Your profile has been saved.' });
+      toast({ title: 'Operational State Synced', description: 'User memory updated.' });
     } catch (error) {
-       toast({ title: 'Update Failed', description: 'Could not save profile changes.', variant: 'destructive'});
+       toast({ title: 'Sync Fault', description: 'Institutional memory update failed.', variant: 'destructive'});
     }
   }
 
-  function onSettingsSubmit(data: SettingsFormValues) { toast({ title: 'Settings Updated', description: 'Your settings have been saved.' }); }
-  function onPayoutSubmit(data: PayoutFormValues) { toast({ title: 'Payout Details Updated', description: 'Your payout information has been saved.' }); }
-  function onSecuritySubmit(data: SecurityFormValues) { toast({ title: 'Security Settings Updated', description: `Two-Factor Authentication has been ${data.twoFactorEnabled ? 'enabled' : 'disabled'}.` }); }
-  
-  function onDeleteAccount() { console.log('Account deletion initiated.'); }
-
-  const handleAvatarChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>, type: 'avatar' | 'cover') => {
     const file = event.target.files?.[0];
-    if (file) {
-      const url = URL.createObjectURL(file);
-      setAvatarPreview(url);
-      await updateUserProfile({ avatarUrl: url, avatarHint: 'person profile' });
-      await refreshUser();
-      toast({ title: 'Avatar Updated' });
+    if (!file || !appUser) return;
+
+    setIsUploading(true);
+    try {
+        const path = type === 'avatar' ? StoragePaths.avatar(appUser.id) : StoragePaths.cover(appUser.id);
+        const result = await uploadFile(storage, path, file);
+
+        if (result.success) {
+            await updateUserProfile(type === 'avatar' ? { avatarUrl: result.url } : { coverUrl: result.url });
+            await refreshUser();
+            toast({ title: 'Binary Node Synced', description: `${type === 'avatar' ? 'Avatar' : 'Cover'} updated successfully.` });
+        } else {
+            toast({ variant: 'destructive', title: 'Transit Fault', description: result.error });
+        }
+    } catch (e) {
+        toast({ variant: 'destructive', title: 'System Error', description: 'Fatal storage exception.' });
+    } finally {
+        setIsUploading(false);
     }
   };
 
-  const handleCoverChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      const url = URL.createObjectURL(file);
-      setCoverPreview(url);
-      await updateUserProfile({ coverImageUrl: url, coverImageHint: 'abstract background' });
-      await refreshUser();
-      toast({ title: 'Cover Image Updated' });
-    }
-  };
+  if (!appUser) return <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
 
-  if (!appUser) return <Loader2 className="h-8 w-8 animate-spin mx-auto my-12" />;
-
-  const displayName = appUser.name || appUser.email || 'User';
-  
-  const coverImage = getPlaceholderImage(appUser.coverImageHint || 'fallback');
+  const displayName = appUser.name || appUser.email || 'Sovereign Node';
   const avatarImage = getPlaceholderImage(appUser.avatarHint || 'user-avatar-4');
-
+  const coverImage = getPlaceholderImage('fallback');
 
   return (
-    <div className="space-y-6">
-      <div className="relative h-48 w-full rounded-lg bg-card group">
-         <Image src={coverPreview || coverImage.imageUrl} alt="Cover image" fill className="object-cover rounded-lg" data-ai-hint={coverImage.imageHint}/>
-        <div className="absolute inset-0 bg-black/30 rounded-lg"></div>
-        <div className="absolute bottom-4 left-4 flex items-end gap-4">
-          <div className="relative">
-            <Avatar className="h-24 w-24 border-4 border-background">
-              <AvatarImage src={avatarPreview || avatarImage.imageUrl} alt={displayName} data-ai-hint={avatarImage.imageHint} />
-              <AvatarFallback className="text-3xl">{getInitials(displayName)}</AvatarFallback>
-            </Avatar>
-            <label htmlFor="avatar-upload" className="absolute inset-0 bg-black/50 flex items-center justify-center text-white opacity-0 group-hover:opacity-100 rounded-full cursor-pointer transition-opacity" onClick={() => avatarInputRef.current?.click()}>
-              <Pencil className="h-6 w-6" />
-            </label>
-            <input ref={avatarInputRef} id="avatar-upload" type="file" accept="image/*" className="hidden" onChange={handleAvatarChange} />
+    <div className="max-w-5xl mx-auto space-y-10">
+       <header className="flex flex-col items-stretch bg-white border-2 border-primary/5 shadow-2xl relative overflow-hidden">
+          <div className="relative h-48 bg-slate-900 group">
+              <Image src={(appUser as any).coverUrl || coverImage.imageUrl} alt="Cover" fill className="object-cover opacity-50 transition-opacity group-hover:opacity-60" />
+              <Button size="sm" variant="outline" className="absolute top-4 right-4 rounded-none bg-white/10 text-white border-white/20 font-black text-[9px] uppercase tracking-widest h-8" onClick={() => coverInputRef.current?.click()} disabled={isUploading}>
+                  <Upload className="mr-2 h-3 w-3" /> Edit Interface Cover
+              </Button>
+              <input ref={coverInputRef} type="file" className="hidden" accept="image/*" onChange={(e) => handleFileChange(e, 'cover')} />
           </div>
-           <div className="pb-2">
-              <h1 className="text-2xl font-bold text-white [text-shadow:0_1px_3px_rgb(0_0_0_/_0.4)]">{displayName}</h1>
-              <p className="text-sm text-gray-200 [text-shadow:0_1px_2px_rgb(0_0_0_/_0.5)]">{appUser.email}</p>
+          
+          <div className="px-10 pb-10 -mt-12 relative z-10 flex flex-col md:flex-row items-end gap-8">
+              <div className="relative group">
+                  <Avatar className="h-32 w-32 rounded-none border-4 border-white shadow-2xl">
+                    <AvatarImage src={(appUser as any).avatarUrl || avatarImage.imageUrl} alt={displayName} className="object-cover" />
+                    <AvatarFallback className="rounded-none bg-secondary text-3xl font-black">{getInitials(displayName)}</AvatarFallback>
+                  </Avatar>
+                  <label className="absolute inset-0 bg-black/50 flex items-center justify-center text-white opacity-0 group-hover:opacity-100 cursor-pointer transition-opacity" onClick={() => avatarInputRef.current?.click()}>
+                    <Pencil className="h-6 w-6" />
+                  </label>
+                  <input ref={avatarInputRef} type="file" className="hidden" accept="image/*" onChange={(e) => handleFileChange(e, 'avatar')} />
+              </div>
+              <div className="flex-1 space-y-2 pb-2">
+                  <div className="flex items-center gap-3">
+                    <h1 className="text-4xl font-black uppercase tracking-tighter">{displayName}</h1>
+                    <Badge className="rounded-none bg-primary text-white font-black text-[10px] uppercase tracking-widest">{role}</Badge>
+                  </div>
+                  <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">{appUser.email} | ID: {appUser.id.slice(0,12)}</p>
+              </div>
           </div>
-        </div>
-         <Button size="sm" variant="outline" className="absolute top-4 right-4 bg-background/70 hover:bg-background" onClick={() => coverInputRef.current?.click()}>
-            <Upload className="mr-2 h-4 w-4" />Edit Cover
-          </Button>
-          <input ref={coverInputRef} id="cover-upload" type="file" accept="image/*" className="hidden" onChange={handleCoverChange} />
-      </div>
+       </header>
 
-       <Tabs defaultValue={defaultTab}>
-        <TabsList>
-          <TabsTrigger value="profile">Profile</TabsTrigger>
-          <TabsTrigger value="verification">Verification</TabsTrigger>
-          <TabsTrigger value="payouts">Payouts</TabsTrigger>
-          <TabsTrigger value="security">Security</TabsTrigger>
-          <TabsTrigger value="settings">Settings</TabsTrigger>
-          <TabsTrigger value="delete_account">Delete Account</TabsTrigger>
+       <Tabs defaultValue={defaultTab} className="w-full">
+        <TabsList className="bg-secondary/50 h-14 p-1 rounded-none border-b border-primary/10 w-full justify-start overflow-x-auto gap-4">
+          <TabsTrigger value="profile" className="rounded-none data-[state=active]:bg-primary data-[state=active]:text-white font-black text-[10px] uppercase tracking-widest h-full px-8">Operational Parameters</TabsTrigger>
+          <TabsTrigger value="verification" className="rounded-none data-[state=active]:bg-primary data-[state=active]:text-white font-black text-[10px] uppercase tracking-widest h-full px-8">Compliance Node</TabsTrigger>
+          <TabsTrigger value="payouts" className="rounded-none data-[state=active]:bg-primary data-[state=active]:text-white font-black text-[10px] uppercase tracking-widest h-full px-8">Capital Transit</TabsTrigger>
         </TabsList>
-        <TabsContent value="profile">
-            <Card><CardHeader><CardTitle>Public Profile</CardTitle><CardDescription>This is how others will see you on the site.</CardDescription></CardHeader>
-                <CardContent>
+        
+        <TabsContent value="profile" className="mt-10">
+            <Card className="rounded-none border-primary/5 shadow-xl bg-white"><CardHeader className="bg-secondary/5 border-b"><CardTitle className="text-xs font-black uppercase tracking-[0.2em]">Institutional Profile</CardTitle></CardHeader>
+                <CardContent className="p-10 pt-8">
                 <Form {...profileForm}>
-                    <form onSubmit={profileForm.handleSubmit(onProfileSubmit)} className="space-y-8">
-                    <FormField control={profileForm.control} name="name" render={({ field }) => (<FormItem><FormLabel>Name</FormLabel><FormControl><Input placeholder="Your name" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <FormField control={profileForm.control} name="email" render={({ field }) => (<FormItem><FormLabel>Email</FormLabel><FormControl><Input placeholder="Your email" {...field} disabled /></FormControl><p className="text-sm text-muted-foreground">You can't change your email address.</p><FormMessage /></FormItem>)} />
-                     <FormField
+                    <form onSubmit={profileForm.handleSubmit(onProfileSubmit)} className="space-y-10 max-w-2xl">
+                    <FormField control={profileForm.control} name="name" render={({ field }) => (<FormItem><FormLabel className="text-[10px] font-black uppercase opacity-60">Full Legal Name</FormLabel><FormControl><Input {...field} className="rounded-none h-12 font-bold border-2" /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField
                         control={profileForm.control}
                         name="country"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Country of Residence</FormLabel>
+                            <FormLabel className="text-[10px] font-black uppercase opacity-60">Jurisdiction</FormLabel>
                             <Select onValueChange={field.onChange} defaultValue={field.value}>
-                              <FormControl>
-                                <SelectTrigger>
-                                  <SelectValue placeholder="Select your country" />
-                                </SelectTrigger>
-                              </FormControl>
-                              <SelectContent>
-                                {countries.map((country) => (
-                                  <SelectItem key={country} value={country}>
-                                    {country}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
+                              <FormControl><SelectTrigger className="rounded-none h-12 font-bold border-2"><SelectValue placeholder="Select Jurisdiction" /></SelectTrigger></FormControl>
+                              <SelectContent>{countries.map((c) => (<SelectItem key={c} value={c}>{c}</SelectItem>))}</SelectContent>
                             </Select>
-                             <FormDescription>
-                                This determines which payout methods are available to you.
-                            </FormDescription>
                             <FormMessage />
                           </FormItem>
                         )}
                       />
-                    <FormField control={profileForm.control} name="bio" render={({ field }) => (<FormItem><FormLabel>Bio</FormLabel><FormControl><Textarea placeholder="Tell us a little bit about yourself" className="resize-none" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <Button type="submit">Update profile</Button>
+                    <FormField control={profileForm.control} name="bio" render={({ field }) => (<FormItem><FormLabel className="text-[10px] font-black uppercase opacity-60">Professional Brief</FormLabel><FormControl><Textarea className="rounded-none border-2 min-h-[120px]" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    <Button type="submit" className="rounded-none font-black text-xs uppercase tracking-widest h-12 px-10 shadow-xl shadow-primary/20">Sync Memory Node</Button>
                     </form>
                 </Form>
                 </CardContent>
             </Card>
         </TabsContent>
-        <TabsContent value="verification">
+        
+        <TabsContent value="verification" className="mt-10">
             <VerificationTab />
         </TabsContent>
-        <TabsContent value="payouts">
-            {isProjectOwner ? (
-                appUser && <StripeOnboard user={appUser} />
-            ) : appUser.payoutBlocked ? (
-                 <Card>
-                    <CardHeader>
-                        <CardTitle>Payouts Blocked</CardTitle>
-                        <CardDescription>Additional verification is required to enable payouts.</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <Alert variant="destructive">
-                            <AlertTriangle className="h-4 w-4" />
-                            <AlertTitle>Action Required</AlertTitle>
-                            <AlertDescription>
-                                Your account is not eligible for automated payouts via Stripe. Please complete our manual verification process to enable payouts.
-                            </AlertDescription>
-                        </Alert>
-                        <Button asChild className="mt-4">
-                            <Link href="/dashboard/fallback-kyc">Start Manual Verification</Link>
-                        </Button>
-                    </CardContent>
-                </Card>
+        
+        <TabsContent value="payouts" className="mt-10">
+            {role === 'PROJECT_OWNER' ? (
+                <StripeOnboard user={appUser} />
             ) : (
-                <Card>
-                    <CardHeader>
-                        <CardTitle>Payout Details</CardTitle>
-                        <CardDescription>Manage your bank account for receiving royalty payments.</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                        <Form {...payoutForm}>
-                            <form onSubmit={payoutForm.handleSubmit(onPayoutSubmit)} className="space-y-8">
-                                <FormField control={payoutForm.control} name="bankName" render={({ field }) => (<FormItem><FormLabel>Bank Name</FormLabel><FormControl><Input placeholder="e.g., Global Bank Inc." {...field} /></FormControl><FormMessage /></FormItem>)} />
-                                <FormField control={payoutForm.control} name="accountHolderName" render={({ field }) => (<FormItem><FormLabel>Account Holder Name</FormLabel><FormControl><Input placeholder="e.g., John Doe" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                                <div className="grid md:grid-cols-2 gap-8">
-                                    <FormField control={payoutForm.control} name="accountNumber" render={({ field }) => (<FormItem><FormLabel>Account Number / IBAN</FormLabel><FormControl><Input placeholder="Enter account number" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                                    <FormField control={payoutForm.control} name="swiftCode" render={({ field }) => (<FormItem><FormLabel>SWIFT / BIC Code</FormLabel><FormControl><Input placeholder="Enter SWIFT or BIC code" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                                </div>
-                                <Button type="submit">Save Payout Details</Button>
-                            </form>
-                        </Form>
+                <Card className="rounded-none border-primary/5 shadow-xl bg-white">
+                    <CardHeader className="bg-secondary/5 border-b"><CardTitle className="text-xs font-black uppercase tracking-[0.2em]">Bank Node Calibration</CardTitle></CardHeader>
+                    <CardContent className="p-10 text-center space-y-6">
+                        <Landmark className="h-12 w-12 mx-auto text-primary opacity-20" />
+                        <p className="text-sm font-bold uppercase tracking-tight max-w-sm mx-auto">Bank node synchronization is only required for capital disbursement cycles.</p>
+                        <Badge variant="outline" className="rounded-none font-black text-[9px] uppercase h-6 tracking-[0.2em] border-primary/20">INVESTOR PROTOCOL ACTIVE</Badge>
                     </CardContent>
                 </Card>
             )}
-        </TabsContent>
-         <TabsContent value="security">
-            <Card>
-                <CardHeader>
-                    <CardTitle>Security</CardTitle>
-                    <CardDescription>Manage your account security settings.</CardDescription>
-                </CardHeader>
-                <CardContent>
-                   <Form {...securityForm}>
-                        <form onSubmit={securityForm.handleSubmit(onSecuritySubmit)} className="space-y-8">
-                            <FormField
-                                control={securityForm.control}
-                                name="twoFactorEnabled"
-                                render={({ field }) => (
-                                    <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                                    <div className="space-y-0.5">
-                                        <FormLabel className="text-base">Two-Factor Authentication</FormLabel>
-                                        <p className="text-sm text-muted-foreground">
-                                        Add an extra layer of security to your account.
-                                        </p>
-                                    </div>
-                                    <FormControl>
-                                        <Switch
-                                        checked={field.value}
-                                        onCheckedChange={field.onChange}
-                                        />
-                                    </FormControl>
-                                    </FormItem>
-                                )}
-                            />
-                            <Button type="submit">Update Security Settings</Button>
-                        </form>
-                   </Form>
-                </CardContent>
-            </Card>
-        </TabsContent>
-        <TabsContent value="settings">
-            <Card><CardHeader><CardTitle>General Settings</CardTitle><CardDescription>Manage your language, timezone, and notification preferences.</CardDescription></CardHeader>
-                <CardContent>
-                   <Form {...settingsForm}>
-                        <form onSubmit={settingsForm.handleSubmit(onSettingsSubmit)} className="space-y-8">
-                            <FormField control={settingsForm.control} name="language" render={({ field }) => (<FormItem><FormLabel>Language</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select a language" /></SelectTrigger></FormControl><SelectContent><SelectItem value="en">English</SelectItem><SelectItem value="es">Español</SelectItem><SelectItem value="fr">Français</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
-                            <FormField control={settingsForm.control} name="timezone" render={({ field }) => (<FormItem><FormLabel>Timezone</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger><SelectValue placeholder="Select a timezone" /></SelectTrigger></FormControl><SelectContent><SelectItem value="gmt-5">Eastern Time (GMT-5)</SelectItem><SelectItem value="gmt-8">Pacific Time (GMT-8)</SelectItem><SelectItem value="gmt">Greenwich Mean Time (GMT)</SelectItem></SelectContent></Select><FormMessage /></FormItem>)} />
-                            <FormField control={settingsForm.control} name="emailNotifications" render={({ field }) => (<FormItem className="flex flex-row items-center justify-between rounded-lg border p-4"><div className="space-y-0.5"><FormLabel className="text-base">Email Notifications</FormLabel><p className="text-sm text-muted-foreground">Receive emails about project updates and platform news.</p></div><FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl></FormItem>)} />
-                             <Button type="submit">Update settings</Button>
-                        </form>
-                   </Form>
-                </CardContent>
-            </Card>
-        </TabsContent>
-         <TabsContent value="delete_account">
-            <Card className="border-destructive"><CardHeader><CardTitle>Delete Account</CardTitle><CardDescription>Permanently remove your account and all of your content from the platform. This action is not reversible.</CardDescription></CardHeader>
-                <CardFooter className="flex justify-start">
-                <AlertDialog>
-                    <AlertDialogTrigger asChild><Button variant="destructive">Delete Account</Button></AlertDialogTrigger>
-                    <AlertDialogContent>
-                    <AlertDialogHeader><AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle><AlertDialogDescription>This action cannot be undone. This will permanently delete your account and remove your data from our servers.</AlertDialogDescription></AlertDialogHeader>
-                    <AlertDialogFooter><AlertDialogCancel>Cancel</AlertDialogCancel><AlertDialogAction className="bg-destructive hover:bg-destructive/90" onClick={onDeleteAccount}>Continue</AlertDialogAction></AlertDialogFooter>
-                    </AlertDialogContent>
-                </AlertDialog>
-                </CardFooter>
-            </Card>
         </TabsContent>
       </Tabs>
     </div>

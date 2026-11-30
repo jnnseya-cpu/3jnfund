@@ -5,7 +5,17 @@
 import { getAuth } from "firebase/auth";
 import { app } from "@/firebase/config";
 
-const API_BASE_URL = "/api/v1";
+/**
+ * @fileOverview Institutional API Client V33 (Hardened).
+ * Instrumented with high-fidelity error telemetry nodes.
+ */
+
+const getApiBaseUrl = () => {
+    if (process.env.NEXT_PUBLIC_BACKEND_URL) return process.env.NEXT_PUBLIC_BACKEND_URL + "/api/v1";
+    return "/api/v1";
+};
+
+const API_BASE_URL = getApiBaseUrl();
 
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -13,7 +23,7 @@ export interface ApiRequestOptions {
   method?: HttpMethod;
   headers?: Record<string, string>;
   body?: any;
-  auth?: boolean; // whether to attach Firebase ID token
+  auth?: boolean;
 }
 
 export async function apiRequest<T = unknown>(
@@ -27,45 +37,65 @@ export async function apiRequest<T = unknown>(
     ...headers,
   };
 
-  // Attach Firebase ID token if auth = true and user is logged in
+  // 1. Authorization Ingestion Node
   if (auth) {
     const authInstance = getAuth(app);
-    const user = authInstance.currentUser;
-    if (!user) {
-      throw new Error("Not authenticated for API request");
+    const firebaseUser = authInstance.currentUser;
+    
+    // In Sandbox mode, we use the local identity node
+    const sandboxUserStr = typeof window !== 'undefined' ? localStorage.getItem('appUser') : null;
+    
+    if (firebaseUser) {
+      const idToken = await firebaseUser.getIdToken();
+      finalHeaders["Authorization"] = `Bearer ${idToken}`;
+    } else if (sandboxUserStr) {
+      try {
+        const sandboxUser = JSON.parse(sandboxUserStr);
+        // Pass the sandbox UID in a special header for the harmonized middleware
+        finalHeaders["X-Sandbox-Node-ID"] = sandboxUser.uid || sandboxUser.id;
+      } catch (e) {}
     }
-
-    const idToken = await user.getIdToken(true); // Force refresh token
-    finalHeaders["Authorization"] = `Bearer ${idToken}`;
   }
 
-  const res = await fetch(url, {
-    method,
-    headers: finalHeaders,
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  try {
+    const res = await fetch(url, {
+      method,
+      headers: finalHeaders,
+      body: body ? JSON.stringify(body) : undefined,
+      credentials: 'include',
+    });
 
-  if (!res.ok) {
-    let errorMessage = `API request failed with status ${res.status}`;
-    try {
-      const errJson = await res.json();
-      if (errJson.error) errorMessage = errJson.error;
-      if (errJson.code) (errorMessage as any).code = errJson.code;
-    } catch {
-      // ignore JSON parse errors
+    if (!res.ok) {
+      let structuredError = {
+          code: `HTTP_${res.status}`,
+          message: `Internal OS Transit Fault (Status: ${res.status}).`,
+          actionRequired: 'Synchronize node and retry.'
+      };
+
+      try {
+        const errJson = await res.json();
+        if (errJson.code && errJson.message) {
+          structuredError = errJson;
+        } else if (errJson.error) {
+            structuredError.message = errJson.error;
+        }
+      } catch { }
+
+      const error = new Error(structuredError.message);
+      (error as any).code = structuredError.code;
+      (error as any).actionRequired = structuredError.actionRequired;
+      (error as any).status = res.status;
+      throw error;
     }
-    const error = new Error(errorMessage);
-    if ((errorMessage as any).code) {
-      (error as any).code = (errorMessage as any).code;
-    }
-    throw error;
-  }
 
-  if (res.status === 204) {
-    return undefined as T;
+    if (res.status === 204) return undefined as T;
+    return (await res.json()) as T;
+  } catch (error: any) {
+      if (error.status) throw error; // Re-throw structured errors
+      
+      console.error("OS_NETWORK_FAULT:", error);
+      throw new Error(`Intelligence Layer Node Unreachable: ${error.message}`);
   }
-
-  return (await res.json()) as T;
 }
 
 export const fetcher = (path: string) => apiRequest(path);

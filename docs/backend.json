@@ -1,0 +1,94 @@
+
+{
+  "entities": {
+    "User": {
+      "title": "Sovereign Identity Node",
+      "description": "Comprehensive stakeholder profile and governance node.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "name": { "type": "string" },
+        "role": { "type": "string", "enum": ["INVESTOR", "PROJECT_OWNER", "ADMIN", "SUPER_ADMIN"] },
+        "kycStatus": { "type": "string", "enum": ["NOT_STARTED", "DRAFT", "SUBMITTED", "APPROVED", "REJECTED", "passed", "failed"] },
+        "accountStatus": { "type": "string", "enum": ["ACTIVE", "SUSPENDED"] },
+        "stripeConnectStatus": { "type": "string", "enum": ["NOT_STARTED", "PENDING", "COMPLETED"] },
+        "wallet": {
+          "type": "object",
+          "properties": {
+            "totalAcuBalance": { "type": "integer" },
+            "paidAcuBalance": { "type": "integer" },
+            "promoAcuBalance": { "type": "integer" }
+          }
+        },
+        "payoutBlocked": { "type": "boolean" },
+        "country": { "type": "string" },
+        "investorSuitabilityPassed": { "type": "boolean" },
+        "affordabilityDeclared": { "type": "boolean" }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "Project": {
+      "title": "Asset Infrastructure Node",
+      "description": "Technical specification for a fundraising campaign.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "status": { "type": "string", "enum": ["DRAFT", "SUBMITTED", "LIVE", "FUNDED", "CLOSED"] },
+        "title": { "type": "string" },
+        "fundingTarget": { "type": "integer" },
+        "raisedAmount": { "type": "integer" },
+        "investorEquityPool": { "type": "integer", "default": 49 },
+        "founderOwnershipRetained": { "type": "integer", "default": 51 },
+        "profitShareOffered": { "type": "integer" },
+        "maximumInvestorCap": { "type": "integer", "default": 15 },
+        "minimumInvestmentPercentage": { "type": "integer", "default": 1 },
+        "aiReadinessScore": { "type": "integer" },
+        "type": { "type": "string", "enum": ["Equity", "Royalty", "Hybrid"] },
+        "currency": { "type": "string" },
+        "trafficStats": {
+          "type": "object",
+          "properties": {
+            "whatsapp": { "type": "integer" },
+            "linkedin": { "type": "integer" },
+            "facebook": { "type": "integer" },
+            "email": { "type": "integer" },
+            "direct": { "type": "integer" }
+          }
+        }
+      }
+    },
+    "Investment": {
+      "title": "Capital Commitment Node",
+      "description": "Record of a stakeholder investment position.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "investorId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "investmentAmount": { "type": "integer" },
+        "equityPercentagePurchased": { "type": "number" },
+        "profitShareRights": { "type": "string" },
+        "status": { "type": "string", "enum": ["CREATED", "PAYMENT_PENDING", "PAID", "HELD"] }
+      }
+    }
+  },
+  "auth": {
+    "providers": ["password", "google.com"]
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/backend/entities/User" },
+      "description": "Global identity registry."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/backend/entities/Project" },
+      "description": "Asset pipeline infrastructure."
+    },
+    "/investments/{investmentId}": {
+      "schema": { "$ref": "#/backend/entities/Investment" },
+      "description": "Sovereign capital ledger."
+    }
+  }
+}

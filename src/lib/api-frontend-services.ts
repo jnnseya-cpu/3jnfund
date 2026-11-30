@@ -1,41 +1,118 @@
+
 // frontend/src/lib/api-frontend-services.ts
 import { apiRequest } from "./api-client";
-import type { Project, Investment, Notification, User } from "./types";
-import { z } from "zod";
+import type { Project, InvestmentNode, Notification, User, KycApplication, AdminTelemetry, StripeAccountNode, AiRequestNode, SystemHealthLogNode, GlobalHealthState } from "./types";
 
-// ==== Stripe / Payments ====
+/**
+ * @fileOverview Global Intelligence OS API Hub V36.
+ * Institutional modules for Admin Command, Compliance, and Capital Discovery.
+ */
+
+// ==== AI Gateway Node ====
+
+export async function callAiGateway(payload: { feature: string; prompt: string; context?: any }) {
+  return apiRequest<{ result: string; acuCharged: number; requestId: string }>("/ai-gateway", {
+    method: "POST",
+    body: payload,
+  });
+}
+
+// ==== Admin Command Modules ====
+
+export async function adminGetTelemetry() {
+  return apiRequest<AdminTelemetry>("/admin/telemetry", { method: "GET" });
+}
+
+export async function adminGetHealth() {
+    return apiRequest<{ logs: SystemHealthLogNode[], state: GlobalHealthState }>("/admin/health", { method: "GET" });
+}
+
+export async function adminGetInvestmentLedger() {
+  return apiRequest<{ investments: InvestmentNode[] }>("/admin/investments/ledger", { method: "GET" });
+}
+
+export async function adminGetStripeMonitor() {
+  return apiRequest<{ accounts: any[] }>("/admin/stripe/monitor", { method: "GET" });
+}
+
+export async function adminGetAiMetrics() {
+  return apiRequest<{ requests: AiRequestNode[] }>("/admin/ai/metrics", { method: "GET" });
+}
+
+export async function adminGetAuditLogs() {
+  return apiRequest<{ logs: any[] }>("/admin/audit/logs", { method: "GET" });
+}
+
+export async function adminListAllUsers() {
+    return apiRequest<{ users: User[] }>("/admin/users", { method: "GET" });
+}
+
+export async function adminGetSubmittedProjects() {
+    return apiRequest<{ projects: Project[] }>("/admin/projects/submitted", { method: "GET" });
+}
+
+export async function adminDecideProject(projectId: string, decision: 'LIVE' | 'REJECTED', notes?: string) {
+    return apiRequest(`/admin/projects/${projectId}/decision`, {
+        method: "POST",
+        body: { decision, notes }
+    });
+}
+
+// ==== KYC Ingestion & Review ====
+
+export async function getMyKycApplication() {
+  return apiRequest<KycApplication>("/kyc/status", { method: "GET" });
+}
+
+export async function submitKycApplication(payload: any) {
+  return apiRequest<KycApplication>("/kyc/submit", {
+    method: "POST",
+    body: payload,
+  });
+}
+
+export async function adminGetPendingKyc() {
+  return apiRequest<{ applications: KycApplication[] }>("/admin/kyc/pending", {
+    method: "GET",
+  });
+}
+
+export async function adminReviewKyc(applicationId: string, status: "APPROVED" | "REJECTED", adminNotes?: string) {
+  return apiRequest(`/admin/kyc/applications/${applicationId}/review`, {
+    method: "PATCH",
+    body: { status, adminNotes },
+  });
+}
+
+// ==== Payouts & Stripe Gateway ====
 
 export async function createStripeConnectAccount() {
-  return apiRequest<{ accountId: string }>("/stripe/create-connected-account", {
+  return apiRequest<{ accountId: string, url: string }>("/stripe/create-connected-account", {
     method: "POST",
   });
 }
 
-export async function createStripeOnboardingLink() {
-  return apiRequest<{ url: string }>("/stripe/create-onboarding-link", {
-    method: "POST",
+export async function refreshStripeStatus() {
+  return apiRequest<StripeAccountNode>("/stripe/refresh-status", {
+    method: "GET"
   });
 }
 
-// ==== Plaid ====
+// ==== Asset Marketplace & Ingestion ====
 
-export async function createPlaidLinkToken() {
-  return apiRequest<{ link_token: string }>("/plaid/create-link-token", {
-    method: "POST",
+export async function getPublicProjects(): Promise<Project[]> {
+  return apiRequest(`/projects`, {
+    method: "GET",
+    auth: false,
   });
 }
 
-export async function exchangePlaidPublicToken(public_token: string) {
-  return apiRequest<{
-    access_token: string;
-    item_id: string;
-  }>("/plaid/exchange-public-token", {
-    method: "POST",
-    body: { public_token },
+export async function getPublicProject(slug: string): Promise<Project> {
+  return apiRequest(`/projects/${slug}`, {
+    method: "GET",
+    auth: false,
   });
 }
-
-// ==== Projects ====
 
 export async function createProject(payload: Partial<Project>): Promise<Project> {
   return apiRequest("/projects", {
@@ -44,34 +121,11 @@ export async function createProject(payload: Partial<Project>): Promise<Project>
   });
 }
 
-export async function getPublicProjects(): Promise<Project[]> {
-  return apiRequest(`/projects`, {
-    method: "GET",
-    auth: false, // public
-  });
-}
-
-export async function getPublicProject(slug: string): Promise<Project> {
-  return apiRequest(`/projects/${slug}`, {
-    method: "GET",
-    auth: false, // public
-  });
-}
-
-// ==== Investments ====
-export async function createInvestment(projectId: string, amount: number): Promise<Investment> {
-  return apiRequest('/investments', {
-    method: 'POST',
-    body: { projectId, amount }
-  });
-}
-
-// ==== User / Portfolio ====
+// ==== Stakeholder Telemetry ====
 
 export async function getUserProfile() {
     return apiRequest<{ user: User }>('/user/profile', { method: 'GET' });
 }
-
 
 export async function updateUserProfile(payload: Partial<User>) {
     return apiRequest<{ user: User }>('/user/profile', {
@@ -81,7 +135,7 @@ export async function updateUserProfile(payload: Partial<User>) {
 }
 
 export async function getUserInvestments() {
-  return apiRequest<{ investments: Investment[] }>("/user/investments", {
+  return apiRequest<{ investments: InvestmentNode[] }>("/user/investments", {
     method: "GET",
   });
 }
@@ -94,59 +148,4 @@ export async function getUserCampaigns() {
 
 export async function getNotifications() {
     return apiRequest<Notification[]>('/notifications', { method: 'GET' });
-}
-
-
-// ==== Admin ====
-
-export async function adminListAllProjects() {
-  return apiRequest<{ projects: any[] }>("/admin/projects", {
-    method: "GET",
-  });
-}
-
-export async function adminApproveProject(projectId: string) {
-  return apiRequest(`/admin/projects/${projectId}/approve`, {
-    method: "POST",
-  });
-}
-
-export async function getAutoApprovalStats() {
-    return apiRequest("/admin/auto-approval/stats", { method: "GET" });
-}
-
-export async function getAutoApprovalHistory() {
-    return apiRequest("/admin/auto-approval/history", { method: "GET" });
-}
-
-// ==== Newsletter Types and Functions ====
-export const newsletterRequestSchema = z.object({
-  audience: z.enum(['all_users', 'investors', 'project_owners', 'filtered_users']),
-  topic: z.string().min(3, 'Topic is required.'),
-  subject: z.string().optional(),
-  message: z.string().min(20, 'Message body must be at least 20 characters.'),
-  ctaUrl: z.string().url('Must be a valid URL.').optional().or(z.literal('')),
-  ctaLabel: z.string().optional(),
-});
-
-export type NewsletterRequest = z.infer<typeof newsletterRequestSchema>;
-
-export async function previewNewsletter(payload: NewsletterRequest) {
-  return apiRequest<{ subject: string, preview: string, html: string }>("/admin/newsletters/preview", {
-    method: "POST",
-    body: payload,
-  });
-}
-
-export async function sendNewsletter(payload: NewsletterRequest) {
-    return apiRequest<{ id: string, subject: string, preview: string, status: string }>("/admin/newsletters/send", {
-        method: "POST",
-        body: payload,
-    });
-}
-
-export async function getNewsletterHistory() {
-  return apiRequest<any[]>("/admin/newsletters/history", {
-    method: "GET"
-  });
 }

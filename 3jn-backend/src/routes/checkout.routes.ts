@@ -1,9 +1,15 @@
+
+// backend/src/routes/checkout.routes.ts
 import { Router } from 'express';
-import { createCheckoutSession } from '@/controllers/checkout.controller';
+import { createInvestmentCheckoutSession } from '@/controllers/checkout.controller';
 import { protect } from '@/middleware/auth.middleware';
 
 const router = Router();
 
-router.post('/create-session', protect, createCheckoutSession);
+/**
+ * @fileOverview Strategic Capital Transit Routes.
+ */
+
+router.post('/create-session', protect, createInvestmentCheckoutSession);
 
 export default router;

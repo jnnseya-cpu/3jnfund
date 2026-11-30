@@ -4,6 +4,11 @@ import { initializeFirebase } from '@/firebase';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 import { adminAuth } from '@/lib/firebase-admin';
 
+/**
+ * @fileOverview Next.js Notification Node (Parity Layer).
+ * Synchronized with the express backend for resilient ingest.
+ */
+
 async function fetchNotificationsForUser(firestore: any, userId: string): Promise<Notification[]> {
   const notificationsRef = collection(firestore, 'notifications');
   const q = query(notificationsRef, where('userId', '==', userId));
@@ -12,7 +17,9 @@ async function fetchNotificationsForUser(firestore: any, userId: string): Promis
   querySnapshot.forEach((doc) => {
     notifications.push({ id: doc.id, ...doc.data() } as Notification);
   });
-  return notifications;
+  
+  // Resilient sort Cycle
+  return notifications.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 }
 
 export async function GET(request: Request) {
@@ -29,10 +36,10 @@ export async function GET(request: Request) {
     const firestore = (await import('firebase/firestore')).getFirestore(firebaseApp);
 
     const allNotifications = await fetchNotificationsForUser(firestore, userId);
-    return NextResponse.json(allNotifications);
+    return NextResponse.json(allNotifications.slice(0, 20));
   } catch (error) {
-    console.error('Failed to fetch notifications', error);
-    if ((error as any).code === 'auth/id-token-expired' || (error as any).code === 'auth/id-token-revoked') {
+    console.error('OS_API_NOTIF_FAULT:', error);
+    if ((error as any).code?.includes('auth/')) {
         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });

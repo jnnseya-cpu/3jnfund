@@ -1,65 +1,86 @@
-
 'use client';
 
 import Header from "@/components/header";
 import Footer from "@/components/footer";
 import { useEffect, useState } from "react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Database, ShieldCheck, Lock } from "lucide-react";
+
+/**
+ * @fileOverview Data Memory & Strategic Intelligence Policy.
+ * Redefined for the Intelligence OS institutional standard.
+ */
 
 export default function PrivacyPolicyPage() {
   const [lastUpdated, setLastUpdated] = useState('');
 
   useEffect(() => {
-    // This will only run on the client, after hydration
     setLastUpdated(new Date().toLocaleDateString());
   }, []);
 
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex flex-col min-h-screen bg-[#F8FAFC]">
       <Header />
-      <main className="flex-grow container mx-auto px-4 py-12">
-        <div className="prose max-w-none">
-          <h1 className="text-4xl font-bold font-headline mb-8">Privacy Policy</h1>
-          
-          <p><strong>Last Updated:</strong> {lastUpdated || '...'}</p>
+      <main className="flex-grow container mx-auto px-4 py-20">
+        <div className="max-w-4xl mx-auto prose max-w-none">
+          <div className="text-center mb-16 space-y-4">
+             <h1 className="text-5xl font-black font-headline uppercase tracking-tighter text-primary !mb-0">Data Memory Protocol</h1>
+             <p className="text-muted-foreground font-bold uppercase tracking-widest text-xs opacity-60">Zero-Trust Intelligence Standard | Last Ingest: {lastUpdated || '...'}</p>
+          </div>
 
-          <h2 className="text-2xl font-bold font-headline mt-8">1. Information We Collect</h2>
-          <p>We may collect personal information from you in a variety of ways, including:</p>
-          <ul>
-            <li><strong>Personal Data:</strong> Personally identifiable information, such as your name, shipping address, email address, and telephone number, and demographic information, such as your age, gender, hometown, and interests, that you voluntarily give to us when you register with the platform.</li>
-            <li><strong>Financial Data:</strong> Financial information, such as data related to your payment method (e.g., valid credit card number, card brand, expiration date) that we may collect when you invest in a project. We store only very limited, if any, financial information that we collect. Otherwise, all financial information is stored by our payment processor.</li>
-            <li><strong>Data from Social Networks:</strong> User information from social networking sites, such as your name, your social network username, location, gender, birth date, email address, profile picture, and public data for contacts, if you connect your account to such social networks.</li>
+          <div className="grid md:grid-cols-3 gap-6 mb-16 not-prose">
+              {[
+                  { icon: Database, label: "Stratified Memory", desc: "User, Workspace, Process, and Intelligence memory levels." },
+                  { icon: Lock, label: "E2EE Envelope", desc: "Mandatory client-side AES-GCM encryption node." },
+                  { icon: ShieldCheck, label: "Forensic Audit", desc: "Immutable write-only system ledger logs every command." }
+              ].map((node, i) => (
+                  <Card key={i} className="rounded-none border-primary/10 bg-white shadow-lg">
+                      <CardContent className="p-6 space-y-4">
+                          <node.icon className="h-6 w-6 text-primary" />
+                          <h4 className="text-[10px] font-black uppercase tracking-[0.2em]">{node.label}</h4>
+                          <p className="text-xs font-medium text-muted-foreground">{node.desc}</p>
+                      </CardContent>
+                  </Card>
+              ))}
+          </div>
+
+          <h2 className="text-2xl font-black uppercase tracking-tighter border-b-2 border-primary/10 pb-4">1. The Intelligence Memory Standard</h2>
+          <p className="font-medium text-foreground/80 leading-loose">
+            3JN Fund processes data not as a static record, but as a <span className="font-bold text-primary italic">Strategic Asset</span>. By utilizing the Intelligence Operating System, you acknowledge that your activity contributes to four specialized memory nodes:
+          </p>
+          <ul className="space-y-4 font-medium">
+            <li><strong>User Memory:</strong> Decision styles and capital objectives are cached locally to refine agentic personalization.</li>
+            <li><strong>Workspace Memory:</strong> Technical annexes and commercial assumptions are isolated within your secure node.</li>
+            <li><strong>Process Memory:</strong> Workflow telemetry is analyzed to predict and eliminate capital deployment latency.</li>
+            <li><strong>Intelligence Memory:</strong> De-identified global signals are used by the Prediction Agent to improve platform-wide alpha yields.</li>
           </ul>
 
-          <h2 className="text-2xl font-bold font-headline mt-8">2. Use of Your Information</h2>
-          <p>Having accurate information about you permits us to provide you with a smooth, efficient, and customized experience. Specifically, we may use information collected about you via the platform to:</p>
-          <ul>
-            <li>Create and manage your account.</li>
-            <li>Process your investments and transactions.</li>
-            <li>Email you regarding your account or orders.</li>
-            <li>Comply with legal and regulatory requirements.</li>
-            <li>Perform data analysis to improve our services, including the use of AI models.</li>
-          </ul>
-
-          <h2 className="text-2xl font-bold font-headline mt-8">3. Disclosure of Your Information</h2>
-          <p>We may share information we have collected about you in certain situations. Your information may be disclosed as follows:</p>
-          <ul>
-            <li><strong>By Law or to Protect Rights:</strong> If we believe the release of information about you is necessary to respond to legal process, to investigate or remedy potential violations of our policies, or to protect the rights, property, and safety of others.</li>
-            <li><strong>Third-Party Service Providers:</strong> We may share your information with third parties that perform services for us or on our behalf, including payment processing, data analysis, email delivery, hosting services, and customer service.</li>
-            <li><strong>Project Owners:</strong> If you invest in a project, we will share your name and contact information with the project owner for fulfillment and communication purposes.</li>
-          </ul>
-
-          <h2 className="text-2xl font-bold font-headline mt-8">4. Security of Your Information</h2>
-          <p>
-            We use administrative, technical, and physical security measures to help protect your personal information. While we have taken reasonable steps to secure the personal information you provide to us, please be aware that despite our efforts, no security measures are perfect or impenetrable, and no method of data transmission can be guaranteed against any interception or other type of misuse.
+          <h2 className="text-2xl font-black uppercase tracking-tighter border-b-2 border-primary/10 pb-4 mt-12">2. End-to-End Encryption (E2EE)</h2>
+          <p className="font-medium text-foreground/80 leading-loose">
+            The OS implements a **Zero-Trust Data Envelope**. Sensitive nodes—including bank documents, identity records, and private scenarios—are encrypted at the browser level before network transit. Keys are mathematically derived from your session node and are never ingested by our server infrastructure.
           </p>
 
-          <h2 className="text-2xl font-bold font-headline mt-8">5. Policy for Children</h2>
-          <p>
-            We do not knowingly solicit information from or market to children under the age of 18. If you become aware of any data we have collected from children under age 18, please contact us using the contact information provided below.
+          <h2 className="text-2xl font-black uppercase tracking-tighter border-b-2 border-primary/10 pb-4 mt-12">3. Automated Processing & Agents</h2>
+          <p className="font-medium text-foreground/80 leading-loose">
+            Specialized agents (Compliance, Strategy, Commercial) automatically process data nodes to generate:
+          </p>
+          <ul className="space-y-2 font-medium">
+            <li>Predictive Risk Scores (SIRR Protocol).</li>
+            <li>Automated KYC/AML verification runs.</li>
+            <li>Dynamic Commercial Appraisal (ACU Multipliers).</li>
+          </ul>
+
+          <h2 className="text-2xl font-black uppercase tracking-tighter border-b-2 border-primary/10 pb-4 mt-12">4. Forensic Audit Trail</h2>
+          <p className="font-medium text-foreground/80 leading-loose">
+            Every operational command is etched into an **Immutable System Ledger**. This record is permanent and non-deletable, providing an institutional-grade forensic trail for all capital stakeholders.
           </p>
 
-          <h2 className="text-2xl font-bold font-headline mt-8">6. Contact Us</h2>
-          <p>If you have questions or comments about this Privacy Policy, please contact us at: <a href="mailto:info@3jncrowdfunding.com" className="text-primary hover:underline">info@3jncrowdfunding.com</a>.</p>
+          <div className="mt-20 p-10 bg-[#020617] text-white rounded-none border-l-8 border-primary">
+              <h4 className="text-xs font-black uppercase tracking-[0.3em] text-primary mb-4">Contact Intelligence</h4>
+              <p className="text-xs font-medium opacity-60 leading-relaxed max-w-2xl uppercase">
+                  Data memory queries must be addressed to the Intelligence Infrastructure Root. For strategic inquiries, contact: <a href="mailto:info@3jncrowdfunding.com" className="text-primary hover:underline">info@3jncrowdfunding.com</a>.
+              </p>
+          </div>
         </div>
       </main>
       <Footer />

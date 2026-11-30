@@ -264,7 +264,7 @@ export default function ComplianceRunDetailsPage() {
                    </Card>
                    
                     <Accordion type="multiple" defaultValue={['item-1', 'item-2']} className="w-full space-y-6">
-                        <Card>
+                        <Card asChild>
                             <AccordionItem value="item-1">
                                 <AccordionTrigger className="p-6">
                                     <CardTitle className="flex items-center gap-2"><Sparkles /> AI-Generated Marketing Plan</CardTitle>
@@ -288,7 +288,7 @@ export default function ComplianceRunDetailsPage() {
                             </AccordionItem>
                         </Card>
                         
-                         <Card>
+                         <Card asChild>
                             <AccordionItem value="item-2">
                                 <AccordionTrigger className="p-6">
                                     <CardTitle className="flex items-center gap-2"><FileSignature /> AI-Generated Legal Documents</CardTitle>

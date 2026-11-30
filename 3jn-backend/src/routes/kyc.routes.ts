@@ -1,15 +1,20 @@
-
 // backend/src/routes/kyc.routes.ts
 import { Router } from "express";
-import { createKycSession, kycWebhook } from "@/controllers/kyc.controller";
+import { submitKycApplication, getMyKycStatus, createKycSession, kycWebhook } from "@/controllers/kyc.controller";
 import { protect } from "@/middleware/auth.middleware";
 
 const router = Router();
 
-// This endpoint is protected and creates a session for the authenticated user
+/**
+ * @fileOverview User KYC Ingestion Routes.
+ */
+
+// Protected Submission Nodes
+router.get("/status", protect, getMyKycStatus);
+router.post("/submit", protect, submitKycApplication);
 router.post("/session", protect, createKycSession);
 
-// Webhook endpoints are public but should have signature validation inside the controller
+// Public Webhook Node
 router.post("/webhook/:provider", kycWebhook);
 
 export default router;

@@ -1,0 +1,63 @@
+name: Institutional Production Gate
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  readiness-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Initialize Environment
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+
+      - name: Dependency Ingestion
+        run: npm install
+
+      - name: Institutional Protocol Check
+        run: npm run healthcheck
+
+      - name: TypeScript Protocol Check
+        run: npm run typecheck
+
+      - name: Build Stability Verification
+        run: npm run build
+
+      - name: Lint Compliance
+        run: npm run lint
+
+      - name: Unit Node Testing
+        run: npm test
+
+  backend-readiness:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./3jn-backend
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Initialize Backend Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+
+      - name: Backend Dependency Ingestion
+        run: npm install
+
+      - name: Backend TypeScript Check
+        run: npm run typecheck
+
+      - name: Backend Build Stability
+        run: npm run build
+
+      - name: Backend Lint Compliance
+        run: npm run lint

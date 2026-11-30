@@ -1,5 +1,4 @@
 
-
 'use client';
 import React, { useState, useEffect, useContext, createContext } from 'react';
 import { initializeFirebase } from '@/firebase';
@@ -8,15 +7,22 @@ import { firebaseConfig } from '@/firebase/config';
 
 import { getAuth, type Auth } from 'firebase/auth';
 import { getFirestore, type Firestore, enableNetwork } from 'firebase/firestore';
+import { getStorage, type FirebaseStorage } from 'firebase/storage';
 import type { FirebaseApp } from 'firebase/app';
 import { Loader2 } from 'lucide-react';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { Terminal } from 'lucide-react';
 
+/**
+ * @fileOverview Institutional Firebase Service Provider.
+ * Initializes the Intelligence OS binary and data nodes.
+ */
+
 interface FirebaseServices {
   firebaseApp: FirebaseApp;
   firestore: Firestore;
   auth: Auth;
+  storage: FirebaseStorage;
 }
 
 const FirebaseContext = createContext<FirebaseServices | null>(null);
@@ -37,7 +43,7 @@ export function FirebaseClientProvider({
   useEffect(() => {
     if (isClient && !services && !error) {
       if (!firebaseConfig.apiKey) {
-        const errorMessage = "Firebase API Key is missing. Please check your .env file.";
+        const errorMessage = "CRITICAL: Firebase API Key missing. OS Infrastructure offline.";
         console.error(errorMessage);
         setError(errorMessage);
         return;
@@ -48,12 +54,13 @@ export function FirebaseClientProvider({
             const { firebaseApp } = initializeFirebase();
             const auth = getAuth(firebaseApp);
             const firestore = getFirestore(firebaseApp);
+            const storage = getStorage(firebaseApp);
             
             await enableNetwork(firestore);
 
-            setServices({ firebaseApp, firestore, auth });
+            setServices({ firebaseApp, firestore, auth, storage });
           } catch (e: any) {
-            console.error("Firebase initialization failed:", e);
+            console.error("OS_INIT_FAULT:", e);
             setError(e.message);
           }
       };
@@ -62,20 +69,17 @@ export function FirebaseClientProvider({
     }
   }, [isClient, services, error]);
 
-  if (!isClient) {
-    // Render nothing on the server to avoid hydration mismatch
-    return null;
-  }
+  if (!isClient) return null;
 
   if (error) {
     return (
-      <div className="flex h-screen w-full items-center justify-center p-4">
-        <Alert variant="destructive" className="max-w-lg">
+      <div className="flex h-screen w-full items-center justify-center p-4 bg-slate-950">
+        <Alert variant="destructive" className="max-w-lg rounded-none border-2">
           <Terminal className="h-4 w-4" />
-          <AlertTitle>Application Error</AlertTitle>
-          <AlertDescription>
-            Could not initialize Firebase. Please ensure your configuration is correct.
-            <pre className="mt-2 rounded-md bg-muted p-2 text-xs font-mono">
+          <AlertTitle className="font-black uppercase">Infrastructure Error</AlertTitle>
+          <AlertDescription className="text-xs uppercase font-bold opacity-70 mt-2">
+            Could not initialize OS nodes. Check parameters.
+            <pre className="mt-4 rounded-none bg-black/20 p-2 text-[10px] font-mono">
               {error}
             </pre>
           </AlertDescription>
@@ -86,9 +90,9 @@ export function FirebaseClientProvider({
 
   if (!services) {
     return (
-      <div className="flex h-screen w-full items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin" />
-        <span className="ml-2">Connecting to Services...</span>
+      <div className="flex h-screen w-full flex-col items-center justify-center bg-slate-950 space-y-4">
+        <Loader2 className="h-10 w-10 animate-spin text-primary" />
+        <span className="text-[10px] font-black uppercase tracking-[0.3em] text-primary animate-pulse">Syncing OS Nodes...</span>
       </div>
     );
   }
@@ -102,22 +106,24 @@ export function FirebaseClientProvider({
 
 export const useFirebase = () => {
     const context = useContext(FirebaseContext);
-    if (!context) {
-        throw new Error("useFirebase must be used within a FirebaseClientProvider");
-    }
+    if (!context) throw new Error("useFirebase must be used within a FirebaseClientProvider");
     return context;
 };
 
-export const useFirestore = (): Firestore | null => {
+export const useFirestore = (): Firestore => {
   const context = useContext(FirebaseContext);
-  return context?.firestore ?? null;
+  if (!context) throw new Error("useFirestore must be used within a FirebaseClientProvider");
+  return context.firestore;
 };
 
+export const useStorage = (): FirebaseStorage => {
+    const context = useContext(FirebaseContext);
+    if (!context) throw new Error("useStorage must be used within a FirebaseClientProvider");
+    return context.storage;
+};
 
 export const useFirebaseApp = () => {
-    const { firebaseApp } = useFirebase();
-    if (!firebaseApp) {
-        throw new Error("useFirebaseApp must be used within a FirebaseClientProvider");
-    }
-    return firebaseApp;
+    const context = useContext(FirebaseContext);
+    if (!context) throw new Error("useFirebaseApp must be used within a FirebaseClientProvider");
+    return context.firebaseApp;
 }

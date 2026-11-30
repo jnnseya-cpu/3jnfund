@@ -13,6 +13,7 @@ import {
   FirebaseClientProvider,
   useFirebase,
   useFirestore,
+  useStorage,
   useFirebaseApp,
 } from './client-provider';
 
@@ -33,5 +34,6 @@ export {
   useFirebase,
   useFirebaseApp,
   useFirestore,
+  useStorage,
   AuthProvider
 };

@@ -9,7 +9,7 @@ export type ServerUser = User & {
 };
 
 export async function getServerUser(): Promise<ServerUser | null> {
-  const cookieStore = await cookies();
+  const cookieStore = cookies();
   const token = cookieStore.get("session")?.value;
 
   if (!token) return null;

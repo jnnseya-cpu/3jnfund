@@ -1,3 +1,4 @@
+
 // backend/src/app.ts
 import express from 'express';
 import cors from 'cors';
@@ -12,9 +13,16 @@ config();
 const app = express();
 const PORT = process.env.PORT || 8080;
 
+/**
+ * @fileOverview Core Intelligence OS Backend Entry.
+ * Express server orchestrating multi-agent decision support.
+ */
+
 // This must be configured to the deployed frontend URL in production
+const frontendUrl = process.env.APP_URL || process.env.FRONTEND_URL || 'http://localhost:3000';
+
 app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:3000',
+  origin: frontendUrl,
   credentials: true,
 }));
 
@@ -31,12 +39,12 @@ app.get('/version', (req, res) => {
     res.status(200).json({ version: version });
 });
 
-// The main API router now handles the /api/v1 prefix internally.
+// The main API router handles the /api/v1 prefix internally.
 app.use('/api/v1', apiRouter);
 
 // Error handling middleware
 app.use(errorHandler);
 
 app.listen(PORT, () => {
-  console.log(`🚀 Backend server is running on port ${PORT}`);
+  console.log(`🚀 Intelligence Layer active on port ${PORT}`);
 });

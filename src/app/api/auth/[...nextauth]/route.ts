@@ -1,5 +1,13 @@
-// This file is intentionally left blank as it is not used in this architecture.
-// Authentication is handled via session cookies and a backend service.
-// This prevents NextAuth from trying to handle auth routes.
-export const GET = () => new Response("Not Found", { status: 404 });
-export const POST = () => new Response("Not Found", { status: 404 });
+// This directory is not used for authentication.
+// It is kept to prevent Next.js from throwing errors if it expects a NextAuth handler.
+import { NextResponse } from 'next/server';
+
+export async function GET() {
+  return NextResponse.json({ message: 'Auth endpoint not used' }, { status: 404 });
+}
+
+export async function POST() {
+  return NextResponse.json({ message: 'Auth endpoint not used' }, { status: 404 });
+}
+
+    

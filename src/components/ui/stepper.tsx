@@ -8,7 +8,7 @@ import { Check, Loader2 } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 
-interface StepperContextValue extends Omit<StepperProps, 'children'> {
+interface StepperContextValue extends StepperProps {
   clickable?: boolean
   className?: string
   currentStep: number

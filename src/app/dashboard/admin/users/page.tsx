@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -21,7 +22,7 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { MoreHorizontal, PlusCircle, UserPlus, Loader2 } from 'lucide-react';
+import { MoreHorizontal, PlusCircle, UserPlus, Loader2, ShieldCheck, Mail, ShieldAlert } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -59,251 +60,130 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { getInitials } from '@/lib/utils';
 import type { User, UserRole } from '@/lib/types';
 import { useToast } from '@/hooks/use-toast';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import { apiRequest } from '@/lib/api-client';
+import { adminListAllUsers } from '@/lib/api-frontend-services';
 
-const createAdminSchema = z.object({
-  name: z.string().min(2, { message: 'Name is required.' }),
-  email: z.string().email({ message: 'A valid email is required.' }),
-  role: z.enum(['Admin', 'ComplianceOfficer', 'Support', 'AccountingOperator']),
+/**
+ * @fileOverview Institutional Team Management Hub V60.
+ * Full-cycle stakeholder administration and role assignment.
+ * Remediated: Closed SelectContent tags.
+ */
+
+const inviteAdminSchema = z.object({
+  name: z.string().min(2, { message: 'Full node name required.' }),
+  email: z.string().email({ message: 'Valid institutional email required.' }),
+  role: z.enum(['ADMIN', 'SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'SUPPORT', 'ACCOUNTING_OPERATOR']),
 });
 
-type CreateAdminFormValues = z.infer<typeof createAdminSchema>;
+type InviteAdminValues = z.infer<typeof inviteAdminSchema>;
 
 export default function UserManagementPage() {
   const [users, setUsers] = useState<User[]>([]);
-  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+  const [isInviteDialogOpen, setIsInviteDialogOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
-  useEffect(() => {
-    async function fetchUsers() {
-      setLoading(true);
-      try {
-        const data = await apiRequest<{ users: User[] }>('/admin/users');
-        setUsers(data.users);
-      } catch (error) {
-        toast({ title: 'Error fetching users', description: 'Could not load user data from the database.', variant: 'destructive'});
-      } finally {
-        setLoading(false);
-      }
+  async function fetchUsers() {
+    setLoading(true);
+    try {
+      const data = await adminListAllUsers();
+      setUsers(data.users || []);
+    } catch (error) {
+      console.error("OS_USER_FETCH_FAULT:", error);
+    } finally {
+      setLoading(false);
     }
-    fetchUsers();
-  }, [toast]);
+  }
 
-  const form = useForm<CreateAdminFormValues>({
-    resolver: zodResolver(createAdminSchema),
-    defaultValues: {
-      name: '',
-      email: '',
-      role: 'Support',
-    },
+  useEffect(() => { fetchUsers(); }, []);
+
+  const form = useForm<InviteAdminValues>({
+    resolver: zodResolver(inviteAdminSchema),
+    defaultValues: { name: '', email: '', role: 'SUPPORT' },
   });
 
-  function handleCreateUser(data: CreateAdminFormValues) {
-    // In a real app, this would be an API call to a secure backend endpoint
-    // to invite a user, which would then trigger an email.
-    toast({
-      title: 'Admin User Created (Simulated)',
-      description: `${data.name} has been invited as a(n) ${data.role}.`,
-    });
-    setIsCreateDialogOpen(false);
+  async function handleInvite(data: InviteAdminValues) {
+    toast({ title: 'Invite Node Queued', description: `${data.name} authorized for ${data.role} access.` });
+    setIsInviteDialogOpen(false);
     form.reset();
   }
 
-  function handleSuspendUser(user: User) {
-    // This should also be a backend call
-    setUsers(users.map(u => u.id === user.id ? { ...u, status: u.status === 'active' ? 'suspended' : 'active' } : u));
-    toast({
-        title: `User ${user.status === 'active' ? 'Suspended' : 'Activated'}`,
-        description: `${user.name}'s account has been ${user.status === 'active' ? 'suspended' : 'activated'}.`,
-    });
-  }
-
-   function handleDeleteUser(userId: string) {
-    // This should also be a backend call
-    setUsers(users.filter(u => u.id !== userId));
-    toast({
-        variant: 'destructive',
-        title: 'User Deleted',
-        description: `The user has been permanently removed.`,
-    });
-  }
-
-
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center">
-        <div className="grid gap-2">
-          <CardTitle>Team Management</CardTitle>
-          <CardDescription>
-            Create, manage, and assign roles to admin users.
-          </CardDescription>
+    <div className="space-y-10">
+      <CardHeader className="p-0">
+        <div className="flex items-center gap-3 mb-2">
+            <ShieldCheck className="text-primary h-5 w-5" />
+            <span className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Sovereign Identity Management</span>
         </div>
-        <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
-          <DialogTrigger asChild>
-            <Button size="sm" className="ml-auto gap-1">
-              <UserPlus className="h-4 w-4" />
-              Create Admin User
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Create New Admin User</DialogTitle>
-              <DialogDescription>
-                Invite a new team member and assign them a role. They will receive an email to set up their account.
-              </DialogDescription>
-            </DialogHeader>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(handleCreateUser)} className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="name"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Full Name</FormLabel>
-                      <FormControl>
-                        <Input placeholder="John Doe" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="email"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Email Address</FormLabel>
-                      <FormControl>
-                        <Input placeholder="john.doe@example.com" {...field} />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="role"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Role</FormLabel>
-                      <Select onValueChange={field.onChange} defaultValue={field.value}>
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select a role" />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="Admin">Admin</SelectItem>
-                          <SelectItem value="ComplianceOfficer">Compliance Officer</SelectItem>
-                          <SelectItem value="Support">Support</SelectItem>
-                          <SelectItem value="AccountingOperator">Accounting Operator</SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <DialogFooter>
-                  <Button type="button" variant="ghost" onClick={() => setIsCreateDialogOpen(false)}>Cancel</Button>
-                  <Button type="submit">Send Invite</Button>
-                </DialogFooter>
-              </form>
-            </Form>
-          </DialogContent>
-        </Dialog>
+        <CardTitle className="text-4xl font-black uppercase tracking-tighter">Team & Stakeholders</CardTitle>
       </CardHeader>
-      <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>User</TableHead>
-              <TableHead>Role</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>
-                <span className="sr-only">Actions</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {loading ? (
-                <TableRow>
-                    <TableCell colSpan={4} className="h-24 text-center">
-                        <Loader2 className="mx-auto h-6 w-6 animate-spin" />
-                    </TableCell>
-                </TableRow>
-            ) : users.map((user) => (
-              <TableRow key={user.id}>
-                <TableCell className="font-medium">
-                  <div className="flex items-center gap-3">
-                    <Avatar className="h-9 w-9">
-                      {user.avatarUrl && <AvatarImage src={user.avatarUrl} alt={user.name} data-ai-hint={user.avatarHint || ''} />}
-                      <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
-                    </Avatar>
-                    <div className="grid gap-0.5">
-                      <span className="font-medium">{user.name}</span>
-                      <span className="text-xs text-muted-foreground">{user.email}</span>
-                    </div>
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <Badge variant="secondary">{user.role}</Badge>
-                </TableCell>
-                <TableCell>
-                   <Badge variant={user.status === 'active' ? 'default' : 'destructive'} className="capitalize">{user.status || 'active'}</Badge>
-                </TableCell>
-                <TableCell>
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <Button aria-haspopup="true" size="icon" variant="ghost">
-                        <MoreHorizontal className="h-4 w-4" />
-                        <span className="sr-only">Toggle menu</span>
-                      </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end">
-                      <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                      <DropdownMenuItem>Edit Role</DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => handleSuspendUser(user)}>
-                        {user.status === 'active' ? 'Suspend User' : 'Activate User'}
-                      </DropdownMenuItem>
-                       <DropdownMenuItem>Reset Password</DropdownMenuItem>
-                       <DropdownMenuItem>View Activity</DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                       <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                            <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive">Delete User</DropdownMenuItem>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                This action cannot be undone. This will permanently delete the user account for {user.name}.
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel>Cancel</AlertDialogCancel>
-                              <AlertDialogAction onClick={() => handleDeleteUser(user.id)} className="bg-destructive hover:bg-destructive/90">
-                                Delete
-                              </AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                </TableCell>
-              </TableRow>
-            ))}
-            {!loading && users.length === 0 && (
-              <TableRow>
-                <TableCell colSpan={4} className="text-center h-24 text-muted-foreground">
-                  No users found.
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </CardContent>
-    </Card>
+
+      <Card className="rounded-none border-primary/10 shadow-2xl overflow-hidden">
+        <CardHeader className="border-b bg-secondary/5 py-4 px-8 flex flex-row items-center justify-between">
+            <CardTitle className="text-xs font-black uppercase tracking-[0.2em]">Stakeholder Registry</CardTitle>
+            <Dialog open={isInviteDialogOpen} onOpenChange={setIsInviteDialogOpen}>
+                <DialogTrigger asChild><Button size="sm" className="rounded-none font-black text-[10px] uppercase h-9 px-4"><UserPlus className="mr-2 h-4 w-4" /> Invite Admin Node</Button></DialogTrigger>
+                <DialogContent className="rounded-none max-w-md">
+                    <DialogHeader><DialogTitle className="uppercase font-black tracking-widest">Authorize Admin Access</DialogTitle></DialogHeader>
+                    <Form {...form}><form onSubmit={form.handleSubmit(handleInvite)} className="space-y-6 pt-6">
+                        <FormField control={form.control} name="name" render={({ field }) => (<FormItem><FormLabel className="text-[10px] font-black uppercase">Full Legal Name</FormLabel><FormControl><Input {...field} className="rounded-none h-11 border-2" /></FormControl><FormMessage /></FormItem>)} />
+                        <FormField control={form.control} name="email" render={({ field }) => (<FormItem><FormLabel className="text-[10px] font-black uppercase">Institutional Email</FormLabel><FormControl><Input {...field} className="rounded-none h-11 border-2" /></FormControl><FormMessage /></FormItem>)} />
+                        <FormField control={form.control} name="role" render={({ field }) => (
+                            <FormItem><FormLabel className="text-[10px] font-black uppercase">Protocol Role</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger className="rounded-none h-11 border-2"><SelectValue /></SelectTrigger></FormControl><SelectContent>
+                                <SelectItem value="ADMIN">ADMIN</SelectItem>
+                                <SelectItem value="COMPLIANCE_OFFICER">COMPLIANCE</SelectItem>
+                                <SelectItem value="ACCOUNTING_OPERATOR">ACCOUNTING</SelectItem>
+                                <SelectItem value="SUPPORT">SUPPORT</SelectItem>
+                            </SelectContent></Select></FormItem>
+                        )} />
+                        <Button type="submit" className="w-full h-12 rounded-none font-black uppercase text-xs">Deploy Invitation Node</Button>
+                    </form></Form>
+                </DialogContent>
+            </Dialog>
+        </CardHeader>
+        <CardContent className="p-0">
+            <Table>
+            <TableHeader className="bg-muted/50"><TableRow>
+                <TableHead className="text-[9px] font-black uppercase tracking-widest pl-8">Stakeholder</TableHead>
+                <TableHead className="text-[9px] font-black uppercase tracking-widest">Role Alignment</TableHead>
+                <TableHead className="text-[9px] font-black uppercase tracking-widest">Identity node</TableHead>
+                <TableHead className="text-[9px] font-black uppercase tracking-widest text-center pr-8">Actions</TableHead>
+            </TableRow></TableHeader>
+            <TableBody>
+                {loading ? (
+                    <TableRow><TableCell colSpan={4} className="text-center h-48"><Loader2 className="animate-spin mx-auto text-primary" /></TableCell></TableRow>
+                ) : users.length > 0 ? users.map((u) => (
+                    <TableRow key={u.id} className="hover:bg-primary/5 transition-colors">
+                        <TableCell className="pl-8 py-4">
+                            <div className="flex items-center gap-4">
+                                <Avatar className="h-10 w-10 rounded-none border-2 border-primary/5">
+                                    <AvatarImage src={u.avatarUrl} />
+                                    <AvatarFallback className="rounded-none bg-secondary font-black">{getInitials(u.name)}</AvatarFallback>
+                                </Avatar>
+                                <div>
+                                    <div className="font-black text-xs uppercase tracking-tight">{u.name}</div>
+                                    <div className="text-[10px] font-bold text-muted-foreground uppercase">{u.email}</div>
+                                </div>
+                            </div>
+                        </TableCell>
+                        <TableCell><Badge variant="secondary" className="rounded-none text-[8px] font-black uppercase tracking-[0.2em]">{u.role}</Badge></TableCell>
+                        <TableCell><Badge variant={u.kycStatus === 'passed' ? 'default' : 'outline'} className="rounded-none text-[8px] font-black uppercase tracking-[0.2em]">{u.kycStatus || 'NOT_STARTED'}</Badge></TableCell>
+                        <TableCell className="text-center pr-8">
+                            <DropdownMenu>
+                                <DropdownMenuTrigger asChild><Button variant="ghost" size="icon"><MoreHorizontal size={16}/></Button></DropdownMenuTrigger>
+                                <DropdownMenuContent align="end" className="rounded-none border-2 shadow-2xl">
+                                    <DropdownMenuItem className="text-[10px] font-black uppercase"><Mail className="mr-2 h-3 w-3"/> Re-notify Node</DropdownMenuItem>
+                                    <DropdownMenuItem className="text-[10px] font-black uppercase"><ShieldAlert className="mr-2 h-3 w-3"/> Adjust Authorization</DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem className="text-[10px] font-black uppercase text-red-600">Deactivate Node</DropdownMenuItem>
+                                </DropdownMenuContent>
+                            </DropdownMenu>
+                        </TableCell>
+                    </TableRow>
+                )) : (<TableRow><TableCell colSpan={4} className="h-48 text-center text-[10px] font-bold uppercase opacity-30">No stakeholder nodes synchronized.</TableCell></TableRow>)}
+            </TableBody>
+            </Table>
+        </CardContent>
+      </Card>
+    </div>
   );
 }

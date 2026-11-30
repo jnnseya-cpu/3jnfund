@@ -41,7 +41,7 @@ const gatekeeperFlow = ai.defineFlow(
     inputSchema: GatekeeperInputSchema,
     outputSchema: GatekeeperOutputSchema,
   },
-  async (input): Promise<GatekeeperOutput> => {
+  async (input) => {
     const {
       country,
       stripeSupported,
@@ -55,8 +55,6 @@ const gatekeeperFlow = ai.defineFlow(
     } = input;
 
     const mode = (stripeSupported && plaidSupported) ? 'normal' : 'fallback';
-
-    // Rule 1 & 2 are handled by the 'mode' variable.
 
     // Rule 3: Investing
     if (action === 'invest') {
@@ -76,7 +74,6 @@ const gatekeeperFlow = ai.defineFlow(
           requiredAction: 'Complete and pass identity verification before investing.',
         };
       }
-      // If KYC passed, investment is allowed in both modes.
       return {
         allowed: true,
         mode,
@@ -129,7 +126,14 @@ const gatekeeperFlow = ai.defineFlow(
         proofOfAddressUploaded &&
         manualReviewApproved;
 
-      if (!conditionsMet) {
+      if (conditionsMet) {
+          return {
+            allowed: true,
+            mode: 'fallback',
+            reason: 'Enhanced verification completed.',
+            requiredAction: 'Proceed with manual payout.',
+          }
+      } else {
         return {
           allowed: false,
           mode: 'fallback',
@@ -139,12 +143,12 @@ const gatekeeperFlow = ai.defineFlow(
       }
     }
     
-    // Default case
+    // Default case (should not be reached for defined actions)
     return {
-      allowed: true,
+      allowed: false,
       mode,
-      reason: 'Action allowed under current conditions.',
-      requiredAction: 'Proceed',
+      reason: 'Unknown action or condition.',
+      requiredAction: 'Contact support.',
     };
   }
 );

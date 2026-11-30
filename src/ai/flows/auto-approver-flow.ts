@@ -1,16 +1,41 @@
-
 'use server';
 /**
  * @fileOverview A deterministic AI agent to automatically approve or reject platform actions.
  *
  * - autoApprover - A function that decides whether to approve, reject, or escalate an action.
- * - AutoApproverInput - The input type for the function.
- * - AutoApproverOutput - The return type for the function.
+ * - AutoApproverInputSchema - The input type for the function.
+ * - AutoApproverOutputSchema - The return type for the function.
  */
 
 import { ai } from '@/ai/genkit';
-import { AutoApproverInputSchema, AutoApproverOutputSchema, type AutoApproverInput, type AutoApproverOutput } from '@/lib/types';
-export type { AutoApproverInput, AutoApproverOutput };
+import { z } from 'zod';
+
+export const AutoApproverInputSchema = z.object({
+  type: z.enum(['project', 'investment', 'payout', 'kyc', 'fallback_kyc', 'document', 'upgrade']),
+  user: z.object({
+    id: z.string(),
+    role: z.string(),
+    riskScore: z.number(),
+    riskTier: z.enum(['low', 'medium', 'high']),
+    riskFlags: z.array(z.string()),
+    kycStatus: z.enum(['pending', 'passed', 'failed', 'not_started']),
+    fallbackKycStatus: z.enum(['required', 'pending', 'approved', 'rejected', 'not_required']),
+    payoutBlocked: z.boolean(),
+    countryRiskTier: z.enum(['tier1', 'tier2', 'tier3']),
+  }),
+  entity: z.object({
+    id: z.string(),
+    fields: z.record(z.any()),
+  }),
+});
+export type AutoApproverInput = z.infer<typeof AutoApproverInputSchema>;
+
+export const AutoApproverOutputSchema = z.object({
+  decision: z.enum(['approve', 'reject', 'escalate']),
+  reason: z.string(),
+  requiresManualReview: z.boolean(),
+});
+export type AutoApproverOutput = z.infer<typeof AutoApproverOutputSchema>;
 
 export async function autoApprover(input: AutoApproverInput): Promise<AutoApproverOutput> {
   return autoApproverFlow(input);
@@ -22,7 +47,7 @@ const autoApproverFlow = ai.defineFlow(
     inputSchema: AutoApproverInputSchema,
     outputSchema: AutoApproverOutputSchema,
   },
-  async (input): Promise<AutoApproverOutput> => {
+  async (input) => {
     const { user, entity, type } = input;
 
     // Rule 2: Reject automatically if any red flags are present

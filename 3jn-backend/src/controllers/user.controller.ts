@@ -4,6 +4,7 @@ import { AuthenticatedRequest } from '@/middleware/auth.middleware';
 import { adminDb } from '@/core/firebase';
 import { isStripeSupported } from '@/core/stripe-support';
 import { isPlaidSupported } from '@/core/plaid-support';
+import { createAuditLog } from '@/services/audit.service';
 import type { User } from '@/core/types';
 
 export const getMyProfile = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
@@ -19,38 +20,15 @@ export const getMyProfile = async (req: AuthenticatedRequest, res: Response, nex
     }
 }
 
-export const getMyCampaigns = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-        const ownerId = req.user!.id;
-        const projectsRef = adminDb.collection('projects');
-        const q = projectsRef.where('owner.id', '==', ownerId);
-        const querySnapshot = await q.get();
-        const projects = querySnapshot.docs.map(doc => doc.data());
-        res.status(200).json({ campaigns: projects });
-    } catch (err) {
-        next(err);
-    }
-};
-
-export const getMyInvestments = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    try {
-        const userId = req.user!.id;
-        const investmentsRef = adminDb.collection('investments');
-        const q = investmentsRef.where('userId', '==', userId);
-        const querySnapshot = await q.get();
-        const investments = querySnapshot.docs.map(doc => doc.data());
-        res.status(200).json({ investments });
-    } catch (err) {
-        next(err);
-    }
-};
-
 export const updateUserProfile = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
-        const userId = req.user!.id;
+        const user = req.user!;
+        const userId = user.id;
         const data = req.body;
         
         const userDocRef = adminDb.collection('users').doc(userId);
+        const beforeSnap = await userDocRef.get();
+        const before = beforeSnap.data();
 
         let updateData: Partial<User> = { ...data };
 
@@ -65,24 +43,59 @@ export const updateUserProfile = async (req: AuthenticatedRequest, res: Response
                 updateData.payoutBlocked = true;
                 updateData.fallbackKycStatus = 'required';
             } else {
-                // Only reset payoutBlocked if the new country supports stripe.
-                // Leave fallbackKycStatus as is, it might be in an approval process.
                 updateData.payoutBlocked = false;
             }
         }
         
-        // Ensure name is updated if displayName is passed
         if (data.displayName) {
             updateData.name = data.displayName;
         }
 
         await userDocRef.update(updateData);
         
-        const updatedDoc = await userDocRef.get();
-        const updatedUserData = updatedDoc.data();
+        // 1. Etch Forensic Action node
+        await createAuditLog({
+            req,
+            actorId: userId,
+            actorRole: user.role || 'INVESTOR',
+            action: 'PROFILE_UPDATE',
+            targetCollection: 'users',
+            targetId: userId,
+            metadata: { 
+                changedFields: Object.keys(updateData),
+                before: { country: before?.country, role: before?.role }
+            }
+        });
 
-        res.status(200).json({ user: updatedUserData });
+        const updatedDoc = await userDocRef.get();
+        res.status(200).json({ user: updatedDoc.data() });
     } catch (err) {
         next(err);
     }
 }
+
+export const getMyCampaigns = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+        const ownerId = req.user!.id;
+        const projectsRef = adminDb.collection('projects');
+        const q = projectsRef.where('ownerId', '==', ownerId);
+        const querySnapshot = await q.get();
+        const projects = querySnapshot.docs.map(doc => doc.data());
+        res.status(200).json({ campaigns: projects });
+    } catch (err) {
+        next(err);
+    }
+};
+
+export const getMyInvestments = async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
+    try {
+        const userId = req.user!.id;
+        const investmentsRef = adminDb.collection('investments');
+        const q = investmentsRef.where('investorId', '==', userId);
+        const querySnapshot = await q.get();
+        const investments = querySnapshot.docs.map(doc => doc.data());
+        res.status(200).json({ investments });
+    } catch (err) {
+        next(err);
+    }
+};

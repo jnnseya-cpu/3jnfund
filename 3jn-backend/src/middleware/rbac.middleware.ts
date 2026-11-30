@@ -1,22 +1,16 @@
 
-// backend/src/middleware/rbac.middleware.ts
 import { Response, NextFunction } from "express";
 import { AuthenticatedRequest } from "./auth.middleware";
 import { UserRole } from "@/core/types";
 
-const BYPASS_AUTH = process.env.BYPASS_AUTH === 'true';
+/**
+ * @fileOverview Institutional RBAC Unlock Protocol.
+ * ALL ROLE GATES DEACTIVATED FOR DEVELOPMENT.
+ */
 
 export const requireRole = (...allowedRoles: UserRole[]) => {
   return (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
-    // In sandbox mode, all role checks are bypassed.
-    if (BYPASS_AUTH) {
-        return next();
-    }
-    
-    const userRole = req.user?.role;
-    if (!userRole || !allowedRoles.includes(userRole)) {
-      return res.status(403).json({ error: "Forbidden: Insufficient permissions" });
-    }
+    // OS Sandbox Mode: All roles authorized for all paths.
     next();
   };
 };

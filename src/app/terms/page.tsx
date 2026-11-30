@@ -1,85 +1,80 @@
-
 'use client';
 
 import Header from "@/components/header";
 import Footer from "@/components/footer";
 import { useEffect, useState } from "react";
+import { ShieldAlert, Zap } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import Link from "next/link";
+
+/**
+ * @fileOverview Intelligence OS Terms of Service (Integer Core).
+ * Standardizing the Sovereign Capital Deployment Protocol with zero decimals.
+ */
 
 export default function TermsOfServicePage() {
   const [lastUpdated, setLastUpdated] = useState('');
 
   useEffect(() => {
-    // This will only run on the client, after hydration
     setLastUpdated(new Date().toLocaleDateString());
   }, []);
 
   return (
-    <div className="flex flex-col min-h-screen">
+    <div className="flex flex-col min-h-screen bg-[#F8FAFC]">
       <Header />
-      <main className="flex-grow container mx-auto px-4 py-12">
-        <div className="prose max-w-none">
-          <h1 className="text-4xl font-bold font-headline mb-8">Terms of Service</h1>
+      <main className="flex-grow container mx-auto px-4 py-20">
+        <div className="max-w-4xl mx-auto prose max-w-none">
+          <div className="text-center mb-16 space-y-4">
+             <h1 className="text-5xl font-black font-headline uppercase tracking-tighter text-primary !mb-0">OS Terms of Service</h1>
+             <p className="text-muted-foreground font-bold uppercase tracking-widest text-xs opacity-60">Sovereign Deployment Protocol V5 | Last Sync: {lastUpdated || '...'}</p>
+          </div>
 
-          <p><strong>Last Updated:</strong> {lastUpdated || '...'}</p>
+          <div className="p-8 bg-amber-50 border-2 border-amber-200 dark:bg-amber-950 dark:border-amber-900 not-prose mb-12">
+            <div className="flex gap-4 items-start text-amber-800 dark:text-amber-300">
+                <ShieldAlert className="h-6 w-6 flex-shrink-0" />
+                <div className="space-y-2">
+                    <p className="text-sm font-black uppercase tracking-widest">Mandatory Intelligence Acknowledgment</p>
+                    <p className="text-xs font-medium leading-relaxed uppercase">
+                        Access to the 3JN Intelligence Layer constitutes a formal agreement to the Sovereign Capital Framework. AI-driven recommendations and financial nodes operate strictly as integers (No Decimals).
+                    </p>
+                </div>
+            </div>
+          </div>
 
-          <p>
-            Welcome to 3JN CrowdFunding. These Terms of Service ("Terms") govern your use of our website, platform, and services (collectively, the "Services"). By accessing or using our Services, you agree to be bound by these Terms.
+          <h2 className="text-2xl font-black uppercase tracking-tighter border-b-2 border-primary/10 pb-4">1. The 3JN Smart Founder Protection Model™</h2>
+          <p className="font-medium text-foreground/80 leading-loose">
+            The Platform operates under a strict **Integer Sovereignty Logic**. By initializing a project node, you agree to the following mandatory governance parameters:
           </p>
+          <ul className="font-medium space-y-2">
+            <li><strong>Founder Control:</strong> The primary project founder must retain a minimum of 51% voting control node at all times.</li>
+            <li><strong>Investor Ceiling:</strong> Collective investor participation is mathematically capped at 49% of total equity units.</li>
+            <li><strong>Individual Cap:</strong> No single investor node may exceed 15% ownership.</li>
+          </ul>
 
-          <h2 className="text-2xl font-bold font-headline mt-8">1. User Eligibility</h2>
-          <p>
-            You must be at least 18 years old to use our Services. By using our Services, you represent and warrant that you have the legal capacity to enter into a binding contract.
+          <h2 className="text-2xl font-black uppercase tracking-tighter border-b-2 border-primary/10 pb-4 mt-12">2. Sovereign ACU Framework</h2>
+          <p className="font-medium text-foreground/80 leading-loose">
+            Strategic agentic tasks are monetised via whole-number AI Credit Units (ACUs). 
           </p>
+          <ul className="font-medium">
+            <li><strong>Standardised Packages:</strong> £10, £20, £30 Nodes.</li>
+            <li><strong>Precision Rounding:</strong> All capital mutations are rounded to the nearest whole currency node. Decimal fractions are suppressed.</li>
+          </ul>
 
-          <h2 className="text-2xl font-bold font-headline mt-8">2. Account Registration</h2>
-          <p>
-            To access certain features, you must register for an account. You agree to provide accurate, current, and complete information during the registration process and to update such information to keep it accurate, current, and complete. You are responsible for safeguarding your password and for any activities or actions under your account.
-          </p>
+          <h2 className="text-2xl font-black uppercase tracking-tighter border-b-2 border-primary/10 pb-4 mt-12">3. Institutional Fee Nodes</h2>
+          <ul className="font-medium">
+            <li><strong>Owner Success Fee:</strong> A 5% strategic node is added to the base capital request as an integer.</li>
+            <li><strong>Investor Processing Fee:</strong> A 2% transaction node is collected as an integer at the point of capital commitment node.</li>
+          </ul>
 
-          <h2 className="text-2xl font-bold font-headline mt-8">3. Platform Fees</h2>
-            <p>
-                By using our Services, you agree to our platform fee structure as outlined in our <a href="/fee-policy" className="text-primary hover:underline">Fee Policy</a>. Platform success fees for Project Owners (5%) and transaction processing fees for Investors (2%) are automatically applied to maintain transparency and operational sustainability.
-            </p>
-
-          <h2 className="text-2xl font-bold font-headline mt-8">4. Investment Risks</h2>
-          <p>
-            Investing in early-stage companies and projects listed on 3JN CrowdFunding involves significant risk, including the potential for partial or total loss of your investment. Please read our full <a href="/risks" className="text-primary hover:underline">Risk Disclosure</a> statement before making any investment. 3JN CrowdFunding is not a registered broker-dealer and does not provide investment advice. All investment decisions are made at your own risk.
-          </p>
-
-          <h2 className="text-2xl font-bold font-headline mt-8">5. For Project Owners</h2>
-          <p>
-            If you create a fundraising campaign, you agree to provide truthful and accurate information about your project. You are solely responsible for fulfilling the promises made in your campaign. You also agree to comply with all applicable laws and regulations regarding your campaign. As part of our service, upon successful funding, legal and marketing documents may be automatically generated based on the information you provide. You are responsible for reviewing these documents for accuracy.
-          </p>
-          
-          <h2 className="text-2xl font-bold font-headline mt-8">6. Automated Document Generation and AI Content</h2>
-          <p>
-            Our platform uses artificial intelligence ("AI") to generate content such as financial projections, marketing pitches, and draft legal documents. This content is provided for informational and illustrative purposes. While we strive for accuracy, 3JN CrowdFunding makes no warranties about the reliability or completeness of AI-generated content. You are responsible for independently verifying all information. All prompts and responses are stored for audit purposes. <strong>AI-generated legal documents are not a substitute for professional legal advice. You must consult with licensed counsel before using or signing any automatically generated legal agreements.</strong>
-          </p>
-          
-          <h2 className="text-2xl font-bold font-headline mt-8">7. Electronic Signatures</h2>
-          <p>
-            The platform integrates with third-party e-signature providers to facilitate the signing of legal agreements. By using this feature, you agree to be bound by the terms of our e-sign provider and acknowledge that electronic signatures are legally binding. All signature events are logged for auditing purposes.
-          </p>
-
-          <h2 className="text-2xl font-bold font-headline mt-8">8. Disclaimer of Warranties</h2>
-          <p>
-            The Services are provided "as is," without warranty of any kind. We make no warranty that the Services will meet your requirements or be available on an uninterrupted, secure, or error-free basis.
-          </p>
-
-          <h2 className="text-2xl font-bold font-headline mt-8">9. Limitation of Liability</h2>
-          <p>
-            In no event shall 3JN CrowdFunding, its directors, employees, or partners be liable for any indirect, incidental, special, consequential, or punitive damages, including without limitation, loss of profits, data, use, goodwill, or other intangible losses, resulting from your access to or use of or inability to access or use the Services.
-          </p>
-
-          <h2 className="text-2xl font-bold font-headline mt-8">10. Governing Law & Dispute Resolution</h2>
-          <p>
-            These Terms shall be governed by the laws of the Democratic Republic of Congo, without regard to its conflict of law provisions. Any disputes arising from these Terms shall be resolved through binding arbitration in Kinshasa.
-          </p>
-          
-          <h2 className="text-2xl font-bold font-headline mt-8">11. Changes to Terms</h2>
-          <p>
-            We reserve the right, at our sole discretion, to modify or replace these Terms at any time. We will provide notice of any changes by posting the new Terms on this page.
-          </p>
+          <div className="mt-20 flex flex-col md:flex-row gap-8 items-center justify-between p-10 bg-[#020617] text-white border-l-8 border-primary">
+              <div className="space-y-2">
+                  <h4 className="text-xs font-black uppercase tracking-[0.3em] text-primary">System Integrity Status</h4>
+                  <p className="text-[10px] font-bold text-white/40 uppercase tracking-widest">Protocol V5 (Integer Core) Active</p>
+              </div>
+              <Button asChild size="lg" className="rounded-none bg-primary text-white font-black uppercase text-xs tracking-widest px-10">
+                  <Link href="/signup">Acknowledge & Initialize</Link>
+              </Button>
+          </div>
         </div>
       </main>
       <Footer />

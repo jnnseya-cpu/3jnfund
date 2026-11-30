@@ -1,25 +1,29 @@
 
 import { initializeApp, getApps, type FirebaseApp } from "firebase/app";
 
-// Your web app's Firebase configuration
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+/**
+ * @fileOverview Hardened Firebase Client Config (Multi-Env).
+ * Parameters are ingested from environment variables.
+ */
+
 export const firebaseConfig = {
-  apiKey: "AIzaSyAG8MwdR7Jve_9BgdtTSWir-wVkqm9u0_s",
-  authDomain: "studio-7168323377-686f9.firebaseapp.com",
-  projectId: "studio-7168323377-686f9",
-  storageBucket: "studio-7168323377-686f9.firebasestorage.app",
-  messagingSenderId: "640058321504",
-  appId: "1:640058321504:web:5ab03c4c78dabd1f26b105"
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
+  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID
 };
 
 // Initialize Firebase
 let app: FirebaseApp;
 const apps = getApps();
+
 if (apps.length) {
   app = apps[0];
 } else {
   if (!firebaseConfig.apiKey) {
-    console.error("Firebase API Key is missing. Please check your .env file.");
+    console.warn("OS_INFRASTRUCTURE: Firebase API Key missing. Running in detached mode.");
   }
   app = initializeApp(firebaseConfig);
 }

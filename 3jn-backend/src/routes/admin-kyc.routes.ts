@@ -1,24 +1,25 @@
 // backend/src/routes/admin-kyc.routes.ts
 import { Router } from "express";
-import { setKycStatus, getPendingKycUsers } from "@/controllers/admin-kyc.controller";
+import { reviewKycApplication, getPendingKycApplications } from "@/controllers/admin-kyc.controller";
 import { requireRole } from "@/middleware/rbac.middleware";
 
 const router = Router();
 
+/**
+ * @fileOverview Institutional KYC Review Routes.
+ * Restricted to ADMIN and SUPER_ADMIN roles.
+ */
+
 router.get(
     '/pending',
-    requireRole('Admin'),
-    getPendingKycUsers
-)
+    requireRole('ADMIN', 'SUPER_ADMIN'),
+    getPendingKycApplications
+);
 
-/**
- * PATCH /admin/users/:userId/kyc
- * Body: { status: "passed"|"failed", reason?: string }
- */
 router.patch(
-  "/users/:userId/kyc",
-  requireRole("Admin"), // Or a more specific 'ComplianceOfficer' role
-  setKycStatus
+  "/applications/:applicationId/review",
+  requireRole('ADMIN', 'SUPER_ADMIN'),
+  reviewKycApplication
 );
 
 export default router;

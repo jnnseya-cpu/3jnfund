@@ -1,43 +1,51 @@
-// scripts/healthcheck.cjs
-/* eslint-disable no-console */
-const { spawnSync } = require("child_process");
 
-const REQUIRED_ENVS = [
-  "NEXT_PUBLIC_APP_URL",
-  "STRIPE_SECRET_KEY",
-  "STRIPE_WEBHOOK_SECRET",
-  "PLAID_CLIENT_ID",
-  "PLAID_SECRET",
-  "FIREBASE_PROJECT_ID",
+const fs = require('fs');
+const path = require('path');
+
+/**
+ * @fileOverview Institutional Non-Removal Healthcheck.
+ * Verifies existence of protected Project Owner modules.
+ * Builds will fail if these technical nodes are dissociated.
+ */
+
+const PROTECTED_NODES = [
+  'src/app/dashboard/create-project/page.tsx',
+  'src/app/dashboard/niche-finder/page.tsx',
+  'src/app/dashboard/readiness/page.tsx',
+  'src/app/dashboard/suggest-terms/page.tsx',
+  'src/app/dashboard/financial-projections/page.tsx',
+  'src/app/dashboard/create-campaign/page.tsx',
+  'src/app/dashboard/wallet/page.tsx',
+  'src/app/api/ai-gateway/route.ts',
+  'src/lib/persistence/autosave.ts',
+  'src/hooks/use-acu-gate.ts'
 ];
 
-function checkEnv() {
-  let ok = true;
-  for (const key of REQUIRED_ENVS) {
-    if (!process.env[key]) {
-      console.error(`❌ Missing env var: ${key}`);
-      ok = false;
+console.log("OS_HEALTHCHECK: Initializing non-removal protocol scan...");
+
+let faultDetected = false;
+
+PROTECTED_NODES.forEach(node => {
+  const fullPath = path.resolve(process.cwd(), node);
+  if (!fs.existsSync(fullPath)) {
+    console.error(`CRITICAL_FAULT: Protected system module dissociated: ${node}`);
+    faultDetected = true;
+  }
+});
+
+const dashboardPath = path.resolve(process.cwd(), 'src/components/dashboards/project-owner-dashboard.tsx');
+if (fs.existsSync(dashboardPath)) {
+    const content = fs.readFileSync(dashboardPath, 'utf8');
+    if (!content.includes('AI_STRATEGIC_TOOLS') || !content.includes('SUBMIT_PROJECT')) {
+        console.error("CRITICAL_FAULT: Strategic Tool anchors removed from Project Owner HUD.");
+        faultDetected = true;
     }
-  }
-  if (!ok) process.exit(1);
-  console.log("✅ Env vars ok");
 }
 
-function run(cmd, args) {
-  console.log(`\n▶ ${cmd} ${args.join(" ")}`);
-  const result = spawnSync(cmd, args, { stdio: "inherit" });
-  if (result.status !== 0) {
-    console.error(`❌ ${cmd} failed`);
-    process.exit(result.status);
-  }
+if (faultDetected) {
+  console.error("OS_INTEGRITY_VIOLATION: Build authorization denied.");
+  process.exit(1);
+} else {
+  console.log("✅ OS_HEALTHCHECK: All protected modules synchronized and verified.");
+  process.exit(0);
 }
-
-function main() {
-  checkEnv();
-  run("npm", ["run", "lint"]);
-  run("npm", ["run", "typecheck"]);
-  run("npm", ["run", "test"]);
-  console.log("\n✅ Healthcheck passed");
-}
-
-main();

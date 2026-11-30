@@ -27,12 +27,11 @@ export function UserNav() {
   const { logout } = useAuth();
   const user = useUser();
   
-  const handleLogoutClick = async () => {
-    await logout();
-    window.location.href = "/";
+  const handleLogoutClick = () => {
+    logout();
+    router.push("/quick-login");
   }
 
-  // Handle case where auth is bypassed
   if (!user) {
      return (
         <DropdownMenu>
@@ -51,14 +50,8 @@ export function UserNav() {
             </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-             <DropdownMenuItem asChild>
-                <Link href="/dashboard">
-                    <LayoutDashboard className="mr-2 h-4 w-4" />
-                    <span>Dashboard</span>
-                </Link>
-            </DropdownMenuItem>
             <DropdownMenuItem asChild>
-                <Link href="/login">
+                <Link href="/quick-login">
                     <LogOut className="mr-2 h-4 w-4" />
                     <span>Log In</span>
                 </Link>
@@ -70,7 +63,7 @@ export function UserNav() {
   
   const appUser = user as AppUser;
   const role = appUser.role || 'Investor';
-  const displayName = user.displayName || user.email || 'User';
+  const displayName = user.name || user.email || 'User';
   const isAdmin = role === 'Admin' || role === 'SuperAdmin';
   
   const avatarImage = getPlaceholderImage(appUser.avatarHint || 'user-avatar-4');

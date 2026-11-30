@@ -12,11 +12,15 @@ import {
 } from '@/components/ui/card';
 import { Logo } from '@/components/logo';
 import { useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Zap } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/firebase';
 import type { UserRole, User } from '@/lib/types';
 
+/**
+ * @fileOverview Institutional Testing Dashboard.
+ * Authorizes role-specific namespaces: /project-owner, /investor, /admin, /super-admin.
+ */
 
 export default function QuickLoginPage() {
   const [isLoading, setIsLoading] = useState(false);
@@ -27,60 +31,62 @@ export default function QuickLoginPage() {
   function quickLogin(role: UserRole) {
     setIsLoading(true);
     
-    let mockUser: Partial<User> = {};
-
-    if (role === 'ProjectOwner') {
-        mockUser = {
-            id: "owner-test-001",
-            role: "ProjectOwner",
-            name: "Test Owner",
-            email: "owner@test.com"
-        };
-    } else if (role === 'Investor') {
-        mockUser = {
-            id: "investor-test-001",
-            role: "Investor",
-            name: "Test Investor",
-            email: "investor@test.com"
-        };
-    } else if (role === 'SuperAdmin') {
-         mockUser = {
-            id: "superadmin-test-001",
-            role: "SuperAdmin",
-            name: "Root Admin",
-            email: "admin@test.com"
-        };
-    }
+    const mockUser: Partial<User> = {
+        uid: `node_${role.toLowerCase()}_001`,
+        id: `node_${role.toLowerCase()}_001`,
+        email: `${role.toLowerCase()}@intelligence.os`,
+        displayName: `${role.replace('_', ' ')} NODE`,
+        role: role,
+        accountStatus: 'ACTIVE',
+        profileStatus: 'COMPLETE',
+        kycStatus: 'APPROVED',
+        stripeConnectStatus: role === 'PROJECT_OWNER' ? 'COMPLETED' : 'NOT_STARTED',
+        stripeConnectedAccountId: role === 'PROJECT_OWNER' ? 'acct_mock' : null,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        lastLoginAt: new Date().toISOString(),
+        name: `${role.replace('_', ' ')} NODE`,
+        wallet: {
+            totalAcuBalance: 5000,
+            paidAcuBalance: 4000,
+            promoAcuBalance: 1000
+        }
+    };
     
     setUser(mockUser as User);
-    
-    router.push('/dashboard');
+
+    // Redirect to role-specific dashboard namespace
+    const prefix = role.toLowerCase().replace('_', '-');
+    router.push(`/${prefix}/dashboard`);
   }
 
   return (
-    <div className="flex items-center justify-center min-h-screen bg-secondary">
-      <Card className="w-full max-w-sm">
-        <CardHeader className="text-center">
+    <div className="flex items-center justify-center min-h-screen bg-[#020617]">
+      <Card className="w-full max-w-sm rounded-none border-2 border-primary/20 shadow-2xl bg-white">
+        <CardHeader className="text-center border-b bg-secondary/10">
           <Link href="/" className="flex items-center justify-center space-x-2 mb-4">
             <Logo />
-            <span className="font-bold text-lg">3JN CrowdFunding</span>
           </Link>
-          <CardTitle className="text-2xl font-headline">Testing Dashboard</CardTitle>
-          <CardDescription>Select a role to access the platform.</CardDescription>
+          <CardTitle className="text-sm font-black uppercase tracking-[0.3em] text-primary">Intelligence Command</CardTitle>
+          <CardDescription className="text-[10px] font-bold uppercase opacity-60">Authorize Role-Based Path Transit.</CardDescription>
         </CardHeader>
-        <CardContent>
-            <div className="mt-4 space-y-2">
-             <Button variant="destructive" className="w-full" onClick={() => quickLogin('SuperAdmin')} disabled={isLoading}>
+        <CardContent className="p-8">
+            <div className="space-y-3">
+             <Button variant="destructive" className="w-full h-12 rounded-none font-black uppercase text-[10px] tracking-widest shadow-xl shadow-red-500/10" onClick={() => quickLogin('SUPER_ADMIN')} disabled={isLoading}>
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Quick Login: SUPERADMIN
+                Authorize: SUPER_ADMIN
             </Button>
-             <Button variant="outline" className="w-full" onClick={() => quickLogin('ProjectOwner')} disabled={isLoading}>
+            <Button variant="outline" className="w-full h-12 rounded-none font-black uppercase text-[10px] tracking-widest border-2 border-primary/20" onClick={() => quickLogin('ADMIN')} disabled={isLoading}>
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Quick Login: OWNER
+                Authorize: ADMIN
             </Button>
-            <Button variant="outline" className="w-full" onClick={() => quickLogin('Investor')} disabled={isLoading}>
+             <Button variant="outline" className="w-full h-12 rounded-none font-black uppercase text-[10px] tracking-widest border-2 border-primary/20" onClick={() => quickLogin('PROJECT_OWNER')} disabled={isLoading}>
                 {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                Quick Login: INVESTOR
+                Authorize: PROJECT_OWNER
+            </Button>
+            <Button variant="outline" className="w-full h-12 rounded-none font-black uppercase text-[10px] tracking-widest border-2 border-primary/20" onClick={() => quickLogin('INVESTOR')} disabled={isLoading}>
+                {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Authorize: INVESTOR
             </Button>
             </div>
         </CardContent>

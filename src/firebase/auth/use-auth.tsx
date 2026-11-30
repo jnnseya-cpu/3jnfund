@@ -6,155 +6,118 @@ import {
   useEffect,
   useState,
   useMemo,
+  useCallback,
 } from 'react';
-
-import {
-  onAuthStateChanged,
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  sendPasswordResetEmail,
-  signOut,
-  updateProfile,
-} from 'firebase/auth';
-
-import { useFirebase } from '../client-provider';
-import type { UserCredential, UserInfo } from 'firebase/auth';
 import type { User as AppUser, UserRole } from '@/lib/types';
-import { apiRequest } from '@/lib/api-client';
+import { useRouter } from 'next/navigation';
+
+/**
+ * @fileOverview Sandbox Auth Provider.
+ * Manages local identity nodes for the Intelligence OS development cycle.
+ */
 
 interface AuthContextValue {
   user: AppUser | null;
   loading: boolean;
-  error: Error | null;
-  login: (email: string, pass: string) => Promise<UserCredential>;
-  signup: (email: string, pass: string, userInfo: Partial<UserInfo> & { role: UserRole }) => Promise<UserCredential>;
-  logout: () => Promise<void>;
-  resetPassword: (email: string) => Promise<void>;
-  refreshUser: () => Promise<void>;
-  /** Dev-only: set a mock user client-side (used by /quick-login). */
   setUser: (user: AppUser | null) => void;
+  logout: () => void;
+  refreshUser: () => Promise<void>;
+  signup: (email: string, pass: string, info: any) => Promise<any>;
+  login: (email: string, pass: string) => Promise<any>;
 }
 
 const AuthContext = createContext<AuthContextValue>({
   user: null,
-  loading: true,
-  error: null,
-  login: () => { throw new Error('Not implemented') },
-  signup: () => { throw new Error('Not implemented') },
-  logout: () => { throw new Error('Not implemented') },
-  resetPassword: () => { throw new Error('Not implemented') },
-  refreshUser: () => { throw new Error('Not implemented') },
-  setUser: () => { throw new Error('Not implemented') },
+  loading: false,
+  setUser: () => {},
+  logout: () => {},
+  refreshUser: async () => {},
+  signup: async () => {},
+  login: async () => {},
 });
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const { auth } = useFirebase();
-  const [user, setUser] = useState<AppUser | null>(null);
-  const [error, setError] = useState<Error | null>(null);
+  const [user, _setUser] = useState<AppUser | null>(null);
   const [loading, setLoading] = useState(true);
-
-  const fetchUser = async (firebaseUser: any) => {
-    try {
-      const { user: dbUser } = await apiRequest<{user: AppUser}>('/user/profile');
-      setUser({ ...(firebaseUser as any), ...dbUser });
-    } catch (e) {
-      console.warn("Could not fetch user profile, using auth data as fallback.", e);
-      // This is a fallback for the brief period between Firebase auth creation and the backend creating the user doc
-      setUser({
-        id: firebaseUser.uid,
-        email: firebaseUser.email,
-        name: firebaseUser.displayName,
-        role: 'Investor', // default
-        ...firebaseUser,
-      });
-    }
-  };
-
-  const refreshUser = async () => {
-    if (!auth?.currentUser) return;
-    await auth.currentUser.reload();
-    await fetchUser(auth.currentUser);
-  }
+  const router = useRouter();
 
   useEffect(() => {
-    if (!auth) {
-        setLoading(true);
-        return;
-    };
-
-    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
-      setLoading(true);
-      if (firebaseUser) {
-        await fetchUser(firebaseUser);
-      } else {
-        setUser(null);
+    // Session Ingestion Node
+    const storedUser = typeof window !== 'undefined' ? localStorage.getItem('appUser') : null;
+    if (storedUser) {
+      try {
+        _setUser(JSON.parse(storedUser));
+      } catch (e) {
+        localStorage.removeItem('appUser');
       }
-      setLoading(false);
-    });
-
-    return () => unsubscribe();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [auth]);
-
-  const value = useMemo(() => {
-    const login = async (email: string, pass: string) => {
-      if (!auth) throw new Error('Auth is not initialized');
-      const cred = await signInWithEmailAndPassword(auth, email, pass);
-      const idToken = await cred.user.getIdToken();
-      await apiRequest('/auth/login', { method: "POST", body: { idToken }, auth: false });
-      await refreshUser();
-      return cred;
-    };
-
-    const signup = async (email: string, pass: string, userInfo: Partial<UserInfo> & { role: UserRole }) => {
-      if (!auth) throw new Error('Auth is not initialized');
-      const userCredential = await createUserWithEmailAndPassword(auth, email, pass);
-      const { user: firebaseUser } = userCredential;
-
-      await updateProfile(firebaseUser, {
-        displayName: userInfo.displayName,
-        photoURL: userInfo.photoURL || `https://avatar.vercel.sh/${userInfo.displayName || firebaseUser.email}.png`
-      });
-
-      const idToken = await firebaseUser.getIdToken();
-      await apiRequest('/auth/signup', {
-          method: "POST",
-          body: { idToken, name: userInfo.displayName, email: firebaseUser.email, role: userInfo.role },
-          auth: false,
-      });
-
-      await refreshUser();
-
-      return userCredential;
-    };
-    
-    const resetPassword = async (email: string) => {
-        if (!auth) {
-            throw new Error('Auth is not initialized');
-        }
-        await sendPasswordResetEmail(auth, email);
     }
+    setLoading(false);
+  }, []);
 
-    const logout = async () => {
-      if (!auth) {
-        throw new Error('Auth is not initialized');
-      }
-      await signOut(auth);
-      await apiRequest('/auth/logout', { method: 'POST', auth: false });
-      setUser(null);
-    };
+  const setUser = useCallback((newUser: AppUser | null) => {
+    _setUser(newUser);
+    if (newUser) {
+      localStorage.setItem('appUser', JSON.stringify(newUser));
+    } else {
+      localStorage.removeItem('appUser');
+    }
+  }, []);
 
-    return { user, loading, error, login, signup, logout, resetPassword, refreshUser, setUser };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, loading, error, auth]);
+  const logout = useCallback(() => {
+    // Immediate Session Purge
+    localStorage.removeItem('appUser');
+    _setUser(null);
+    router.push('/login');
+  }, [router]);
+
+  const value = useMemo(() => ({
+    user,
+    loading,
+    setUser,
+    logout,
+    refreshUser: async () => {
+        // Mock refresh: persists current state
+        console.log("OS_AUTH: Refreshing identity node telemetry.");
+    },
+    signup: async (e: string, p: string, info: any) => {
+        const mock: AppUser = { 
+            id: `node_${info.role.toLowerCase()}_${Date.now()}`, 
+            uid: `node_${info.role.toLowerCase()}_${Date.now()}`, 
+            email: e, 
+            name: info.displayName, 
+            displayName: info.displayName,
+            role: info.role, 
+            accountStatus: 'ACTIVE', 
+            profileStatus: 'COMPLETE', 
+            kycStatus: 'APPROVED', 
+            wallet: { totalAcuBalance: 5000, paidAcuBalance: 4000, promoAcuBalance: 1000 }, 
+            stripeConnectStatus: 'NOT_STARTED', 
+            stripeConnectedAccountId: null 
+        };
+        setUser(mock);
+        return { user: mock };
+    },
+    login: async (e: string) => {
+        const mock: AppUser = { 
+            id: 'node_sandbox_001', 
+            uid: 'node_sandbox_001', 
+            email: e, 
+            name: 'Sandbox Node', 
+            displayName: 'Sandbox Node',
+            role: 'INVESTOR', 
+            accountStatus: 'ACTIVE', 
+            profileStatus: 'COMPLETE', 
+            kycStatus: 'APPROVED', 
+            wallet: { totalAcuBalance: 1000, paidAcuBalance: 500, promoAcuBalance: 500 }, 
+            stripeConnectStatus: 'NOT_STARTED', 
+            stripeConnectedAccountId: null 
+        };
+        setUser(mock);
+        return { user: mock };
+    }
+  }), [user, loading, setUser, logout]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
-export const useAuth = () => {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
-  return context;
-};
+export const useAuth = () => useContext(AuthContext);
