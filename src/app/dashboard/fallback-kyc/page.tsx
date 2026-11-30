@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { Loader2, ArrowLeft } from "lucide-react";
 import Link from 'next/link';
+import { Label } from '@/components/ui/label';
 
 export default function FallbackKycPage() {
   const [status, setStatus] = useState<any>(null);

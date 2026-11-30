@@ -41,7 +41,7 @@ const gatekeeperFlow = ai.defineFlow(
     inputSchema: GatekeeperInputSchema,
     outputSchema: GatekeeperOutputSchema,
   },
-  async (input) => {
+  async (input): Promise<GatekeeperOutput> => {
     const {
       country,
       stripeSupported,

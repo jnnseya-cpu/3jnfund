@@ -31,6 +31,8 @@ interface AuthContextValue {
   logout: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
   refreshUser: () => Promise<void>;
+  /** Dev-only: set a mock user client-side (used by /quick-login). */
+  setUser: (user: AppUser | null) => void;
 }
 
 const AuthContext = createContext<AuthContextValue>({
@@ -42,6 +44,7 @@ const AuthContext = createContext<AuthContextValue>({
   logout: () => { throw new Error('Not implemented') },
   resetPassword: () => { throw new Error('Not implemented') },
   refreshUser: () => { throw new Error('Not implemented') },
+  setUser: () => { throw new Error('Not implemented') },
 });
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -141,7 +144,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setUser(null);
     };
 
-    return { user, loading, error, login, signup, logout, resetPassword, refreshUser };
+    return { user, loading, error, login, signup, logout, resetPassword, refreshUser, setUser };
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, loading, error, auth]);
 

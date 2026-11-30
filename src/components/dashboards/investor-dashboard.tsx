@@ -19,10 +19,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from '@/components/ui/skeleton';
 import { collection, getDocs, query, where } from 'firebase/firestore';
 
-const AreaChart = dynamic(() => import('recharts').then(mod => mod.AreaChart), { ssr: false, loading: () => <Skeleton className="h-64 w-full" /> });
-const Area = dynamic(() => import('recharts').then(mod => mod.Area), { ssr: false });
-const CartesianGrid = dynamic(() => import('recharts').then(mod => mod.CartesianGrid), { ssr: false });
-const XAxis = dynamic(() => import('recharts').then(mod => mod.XAxis), { ssr: false });
+const AreaChart = dynamic<any>(() => import('recharts').then(mod => mod.AreaChart as any), { ssr: false, loading: () => <Skeleton className="h-64 w-full" /> });
+const Area = dynamic<any>(() => import('recharts').then(mod => mod.Area as any), { ssr: false });
+const CartesianGrid = dynamic<any>(() => import('recharts').then(mod => mod.CartesianGrid as any), { ssr: false });
+const XAxis = dynamic<any>(() => import('recharts').then(mod => mod.XAxis as any), { ssr: false });
 
 const chartData = [
   { month: 'January', portfolioValue: 10000 },
@@ -293,7 +293,7 @@ export default function InvestorDashboard() {
              <ChartContainer config={chartConfig} className="h-64 w-full">
               <AreaChart accessibilityLayer data={chartData}>
                 <CartesianGrid vertical={false} />
-                <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} tickFormatter={(value) => value.slice(0, 3)} />
+                <XAxis dataKey="month" tickLine={false} axisLine={false} tickMargin={8} tickFormatter={(value: string) => value.slice(0, 3)} />
                 <ChartTooltip cursor={false} content={<ChartTooltipContent indicator="dot" />} />
                 <defs>
                     <linearGradient id="fillPortfolioValue" x1="0" y1="0" x2="0" y2="1">

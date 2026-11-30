@@ -34,11 +34,11 @@ import { useAuth } from '@/firebase';
 import { gtm } from '@/lib/gtm';
 import { getPlaceholderImage } from '@/lib/assets/placeholder-images';
 
-const RechartsBarChart = dynamic(() => import('recharts').then(mod => mod.BarChart), { ssr: false });
-const Bar = dynamic(() => import('recharts').then(mod => mod.Bar), { ssr: false });
-const CartesianGrid = dynamic(() => import('recharts').then(mod => mod.CartesianGrid), { ssr: false });
-const XAxis = dynamic(() => import('recharts').then(mod => mod.XAxis), { ssr: false });
-const YAxis = dynamic(() => import('recharts').then(mod => mod.YAxis), { ssr: false });
+const RechartsBarChart = dynamic<any>(() => import('recharts').then(mod => mod.BarChart as any), { ssr: false });
+const Bar = dynamic<any>(() => import('recharts').then(mod => mod.Bar as any), { ssr: false });
+const CartesianGrid = dynamic<any>(() => import('recharts').then(mod => mod.CartesianGrid as any), { ssr: false });
+const XAxis = dynamic<any>(() => import('recharts').then(mod => mod.XAxis as any), { ssr: false });
+const YAxis = dynamic<any>(() => import('recharts').then(mod => mod.YAxis as any), { ssr: false });
 
 declare global {
   interface Window {
@@ -532,7 +532,7 @@ export function ProjectDetailsClient({ project }: { project: Project }) {
                            <RechartsBarChart data={project.financials.projections} accessibilityLayer>
                               <CartesianGrid vertical={false} />
                               <XAxis dataKey="month" tickLine={false} tickMargin={10} axisLine={false} />
-                              <YAxis tickFormatter={(value) => formatCurrency(value as number, project.currency, 0)} />
+                              <YAxis tickFormatter={(value: number) => formatCurrency(value as number, project.currency, 0)} />
                               <ChartTooltip content={<ChartTooltipContent />} />
                               <ChartLegend content={<ChartLegendContent />} />
                               <Bar dataKey="revenue" fill="var(--color-revenue)" radius={4} />

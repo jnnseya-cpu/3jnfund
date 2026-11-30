@@ -70,7 +70,7 @@ export default function TransactionsPage() {
 
     const allTransactions: Transaction[] = [
         ...investments.map(i => {
-            const transactionType = i.project.type === 'Equity' ? 'Investment (Equity)' : 'Investment (Royalty)';
+            const transactionType: Transaction['transactionType'] = i.project.type === 'Equity' ? 'Investment (Equity)' : 'Investment (Royalty)';
             return { id: i.id, projectTitle: i.project.title, projectSlug: i.project.slug, transactionType, amount: -i.amount, currency: 'USD', date: i.date, status: 'Completed' as const };
         }),
     ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());

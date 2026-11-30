@@ -1,5 +1,6 @@
 // This file contains no Firebase imports
 import type { User as FirebaseUser } from 'firebase/auth';
+import { z } from 'zod';
 
 export type Project = {
   id: string;
@@ -119,6 +120,9 @@ export interface User extends Omit<FirebaseUser, 'id'> {
   risk_tolerance?: 'low' | 'medium' | 'high';
   ai_recommendation_opt_in?: boolean;
   last_notified_projects?: string[];
+  wallet?: {
+    balance_acu: number;
+  };
 }
 
 export type Investment = {
@@ -181,3 +185,43 @@ export type ComplianceTrigger = {
   payload: Record<string, any>;
   created_at: string;
 };
+
+// --- ACU wallet ---
+export type WalletLedgerEntry = {
+  ledgerId: string;
+  uid: string;
+  type: string;
+  acuAmount: number;
+  balanceBefore?: number;
+  balanceAfter: number;
+  note?: string;
+  createdAt?: { _seconds: number; _nanoseconds?: number };
+};
+
+// --- Auto-approver flow ---
+export const AutoApproverInputSchema = z.object({
+  type: z.enum(['project', 'investment', 'payout', 'kyc', 'fallback_kyc', 'document', 'upgrade']),
+  user: z.object({
+    id: z.string(),
+    role: z.string(),
+    riskScore: z.number(),
+    riskTier: z.enum(['low', 'medium', 'high']),
+    riskFlags: z.array(z.string()),
+    kycStatus: z.enum(['pending', 'passed', 'failed', 'not_started']),
+    fallbackKycStatus: z.enum(['required', 'pending', 'approved', 'rejected', 'not_required']),
+    payoutBlocked: z.boolean(),
+    countryRiskTier: z.enum(['tier1', 'tier2', 'tier3']),
+  }),
+  entity: z.object({
+    id: z.string(),
+    fields: z.record(z.any()),
+  }),
+});
+export type AutoApproverInput = z.infer<typeof AutoApproverInputSchema>;
+
+export const AutoApproverOutputSchema = z.object({
+  decision: z.enum(['approve', 'reject', 'escalate']),
+  reason: z.string(),
+  requiresManualReview: z.boolean(),
+});
+export type AutoApproverOutput = z.infer<typeof AutoApproverOutputSchema>;
