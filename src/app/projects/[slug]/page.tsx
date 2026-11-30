@@ -14,7 +14,9 @@ import { Concierge } from '@/components/concierge';
 import { InvestPanel } from '@/components/project/invest-panel';
 import { UseOfFundsChart, ForecastChart, FundingRing } from '@/components/project/project-charts';
 import { RiskBadge, RiskPanel } from '@/components/risk';
-import { DEAL_COLORS, ProgressBar, formatMoney } from '@/components/charts';
+import { ProgressBar } from '@/components/charts';
+import { DEAL_COLORS, formatMoney } from '@/lib/format';
+import { EQUITY_RULES, frequencyLabel, periodWord } from '@/lib/deal-terms';
 import { dealTypeLabel } from '@/lib/project-options';
 import { parseShares, parseYearSeries } from '@/lib/parse-figures';
 import type { Project } from '@/lib/types';
@@ -43,7 +45,7 @@ async function load(slug: string): Promise<Project | null> {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const project = await load((await params).slug).catch(() => null);
   if (!project) return { title: 'Project not found | 3JN Fund' };
-  const deal = project.type === 'Royalty' ? 'profit-share' : project.type === 'Hybrid' ? 'hybrid' : 'equity';
+  const deal = project.type === 'Royalty' ? 'revenue-share' : 'equity';
   const title = `${project.title}: ${deal} investment opportunity | 3JN Fund`;
   const description = (project.shortSummary || `Invest in ${project.title} on 3JN Fund.`).slice(0, 160);
   const url = `${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/projects/${project.slug}`;
@@ -83,11 +85,21 @@ export default async function ProjectPage({ params }: Props) {
   const daysLeft = project.endDate ? Math.max(0, Math.ceil((new Date(project.endDate).getTime() - Date.now()) / 86400_000)) : null;
   const funds = parseShares(project.useOfFunds);
   const revenue = parseYearSeries(project.revenueForecast);
+  const royalty = project.type === 'Royalty';
   const terms: [string, string][] = [
-    ['Deal type', `${dealTypeLabel(project.type)}${project.type === 'Equity' ? ' (shares)' : ''}`],
-    ...(project.type !== 'Royalty' ? [['Equity offered to investors', `${project.equityOffered}%`] as [string, string]] : []),
-    ...(project.type !== 'Equity' ? [['Profit share offered', `${project.profitShareOffered}%`] as [string, string]] : []),
-    ...(project.founderOwnershipRetained ? [['Founder keeps', `${project.founderOwnershipRetained}%`] as [string, string]] : []),
+    ['Type of offer', dealTypeLabel(project.type)],
+    ...(royalty
+      ? ([
+          ['Share of revenue paid to investors', `${project.profitShareOffered}%`],
+          ['Repaid until investors receive', `${project.royaltyRepaymentCap}× what they put in`],
+          ['Longest term', `${project.royaltyTermMonths} months`],
+          ['Payments', frequencyLabel(project.royaltyPayoutFrequency)],
+        ] as [string, string][])
+      : ([
+          ['Equity offered to investors', `${project.equityOffered}%`],
+          ['Founder keeps', `${100 - project.equityOffered}%`],
+          ['Most any one investor can own', `${EQUITY_RULES.singleInvestorMaxPct}%`],
+        ] as [string, string][])),
     ['Target', formatMoney(project.fundingTarget, cur)],
     ...(project.minimumFundingThreshold ? [['Minimum to succeed', formatMoney(project.minimumFundingThreshold, cur)] as [string, string]] : []),
     ['Minimum investment', formatMoney(project.minimumInvestmentAmount || 0, cur)],
@@ -167,6 +179,11 @@ export default async function ProjectPage({ params }: Props) {
                 </div>
               ))}
             </dl>
+            <p className="mt-4 rounded-2xl bg-white/[0.03] p-4 text-sm leading-relaxed text-[hsl(var(--lux-text)/0.85)]">
+              {royalty
+                ? `How it works: each ${periodWord(project.royaltyPayoutFrequency)}, ${project.profitShareOffered}% of the company's revenue is shared between investors in proportion to what they put in. Payments stop once investors have received ${project.royaltyRepaymentCap}× their investment, or after ${project.royaltyTermMonths} months, whichever comes first. You do not own shares. If revenue is low, payments are low.`
+                : `How it works: you buy shares and own part of the company. The founder always keeps at least ${EQUITY_RULES.founderMinPct}% and control, and no single investor can own more than ${EQUITY_RULES.singleInvestorMaxPct}%. Returns usually come only if the company is sold, lists, or pays dividends.`}
+            </p>
             <p className="mt-4 text-xs text-[hsl(var(--lux-faint))]">Investors pay a 2% processing fee on top of their investment. The 5% founder success fee is already included in the target.</p>
           </Section>
 

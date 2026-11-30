@@ -111,7 +111,7 @@ export function LuxHero({ stats }: { stats: MarketplaceStats | null }) {
             <span className="text-grad block">Own real shares.</span>
           </motion.h1>
           <motion.p className="mt-8 max-w-xl text-lg leading-relaxed text-[hsl(var(--lux-text)/0.8)]" {...up(0.35)}>
-            Back vetted companies across Africa and beyond with equity, profit-share or hybrid deals. Start small or go big,
+            Back vetted companies across Africa and beyond by owning shares or earning a share of their revenue. Start small or go big,
             and watch every milestone from your dashboard.
           </motion.p>
           <motion.div className="mt-10 flex flex-col gap-3 sm:flex-row" {...up(0.5)}>

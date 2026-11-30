@@ -39,7 +39,7 @@ function tools(user: UserRow | null): Tool[] {
       description: 'Searches open and funded opportunities. All filters are optional.',
       parameters: obj({
         q: { type: 'string', description: 'Free text: company, sector or country.' },
-        type: { type: 'string', enum: ['Equity', 'Royalty', 'Hybrid'], description: 'Royalty means profit share.' },
+        type: { type: 'string', enum: ['Equity', 'Royalty'], description: 'Equity = equity share. Royalty = royalty / revenue-based profit share.' },
         sector: { type: 'string', enum: ['agri', 'energy', 'property', 'tech', 'health', 'industry', 'consumer'] },
         sort: { type: 'string', enum: ['newest', 'most_funded', 'closing_soon', 'target_high', 'target_low'] },
       }),
@@ -73,7 +73,10 @@ function tools(user: UserRow | null): Tool[] {
         investorProcessingFee: `${INVESTOR_FEE_RATE * 100}% of each investment, added at checkout`,
         founderSuccessFee: `${SUCCESS_FEE_RATE * 100}% of the amount raised, added to the public target`,
         verification: 'Identity verification (passport, national ID or driving licence plus a selfie) is required before investing or raising.',
-        dealTypes: { Equity: 'shares in the company', Royalty: 'a share of profits or revenue', Hybrid: 'both' },
+        dealTypes: {
+          Equity: 'Equity share: investors buy shares. Founder always keeps at least 51%; investors together hold at most 49%; no single investor more than 15%.',
+          Royalty: 'Royalty / revenue-based profit share: investors get an agreed % of revenue, paid monthly, quarterly or yearly, until they have received an agreed multiple (1.1x to 3x) of their money or the term ends. No shares change hands.',
+        },
         aiCredits: '100 AI credits = £1. New accounts get 100 free credits for AI tools.',
         risk: 'Capital at risk. Investments are illiquid, may not pay dividends and can be diluted. Only invest money you can afford to lose.',
         pages: { opportunities: '/#opportunities', signup: '/signup', raise: '/signup?role=owner', fees: '/fee-policy', risks: '/risks', wallet: '/dashboard/wallet', verification: '/kyc' },

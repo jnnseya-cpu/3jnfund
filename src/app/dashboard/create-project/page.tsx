@@ -36,7 +36,9 @@ import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useKycGate } from '@/hooks/useKycGate';
 import { useAutosave } from '@/hooks/use-autosave';
-import { formatCurrency, calculateProjectFundingNode, validateSovereignOwnership, cn } from '@/lib/utils';
+import { formatCurrency, calculateProjectFundingNode, cn } from '@/lib/utils';
+import { EQUITY_RULES, ROYALTY_RULES, PAYOUT_FREQUENCIES, offerSummary, periodWord, termsProblem } from '@/lib/deal-terms';
+import { DEAL_TYPES } from '@/lib/project-options';
 import { createProject } from '@/lib/api-frontend-services';
 
 /**
@@ -57,12 +59,12 @@ const projectSchema = z.object({
   campaignDurationDays: z.coerce.number().min(7).max(90),
   minimumFundingThreshold: z.coerce.number().min(1),
   useOfFunds: z.string().min(50),
-  fundingType: z.enum(['Equity', 'Royalty', 'Hybrid']),
-  founderOwnershipRetained: z.coerce.number().min(51).max(100),
-  investorEquityPool: z.coerce.number().min(1).max(49),
-  maximumInvestorCap: z.coerce.number().min(1).max(15),
-  equityOffered: z.coerce.number().min(1).max(49),
-  profitShareOffered: z.coerce.number().min(0).max(100),
+  fundingType: z.enum(['Equity', 'Royalty']),
+  equityOffered: z.coerce.number().min(0).max(EQUITY_RULES.investorPoolMaxPct, `You can offer at most ${EQUITY_RULES.investorPoolMaxPct}%.`),
+  profitShareOffered: z.coerce.number().min(0).max(ROYALTY_RULES.revenueShareMaxPct, `At most ${ROYALTY_RULES.revenueShareMaxPct}% of revenue.`),
+  royaltyRepaymentCap: z.coerce.number().min(ROYALTY_RULES.repaymentCapMin).max(ROYALTY_RULES.repaymentCapMax),
+  royaltyTermMonths: z.coerce.number().int().min(ROYALTY_RULES.termMonthsMin).max(ROYALTY_RULES.termMonthsMax),
+  royaltyPayoutFrequency: z.enum(['MONTHLY', 'QUARTERLY', 'ANNUALLY']),
   minimumInvestmentAmount: z.coerce.number().min(1),
   maximumInvestmentAmount: z.coerce.number().min(10),
   revenueForecast: z.string().min(50),
@@ -156,47 +158,82 @@ function StepFunding({ form }: { form: any }) {
 
 function StepTerms({ form }: { form: any }) {
     const { nextStep } = useStepper();
-    const founderRetained = useWatch({ control: form.control, name: 'founderOwnershipRetained' }) || 51;
-    const investorPool = useWatch({ control: form.control, name: 'investorEquityPool' }) || 49;
-    const isSovereign = validateSovereignOwnership(founderRetained, investorPool);
+    const type = useWatch({ control: form.control, name: 'fundingType' }) as 'Equity' | 'Royalty';
+    const equity = Number(useWatch({ control: form.control, name: 'equityOffered' }) || 0);
+    const revenue = Number(useWatch({ control: form.control, name: 'profitShareOffered' }) || 0);
+    const cap = Number(useWatch({ control: form.control, name: 'royaltyRepaymentCap' }) || 0);
+    const term = Number(useWatch({ control: form.control, name: 'royaltyTermMonths' }) || 0);
+    const freq = useWatch({ control: form.control, name: 'royaltyPayoutFrequency' }) as string;
+    const problem = termsProblem({ type, fundingTarget: 1, equityOffered: equity, profitShareOffered: revenue, royaltyRepaymentCap: cap, royaltyTermMonths: term });
 
     return (
         <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2">
-            <div className="grid md:grid-cols-3 gap-8">
-                <FormField control={form.control} name="founderOwnershipRetained" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs font-bold">Founder Retention (%)</FormLabel><FormControl><Input type="number" {...field} className="h-12 border-2 font-bold" /></FormControl><FormDescription className="text-xs font-bold text-red-600">Founder control: MIN 51%</FormDescription></FormItem>
-                )} />
-                <FormField control={form.control} name="investorEquityPool" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs font-bold">Investor Pool (%)</FormLabel><FormControl><Input type="number" {...field} className="h-12 border-2 font-bold" /></FormControl><FormDescription className="text-xs font-bold opacity-40">MAX 49% CEILING</FormDescription></FormItem>
-                )} />
-                <FormField control={form.control} name="maximumInvestorCap" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs font-bold">Individual Cap (%)</FormLabel><FormControl><Input type="number" {...field} className="h-12 border-2 font-bold" /></FormControl><FormDescription className="text-xs font-bold opacity-40">MAX 15%</FormDescription></FormItem>
-                )} />
+            <div role="radiogroup" aria-label="Type of offer" className="grid gap-4 md:grid-cols-2">
+                {DEAL_TYPES.map((d) => (
+                    <button
+                        key={d.value}
+                        type="button"
+                        role="radio"
+                        aria-checked={type === d.value}
+                        onClick={() => form.setValue('fundingType', d.value, { shouldDirty: true })}
+                        className={cn('rounded-2xl border-2 p-6 text-left transition-colors', type === d.value ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/40')}
+                    >
+                        <p className="flex items-center gap-2 text-lg font-bold"><span className="h-3 w-3 rounded-full" style={{ background: d.value === 'Equity' ? '#338ced' : '#e76624' }} />{d.label}</p>
+                        <p className="mt-1.5 text-sm text-muted-foreground">{d.blurb}</p>
+                    </button>
+                ))}
             </div>
 
-            <div className="grid md:grid-cols-2 gap-8">
-                <div className="p-8 bg-secondary border-2 border-primary/5 space-y-6">
-                    <h4 className="text-xs font-bold text-primary flex items-center gap-2"><PieChart size={14}/> Equity Alignment</h4>
+            {type === 'Equity' ? (
+                <div className="grid gap-6 md:grid-cols-3">
                     <FormField control={form.control} name="equityOffered" render={({ field }) => (
-                        <FormItem><FormLabel className="text-xs font-bold opacity-40">Total Equity to distribute</FormLabel><FormControl><Input type="number" {...field} className="h-11 border-2" /></FormControl></FormItem>
+                        <FormItem><FormLabel className="text-xs font-bold">Share of the company offered to investors (%)</FormLabel><FormControl><Input type="number" step="0.1" {...field} className="h-12 border-2 font-bold" /></FormControl><FormDescription className="text-xs">Up to {EQUITY_RULES.investorPoolMaxPct}%.</FormDescription><FormMessage /></FormItem>
                     )} />
+                    <div className="rounded-2xl border-2 p-4"><p className="text-xs font-bold text-muted-foreground">You keep</p><p className="mt-1 text-3xl font-extrabold">{Math.max(0, 100 - equity)}%</p><p className="text-xs text-muted-foreground">Always at least {EQUITY_RULES.founderMinPct}%, so you keep control.</p></div>
+                    <div className="rounded-2xl border-2 p-4"><p className="text-xs font-bold text-muted-foreground">Most any one investor can own</p><p className="mt-1 text-3xl font-extrabold">{EQUITY_RULES.singleInvestorMaxPct}%</p><p className="text-xs text-muted-foreground">Set by the platform for every equity raise.</p></div>
                 </div>
-                <div className="p-8 bg-secondary border-2 border-accent/5 space-y-6">
-                    <h4 className="text-xs font-bold text-accent flex items-center gap-2"><Target size={14}/> Royalty alignment</h4>
+            ) : (
+                <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
                     <FormField control={form.control} name="profitShareOffered" render={({ field }) => (
-                        <FormItem><FormLabel className="text-xs font-bold opacity-40">Revenue % to share</FormLabel><FormControl><Input type="number" {...field} className="h-11 border-2" /></FormControl></FormItem>
+                        <FormItem><FormLabel className="text-xs font-bold">Share of revenue paid to investors (%)</FormLabel><FormControl><Input type="number" step="0.1" {...field} className="h-12 border-2 font-bold" /></FormControl><FormDescription className="text-xs">Up to {ROYALTY_RULES.revenueShareMaxPct}%.</FormDescription><FormMessage /></FormItem>
                     )} />
+                    <FormField control={form.control} name="royaltyRepaymentCap" render={({ field }) => (
+                        <FormItem><FormLabel className="text-xs font-bold">Repay investors until they get (× their money)</FormLabel><FormControl><Input type="number" step="0.1" {...field} className="h-12 border-2 font-bold" /></FormControl><FormDescription className="text-xs">Between {ROYALTY_RULES.repaymentCapMin}× and {ROYALTY_RULES.repaymentCapMax}×.</FormDescription><FormMessage /></FormItem>
+                    )} />
+                    <FormField control={form.control} name="royaltyTermMonths" render={({ field }) => (
+                        <FormItem><FormLabel className="text-xs font-bold">Longest term (months)</FormLabel><FormControl><Input type="number" {...field} className="h-12 border-2 font-bold" /></FormControl><FormDescription className="text-xs">Payments stop at the cap or this date.</FormDescription><FormMessage /></FormItem>
+                    )} />
+                    <FormField control={form.control} name="royaltyPayoutFrequency" render={({ field }) => (
+                        <FormItem><FormLabel className="text-xs font-bold">How often you pay</FormLabel>
+                            <Select onValueChange={field.onChange} value={field.value}>
+                                <FormControl><SelectTrigger className="h-12 border-2 font-bold"><SelectValue /></SelectTrigger></FormControl>
+                                <SelectContent>{PAYOUT_FREQUENCIES.map((f) => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}</SelectContent>
+                            </Select>
+                        </FormItem>
+                    )} />
+                    <p className="text-sm text-muted-foreground md:col-span-2 lg:col-span-4">
+                        Example: on £100 of revenue you pay investors £{revenue.toFixed(2)} every {periodWord(freq)}. Someone who invests £1,000 is repaid until they have received £{Math.round(1000 * cap).toLocaleString('en-GB')}, or for {term} months, whichever comes first. You keep 100% of your shares.
+                    </p>
                 </div>
+            )}
+
+            <div className="grid gap-6 md:grid-cols-2">
+                <FormField control={form.control} name="minimumInvestmentAmount" render={({ field }) => (
+                    <FormItem><FormLabel className="text-xs font-bold">Minimum investment (£)</FormLabel><FormControl><Input type="number" {...field} className="h-12 border-2" /></FormControl><FormMessage /></FormItem>
+                )} />
+                <FormField control={form.control} name="maximumInvestmentAmount" render={({ field }) => (
+                    <FormItem><FormLabel className="text-xs font-bold">Maximum investment per person (£)</FormLabel><FormControl><Input type="number" {...field} className="h-12 border-2" /></FormControl><FormMessage /></FormItem>
+                )} />
             </div>
 
-            {!isSovereign && (
-                <Alert variant="destructive" className="">
+            {problem && (
+                <Alert variant="destructive">
                     <ShieldCheck className="h-4 w-4" />
-                    <AlertDescription className="text-xs font-bold">Not allowed: Founder must retain 51% control and pool must not exceed 49%.</AlertDescription>
+                    <AlertDescription className="text-xs font-bold">{problem}</AlertDescription>
                 </Alert>
             )}
 
-            <div className="flex justify-between pt-4 border-t"><StepperPrevious className="">Back</StepperPrevious><Button onClick={nextStep} className="h-12 px-8 font-bold text-xs">authorize step 04 <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
+            <div className="flex justify-between pt-4 border-t"><StepperPrevious className="">Back</StepperPrevious><Button onClick={nextStep} disabled={!!problem} className="h-12 px-8 font-bold text-xs">Continue <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
         </div>
     );
 }
@@ -344,7 +381,7 @@ function StepFinal({ form }: { form: any }) {
                 <CardContent className="p-10">
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
                         <div><p className="text-xs font-bold opacity-40 mb-1">Target</p><p className="text-xl font-bold">{formatCurrency(publicTarget)}</p></div>
-                        <div><p className="text-xs font-bold opacity-40 mb-1">Equity Alpha</p><p className="text-xl font-bold">{values.equityOffered}%</p></div>
+                        <div><p className="text-xs font-bold opacity-40 mb-1">Offer</p><p className="text-xl font-bold">{offerSummary({ ...values, type: values.fundingType, fundingTarget: publicTarget })}</p></div>
                         <div><p className="text-xs font-bold opacity-40 mb-1">Duration</p><p className="text-xl font-bold">{values.campaignDurationDays} DAYS</p></div>
                         <div><p className="text-xs font-bold opacity-40 mb-1">Status</p><Badge className="bg-primary h-6 text-xs font-bold">PENDING_REVIEW</Badge></div>
                     </div>
@@ -368,7 +405,7 @@ export default function CreateProjectPage() {
     defaultValues: { 
         title: '', category: '', location: '', founderName: '', founderProfile: '', shortSummary: '', fullDescription: '',
         fundingRequestAmount: 1000, campaignDurationDays: 30, minimumFundingThreshold: 80, useOfFunds: '',
-        fundingType: 'Equity', founderOwnershipRetained: 51, investorEquityPool: 49, equityOffered: 10, profitShareOffered: 0, maximumInvestorCap: 15, minimumInvestmentAmount: 10, maximumInvestmentAmount: 1000,
+        fundingType: 'Equity', equityOffered: 10, profitShareOffered: 5, royaltyRepaymentCap: 1.5, royaltyTermMonths: 60, royaltyPayoutFrequency: 'QUARTERLY', minimumInvestmentAmount: 10, maximumInvestmentAmount: 1000,
         revenueForecast: '', expenseForecast: '', profitForecast: '', cashFlowForecast: '', breakEvenAnalysis: '', investorReturnSimulation: '',
         campaignHeadline: '', campaignShortPitch: '', campaignFullPitch: '', investorFaq: '', campaignRiskNote: '',
         founderDeclaration: false, riskDisclosureAccepted: false, termsAccepted: false

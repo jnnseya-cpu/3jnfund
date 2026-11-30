@@ -10,7 +10,7 @@ export const listQuery = z.object({
   q: z.string().trim().max(100).optional(),
   sector: z.string().max(40).optional(),
   stage: z.string().max(80).optional(),
-  type: z.enum(['Equity', 'Royalty', 'Hybrid']).optional(),
+  type: z.enum(['Equity', 'Royalty']).optional(),
   country: z.string().max(120).optional(),
   status: z.enum(['LIVE', 'FUNDED', 'all']).optional(),
   risk: z.enum(['LOWER', 'MODERATE', 'HIGH', 'VERY_HIGH']).optional(),

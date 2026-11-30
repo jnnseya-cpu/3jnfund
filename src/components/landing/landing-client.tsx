@@ -33,7 +33,7 @@ export function LandingClient({
           <SectionHeading
             eyebrow="Open opportunities"
             title={<>Pick your next <span className="text-grad">investment.</span></>}
-            intro="Equity, profit-share and hybrid deals, each reviewed before listing. Filter by what matters to you."
+            intro="Two ways to invest: own shares in a company, or earn a share of its revenue. Every deal is reviewed before listing."
           />
           <div className="mt-10">
             {hasDeals ? (

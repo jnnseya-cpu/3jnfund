@@ -23,9 +23,9 @@ const ownerFeatures = [
 
 const investorFeatures = [
     "15% individual cap protection",
-    "Hybrid ROI (Equity + Profit Share)",
+    "Equity share and royalty / revenue-share deals",
     "Predictive ROI & Risk analytics",
-    "Automated royalty distribution",
+    "Regular revenue-share payments on royalty deals",
 ];
 
 export default function PricingPage() {

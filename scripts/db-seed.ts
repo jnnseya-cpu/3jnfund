@@ -37,7 +37,7 @@ type Seed = {
   category: string;
   location: string;
   stage: string;
-  type: 'Equity' | 'Royalty' | 'Hybrid';
+  type: 'Equity' | 'Royalty';
   request: number;
   raisedPct: number;
   investors: number;
@@ -53,19 +53,19 @@ type Seed = {
 
 const PROJECTS: Seed[] = [
   { slug: 'kivu-highlands-coffee', title: 'Kivu Highlands Coffee', category: 'Agriculture & AgriTech', location: 'Congo, Democratic Republic of the', stage: 'Growth', type: 'Equity', request: 240000, raisedPct: 0.68, investors: 214, equity: 18, profitShare: 0, min: 100, daysLeft: 23, image: 'coffee', founder: 'Amani Mbuyi', summary: 'Specialty-grade arabica from 1,200 smallholder farms around Lake Kivu, roasted and exported under our own brand.' },
-  { slug: 'sahel-solar-microgrids', title: 'Sahel Solar Microgrids', category: 'Renewable Energy', location: 'Nigeria', stage: 'Early growth', type: 'Hybrid', request: 480000, raisedPct: 0.62, investors: 391, equity: 12, profitShare: 6, min: 250, daysLeft: 41, image: 'solar', founder: 'Ifeoma Okafor', summary: 'Pay-as-you-go solar microgrids bringing reliable power to 40 rural market towns.' },
+  { slug: 'sahel-solar-microgrids', title: 'Sahel Solar Microgrids', category: 'Renewable Energy', location: 'Nigeria', stage: 'Early growth', type: 'Royalty', request: 480000, raisedPct: 0.62, investors: 391, equity: 0, profitShare: 6, min: 250, daysLeft: 41, image: 'solar', founder: 'Ifeoma Okafor', summary: 'Pay-as-you-go solar microgrids bringing reliable power to 40 rural market towns.' },
   { slug: 'lakeside-affordable-homes', title: 'Lakeside Affordable Homes', category: 'Affordable Housing', location: 'Kenya', stage: 'Established', type: 'Equity', request: 1150000, raisedPct: 0.36, investors: 158, equity: 22, profitShare: 0, min: 500, daysLeft: 52, image: 'housing', founder: 'David Kamau', summary: '320 energy-efficient homes for first-time buyers in Kisumu, with rent-to-own financing.' },
   { slug: 'freshcrate-grocery', title: 'FreshCrate Grocery Delivery', category: 'Retail & E-commerce', location: 'Ghana', stage: 'Seed', type: 'Royalty', request: 140000, raisedPct: 0.81, investors: 302, equity: 0, profitShare: 8, min: 50, daysLeft: 9, image: 'grocery', founder: 'Akosua Mensah', summary: 'Same-day grocery delivery in Accra and Kumasi, sourcing direct from local farms.' },
   { slug: 'atlas-wind-partners', title: 'Atlas Wind Partners', category: 'Renewable Energy', location: 'Morocco', stage: 'Growth', type: 'Equity', request: 760000, raisedPct: 0.14, investors: 47, equity: 15, profitShare: 0, min: 1000, daysLeft: 58, image: 'wind', founder: 'Youssef Amrani', summary: 'A 12 MW community wind farm on the Atlantic coast, selling power under a 20-year contract.' },
   { slug: 'harvest-valley-vineyards', title: 'Harvest Valley Vineyards', category: 'Food & Beverage', location: 'South Africa', stage: 'Established', type: 'Royalty', request: 285000, raisedPct: 0.85, investors: 266, equity: 0, profitShare: 10, min: 100, daysLeft: 14, image: 'vineyard', founder: 'Thandiwe Nkosi', summary: 'Expanding a family estate in Stellenbosch with a new cellar and direct-to-consumer exports.' },
   { slug: 'kinshasa-precision-fabrication', title: 'Kinshasa Precision Fabrication', category: 'Manufacturing', location: 'Congo, Democratic Republic of the', stage: 'Early growth', type: 'Equity', request: 380000, raisedPct: 0.45, investors: 133, equity: 20, profitShare: 0, min: 250, daysLeft: 30, image: 'fabrication', founder: 'Patrick Ilunga', summary: 'Steel fabrication for mining and construction, replacing imported parts with local production.' },
-  { slug: 'golden-grain-mills', title: 'Golden Grain Mills', category: 'Agriculture & AgriTech', location: 'Tanzania', stage: 'Growth', type: 'Hybrid', request: 330000, raisedPct: 0.91, investors: 418, equity: 10, profitShare: 5, min: 100, daysLeft: 6, image: 'grain', founder: 'Neema Mushi', summary: 'A second milling line to double flour output for bakeries across East Africa.' },
+  { slug: 'golden-grain-mills', title: 'Golden Grain Mills', category: 'Agriculture & AgriTech', location: 'Tanzania', stage: 'Growth', type: 'Equity', request: 330000, raisedPct: 0.91, investors: 418, equity: 10, profitShare: 0, min: 100, daysLeft: 6, image: 'grain', founder: 'Neema Mushi', summary: 'A second milling line to double flour output for bakeries across East Africa.' },
   { slug: 'coastline-logistics-hub', title: 'Coastline Logistics Hub', category: 'Logistics & Supply Chain', location: 'Senegal', stage: 'Growth', type: 'Equity', request: 860000, raisedPct: 0.58, investors: 205, equity: 17, profitShare: 0, min: 500, daysLeft: 37, image: 'logistics', founder: 'Moussa Diop', summary: 'Bonded warehousing and last-mile trucking beside the Port of Dakar.' },
   { slug: 'market-square-studio', title: 'Market Square Salon & Studio', category: 'Retail & Consumer Services', location: 'United Kingdom', stage: 'Seed', type: 'Royalty', request: 75000, raisedPct: 0.42, investors: 88, equity: 0, profitShare: 7, min: 50, daysLeft: 27, image: 'salon', founder: 'Grace Adebayo', summary: 'A second salon and creative studio in Manchester, booked out six weeks ahead.' },
   { slug: 'gridlink-power-services', title: 'GridLink Power Services', category: 'Energy Infrastructure', location: 'Zambia', stage: 'Pre-seed', type: 'Equity', request: 110000, raisedPct: 0.16, investors: 29, equity: 25, profitShare: 0, min: 100, daysLeft: 45, image: 'powerlines', founder: 'Chanda Mwale', summary: 'Maintenance crews and drones for power-line inspection across the Copperbelt.' },
   { slug: 'bloom-fresh-produce', title: 'Bloom Fresh Produce', category: 'Agriculture & AgriTech', location: 'Uganda', stage: 'Seed', type: 'Royalty', request: 190000, raisedPct: 0.47, investors: 176, equity: 0, profitShare: 9, min: 50, daysLeft: 33, image: 'produce', founder: 'Sarah Nakato', summary: 'Greenhouse vegetables for hotels and supermarkets, grown year-round with drip irrigation.' },
   { slug: 'city-fresh-market', title: 'City Fresh Market', category: 'Retail & E-commerce', location: 'Rwanda', stage: 'Established', type: 'Equity', request: 210000, raisedPct: 1, investors: 503, equity: 14, profitShare: 0, min: 50, daysLeft: 0, image: 'market', founder: 'Eric Habimana', summary: 'A covered fresh-food market in Kigali with 140 stalls. Fully funded.', status: 'FUNDED' },
-  { slug: 'roastery-and-cafe-collective', title: 'Roastery & Café Collective', category: 'Food & Beverage', location: 'Ethiopia', stage: 'Early growth', type: 'Hybrid', request: 160000, raisedPct: 0.29, investors: 97, equity: 9, profitShare: 4, min: 50, daysLeft: 48, image: 'cafe', founder: 'Liya Tesfaye', summary: 'Three cafés and a roastery in Addis Ababa, serving beans from our own cooperative.' },
+  { slug: 'roastery-and-cafe-collective', title: 'Roastery & Café Collective', category: 'Food & Beverage', location: 'Ethiopia', stage: 'Early growth', type: 'Royalty', request: 160000, raisedPct: 0.29, investors: 97, equity: 0, profitShare: 5, min: 50, daysLeft: 48, image: 'cafe', founder: 'Liya Tesfaye', summary: 'Three cafés and a roastery in Addis Ababa, serving beans from our own cooperative.' },
 ];
 
 async function main() {
@@ -134,6 +134,9 @@ async function main() {
         investorEquityPool: s.equity,
         equityOffered: s.equity,
         profitShareOffered: s.profitShare,
+        royaltyRepaymentCap: s.type === 'Royalty' ? 1.6 : 1.5,
+        royaltyTermMonths: s.type === 'Royalty' ? 60 : 0,
+        royaltyPayoutFrequency: 'QUARTERLY',
         useOfFunds: 'Equipment 45%, working capital 30%, hiring 15%, marketing 10%.',
         revenueForecast: 'Year 1: £420k · Year 2: £780k · Year 3: £1.3m',
         campaignHeadline: s.title,

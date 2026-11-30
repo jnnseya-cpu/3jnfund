@@ -101,7 +101,10 @@ export interface Project {
   raisedAmount: number;
   investorCount: number;
   currency: string;
-  type: 'Equity' | 'Royalty' | 'Hybrid';
+  type: 'Equity' | 'Royalty';
+  royaltyRepaymentCap: number;
+  royaltyTermMonths: number;
+  royaltyPayoutFrequency: string;
   endDate: string;
   imageHint?: string;
   trafficStats?: {

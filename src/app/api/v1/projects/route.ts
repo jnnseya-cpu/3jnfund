@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { EQUITY_RULES, termsProblem } from '@/lib/deal-terms';
 import { getDb, schema } from '@/server/db';
 import { route, json, readJson, rateLimit, ApiError } from '@/server/http';
 import { requireRole } from '@/server/auth';
@@ -23,8 +24,8 @@ const createBody = z.object({
   category: text(100).default(''),
   location: text(120).default(''),
   investmentStage: text(80).default(''),
-  type: z.enum(['Equity', 'Royalty', 'Hybrid']).optional(),
-  fundingType: z.enum(['Equity', 'Royalty', 'Hybrid']).optional(),
+  type: z.enum(['Equity', 'Royalty']).optional(),
+  fundingType: z.enum(['Equity', 'Royalty']).optional(),
   currency: z.string().length(3).toUpperCase().default('GBP'),
   shortSummary: text(1000).default(''),
   fullDescription: text().default(''),
@@ -43,6 +44,9 @@ const createBody = z.object({
   investorEquityPool: num(100).default(0),
   equityOffered: num(100).default(0),
   profitShareOffered: num(100).default(0),
+  royaltyRepaymentCap: z.coerce.number().min(0).max(10).default(1.5),
+  royaltyTermMonths: z.coerce.number().int().min(0).max(600).default(60),
+  royaltyPayoutFrequency: z.enum(['MONTHLY', 'QUARTERLY', 'ANNUALLY']).default('QUARTERLY'),
   useOfFunds: text().default(''),
   revenueForecast: text().default(''),
   expenseForecast: text().default(''),
@@ -68,12 +72,19 @@ export const POST = route(async (req) => {
   rateLimit(`project-create:${owner.id}`, 20, 60 * 60_000);
   const input = await readJson(req, createBody.passthrough());
   const submit = input.status !== 'DRAFT';
+  const type = input.type ?? input.fundingType ?? 'Equity';
+  const fundingTarget = publicTargetFor(input.fundingRequestAmount);
+  // Equity: the founder keeps control. Offers above the investor pool limit are never stored, even in drafts.
+  const equityOffered = type === 'Equity' ? Math.min(input.equityOffered, EQUITY_RULES.investorPoolMaxPct) : 0;
+  const terms = { ...input, type, fundingTarget, equityOffered };
 
   if (submit) {
     if (!input.founderDeclaration || !input.riskDisclosureAccepted || !input.termsAccepted) {
       throw new ApiError(400, 'Please confirm the founder declaration, risk disclosure and terms before submitting.', 'DECLARATIONS_REQUIRED');
     }
     if (input.fundingRequestAmount <= 0) throw new ApiError(400, 'Enter how much you want to raise.');
+    const problem = termsProblem({ ...terms, equityOffered: input.equityOffered });
+    if (problem) throw new ApiError(400, problem, 'INVALID_TERMS');
     if (input.maximumInvestmentAmount && input.minimumInvestmentAmount > input.maximumInvestmentAmount) {
       throw new ApiError(400, 'The minimum investment cannot be larger than the maximum.');
     }
@@ -89,7 +100,7 @@ export const POST = route(async (req) => {
       category: input.category,
       location: input.location,
       investmentStage: input.investmentStage,
-      type: input.type ?? input.fundingType ?? 'Equity',
+      type,
       currency: input.currency,
       shortSummary: input.shortSummary,
       fullDescription: input.fullDescription,
@@ -99,17 +110,20 @@ export const POST = route(async (req) => {
       videoUrl: input.videoUrl || null,
       documents: input.documents,
       fundingRequestAmount: Math.round(input.fundingRequestAmount),
-      fundingTarget: publicTargetFor(input.fundingRequestAmount),
+      fundingTarget,
       platformSuccessFee: SUCCESS_FEE_RATE * 100,
       minimumFundingThreshold: Math.round(input.minimumFundingThreshold),
       minimumInvestmentAmount: Math.round(input.minimumInvestmentAmount),
       maximumInvestmentAmount: Math.round(input.maximumInvestmentAmount),
       maximumInvestorCap: Math.round(input.maximumInvestorCap),
       campaignDurationDays: input.campaignDurationDays,
-      founderOwnershipRetained: input.founderOwnershipRetained,
-      investorEquityPool: input.investorEquityPool,
-      equityOffered: input.equityOffered,
-      profitShareOffered: input.profitShareOffered,
+      founderOwnershipRetained: type === 'Equity' ? 100 - equityOffered : 100,
+      investorEquityPool: equityOffered,
+      equityOffered,
+      profitShareOffered: type === 'Royalty' ? input.profitShareOffered : 0,
+      royaltyRepaymentCap: input.royaltyRepaymentCap,
+      royaltyTermMonths: input.royaltyTermMonths,
+      royaltyPayoutFrequency: input.royaltyPayoutFrequency,
       useOfFunds: input.useOfFunds,
       revenueForecast: input.revenueForecast,
       expenseForecast: input.expenseForecast,

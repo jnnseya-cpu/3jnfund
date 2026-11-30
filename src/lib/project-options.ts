@@ -2,9 +2,8 @@
 export const INVESTMENT_STAGES = ['Pre-seed', 'Seed', 'Early growth', 'Growth', 'Established'] as const;
 
 export const DEAL_TYPES = [
-  { value: 'Equity', label: 'Equity', blurb: 'Buy shares and own part of the company.' },
-  { value: 'Royalty', label: 'Profit share', blurb: 'Receive a share of profits or revenue.' },
-  { value: 'Hybrid', label: 'Hybrid', blurb: 'A mix of shares and profit share.' },
+  { value: 'Equity', label: 'Equity share', short: 'Equity', blurb: 'Buy shares and own part of the company. The founder always keeps at least 51%.' },
+  { value: 'Royalty', label: 'Royalty / revenue share', short: 'Revenue share', blurb: 'Receive a share of revenue, paid regularly, until you are repaid an agreed multiple.' },
 ] as const;
 
 export const dealTypeLabel = (t: string) => DEAL_TYPES.find((d) => d.value === t)?.label ?? t;

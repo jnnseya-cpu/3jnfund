@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { eq } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
+import { EQUITY_RULES, equityStakeFor } from '@/lib/deal-terms';
 import { getDb, schema } from '@/server/db';
 import { route, json, readJson, rateLimit, ApiError } from '@/server/http';
 import { requireUser, isStaff } from '@/server/auth';
@@ -42,8 +43,24 @@ export const POST = route(async (req) => {
 
   const mode = paymentMode(); // Throws a clear 503 if payments are not set up.
   const fee = investorFeeFor(input.amount);
-  const equityPercentage =
-    project.type !== 'Royalty' && project.fundingTarget > 0 ? (input.amount / project.fundingTarget) * project.equityOffered : 0;
+  // Equity raises: no single investor may end up with more than 15% of the company.
+  let equityPercentage = 0;
+  if (project.type === 'Equity') {
+    equityPercentage = equityStakeFor(input.amount, project);
+    const [held] = await db
+      .select({ pct: sql<number>`coalesce(sum(${schema.investments.equityPercentage}), 0)::float` })
+      .from(schema.investments)
+      .where(and(eq(schema.investments.investorId, user.id), eq(schema.investments.projectId, project.id), inArray(schema.investments.status, ['PAID', 'PAYMENT_PENDING'])));
+    const already = Number(held?.pct ?? 0);
+    if (already + equityPercentage > EQUITY_RULES.singleInvestorMaxPct + 1e-9) {
+      const room = Math.max(0, Math.floor(((EQUITY_RULES.singleInvestorMaxPct - already) / project.equityOffered) * project.fundingTarget));
+      throw new ApiError(
+        400,
+        `No single investor can own more than ${EQUITY_RULES.singleInvestorMaxPct}% of a company. ${room > 0 ? `You can invest up to ${room.toLocaleString()} ${project.currency} more here.` : 'You have reached that limit for this company.'}`,
+        'INVESTOR_CAP'
+      );
+    }
+  }
 
   const [inv] = await db
     .insert(schema.investments)

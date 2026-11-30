@@ -39,7 +39,7 @@ const formSchema = z.object({
     sector: z.string().min(2, { message: 'Sector is required.' }),
     location: z.string().min(2, { message: 'Location is required.' }),
     stage: z.string().min(2, { message: 'Stage is required.' }),
-    fundingType: z.enum(['Equity', 'Royalty', 'Hybrid']),
+    fundingType: z.enum(['Equity', 'Royalty']),
     targetAmount: z.coerce.number().min(10, 'Target must be at least 10.'),
     description: z.string().min(50, 'Please provide technical analytics (min 50).'),
 });

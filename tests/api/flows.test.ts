@@ -222,6 +222,74 @@ describe('projects, review and investing', () => {
   });
 });
 
+describe('offer types: equity share and royalty / revenue share', () => {
+  const base = {
+    category: 'Food & Beverage', location: 'Ghana', investmentStage: 'Seed', currency: 'GBP', shortSummary: 'A test business.',
+    fundingRequestAmount: 20000, minimumInvestmentAmount: 50, founderDeclaration: true, riskDisclosureAccepted: true, termsAccepted: true,
+  };
+  let owner: Awaited<ReturnType<typeof signup>>;
+  let admin: Awaited<ReturnType<typeof staff>>;
+  beforeAll(async () => {
+    owner = await signup('PROJECT_OWNER');
+    await approveKyc(owner.user.id);
+    admin = await staff('ADMIN');
+  });
+
+  it('only accepts the two offer types', async () => {
+    const r = await owner.c.post('/api/v1/projects', { ...base, title: 'Hybrid Try', fundingType: 'Hybrid', equityOffered: 10 });
+    expect(r.status).toBe(400);
+  });
+
+  it('never lets a founder give away more than 49% of the company', async () => {
+    const r = await owner.c.post('/api/v1/projects', { ...base, title: 'Too Much Equity', fundingType: 'Equity', equityOffered: 60, status: 'PENDING_REVIEW' });
+    expect(r.status).toBe(400);
+    expect(r.data.code).toBe('INVALID_TERMS');
+    // Drafts are kept, but the offer is clamped to the limit.
+    const d = await owner.c.post('/api/v1/projects', { ...base, title: 'Draft Equity', fundingType: 'Equity', equityOffered: 60, status: 'DRAFT' });
+    expect(d.status).toBe(201);
+    expect(d.data.equityOffered).toBe(49);
+    expect(d.data.founderOwnershipRetained).toBe(51);
+  });
+
+  it('requires complete royalty terms and stores them', async () => {
+    const missing = await owner.c.post('/api/v1/projects', { ...base, title: 'No Share', fundingType: 'Royalty', profitShareOffered: 0, status: 'PENDING_REVIEW' });
+    expect(missing.data.code).toBe('INVALID_TERMS');
+    const badCap = await owner.c.post('/api/v1/projects', { ...base, title: 'Bad Cap', fundingType: 'Royalty', profitShareOffered: 6, royaltyRepaymentCap: 5, status: 'PENDING_REVIEW' });
+    expect(badCap.data.code).toBe('INVALID_TERMS');
+
+    const ok = await owner.c.post('/api/v1/projects', {
+      ...base, title: 'Revenue Share Bakery', fundingType: 'Royalty', equityOffered: 30, profitShareOffered: 6,
+      royaltyRepaymentCap: 1.8, royaltyTermMonths: 48, royaltyPayoutFrequency: 'MONTHLY', status: 'PENDING_REVIEW',
+    });
+    expect(ok.status).toBe(201);
+    expect(ok.data).toMatchObject({ type: 'Royalty', profitShareOffered: 6, equityOffered: 0, founderOwnershipRetained: 100, royaltyRepaymentCap: 1.8, royaltyTermMonths: 48, royaltyPayoutFrequency: 'MONTHLY' });
+
+    expect((await admin.c.post(`/api/v1/admin/projects/${ok.data.id}/decision`, { decision: 'LIVE' })).status).toBe(200);
+    const tab = await new Client().get('/api/v1/projects?type=Royalty');
+    expect(tab.data.some((p: any) => p.id === ok.data.id)).toBe(true);
+    expect((await new Client().get('/api/v1/projects?type=Equity')).data.some((p: any) => p.id === ok.data.id)).toBe(false);
+
+    const inv = await signup('INVESTOR');
+    await approveKyc(inv.user.id);
+    const r = await inv.c.post('/api/v1/investments', { projectId: ok.data.id, amount: 5000, acceptRisk: true });
+    expect(r.status).toBe(201);
+  });
+
+  it('stops any single investor owning more than 15% of a company', async () => {
+    // 40% on offer: 15% of the company is 15/40 of the 21,000 target = 7,875.
+    const p = await owner.c.post('/api/v1/projects', { ...base, title: 'Cap Table Co', fundingType: 'Equity', equityOffered: 40, status: 'PENDING_REVIEW' });
+    expect((await admin.c.post(`/api/v1/admin/projects/${p.data.id}/decision`, { decision: 'LIVE' })).status).toBe(200);
+    const inv = await signup('INVESTOR');
+    await approveKyc(inv.user.id);
+    expect((await inv.c.post('/api/v1/investments', { projectId: p.data.id, amount: 7000, acceptRisk: true })).status).toBe(201);
+    const over = await inv.c.post('/api/v1/investments', { projectId: p.data.id, amount: 1000, acceptRisk: true });
+    expect(over.status).toBe(400);
+    expect(over.data.code).toBe('INVESTOR_CAP');
+    expect(over.data.error).toContain('875');
+    expect((await inv.c.post('/api/v1/investments', { projectId: p.data.id, amount: 875, acceptRisk: true })).status).toBe(201);
+  });
+});
+
 describe('wallet, AI credits and drafts', () => {
   it('tops up (simulated), refuses unknown packages, and never charges for failed AI requests', async () => {
     const { c } = await signup();

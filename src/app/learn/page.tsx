@@ -112,14 +112,14 @@ function LearnItPageContent() {
 
               <TabsContent value="for-investors" className="mt-10">
                 <Card className="border-none shadow-none bg-transparent">
-                  <CardHeader className="px-0"><CardTitle className="text-3xl font-bold">Yield Classes & Asset</CardTitle></CardHeader>
+                  <CardHeader className="px-0"><CardTitle className="text-3xl font-bold">Two ways to invest</CardTitle></CardHeader>
                   <CardContent className="px-0 grid md:grid-cols-2 gap-12">
                      <div className="prose max-w-none font-medium leading-loose text-foreground/80">
-                        <h3 className="text-xl font-bold">Hybrid ROI Engine</h3>
-                        <p>Our OS allows for dual-layer capitalization, combining long-term equity growth with accelerated revenue share.</p>
+                        <h3 className="text-xl font-bold">Equity share or revenue share</h3>
+                        <p>Every opportunity on 3JN Fund is one of two kinds. Pick the one that suits you, or hold both.</p>
                         <ul className="space-y-4 list-none pl-0">
-                            <li className="flex items-start gap-3"><CheckCircle className="text-primary mt-1 shrink-0" size={18}/> <div><strong>Equity Alpha:</strong> Ownership units in the project SPV. Value trends with asset valuation velocity.</div></li>
-                            <li className="flex items-start gap-3"><CheckCircle className="text-primary mt-1 shrink-0" size={18}/> <div><strong>Royalty Yield:</strong> Recurring cashflow based on actual revenue analytics received by the OS.</div></li>
+                            <li className="flex items-start gap-3"><CheckCircle className="text-primary mt-1 shrink-0" size={18}/> <div><strong>Equity share:</strong> You buy shares and own part of the company. The founder always keeps at least 51%, and no one investor can own more than 15%. Returns usually come when the company is sold, lists or pays dividends.</div></li>
+                            <li className="flex items-start gap-3"><CheckCircle className="text-primary mt-1 shrink-0" size={18}/> <div><strong>Royalty / revenue share:</strong> You receive an agreed share of the company&apos;s revenue, paid monthly, quarterly or yearly, until you have been repaid an agreed multiple of your money or the term ends. You do not own shares.</div></li>
                         </ul>
                     </div>
                     <div className="h-80 w-full bg-card p-6 shadow-2xl border border-primary/5">

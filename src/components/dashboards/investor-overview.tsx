@@ -74,7 +74,7 @@ export function InvestorOverview() {
       {d.holdings.length === 0 ? (
         <div className="panel p-10 text-center">
           <p className="font-display text-3xl">Your portfolio starts here.</p>
-          <p className="mx-auto mt-2 max-w-md text-[hsl(var(--lux-muted))]">Browse vetted equity, profit-share and hybrid deals. Every opportunity shows an AI risk assessment.</p>
+          <p className="mx-auto mt-2 max-w-md text-[hsl(var(--lux-muted))]">Browse vetted equity-share and revenue-share deals. Every opportunity shows an AI risk assessment.</p>
           <Link href="/projects" className="btn-gold mt-6">Browse opportunities <ArrowRight size={16} /></Link>
         </div>
       ) : (

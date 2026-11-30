@@ -9,6 +9,7 @@ import { useAuth } from '@/lib/auth';
 import { apiRequest, ApiRequestError } from '@/lib/api-client';
 import { formatMoney } from '@/components/charts';
 import { cn } from '@/lib/utils';
+import { EQUITY_RULES, equityMaxInvestment, equityStakeFor, frequencyLabel, revenueShareFor } from '@/lib/deal-terms';
 
 /** Must match src/server/projects.ts (the server is the source of truth). */
 const INVESTOR_FEE_RATE = 0.02;
@@ -19,7 +20,8 @@ export function InvestPanel({ project }: { project: Project }) {
   const cur = project.currency;
   const remaining = Math.max(0, project.fundingTarget - project.raisedAmount);
   const min = project.minimumInvestmentAmount || 1;
-  const max = Math.min(project.maximumInvestmentAmount || remaining, remaining);
+  const capByRule = project.type === 'Equity' ? equityMaxInvestment(project) : Infinity;
+  const max = Math.min(project.maximumInvestmentAmount || remaining, remaining, capByRule);
   const [amount, setAmount] = useState<number>(Math.min(Math.max(min, 500), max || min));
   const [accepted, setAccepted] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -27,8 +29,9 @@ export function InvestPanel({ project }: { project: Project }) {
   const [done, setDone] = useState(false);
 
   const fee = Math.round(amount * INVESTOR_FEE_RATE);
-  const ownership = project.type !== 'Royalty' && project.fundingTarget ? (amount / project.fundingTarget) * project.equityOffered : 0;
-  const profitShare = project.type !== 'Equity' && project.fundingTarget ? (amount / project.fundingTarget) * project.profitShareOffered : 0;
+  const ownership = project.type === 'Equity' ? equityStakeFor(amount || 0, project) : 0;
+  const revenueShare = project.type === 'Royalty' ? revenueShareFor(amount || 0, project) : 0;
+  const maxBack = project.type === 'Royalty' ? Math.round((amount || 0) * project.royaltyRepaymentCap) : 0;
   const quick = useMemo(() => [...new Set([min, 250, 500, 1000, 5000].filter((v) => v >= min && v <= max))].slice(0, 4), [min, max]);
 
   const tooLow = amount < min;
@@ -96,14 +99,21 @@ export function InvestPanel({ project }: { project: Project }) {
           </div>
           <p className={cn('mt-2 text-xs', tooLow || tooHigh ? 'text-[#ff8a8a]' : 'text-[hsl(var(--lux-faint))]')}>
             Minimum {formatMoney(min, cur)} · maximum {formatMoney(max, cur)}
+            {project.type === 'Equity' && max === capByRule && ` (no one investor can own more than ${EQUITY_RULES.singleInvestorMaxPct}%)`}
           </p>
 
           <dl className="tnum mt-5 space-y-2 border-t hairline pt-4 text-sm">
             <div className="flex justify-between"><dt className="text-[hsl(var(--lux-muted))]">Your investment</dt><dd className="font-semibold">{formatMoney(amount || 0, cur)}</dd></div>
             <div className="flex justify-between"><dt className="text-[hsl(var(--lux-muted))]">Processing fee (2%)</dt><dd className="font-semibold">{formatMoney(fee, cur)}</dd></div>
             <div className="flex justify-between border-t hairline pt-2 text-base"><dt className="font-bold">Total to pay</dt><dd className="font-extrabold">{formatMoney((amount || 0) + fee, cur)}</dd></div>
-            {ownership > 0 && <div className="flex justify-between text-xs"><dt className="text-[hsl(var(--lux-muted))]">Estimated equity if fully funded</dt><dd>{ownership.toFixed(3)}%</dd></div>}
-            {profitShare > 0 && <div className="flex justify-between text-xs"><dt className="text-[hsl(var(--lux-muted))]">Estimated share of profits</dt><dd>{profitShare.toFixed(3)}%</dd></div>}
+            {ownership > 0 && <div className="flex justify-between text-xs"><dt className="text-[hsl(var(--lux-muted))]">Your share of the company</dt><dd>{ownership.toFixed(3)}%</dd></div>}
+            {revenueShare > 0 && (
+              <>
+                <div className="flex justify-between text-xs"><dt className="text-[hsl(var(--lux-muted))]">Your share of revenue</dt><dd>{revenueShare.toFixed(4)}%</dd></div>
+                <div className="flex justify-between text-xs"><dt className="text-[hsl(var(--lux-muted))]">Most you can receive back</dt><dd>{formatMoney(maxBack, cur)} ({project.royaltyRepaymentCap}×)</dd></div>
+                <div className="flex justify-between text-xs"><dt className="text-[hsl(var(--lux-muted))]">Paid</dt><dd>{frequencyLabel(project.royaltyPayoutFrequency)}, up to {project.royaltyTermMonths} months</dd></div>
+              </>
+            )}
           </dl>
 
           {loading ? (

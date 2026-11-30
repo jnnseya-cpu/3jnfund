@@ -10,7 +10,7 @@ import { z } from 'zod';
 const GenerateShareAssetsInputSchema = z.object({
   projectTitle: z.string(),
   shortSummary: z.string(),
-  fundingType: z.enum(['Equity', 'Royalty', 'Hybrid']),
+  fundingType: z.enum(['Equity', 'Royalty']),
   targetAmount: z.number(),
   ownerName: z.string(),
 });

@@ -4,7 +4,7 @@ export const GenerateSeoMetadataInputSchema = z.object({
   title: z.string().describe('The project title.'),
   category: z.string().describe('The project category (e.g., "FinTech", "Agriculture").'),
   country: z.string().describe('The country where the project is based.'),
-  fundingType: z.enum(['Equity', 'Royalty', 'Hybrid']).describe('The funding model of the project.'),
+  fundingType: z.enum(['Equity', 'Royalty']).describe('The funding model of the project.'),
   summary: z.string().describe('A short summary of the project.'),
 });
 export type GenerateSeoMetadataInput = z.infer<typeof GenerateSeoMetadataInputSchema>;

@@ -9,18 +9,18 @@ import type { Project } from '@/lib/types';
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: 'Investment opportunities | 3JN Fund',
-  description: 'Browse equity, profit-share and hybrid crowdfunding deals. Filter by sector, stage, deal type and country.',
+  description: 'Browse equity share and royalty / revenue-share crowdfunding deals. Filter by sector, stage, risk and country.',
 };
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
 export default async function ProjectsPage({ searchParams }: Props) {
   const sp = await searchParams;
-  const initial = { sector: sp.sector ?? '', type: sp.type ?? '', stage: sp.stage ?? '', country: sp.country ?? '', q: sp.q ?? '', risk: sp.risk ?? '' };
+  const initial = { sector: sp.sector ?? '', type: sp.type === 'Royalty' ? 'Royalty' : 'Equity', stage: sp.stage ?? '', country: sp.country ?? '', q: sp.q ?? '', risk: sp.risk ?? '' };
   let projects: Project[] = [];
   let facets = { countries: [] as string[], stages: [] as string[] };
   try {
-    [projects, facets] = (await Promise.all([listProjects({ ...Object.fromEntries(Object.entries(initial).filter(([, v]) => v)), limit: 100 }), marketplaceFacets()])) as unknown as [Project[], typeof facets];
+    [projects, facets] = (await Promise.all([listProjects({ ...Object.fromEntries(Object.entries({ ...initial, type: '' }).filter(([, v]) => v)), limit: 100 }), marketplaceFacets()])) as unknown as [Project[], typeof facets];
   } catch (e) {
     console.error('[projects] could not load', e);
   }
@@ -29,7 +29,7 @@ export default async function ProjectsPage({ searchParams }: Props) {
       <LuxNav />
       <main className="glow relative pb-24 pt-32">
         <div className="relative z-10 mx-auto w-full max-w-7xl px-6 lg:px-10">
-          <SectionHeading eyebrow="Opportunities" title={<>Every open <span className="text-grad">deal.</span></>} intro="Equity, profit-share and hybrid opportunities, each reviewed before listing. Capital at risk." />
+          <SectionHeading eyebrow="Opportunities" title={<>Every open <span className="text-grad">deal.</span></>} intro="Two ways to invest: own shares, or earn a share of revenue. Every deal is reviewed before listing. Capital at risk." />
           <div className="mt-10">
             <MarketPageClient projects={projects} facets={facets} initial={initial} />
           </div>

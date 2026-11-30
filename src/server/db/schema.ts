@@ -44,7 +44,7 @@ export const projectStatus = pgEnum('project_status', [
   'REJECTED',
   'REVISION_REQUESTED',
 ]);
-export const projectType = pgEnum('project_type', ['Equity', 'Royalty', 'Hybrid']);
+export const projectType = pgEnum('project_type', ['Equity', 'Royalty']);
 
 export const investmentStatus = pgEnum('investment_status', ['CREATED', 'PAYMENT_PENDING', 'PAID', 'HELD', 'CANCELLED', 'REFUNDED']);
 
@@ -146,6 +146,11 @@ export const projects = pgTable(
     investorEquityPool: doublePrecision('investor_equity_pool').notNull().default(0),
     equityOffered: doublePrecision('equity_offered').notNull().default(0),
     profitShareOffered: doublePrecision('profit_share_offered').notNull().default(0),
+    /** Royalty deals: investors are repaid until they receive this multiple of what they put in (e.g. 1.5). */
+    royaltyRepaymentCap: doublePrecision('royalty_repayment_cap').notNull().default(1.5),
+    /** Royalty deals: the longest period revenue is shared for, in months. */
+    royaltyTermMonths: integer('royalty_term_months').notNull().default(60),
+    royaltyPayoutFrequency: varchar('royalty_payout_frequency', { length: 20 }).notNull().default('QUARTERLY'),
     useOfFunds: text('use_of_funds').notNull().default(''),
 
     revenueForecast: text('revenue_forecast').notNull().default(''),

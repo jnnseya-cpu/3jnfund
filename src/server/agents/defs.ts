@@ -5,6 +5,7 @@ import { getDb, schema } from '../db';
 import type { Tool, UserPart } from '../ai/gateway';
 import { agentAi, type AgentDef } from './core';
 import { publicTargetFor, SUCCESS_FEE_RATE } from '../projects';
+import { EQUITY_RULES, termsProblem } from '@/lib/deal-terms';
 import { RISK_DIMENSIONS, levelForScore, scoreFromDimensions } from '../risk';
 
 const obj = (properties: Record<string, unknown> = {}, required: string[] = []) => ({ type: 'object', properties, required, additionalProperties: false });
@@ -149,7 +150,10 @@ function projectForAi(p: ProjectRowT) {
     shortSummary: p.shortSummary, fullDescription: p.fullDescription, founder: { name: p.founderName, profile: p.founderProfile },
     fundingRequest: p.fundingRequestAmount, target: p.fundingTarget, raisedSoFar: p.raisedAmount, investors: p.investorCount,
     minInvestment: p.minimumInvestmentAmount, maxInvestment: p.maximumInvestmentAmount,
-    equityOffered: p.equityOffered, profitShareOffered: p.profitShareOffered, founderOwnershipRetained: p.founderOwnershipRetained,
+    offer:
+      p.type === 'Royalty'
+        ? { kind: 'Royalty / revenue-based profit share', revenueSharePct: p.profitShareOffered, repaymentCapMultiple: p.royaltyRepaymentCap, termMonths: p.royaltyTermMonths, payoutFrequency: p.royaltyPayoutFrequency }
+        : { kind: 'Equity share', equityOfferedPct: p.equityOffered, founderKeepsPct: 100 - p.equityOffered, singleInvestorMaxPct: EQUITY_RULES.singleInvestorMaxPct },
     useOfFunds: p.useOfFunds,
     forecasts: { revenue: p.revenueForecast, expenses: p.expenseForecast, profit: p.profitForecast, cashFlow: p.cashFlowForecast, breakEven: p.breakEvenAnalysis, investorReturns: p.investorReturnSimulation },
     pitch: { headline: p.campaignHeadline, short: p.campaignShortPitch, full: p.campaignFullPitch, faq: p.investorFaq, riskNote: p.campaignRiskNote },
@@ -174,7 +178,7 @@ function listingReviewTools(p: ProjectRowT, ownerKyc: string, ownerSince: Date):
     },
     {
       name: 'check_funding_math',
-      description: 'Recomputes the public target (request + 5% success fee) and checks the investment limits and ownership split.',
+      description: 'Recomputes the public target (request + 5% success fee) and checks the investment limits and the offer rules (equity: founder keeps 51%+, investors 49% max; royalty: revenue share, repayment cap and term in range). termsProblem is null when the terms are within the rules.',
       parameters: obj(),
       run: async () => ({
         fundingRequest: p.fundingRequestAmount,
@@ -184,9 +188,8 @@ function listingReviewTools(p: ProjectRowT, ownerKyc: string, ownerSince: Date):
         minInvestment: p.minimumInvestmentAmount,
         maxInvestment: p.maximumInvestmentAmount,
         minAboveMax: p.maximumInvestmentAmount > 0 && p.minimumInvestmentAmount > p.maximumInvestmentAmount,
-        equityOffered: p.equityOffered,
-        founderRetained: p.founderOwnershipRetained,
-        ownershipAddsUp: p.type === 'Royalty' || Math.round(p.equityOffered + p.founderOwnershipRetained) <= 100,
+        offerType: p.type,
+        termsProblem: termsProblem(p),
       }),
     },
     {
