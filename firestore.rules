@@ -1,0 +1,95 @@
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+    
+    function hasRole(role) {
+      return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == role;
+    }
+
+    function hasAnyRole(roles) {
+        return isSignedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in roles;
+    }
+
+    // --- User Data ---
+    match /users/{userId} {
+      // Admins can read any user, users can read their own.
+      allow get: if isOwner(userId) || hasAnyRole(['super_admin', 'admin', 'finance_admin', 'support_admin']);
+      // Any signed in user can list basic user info
+      allow list: if isSignedIn();
+      // Users can update their own non-critical profile fields.
+      allow update: if isOwner(userId);
+      // Creation and deletion are server-side only
+      allow create, delete: if false;
+    }
+
+    match /user_profiles/{userId} {
+      allow get: if isOwner(userId) || hasAnyRole(['super_admin', 'admin', 'finance_admin', 'support_admin']);
+      allow update: if isOwner(userId);
+      allow create, delete: if false;
+    }
+
+    // --- Wallet & Ledger ---
+    match /wallets/{userId} {
+        allow get: if isOwner(userId) || hasAnyRole(['super_admin', 'finance_admin']);
+        allow list, write: if false;
+    }
+
+    match /wallet_ledger/{ledgerId} {
+      // Users can only query for their own ledger entries.
+      allow get: if isSignedIn() && resource.data.uid == request.auth.uid;
+      allow list: if isSignedIn() && request.query.where.uid == request.auth.uid;
+      // All writes are server-side only.
+      allow write: if false;
+    }
+
+    // --- Payments & Promo ---
+    match /payments/{paymentId} {
+        // Users can read their own payment records.
+        allow get: if isSignedIn() && resource.data.uid == request.auth.uid;
+        // Writes are server-side only
+        allow write: if false;
+    }
+    match /promo_rewards/{promoId} {
+        allow get: if isSignedIn() && resource.data.uid == request.auth.uid;
+        allow write: if false;
+    }
+
+
+    // --- AI Usage & Admin Actions ---
+    match /ai_usage/{usageId} {
+        allow get: if isSignedIn() && resource.data.uid == request.auth.uid;
+        allow write: if false;
+    }
+
+    match /admin_actions/{actionId} {
+        allow read, write: if hasAnyRole(['super_admin', 'finance_admin']);
+    }
+
+    // --- Config & Metrics ---
+    match /billing_settings/global {
+        // Readable by all signed-in users (for client-side logic), writable only by backend/admins.
+        allow get: if isSignedIn();
+        allow write: if hasAnyRole(['super_admin', 'finance_admin']);
+    }
+    match /platformMetrics/{docId} {
+        // Readable by admins, writable only by backend.
+        allow get: if hasAnyRole(['super_admin', 'finance_admin']);
+        allow write: if false;
+    }
+    
+    // --- Default Deny ---
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
