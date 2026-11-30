@@ -144,7 +144,8 @@ export interface WalletLedgerEntry {
   type: string;
   acuAmount: number;
   balanceAfter: number;
-  createdAt: { _seconds: number };
+  note?: string | null;
+  createdAt: string;
 }
 
 export interface ShareAssets {

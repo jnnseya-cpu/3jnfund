@@ -2,7 +2,7 @@
 'use client';
 
 import PortfolioPage from '@/app/dashboard/portfolio/page';
-import { AuthWrapper } from '@/firebase/auth-wrapper';
+import { AuthWrapper } from '@/lib/auth';
 
 export default function InvestorPortfolioPage() {
   return (

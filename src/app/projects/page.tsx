@@ -1,6 +1,7 @@
 
 'use client';
 
+import { Suspense } from 'react';
 import { useState, useMemo, useEffect } from 'react';
 import { ProjectCard } from '@/components/project-card';
 import type { Project } from '@/lib/types';
@@ -28,7 +29,7 @@ const investmentStages = [
 ];
 
 
-export default function ProjectsPage() {
+function ProjectsPageContent() {
   const searchParams = useSearchParams();
   const [allProjects, setAllProjects] = useState<Project[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -161,5 +162,14 @@ export default function ProjectsPage() {
       </main>
       <Footer />
     </div>
+  );
+}
+
+
+export default function ProjectsPage() {
+  return (
+    <Suspense>
+      <ProjectsPageContent />
+    </Suspense>
   );
 }

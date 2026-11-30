@@ -2,7 +2,7 @@
 
 import Header from '@/components/header';
 import Footer from '@/components/footer';
-import { AuthWrapper } from '@/firebase/auth-wrapper';
+import { AuthWrapper } from '@/lib/auth';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { User, ShieldCheck, AlertCircle } from 'lucide-react';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';

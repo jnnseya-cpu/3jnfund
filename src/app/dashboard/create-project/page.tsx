@@ -31,7 +31,7 @@ import {
 } from 'lucide-react';
 import { countries } from '@/lib/countries';
 import { projectCategories } from '@/lib/data';
-import { useAuth } from '@/firebase';
+import { useAuth } from '@/lib/auth';
 import { useToast } from '@/hooks/use-toast';
 import { useRouter } from 'next/navigation';
 import { useKycGate } from '@/hooks/useKycGate';

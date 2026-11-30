@@ -6,7 +6,7 @@ import Header from "@/components/header";
 import Footer from "@/components/footer";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { useAuth } from "@/firebase";
+import { useAuth } from "@/lib/auth";
 import { Chatbot } from "@/components/chatbot";
 import { Card, CardContent } from "@/components/ui/card";
 import { Loader2, Zap, ShieldCheck, Globe, Cpu } from "lucide-react";

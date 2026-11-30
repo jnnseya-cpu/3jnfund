@@ -1,10 +1,10 @@
 'use client';
 
-import { useAuth } from '@/firebase';
+import { useAuth } from '@/lib/auth';
 import InvestorDashboard from '@/components/dashboards/investor-dashboard';
 import Header from '@/components/header';
 import Footer from '@/components/footer';
-import { AuthWrapper } from '@/firebase/auth-wrapper';
+import { AuthWrapper } from '@/lib/auth';
 
 /**
  * @fileOverview Investor Intelligence Root.

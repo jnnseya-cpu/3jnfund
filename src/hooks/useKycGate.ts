@@ -2,7 +2,7 @@
 // frontend/src/hooks/useKycGate.ts
 "use client";
 
-import { useAuth } from '@/firebase';
+import { useAuth } from '@/lib/auth';
 
 type Action = "publish_project" | "invest";
 

@@ -35,9 +35,11 @@ describe("Institutional Integrity: Protected Project Owner Modules", () => {
   });
 
   it("should ensure ACU Monetization check is present in AI Gateway", () => {
-    const gatewayPath = path.resolve(process.cwd(), "src/app/api/ai-gateway/route.ts");
-    const content = fs.readFileSync(gatewayPath, "utf-8");
-    expect(content).toContain("ACU Balance Gate");
-    expect(content).toContain("acuToCharge");
+    // The route delegates to the shared gateway, which must gate on balance and debit credits.
+    const route = fs.readFileSync(path.resolve(process.cwd(), "src/app/api/ai-gateway/route.ts"), "utf-8");
+    expect(route).toContain("aiGatewayPOST");
+    const gateway = fs.readFileSync(path.resolve(process.cwd(), "src/server/ai-gateway.ts"), "utf-8");
+    expect(gateway).toContain("INSUFFICIENT_CREDITS");
+    expect(gateway).toContain("AI_DEBIT");
   });
 });

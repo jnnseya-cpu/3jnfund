@@ -2,7 +2,7 @@
 'use client';
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { useAuth } from '@/firebase';
+import { useAuth } from '@/lib/auth';
 
 export default function DefaultDashboard() {
     const { user } = useAuth();

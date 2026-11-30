@@ -1,69 +1,23 @@
-
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import type { FirebaseStorage } from 'firebase/storage';
-
-/**
- * @fileOverview Institutional Storage Service (Build Pack V17).
- * Enforces exact paths and server-authoritative file transit.
- */
-
-export const StoragePaths = {
-  avatar: (uid: string) => `profile-images/${uid}/avatar`,
-  cover: (uid: string) => `profile-covers/${uid}/cover`,
-  kyc: (uid: string, kycId: string, fileName: string) => `kyc/${uid}/${kycId}/${fileName}`,
-  projectDocument: (projectId: string, fileName: string) => `projects/${projectId}/documents/${fileName}`,
-  seo: (articleId: string, fileName: string) => `seo/${articleId}/${fileName}`,
-  admin: (uid: string, fileName: string) => `admin/${uid}/${fileName}`,
-};
+/** Uploads a file to the app's own storage (/api/v1/files). */
+export type UploadPurpose = 'avatar' | 'cover' | 'kyc' | 'project_image' | 'project_document';
 
 export interface UploadResult {
+  id?: string;
   url: string;
-  path: string;
   success: boolean;
   error?: string;
 }
 
-/**
- * Executes a hardened file upload cycle to the Intelligence OS bucket.
- */
-export async function uploadFile(
-  storage: FirebaseStorage,
-  path: string,
-  file: File
-): Promise<UploadResult> {
+export async function uploadFile(file: File, purpose: UploadPurpose): Promise<UploadResult> {
+  const form = new FormData();
+  form.append('file', file);
+  form.append('purpose', purpose);
   try {
-    const storageRef = ref(storage, path);
-    
-    // Metadata ingestion for forensic tracking
-    const metadata = {
-        customMetadata: {
-            'original-name': file.name,
-            'os-version': '2.1.0-intelligence',
-            'ingestion-timestamp': new Date().toISOString()
-        }
-    };
-
-    const snapshot = await uploadBytes(storageRef, file, metadata);
-    const url = await getDownloadURL(snapshot.ref);
-
-    return {
-      url,
-      path,
-      success: true
-    };
-  } catch (err: any) {
-    console.error("OS_STORAGE_FAULT:", err);
-    
-    let userMessage = "Infrastructure transit failure.";
-    if (err.code === 'storage/unauthorized') userMessage = "Governance violation: Unauthorized upload path.";
-    if (err.code === 'storage/quota-exceeded') userMessage = "Capacity exceeded. Contact Root Admin.";
-    if (err.code === 'storage/retry-limit-exceeded') userMessage = "Network latency: Upload timeout.";
-
-    return {
-      url: '',
-      path,
-      success: false,
-      error: userMessage
-    };
+    const res = await fetch('/api/v1/files', { method: 'POST', body: form, credentials: 'same-origin' });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) return { url: '', success: false, error: body.error ?? 'Upload failed. Please try again.' };
+    return { id: body.id, url: body.url, success: true };
+  } catch {
+    return { url: '', success: false, error: 'Upload failed. Check your connection and try again.' };
   }
 }

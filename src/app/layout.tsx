@@ -7,7 +7,7 @@ import '@fontsource/cormorant-garamond/400-italic.css';
 import '@fontsource-variable/inter';
 import '@/components/landing/lux.css';
 import { cn } from '@/lib/utils';
-import { FirebaseClientProvider } from '@/firebase/client-provider';
+import { Providers } from '@/components/providers';
 import Script from 'next/script';
 
 export const metadata: Metadata = {
@@ -78,7 +78,7 @@ export default function RootLayout({
             />
           </noscript>
         )}
-        <FirebaseClientProvider>{children}</FirebaseClientProvider>
+        <Providers>{children}</Providers>
       </body>
     </html>
   );

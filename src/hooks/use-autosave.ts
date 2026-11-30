@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { useFirestore, useUser } from '@/firebase';
+import { useUser } from '@/lib/auth';
 import { PersistenceEngine } from '@/lib/persistence/autosave';
 import { debounce } from 'lodash';
 
@@ -19,7 +19,6 @@ export function useAutosave(config: {
   onSave?: () => void;
   debounceMs?: number;
 }) {
-  const db = useFirestore();
   const user = useUser();
   const [status, setStatus] = useState<AutosaveStatus>('idle');
   const lastSavedData = useRef<string>('');
@@ -28,7 +27,7 @@ export function useAutosave(config: {
    * Core Persistence Logic
    */
   const performSave = async (data: any, summary?: string) => {
-    if (!db || !user?.id || !config.docId) return;
+    if (!user?.id || !config.docId) return;
 
     // Prevent redundant saves of identical telemetry
     const stringified = JSON.stringify(data);
@@ -36,8 +35,7 @@ export function useAutosave(config: {
 
     setStatus('saving');
     try {
-      await PersistenceEngine.autosave(db, {
-        uid: user.id,
+      await PersistenceEngine.autosave({
         collection: config.collection,
         docId: config.docId,
         data,
@@ -55,7 +53,7 @@ export function useAutosave(config: {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const debouncedSave = useCallback(
     debounce((data: any) => performSave(data), config.debounceMs || 5000),
-    [db, user, config.docId, config.collection]
+    [user, config.docId, config.collection]
   );
 
   /**

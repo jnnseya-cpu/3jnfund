@@ -12,7 +12,7 @@ import type { Notification } from "@/lib/types";
 import { useState, useEffect } from "react";
 import { format, parseISO } from "date-fns";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./ui/card";
-import { useAuth } from "@/firebase";
+import { useAuth } from "@/lib/auth";
 import { getNotifications } from "@/lib/api-frontend-services";
 
 /**

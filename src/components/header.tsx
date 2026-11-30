@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Logo } from '@/components/logo';
 import { UserNav } from '@/components/user-nav';
-import { useUser } from '@/firebase';
+import { useUser } from '@/lib/auth';
 import {
   DropdownMenu,
   DropdownMenuContent,

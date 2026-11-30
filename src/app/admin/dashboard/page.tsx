@@ -2,7 +2,7 @@
 'use client';
 
 import AdminDashboard from '@/components/dashboards/admin-dashboard';
-import { AuthWrapper } from '@/firebase/auth-wrapper';
+import { AuthWrapper } from '@/lib/auth';
 
 export default function AdminDashboardPage() {
   return (

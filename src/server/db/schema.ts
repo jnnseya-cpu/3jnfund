@@ -1,0 +1,384 @@
+import {
+  pgTable,
+  pgEnum,
+  uuid,
+  text,
+  varchar,
+  integer,
+  bigint,
+  doublePrecision,
+  boolean,
+  timestamp,
+  jsonb,
+  index,
+  uniqueIndex,
+  customType,
+} from 'drizzle-orm/pg-core';
+
+/* -------------------------------------------------------------------------- */
+/* Enums                                                                       */
+/* -------------------------------------------------------------------------- */
+
+export const userRole = pgEnum('user_role', [
+  'INVESTOR',
+  'PROJECT_OWNER',
+  'ADMIN',
+  'SUPER_ADMIN',
+  'COMPLIANCE_OFFICER',
+  'SUPPORT',
+  'ACCOUNTING_OPERATOR',
+]);
+
+export const accountStatus = pgEnum('account_status', ['ACTIVE', 'SUSPENDED']);
+export const profileStatus = pgEnum('profile_status', ['INCOMPLETE', 'COMPLETE']);
+export const kycStatus = pgEnum('kyc_status', ['NOT_STARTED', 'SUBMITTED', 'APPROVED', 'REJECTED']);
+export const stripeConnectStatus = pgEnum('stripe_connect_status', ['NOT_STARTED', 'PENDING', 'COMPLETED']);
+
+export const projectStatus = pgEnum('project_status', [
+  'DRAFT',
+  'SUBMITTED',
+  'PENDING_REVIEW',
+  'LIVE',
+  'FUNDED',
+  'CLOSED',
+  'REJECTED',
+  'REVISION_REQUESTED',
+]);
+export const projectType = pgEnum('project_type', ['Equity', 'Royalty', 'Hybrid']);
+
+export const investmentStatus = pgEnum('investment_status', ['CREATED', 'PAYMENT_PENDING', 'PAID', 'HELD', 'CANCELLED', 'REFUNDED']);
+
+const bytea = customType<{ data: Buffer; driverData: Buffer }>({
+  dataType: () => 'bytea',
+});
+
+const timestamps = {
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+};
+
+/* -------------------------------------------------------------------------- */
+/* Users & sessions                                                            */
+/* -------------------------------------------------------------------------- */
+
+export const users = pgTable(
+  'users',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    email: varchar('email', { length: 320 }).notNull(),
+    passwordHash: text('password_hash').notNull(),
+    name: varchar('name', { length: 200 }).notNull(),
+    role: userRole('role').notNull().default('INVESTOR'),
+    accountStatus: accountStatus('account_status').notNull().default('ACTIVE'),
+    profileStatus: profileStatus('profile_status').notNull().default('INCOMPLETE'),
+    kycStatus: kycStatus('kyc_status').notNull().default('NOT_STARTED'),
+    stripeConnectStatus: stripeConnectStatus('stripe_connect_status').notNull().default('NOT_STARTED'),
+    stripeAccountId: varchar('stripe_account_id', { length: 100 }),
+    country: varchar('country', { length: 80 }),
+    phone: varchar('phone', { length: 40 }),
+    bio: text('bio'),
+    avatarUrl: text('avatar_url'),
+    coverImageUrl: text('cover_image_url'),
+    riskTolerance: varchar('risk_tolerance', { length: 10 }),
+    /** AI credit units bought with money. */
+    acuPaidBalance: integer('acu_paid_balance').notNull().default(0),
+    /** AI credit units granted for free (welcome bonus, promotions). */
+    acuPromoBalance: integer('acu_promo_balance').notNull().default(0),
+    lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => ({
+    emailIdx: uniqueIndex('users_email_idx').on(t.email),
+    roleIdx: index('users_role_idx').on(t.role),
+  })
+);
+
+export const sessions = pgTable(
+  'sessions',
+  {
+    /** SHA-256 of the session token; the raw token only ever lives in the cookie. */
+    id: varchar('id', { length: 64 }).primaryKey(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    userAgent: text('user_agent'),
+    ip: varchar('ip', { length: 64 }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ userIdx: index('sessions_user_idx').on(t.userId) })
+);
+
+/* -------------------------------------------------------------------------- */
+/* Projects & investments                                                      */
+/* -------------------------------------------------------------------------- */
+
+export const projects = pgTable(
+  'projects',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ownerId: uuid('owner_id').notNull().references(() => users.id, { onDelete: 'restrict' }),
+    status: projectStatus('status').notNull().default('DRAFT'),
+    slug: varchar('slug', { length: 160 }).notNull(),
+    title: varchar('title', { length: 200 }).notNull(),
+    category: varchar('category', { length: 100 }).notNull().default(''),
+    location: varchar('location', { length: 120 }).notNull().default(''),
+    investmentStage: varchar('investment_stage', { length: 80 }).notNull().default(''),
+    type: projectType('type').notNull().default('Equity'),
+    currency: varchar('currency', { length: 3 }).notNull().default('USD'),
+
+    shortSummary: text('short_summary').notNull().default(''),
+    fullDescription: text('full_description').notNull().default(''),
+    founderName: varchar('founder_name', { length: 200 }).notNull().default(''),
+    founderProfile: text('founder_profile').notNull().default(''),
+    imageUrl: text('image_url'),
+    imageHint: varchar('image_hint', { length: 120 }),
+    videoUrl: text('video_url'),
+    documents: jsonb('documents').$type<{ name: string; url: string }[]>().notNull().default([]),
+
+    fundingRequestAmount: bigint('funding_request_amount', { mode: 'number' }).notNull().default(0),
+    fundingTarget: bigint('funding_target', { mode: 'number' }).notNull().default(0),
+    minimumFundingThreshold: bigint('minimum_funding_threshold', { mode: 'number' }).notNull().default(0),
+    minimumInvestmentAmount: bigint('minimum_investment_amount', { mode: 'number' }).notNull().default(0),
+    maximumInvestmentAmount: bigint('maximum_investment_amount', { mode: 'number' }).notNull().default(0),
+    maximumInvestorCap: integer('maximum_investor_cap').notNull().default(0),
+    platformSuccessFee: doublePrecision('platform_success_fee').notNull().default(0),
+    campaignDurationDays: integer('campaign_duration_days').notNull().default(60),
+    founderOwnershipRetained: doublePrecision('founder_ownership_retained').notNull().default(0),
+    investorEquityPool: doublePrecision('investor_equity_pool').notNull().default(0),
+    equityOffered: doublePrecision('equity_offered').notNull().default(0),
+    profitShareOffered: doublePrecision('profit_share_offered').notNull().default(0),
+    useOfFunds: text('use_of_funds').notNull().default(''),
+
+    revenueForecast: text('revenue_forecast').notNull().default(''),
+    expenseForecast: text('expense_forecast').notNull().default(''),
+    profitForecast: text('profit_forecast').notNull().default(''),
+    cashFlowForecast: text('cash_flow_forecast').notNull().default(''),
+    breakEvenAnalysis: text('break_even_analysis').notNull().default(''),
+    investorReturnSimulation: text('investor_return_simulation').notNull().default(''),
+
+    campaignHeadline: text('campaign_headline').notNull().default(''),
+    campaignShortPitch: text('campaign_short_pitch').notNull().default(''),
+    campaignFullPitch: text('campaign_full_pitch').notNull().default(''),
+    investorFaq: text('investor_faq').notNull().default(''),
+    campaignRiskNote: text('campaign_risk_note').notNull().default(''),
+
+    founderDeclaration: boolean('founder_declaration').notNull().default(false),
+    riskDisclosureAccepted: boolean('risk_disclosure_accepted').notNull().default(false),
+    termsAccepted: boolean('terms_accepted').notNull().default(false),
+
+    aiReadinessScore: integer('ai_readiness_score').notNull().default(0),
+    raisedAmount: bigint('raised_amount', { mode: 'number' }).notNull().default(0),
+    investorCount: integer('investor_count').notNull().default(0),
+    reviewNotes: text('review_notes'),
+    reviewedBy: uuid('reviewed_by').references(() => users.id, { onDelete: 'set null' }),
+    submittedAt: timestamp('submitted_at', { withTimezone: true }),
+    launchedAt: timestamp('launched_at', { withTimezone: true }),
+    endDate: timestamp('end_date', { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => ({
+    slugIdx: uniqueIndex('projects_slug_idx').on(t.slug),
+    ownerIdx: index('projects_owner_idx').on(t.ownerId),
+    statusIdx: index('projects_status_idx').on(t.status),
+  })
+);
+
+export const investments = pgTable(
+  'investments',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    investorId: uuid('investor_id').notNull().references(() => users.id, { onDelete: 'restrict' }),
+    projectId: uuid('project_id').notNull().references(() => projects.id, { onDelete: 'restrict' }),
+    amount: bigint('amount', { mode: 'number' }).notNull(),
+    processingFee: bigint('processing_fee', { mode: 'number' }).notNull().default(0),
+    equityPercentage: doublePrecision('equity_percentage').notNull().default(0),
+    status: investmentStatus('status').notNull().default('CREATED'),
+    paymentReference: varchar('payment_reference', { length: 120 }),
+    ...timestamps,
+  },
+  (t) => ({
+    investorIdx: index('investments_investor_idx').on(t.investorId),
+    projectIdx: index('investments_project_idx').on(t.projectId),
+  })
+);
+
+/* -------------------------------------------------------------------------- */
+/* KYC                                                                         */
+/* -------------------------------------------------------------------------- */
+
+export const kycApplications = pgTable(
+  'kyc_applications',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    status: kycStatus('status').notNull().default('SUBMITTED'),
+    firstName: varchar('first_name', { length: 120 }).notNull(),
+    lastName: varchar('last_name', { length: 120 }).notNull(),
+    dateOfBirth: varchar('date_of_birth', { length: 10 }),
+    country: varchar('country', { length: 80 }),
+    address: text('address'),
+    documentType: varchar('document_type', { length: 40 }),
+    documentFrontFileId: uuid('document_front_file_id'),
+    documentBackFileId: uuid('document_back_file_id'),
+    selfieFileId: uuid('selfie_file_id'),
+    proofOfAddressFileId: uuid('proof_of_address_file_id'),
+    adminNotes: text('admin_notes'),
+    reviewedBy: uuid('reviewed_by').references(() => users.id, { onDelete: 'set null' }),
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => ({
+    userIdx: index('kyc_user_idx').on(t.userId),
+    statusIdx: index('kyc_status_idx').on(t.status),
+  })
+);
+
+/* -------------------------------------------------------------------------- */
+/* Files (KYC documents, project images, pitch decks)                          */
+/* -------------------------------------------------------------------------- */
+
+export const files = pgTable(
+  'files',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ownerId: uuid('owner_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    purpose: varchar('purpose', { length: 40 }).notNull(),
+    filename: varchar('filename', { length: 255 }).notNull(),
+    contentType: varchar('content_type', { length: 100 }).notNull(),
+    size: integer('size').notNull(),
+    /** Public files (project images) can be served to anyone; private ones only to owner and staff. */
+    isPublic: boolean('is_public').notNull().default(false),
+    data: bytea('data').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ ownerIdx: index('files_owner_idx').on(t.ownerId) })
+);
+
+/* -------------------------------------------------------------------------- */
+/* AI credit (ACU) ledger & AI request log                                     */
+/* -------------------------------------------------------------------------- */
+
+export const walletLedger = pgTable(
+  'wallet_ledger',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    /** WELCOME_BONUS | PROMO_GRANT | PAYMENT_CREDIT | ADMIN_CREDIT | AI_DEBIT | REVERSAL */
+    type: varchar('type', { length: 30 }).notNull(),
+    acuAmount: integer('acu_amount').notNull(),
+    balanceAfter: integer('balance_after').notNull(),
+    note: text('note'),
+    reference: varchar('reference', { length: 120 }),
+    createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ userIdx: index('wallet_ledger_user_idx').on(t.userId, t.createdAt) })
+);
+
+export const aiRequests = pgTable(
+  'ai_requests',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+    projectId: uuid('project_id').references(() => projects.id, { onDelete: 'set null' }),
+    feature: varchar('feature', { length: 60 }).notNull(),
+    status: varchar('status', { length: 20 }).notNull(),
+    model: varchar('model', { length: 80 }).notNull().default(''),
+    inputTokens: integer('input_tokens').notNull().default(0),
+    outputTokens: integer('output_tokens').notNull().default(0),
+    providerCost: doublePrecision('provider_cost').notNull().default(0),
+    acuCharged: integer('acu_charged').notNull().default(0),
+    output: jsonb('output'),
+    error: text('error'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ userIdx: index('ai_requests_user_idx').on(t.userId, t.createdAt) })
+);
+
+/* -------------------------------------------------------------------------- */
+/* Notifications, audit log, newsletters                                       */
+/* -------------------------------------------------------------------------- */
+
+export const notifications = pgTable(
+  'notifications',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    title: varchar('title', { length: 200 }).notNull(),
+    description: text('description').notNull().default(''),
+    link: text('link'),
+    read: boolean('read').notNull().default(false),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ userIdx: index('notifications_user_idx').on(t.userId, t.createdAt) })
+);
+
+export const auditLogs = pgTable(
+  'audit_logs',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    actorId: uuid('actor_id').references(() => users.id, { onDelete: 'set null' }),
+    action: varchar('action', { length: 80 }).notNull(),
+    entityType: varchar('entity_type', { length: 40 }).notNull(),
+    entityId: varchar('entity_id', { length: 80 }),
+    details: jsonb('details').$type<Record<string, unknown>>().notNull().default({}),
+    ip: varchar('ip', { length: 64 }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ createdIdx: index('audit_logs_created_idx').on(t.createdAt) })
+);
+
+export const newsletters = pgTable('newsletters', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  audience: varchar('audience', { length: 30 }).notNull(),
+  topic: varchar('topic', { length: 200 }).notNull(),
+  subject: varchar('subject', { length: 250 }).notNull(),
+  message: text('message').notNull(),
+  ctaUrl: text('cta_url'),
+  ctaLabel: varchar('cta_label', { length: 80 }),
+  /** QUEUED until an email provider is configured; SENT afterwards. */
+  status: varchar('status', { length: 20 }).notNull().default('QUEUED'),
+  recipientCount: integer('recipient_count').notNull().default(0),
+  sentBy: uuid('sent_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export type UserRow = typeof users.$inferSelect;
+export type ProjectRow = typeof projects.$inferSelect;
+export type InvestmentRow = typeof investments.$inferSelect;
+export type KycRow = typeof kycApplications.$inferSelect;
+
+/* -------------------------------------------------------------------------- */
+/* Autosaved drafts (per user) and global settings                             */
+/* -------------------------------------------------------------------------- */
+
+export const drafts = pgTable(
+  'drafts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    /** e.g. "projectDrafts/latest_deployment_node" */
+    key: varchar('key', { length: 200 }).notNull(),
+    data: jsonb('data').notNull(),
+    ...timestamps,
+  },
+  (t) => ({ userKeyIdx: uniqueIndex('drafts_user_key_idx').on(t.userId, t.key) })
+);
+
+export const draftVersions = pgTable(
+  'draft_versions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    draftId: uuid('draft_id').notNull().references(() => drafts.id, { onDelete: 'cascade' }),
+    data: jsonb('data').notNull(),
+    summary: text('summary'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ draftIdx: index('draft_versions_draft_idx').on(t.draftId, t.createdAt) })
+);
+
+export const settings = pgTable('settings', {
+  key: varchar('key', { length: 100 }).primaryKey(),
+  value: jsonb('value').notNull(),
+  updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});

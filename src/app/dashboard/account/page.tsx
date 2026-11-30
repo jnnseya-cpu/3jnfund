@@ -2,6 +2,7 @@
 // src/app/dashboard/account/page.tsx
 'use client';
 
+import { Suspense } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -30,7 +31,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { useAuth, useStorage } from '@/firebase';
+import { useAuth } from '@/lib/auth';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { getInitials } from '@/lib/utils';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -45,7 +46,7 @@ import type { User as AppUser, KycApplication } from '@/lib/types';
 import { updateUserProfile, submitKycApplication, getMyKycApplication } from '@/lib/api-frontend-services';
 import { getPlaceholderImage } from '@/lib/assets/placeholder-images';
 import { useSearchParams } from 'next/navigation';
-import { StoragePaths, uploadFile } from '@/lib/storage-service';
+import { uploadFile } from '@/lib/storage-service';
 import Image from 'next/image';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
@@ -163,9 +164,8 @@ function VerificationTab() {
   )
 }
 
-export default function AccountSettingsPage() {
+function AccountSettingsPageContent() {
   const { user, refreshUser } = useAuth();
-  const storage = useStorage();
   const { toast } = useToast();
   const searchParams = useSearchParams();
   const [isUploading, setIsUploading] = useState(false);
@@ -205,9 +205,9 @@ export default function AccountSettingsPage() {
         country: data.country
       });
       await refreshUser();
-      toast({ title: 'Operational State Synced', description: 'User memory updated.' });
+      toast({ title: 'Profile saved', description: 'Your changes have been saved.' });
     } catch (error) {
-       toast({ title: 'Sync Fault', description: 'Institutional memory update failed.', variant: 'destructive'});
+       toast({ title: 'Could not save', description: error instanceof Error ? error.message : 'Please try again.', variant: 'destructive'});
     }
   }
 
@@ -217,18 +217,17 @@ export default function AccountSettingsPage() {
 
     setIsUploading(true);
     try {
-        const path = type === 'avatar' ? StoragePaths.avatar(appUser.id) : StoragePaths.cover(appUser.id);
-        const result = await uploadFile(storage, path, file);
+        const result = await uploadFile(file, type);
 
         if (result.success) {
-            await updateUserProfile(type === 'avatar' ? { avatarUrl: result.url } : { coverUrl: result.url });
+            await updateUserProfile(type === 'avatar' ? { avatarUrl: result.url } : { coverImageUrl: result.url });
             await refreshUser();
-            toast({ title: 'Binary Node Synced', description: `${type === 'avatar' ? 'Avatar' : 'Cover'} updated successfully.` });
+            toast({ title: type === 'avatar' ? 'Photo updated' : 'Cover updated' });
         } else {
-            toast({ variant: 'destructive', title: 'Transit Fault', description: result.error });
+            toast({ variant: 'destructive', title: 'Upload failed', description: result.error });
         }
     } catch (e) {
-        toast({ variant: 'destructive', title: 'System Error', description: 'Fatal storage exception.' });
+        toast({ variant: 'destructive', title: 'Upload failed', description: 'Please try again.' });
     } finally {
         setIsUploading(false);
     }
@@ -327,5 +326,14 @@ export default function AccountSettingsPage() {
         </TabsContent>
       </Tabs>
     </div>
+  );
+}
+
+
+export default function AccountSettingsPage() {
+  return (
+    <Suspense>
+      <AccountSettingsPageContent />
+    </Suspense>
   );
 }

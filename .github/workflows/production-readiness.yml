@@ -1,4 +1,4 @@
-name: Institutional Production Gate
+name: Production readiness
 
 on:
   push:
@@ -9,55 +9,50 @@ on:
 jobs:
   readiness-check:
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: jnfund
+          POSTGRES_PASSWORD: jnfund_dev
+          POSTGRES_DB: jnfund_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U jnfund"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_URL: postgres://jnfund:jnfund_dev@localhost:5432/jnfund_test
+      TEST_DATABASE_URL: postgres://jnfund:jnfund_dev@localhost:5432/jnfund_test
+
     steps:
       - uses: actions/checkout@v4
-      
-      - name: Initialize Environment
-        uses: actions/setup-node@v4
+
+      - uses: actions/setup-node@v4
         with:
-          node-version: '18'
+          node-version: '22'
           cache: 'npm'
 
-      - name: Dependency Ingestion
-        run: npm install
+      - name: Install dependencies
+        run: npm ci
 
-      - name: Institutional Protocol Check
+      - name: Protected modules check
         run: npm run healthcheck
 
-      - name: TypeScript Protocol Check
+      - name: Type check
         run: npm run typecheck
 
-      - name: Build Stability Verification
-        run: npm run build
-
-      - name: Lint Compliance
+      - name: Lint
         run: npm run lint
 
-      - name: Unit Node Testing
-        run: npm test
+      - name: Build
+        run: npx next build
 
-  backend-readiness:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ./3jn-backend
-    steps:
-      - uses: actions/checkout@v4
-      
-      - name: Initialize Backend Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '18'
-          cache: 'npm'
+      - name: Unit tests
+        run: npx vitest run
 
-      - name: Backend Dependency Ingestion
-        run: npm install
-
-      - name: Backend TypeScript Check
-        run: npm run typecheck
-
-      - name: Backend Build Stability
-        run: npm run build
-
-      - name: Backend Lint Compliance
-        run: npm run lint
+      - name: API integration tests
+        run: npm run test:api

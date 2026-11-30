@@ -1,74 +1,34 @@
-
-import { doc, setDoc, serverTimestamp, collection, addDoc, type Firestore, getDoc } from 'firebase/firestore';
+import { apiRequest } from '@/lib/api-client';
 
 /**
- * @fileOverview Mandatory Institutional Persistence Engine (V5).
- * Enforces zero-loss memory through atomic state persistence and forensic versioning.
+ * Persists autosaved work to the server. Per-user drafts are stored at
+ * /api/v1/drafts/<collection>/<docId> with a short version history; the
+ * global billing settings are stored by admins at /api/v1/admin/settings/billing.
  */
-
 export interface AutosaveContext {
-  uid: string;
   collection: string;
   docId: string;
-  data: any;
+  data: unknown;
   changeSummary?: string;
-  metadata?: Record<string, any>;
+}
+
+function endpoint(collection: string, docId: string) {
+  if (collection === 'billing_settings') return { path: '/admin/settings/billing', admin: true };
+  return { path: `/drafts/${encodeURIComponent(collection)}/${encodeURIComponent(docId)}`, admin: false };
 }
 
 export class PersistenceEngine {
-  /**
-   * Persists state to the Intelligence OS memory node.
-   * Atomic Operation: Updates 'live' node and creates 'version' node.
-   */
-  static async autosave(db: Firestore, context: AutosaveContext) {
-    const { collection: colName, docId, data, uid, changeSummary, metadata } = context;
-    
-    if (!db || !docId) {
-      console.warn("OS_PERSISTENCE: Target node parameters missing.");
-      return;
-    }
-
-    const docRef = doc(db, colName, docId);
-    const historyRef = collection(db, `${colName}/${docId}/version_history`);
-    const timestamp = serverTimestamp();
-
-    try {
-      // 1. Synchronize Live Operational Node
-      const updateTask = setDoc(docRef, {
-        ...data,
-        updatedAt: timestamp,
-        lastUpdatedBy: uid,
-        autosaveStatus: 'synced',
-        nodeOwnerId: uid
-      }, { merge: true });
-
-      // 2. Etch Forensic Version Node (Mandatory Audit Trail)
-      const historyTask = addDoc(historyRef, {
-        data,
-        changeSummary: changeSummary || "Automated institutional memory sync",
-        actorUid: uid,
-        metadata: {
-          ...metadata,
-          osVersion: '2.4.0-hardened',
-          userAgent: typeof window !== 'undefined' ? window.navigator.userAgent : 'OS_KERNEL'
-        },
-        createdAt: timestamp
-      });
-
-      await Promise.all([updateTask, historyTask]);
-      console.log(`OS_MEMORY_SYNC: Node '${docId}' synchronized successfully.`);
-    } catch (error) {
-      console.error("OS_PERSISTENCE_FAULT: Memory ingestion failed.", error);
-      throw error;
-    }
+  static async autosave(ctx: AutosaveContext) {
+    const { path, admin } = endpoint(ctx.collection, ctx.docId);
+    await apiRequest(path, {
+      method: 'PUT',
+      body: admin ? { data: ctx.data } : { data: ctx.data, summary: ctx.changeSummary },
+    });
   }
 
-  /**
-   * Retrieves a specific version node from the institutional memory.
-   */
-  static async retrieve(db: Firestore, collection: string, docId: string) {
-    const docRef = doc(db, collection, docId);
-    const snap = await getDoc(docRef);
-    return snap.exists() ? snap.data() : null;
+  static async retrieve<T = unknown>(collection: string, docId: string): Promise<T | null> {
+    const { path, admin } = endpoint(collection, docId);
+    const res = await apiRequest<{ data?: T; value?: T }>(path);
+    return ((admin ? res.value : res.data) ?? null) as T | null;
   }
 }

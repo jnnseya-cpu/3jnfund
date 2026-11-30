@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { useAuth } from '@/firebase';
+import { useAuth } from '@/lib/auth';
 import { getUserCampaigns } from '@/lib/api-frontend-services';
 import { AIResponseBlock } from '@/components/ui/ai-response-block';
 import { formatCurrency } from '@/lib/utils';

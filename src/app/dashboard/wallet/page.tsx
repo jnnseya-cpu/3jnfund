@@ -1,16 +1,15 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useAuth } from '@/firebase';
+import { useAuth } from '@/lib/auth';
 import type { User as AppUser, WalletLedgerEntry } from '@/lib/types';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
-import { getFunctions, httpsCallable } from 'firebase/functions';
 import { Loader2, ArrowUpRight, ArrowDownLeft, Gift, PlusCircle, Zap, ShieldCheck } from 'lucide-react';
-import { collection, query, where, orderBy, limit, onSnapshot } from 'firebase/firestore';
-import { useFirestore } from '@/firebase/client-provider';
+import { apiRequest } from '@/lib/api-client';
+import { useToast } from '@/hooks/use-toast';
 import { motion } from "framer-motion";
 import { formatCurrency } from '@/lib/utils';
 
@@ -35,48 +34,40 @@ const PACKAGES = [
 ];
 
 export default function WalletPage() {
-  const { user, loading: authLoading } = useAuth();
-  const firestore = useFirestore();
+  const { user, loading: authLoading, refreshUser } = useAuth();
+  const { toast } = useToast();
   const [ledger, setLedger] = useState<WalletLedgerEntry[]>([]);
   const [loadingLedger, setLoadingLedger] = useState(true);
   const [loadingTopup, setLoadingTopup] = useState<number | null>(null);
-  const functions = getFunctions();
-  const createTopupSession = httpsCallable(functions, 'createTopupSession');
+  const loadLedger = async () => {
+    try {
+      const res = await apiRequest<{ ledger: WalletLedgerEntry[] }>('/wallet');
+      setLedger(res.ledger);
+    } catch (error) {
+      console.error('Failed to fetch wallet ledger:', error);
+    } finally {
+      setLoadingLedger(false);
+    }
+  };
 
   useEffect(() => {
-    if (!user || !firestore) return;
-
-    setLoadingLedger(true);
-    const ledgerRef = collection(firestore, 'wallet_ledger');
-    const q = query(
-      ledgerRef,
-      where('uid', '==', user.id),
-      orderBy('createdAt', 'desc'),
-      limit(50)
-    );
-
-    const unsubscribe = onSnapshot(q, (snapshot) => {
-      const ledgerData = snapshot.docs.map(doc => ({ ...doc.data() } as WalletLedgerEntry));
-      setLedger(ledgerData);
-      setLoadingLedger(false);
-    }, (error) => {
-      console.error("Failed to fetch wallet ledger:", error);
-      setLoadingLedger(false);
-    });
-
-    return () => unsubscribe();
-  }, [user, firestore]);
+    if (user) loadLedger();
+  }, [user]);
 
   const handleTopup = async (package_gbp: number) => {
     setLoadingTopup(package_gbp);
     try {
-      const result = await createTopupSession({ package_usd: package_gbp }); 
-      const { checkoutUrl } = result.data as { checkoutUrl: string };
-      window.location.href = checkoutUrl;
-    } catch (error: any) {
-      console.error("Failed to create topup session:", error);
-      setLoadingTopup(null);
+      const result = await apiRequest<{ checkoutUrl?: string; simulated?: boolean }>('/wallet/topup', { method: 'POST', body: { package_gbp } });
+      if (result.checkoutUrl) {
+        window.location.href = result.checkoutUrl;
+        return;
+      }
+      await Promise.all([refreshUser(), loadLedger()]);
+      toast({ title: 'Credits added', description: 'Your wallet has been topped up.' });
+    } catch (error) {
+      toast({ variant: 'destructive', title: 'Top-up failed', description: error instanceof Error ? error.message : 'Please try again.' });
     }
+    setLoadingTopup(null);
   };
 
   if (authLoading) {
@@ -161,7 +152,7 @@ export default function WalletPage() {
                                 const Icon = typeInfo.icon;
                                 return (
                                     <TableRow key={entry.ledgerId} className="hover:bg-primary/5 transition-colors">
-                                        <TableCell className="text-[11px] font-bold text-muted-foreground">{entry.createdAt ? format(new Date(entry.createdAt._seconds * 1000), 'MMM dd, HH:mm') : '-'}</TableCell>
+                                        <TableCell className="text-[11px] font-bold text-muted-foreground">{entry.createdAt ? format(new Date(entry.createdAt), 'MMM dd, HH:mm') : '-'}</TableCell>
                                         <TableCell className="text-center">
                                             <div className="inline-flex items-center gap-2 px-2 py-0.5 bg-secondary border border-border">
                                                 <Icon className={`w-3 h-3 ${typeInfo.style}`} />

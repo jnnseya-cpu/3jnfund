@@ -5,7 +5,7 @@ import { useKycGate } from "@/hooks/useKycGate";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { Loader2, ShieldCheck, Zap } from 'lucide-react';
-import { useAuth } from '@/firebase';
+import { useAuth } from '@/lib/auth';
 
 /**
  * @fileOverview Strategic Commitment Authorization Node.

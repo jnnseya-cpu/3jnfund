@@ -2,7 +2,7 @@
 'use client';
 
 import SuperAdminDashboard from '@/components/dashboards/super-admin-dashboard';
-import { AuthWrapper } from '@/firebase/auth-wrapper';
+import { AuthWrapper } from '@/lib/auth';
 
 /**
  * @fileOverview Super Admin Root Node Entry.

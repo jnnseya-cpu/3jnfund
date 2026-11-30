@@ -21,7 +21,7 @@ import {
     Globe,
     History
 } from 'lucide-react';
-import { useAuth } from '@/firebase';
+import { useAuth } from '@/lib/auth';
 import { getUserInvestments, getPublicProjects } from '@/lib/api-frontend-services';
 import { suggestProjects, SuggestProjectsOutput } from '@/ai/flows/suggest-projects';
 import { formatCurrency, cn } from '@/lib/utils';

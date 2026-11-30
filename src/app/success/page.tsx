@@ -1,5 +1,6 @@
 
 'use client';
+import { Suspense } from 'react';
 import Link from 'next/link';
 import { useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -11,7 +12,7 @@ declare global {
   }
 }
 
-export default function Success() {
+function SuccessContent() {
   const searchParams = useSearchParams();
 
   useEffect(() => {
@@ -47,5 +48,14 @@ export default function Success() {
         Go to Dashboard
       </Link>
     </div>
+  );
+}
+
+
+export default function Success() {
+  return (
+    <Suspense>
+      <SuccessContent />
+    </Suspense>
   );
 }

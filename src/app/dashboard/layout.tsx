@@ -15,7 +15,7 @@ import {
   SidebarFooter,
 } from '@/components/ui/sidebar';
 import { UserNav } from '@/components/user-nav';
-import { useAuth } from '@/firebase/auth/use-auth';
+import { useAuth } from '@/lib/auth';
 import { Logo } from '@/components/logo';
 import {
   LayoutDashboard,
@@ -47,12 +47,11 @@ import {
   Users
 } from 'lucide-react';
 import { usePathname } from 'next/navigation';
-import { Toaster } from '@/components/ui/toaster';
 import { Badge } from '@/components/ui/badge';
 import { Chatbot } from '@/components/chatbot';
 import { Notifications } from '@/components/notifications';
 import type { User as AppUser, UserRole } from '@/lib/types';
-import { AuthWrapper } from '@/firebase/auth-wrapper';
+import { AuthWrapper } from '@/lib/auth';
 import { cn } from '@/lib/utils';
 import { IntelligencePulse } from '@/components/ui/intelligence-pulse';
 
@@ -96,7 +95,6 @@ const navItems: NavItem[] = [
   // --- Admin Command Hub ---
   { href: '/dashboard/admin/approvals', icon: ShieldCheck, label: 'Diligence Queue', roles: ['SUPER_ADMIN', 'ADMIN', 'COMPLIANCE_OFFICER'] },
   { href: '/dashboard/admin/compliance', icon: FileSearch, label: 'Compliance Runs', roles: ['SUPER_ADMIN', 'ADMIN', 'COMPLIANCE_OFFICER'] },
-  { href: '/dashboard/admin/fallback-kyc', icon: FileKey, label: 'Fallback KYC', roles: ['SUPER_ADMIN', 'ADMIN', 'COMPLIANCE_OFFICER'] },
   { href: '/dashboard/admin/matching', icon: Sparkles, label: 'AI Matching', roles: ['SUPER_ADMIN', 'ADMIN'] },
   { href: '/dashboard/admin/newsletter', icon: Newspaper, label: 'Newsletter Hub', roles: ['SUPER_ADMIN', 'ADMIN'] },
   { href: '/dashboard/admin/users', icon: Users, label: 'User Management', roles: ['SUPER_ADMIN', 'ADMIN'] },
@@ -183,7 +181,6 @@ function DashboardContent({ children }: { children: React.ReactNode }) {
             </div>
             {children}
           </main>
-          <Toaster />
           <Chatbot />
         </SidebarInset>
       </SidebarProvider>

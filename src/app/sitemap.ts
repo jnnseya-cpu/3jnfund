@@ -1,20 +1,17 @@
 
 import { MetadataRoute } from 'next';
-import { collection, getDocs, query, where, type Firestore } from 'firebase/firestore';
-import type { Project } from '@/lib/types';
-import { initializeFirebase } from '@/firebase';
+import { eq } from 'drizzle-orm';
+import { getDb, schema } from '@/server/db';
 
-async function fetchLiveProjects(firestore: Firestore): Promise<Project[]> {
+export const revalidate = 3600;
+
+async function fetchLiveProjects(): Promise<{ slug: string; updatedAt: Date }[]> {
   try {
-    const projectsRef = collection(firestore, 'projects');
-    const q = query(projectsRef, where('status', '==', 'LIVE'));
-    const querySnapshot = await getDocs(q);
-    const projects: Project[] = [];
-    querySnapshot.forEach((doc) => {
-      projects.push({ id: doc.id, ...doc.data() } as Project);
-    });
-    return projects;
-  } catch (e) {
+    return await getDb()
+      .select({ slug: schema.projects.slug, updatedAt: schema.projects.updatedAt })
+      .from(schema.projects)
+      .where(eq(schema.projects.status, 'LIVE'));
+  } catch {
     return [];
   }
 }
@@ -22,14 +19,11 @@ async function fetchLiveProjects(firestore: Firestore): Promise<Project[]> {
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://3jncrowdfunding.com';
 
-  const { firebaseApp } = initializeFirebase();
-  const firestore = (await import('firebase/firestore')).getFirestore(firebaseApp);
-  
-  const projects = await fetchLiveProjects(firestore);
+  const projects = await fetchLiveProjects();
 
   const projectUrls = projects.map((project) => ({
     url: `${baseUrl}/projects/${project.slug}`,
-    lastModified: new Date(),
+    lastModified: project.updatedAt,
     changeFrequency: 'daily' as const,
     priority: 0.8,
   }));

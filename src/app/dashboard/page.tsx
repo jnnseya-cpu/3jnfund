@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useAuth } from '@/firebase';
+import { useAuth } from '@/lib/auth';
 import type { User as AppUser } from '@/lib/types';
 import AdminDashboard from '@/components/dashboards/admin-dashboard';
 import ProjectOwnerDashboard from '@/components/dashboards/project-owner-dashboard';

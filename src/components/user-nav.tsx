@@ -16,7 +16,7 @@ import {
 import { LayoutDashboard, LogOut, User as UserIcon } from 'lucide-react';
 import type { User as AppUser } from '@/lib/types';
 import { useRouter } from 'next/navigation';
-import { useAuth, useUser } from '@/firebase';
+import { useAuth, useUser } from '@/lib/auth';
 import { getInitials } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { getPlaceholderImage } from '@/lib/assets/placeholder-images';

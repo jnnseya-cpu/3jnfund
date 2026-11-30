@@ -2,7 +2,7 @@
 'use client';
 
 import CreateProjectPage from '@/app/dashboard/create-project/page';
-import { AuthWrapper } from '@/firebase/auth-wrapper';
+import { AuthWrapper } from '@/lib/auth';
 
 export default function ProjectOwnerCreateProjectPage() {
   return (

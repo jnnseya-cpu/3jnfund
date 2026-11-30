@@ -1,0 +1,78 @@
+import { Pool } from 'pg';
+
+export const BASE = 'http://localhost:3100';
+export const TEST_DB = process.env.TEST_DATABASE_URL ?? 'postgres://jnfund:jnfund_dev@localhost:5432/jnfund_test';
+
+/** Minimal cookie-aware HTTP client acting like one browser. */
+let ipCounter = 1;
+export class Client {
+  cookie = '';
+  /** Each simulated browser gets its own address (the test server trusts x-real-ip). */
+  ip = `10.0.${Math.floor(ipCounter / 250)}.${(ipCounter++ % 250) + 1}`;
+  async req(method: string, path: string, body?: unknown, headers: Record<string, string> = {}) {
+    const isForm = body instanceof FormData;
+    const res = await fetch(`${BASE}${path}`, {
+      method,
+      headers: {
+        ...(body !== undefined && !isForm ? { 'Content-Type': 'application/json' } : {}),
+        ...(this.cookie ? { Cookie: this.cookie } : {}),
+        'x-real-ip': this.ip,
+        ...headers,
+      },
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
+      redirect: 'manual',
+    });
+    const set = res.headers.getSetCookie?.() ?? [];
+    for (const c of set) {
+      const [pair] = c.split(';');
+      const [name, value] = pair.split('=');
+      if (name === 'jn_session') this.cookie = value ? `jn_session=${value}` : '';
+    }
+    const text = await res.text();
+    let data: any = text;
+    try {
+      data = JSON.parse(text);
+    } catch {
+      // keep text
+    }
+    return { status: res.status, data, headers: res.headers };
+  }
+  get = (p: string, h?: Record<string, string>) => this.req('GET', p, undefined, h);
+  post = (p: string, b?: unknown, h?: Record<string, string>) => this.req('POST', p, b ?? {}, h);
+  put = (p: string, b?: unknown) => this.req('PUT', p, b ?? {});
+  patch = (p: string, b?: unknown) => this.req('PATCH', p, b ?? {});
+}
+
+let n = 0;
+export const uniqueEmail = (prefix = 'user') => `${prefix}.${Date.now()}.${n++}@test.local`;
+
+export async function sql(query: string, params: unknown[] = []) {
+  const pool = new Pool({ connectionString: TEST_DB });
+  try {
+    return (await pool.query(query, params)).rows;
+  } finally {
+    await pool.end();
+  }
+}
+
+export async function signup(role: 'INVESTOR' | 'PROJECT_OWNER' = 'INVESTOR', extra: Record<string, unknown> = {}) {
+  const c = new Client();
+  const email = uniqueEmail(role.toLowerCase());
+  const r = await c.post('/api/v1/auth/signup', { email, password: 'Secret-pass-1', name: 'Test Person', role, country: 'Kenya', ...extra });
+  if (r.status !== 201) throw new Error(`signup failed: ${r.status} ${JSON.stringify(r.data)}`);
+  return { c, email, user: r.data.user };
+}
+
+/** Creates a user via sign-up, then gives it a staff role directly in the database. */
+export async function staff(role: 'ADMIN' | 'SUPER_ADMIN' | 'COMPLIANCE_OFFICER') {
+  const s = await signup('INVESTOR');
+  await sql(`update users set role = $1, kyc_status = 'APPROVED' where id = $2`, [role, s.user.id]);
+  return s;
+}
+
+export async function approveKyc(userId: string) {
+  await sql(`update users set kyc_status = 'APPROVED' where id = $1`, [userId]);
+}
+
+/** Smallest valid PNG (1x1). */
+export const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');

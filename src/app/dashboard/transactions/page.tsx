@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
 import { ArrowDownLeft, ArrowUpRight, FileText, PieChart, LandPlot } from "lucide-react";
 import Link from "next/link";
-import { useAuth } from "@/firebase";
+import { useAuth } from "@/lib/auth";
 import { useEffect, useState } from "react";
 import type { Investment } from "@/lib/types";
 

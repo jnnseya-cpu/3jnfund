@@ -1,4 +1,5 @@
 'use client';
+import { Suspense } from 'react';
 import { CheckCircle, TrendingUp } from 'lucide-react';
 import React, { useState, useEffect } from 'react';
 import Header from '@/components/header';
@@ -31,7 +32,7 @@ const equityVsProfitData = [
   { name: 'Month 6', Equity: 1400, ProfitShare: 1450 },
 ];
 
-export default function LearnItPage() {
+function LearnItPageContent() {
   const { t } = useTranslation();
   const searchParams = useSearchParams();
   const tab = searchParams.get('tab') || 'overview';
@@ -163,5 +164,14 @@ export default function LearnItPage() {
       </main>
       <Footer />
     </div>
+  );
+}
+
+
+export default function LearnItPage() {
+  return (
+    <Suspense>
+      <LearnItPageContent />
+    </Suspense>
   );
 }

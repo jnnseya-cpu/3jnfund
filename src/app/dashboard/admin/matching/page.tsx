@@ -22,8 +22,8 @@ import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import type { Project } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { getFunctions, httpsCallable } from "firebase/functions";
-import { useAuth } from "@/firebase";
+import { apiRequest } from "@/lib/api-client";
+import { useAuth } from "@/lib/auth";
 
 interface Match {
     investor_id: string;
@@ -41,7 +41,6 @@ export default function MatchDashboard() {
   const [loading, setLoading] = useState(true);
   const [bulkLoading, setBulkLoading] = useState(false);
   const { toast } = useToast();
-  const functions = getFunctions();
   const { user } = useAuth();
 
   useEffect(() => {
@@ -49,9 +48,8 @@ export default function MatchDashboard() {
         if (!user) return;
         setLoading(true);
         try {
-            const getProjectsCallable = httpsCallable(functions, 'getProjects');
-            const result: any = await getProjectsCallable();
-            setProjects(result.data || []);
+            const result = await apiRequest<{ projects: Project[] }>('/admin/matching');
+            setProjects(result.projects || []);
         } catch (err: any) {
             toast({ title: "Error", description: err.message || "Failed to fetch projects", variant: "destructive" });
         } finally {
@@ -59,7 +57,7 @@ export default function MatchDashboard() {
         }
     }
     fetchProjects();
-  }, [user, functions, toast]);
+  }, [user, toast]);
 
   async function fetchMatches(projectId: string) {
     if (loading) return;
@@ -81,10 +79,8 @@ export default function MatchDashboard() {
     setBulkLoading(true);
     toast({ title: "Bulk Matching Started", description: "Analyzing all active projects against investor profiles..." });
     try {
-      const bulkMatchProjects = httpsCallable(functions, 'bulkMatchProjects');
-      const result: any = await bulkMatchProjects();
-      if (!result.data.message) throw new Error('Bulk matching failed.');
-      toast({ title: "Bulk Matching Complete", description: result.data.message });
+      const result = await apiRequest<{ message: string }>('/admin/matching', { method: 'POST' });
+      toast({ title: "Matching complete", description: result.message });
     } catch (err: any) {
       toast({ title: "Error", description: err.message, variant: "destructive" });
     } finally {

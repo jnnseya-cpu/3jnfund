@@ -23,7 +23,7 @@ import {
     Info,
     Terminal
 } from 'lucide-react';
-import { useAuth } from '@/firebase';
+import { useAuth } from '@/lib/auth';
 import { adminGetTelemetry } from '@/lib/api-frontend-services';
 import { formatCurrency, cn } from '@/lib/utils';
 import type { AdminTelemetry, IntelligenceResponse } from '@/lib/types';

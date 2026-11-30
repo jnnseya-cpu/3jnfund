@@ -6,7 +6,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetFooter } from '@/com
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
 import { Bot, Loader2, Send } from 'lucide-react';
-import { useUser } from '@/firebase';
+import { useUser } from '@/lib/auth';
 import { cn, getInitials } from '@/lib/utils';
 import { nanoid } from 'nanoid';
 import { useTranslation } from 'react-i18next';

@@ -1,0 +1,137 @@
+import { describe, it, expect } from 'vitest';
+import { Client, uniqueEmail, signup, sql } from './helpers';
+
+describe('accounts and sessions', () => {
+  it('rejects weak passwords and invalid emails', async () => {
+    const c = new Client();
+    const weak = await c.post('/api/v1/auth/signup', { email: uniqueEmail(), password: 'short', name: 'A Person' });
+    expect(weak.status).toBe(400);
+    const noDigit = await c.post('/api/v1/auth/signup', { email: uniqueEmail(), password: 'onlyletters', name: 'A Person' });
+    expect(noDigit.status).toBe(400);
+    const badEmail = await c.post('/api/v1/auth/signup', { email: 'nope', password: 'Secret-pass-1', name: 'A Person' });
+    expect(badEmail.status).toBe(400);
+  });
+
+  it('cannot self-assign a staff role at sign-up', async () => {
+    const c = new Client();
+    const r = await c.post('/api/v1/auth/signup', { email: uniqueEmail(), password: 'Secret-pass-1', name: 'Sneaky', role: 'SUPER_ADMIN' });
+    expect(r.status).toBe(400);
+  });
+
+  it('signs up, stores a hashed password, grants the welcome bonus and starts a session', async () => {
+    const { c, user, email } = await signup('INVESTOR');
+    expect(user.email).toBe(email);
+    expect(user.role).toBe('INVESTOR');
+    expect(user.wallet.promoAcuBalance).toBe(100);
+    expect(user).not.toHaveProperty('passwordHash');
+    const me = await c.get('/api/v1/auth/me');
+    expect(me.data.user.id).toBe(user.id);
+    const [row] = await sql('select password_hash from users where id = $1', [user.id]);
+    expect(row.password_hash).toMatch(/^scrypt\$/);
+    expect(row.password_hash).not.toContain('Secret-pass-1');
+  });
+
+  it('treats emails case-insensitively and blocks duplicates', async () => {
+    const { email } = await signup();
+    const c = new Client();
+    const dup = await c.post('/api/v1/auth/signup', { email: email.toUpperCase(), password: 'Secret-pass-1', name: 'Dup' });
+    expect(dup.status).toBe(409);
+  });
+
+  it('logs in with correct credentials only, and logs out', async () => {
+    const { email } = await signup();
+    const c = new Client();
+    const bad = await c.post('/api/v1/auth/login', { email, password: 'Wrong-pass-1' });
+    expect(bad.status).toBe(401);
+    expect(bad.data.error).toBe('Incorrect email or password.');
+    const unknown = await c.post('/api/v1/auth/login', { email: uniqueEmail(), password: 'Wrong-pass-1' });
+    expect(unknown.status).toBe(401);
+    expect(unknown.data.error).toBe(bad.data.error); // No account enumeration.
+
+    const ok = await c.post('/api/v1/auth/login', { email, password: 'Secret-pass-1' });
+    expect(ok.status).toBe(200);
+    expect((await c.get('/api/v1/auth/me')).data.user.email).toBe(email);
+
+    await c.post('/api/v1/auth/logout');
+    expect((await c.get('/api/v1/auth/me')).data.user).toBeNull();
+  });
+
+  it('session cookie is httpOnly and SameSite=Lax', async () => {
+    const c = new Client();
+    const r = await fetch('http://localhost:3100/api/v1/auth/signup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: uniqueEmail(), password: 'Secret-pass-1', name: 'Cookie Check' }),
+    });
+    const cookie = r.headers.getSetCookie().find((x) => x.startsWith('jn_session='))!;
+    expect(cookie).toMatch(/HttpOnly/i);
+    expect(cookie).toMatch(/SameSite=Lax/i);
+    void c;
+  });
+
+  it('changing password signs out other sessions', async () => {
+    const { c, email } = await signup();
+    const other = new Client();
+    await other.post('/api/v1/auth/login', { email, password: 'Secret-pass-1' });
+    const wrong = await c.post('/api/v1/auth/password', { currentPassword: 'nope', newPassword: 'New-secret-2' });
+    expect(wrong.status).toBe(400);
+    const ok = await c.post('/api/v1/auth/password', { currentPassword: 'Secret-pass-1', newPassword: 'New-secret-2' });
+    expect(ok.status).toBe(200);
+    expect((await other.get('/api/v1/auth/me')).data.user).toBeNull();
+    expect((await c.get('/api/v1/auth/me')).data.user.email).toBe(email);
+  });
+
+  it('suspended users cannot sign in', async () => {
+    const { email, user } = await signup();
+    await sql(`update users set account_status = 'SUSPENDED' where id = $1`, [user.id]);
+    const r = await new Client().post('/api/v1/auth/login', { email, password: 'Secret-pass-1' });
+    expect(r.status).toBe(403);
+  });
+
+  it('updates the profile and marks it complete', async () => {
+    const { c } = await signup();
+    const r = await c.patch('/api/v1/user/profile', { name: 'New Name', phone: '+254700000000', country: 'Kenya' });
+    expect(r.status).toBe(200);
+    expect(r.data.user.name).toBe('New Name');
+    expect(r.data.user.profileStatus).toBe('COMPLETE');
+  });
+});
+
+describe('request security', () => {
+  it('rejects cross-site POSTs', async () => {
+    const r = await new Client().post('/api/v1/auth/login', { email: 'a@b.co', password: 'x' }, { Origin: 'https://evil.example' });
+    expect(r.status).toBe(403);
+  });
+
+  it('requires sign-in for private endpoints', async () => {
+    const c = new Client();
+    for (const p of ['/api/v1/user/profile', '/api/v1/user/investments', '/api/v1/wallet', '/api/v1/kyc/status', '/api/v1/notifications']) {
+      expect((await c.get(p)).status, p).toBe(401);
+    }
+  });
+
+  it('blocks non-staff from admin endpoints', async () => {
+    const { c } = await signup();
+    for (const p of ['/api/v1/admin/users', '/api/v1/admin/telemetry', '/api/v1/admin/kyc/pending', '/api/v1/admin/audit/logs']) {
+      expect((await c.get(p)).status, p).toBe(403);
+    }
+  });
+
+  it('redirects signed-out visitors away from the dashboard', async () => {
+    const r = await new Client().get('/dashboard');
+    expect(r.status).toBe(307);
+    expect(r.headers.get('location')).toContain('/login?next=%2Fdashboard');
+  });
+});
+
+describe('rate limiting', () => {
+  it('locks an email after repeated wrong passwords', async () => {
+    const { email } = await signup();
+    let last = 0;
+    for (let i = 0; i < 9; i++) {
+      // A fresh client (new IP) each time: the per-email limit must still apply.
+      last = (await new Client().post('/api/v1/auth/login', { email, password: 'Wrong-pass-1' })).status;
+    }
+    expect(last).toBe(429);
+  });
+});

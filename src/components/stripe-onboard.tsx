@@ -10,7 +10,7 @@ import { Loader2, CheckCircle, AlertTriangle, Zap, Landmark, RefreshCw, Info, Ch
 import { useToast } from '@/hooks/use-toast';
 import { createStripeConnectAccount, refreshStripeStatus } from '@/lib/api-frontend-services';
 import { cn } from '@/lib/utils';
-import { useAuth } from '@/firebase';
+import { useAuth } from '@/lib/auth';
 
 /**
  * @fileOverview Institutional Payout Node Onboarding.

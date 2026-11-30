@@ -1,5 +1,4 @@
 import { defineConfig } from 'vitest/config'
-import react from '@testing-library/react'
 import path from 'path'
  
 export default defineConfig({
@@ -8,6 +7,7 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     include: ["tests/**/*.test.ts"],
+    exclude: ["tests/api/**", "node_modules/**"],
   },
   resolve: {
     alias: {

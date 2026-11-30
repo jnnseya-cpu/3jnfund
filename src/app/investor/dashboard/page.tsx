@@ -2,7 +2,7 @@
 'use client';
 
 import InvestorDashboard from '@/components/dashboards/investor-dashboard';
-import { AuthWrapper } from '@/firebase/auth-wrapper';
+import { AuthWrapper } from '@/lib/auth';
 
 export default function InvestorDashboardPage() {
   return (
