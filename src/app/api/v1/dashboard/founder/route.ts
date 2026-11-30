@@ -1,0 +1,56 @@
+import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { getDb, schema } from '@/server/db';
+import { route, json } from '@/server/http';
+import { requireUser } from '@/server/auth';
+import { latestRisks } from '@/server/risk';
+import { toPublicProject } from '@/server/projects';
+import { payoutSplit } from '@/server/lifecycle';
+
+export const dynamic = 'force-dynamic';
+
+/** The founder's raises with daily funding progress, risk, review notes and payouts. */
+export const GET = route(async () => {
+  const user = await requireUser();
+  const db = getDb();
+  const projects = await db.select().from(schema.projects).where(eq(schema.projects.ownerId, user.id)).orderBy(desc(schema.projects.createdAt));
+  const ids = projects.map((p) => p.id);
+  const [risks, investments, payouts, runs] = await Promise.all([
+    latestRisks(ids, true),
+    ids.length
+      ? db.select({ projectId: schema.investments.projectId, amount: schema.investments.amount, at: schema.investments.createdAt }).from(schema.investments).where(and(inArray(schema.investments.projectId, ids), inArray(schema.investments.status, ['PAID', 'HELD']))).orderBy(asc(schema.investments.createdAt))
+      : Promise.resolve([]),
+    ids.length ? db.select().from(schema.payouts).where(inArray(schema.payouts.projectId, ids)) : Promise.resolve([]),
+    ids.length
+      ? db.select({ subjectId: schema.agentRuns.subjectId, agent: schema.agentRuns.agent, status: schema.agentRuns.status, output: schema.agentRuns.output, createdAt: schema.agentRuns.createdAt }).from(schema.agentRuns).where(and(inArray(schema.agentRuns.subjectId, ids), eq(schema.agentRuns.agent, 'listing-review'))).orderBy(desc(schema.agentRuns.createdAt))
+      : Promise.resolve([]),
+  ]);
+
+  return json({
+    projects: projects.map((p) => {
+      // Daily cumulative amount raised from real, paid investments.
+      const series: { day: string; cumulative: number }[] = [];
+      let running = 0;
+      for (const inv of investments.filter((x) => x.projectId === p.id)) {
+        running += inv.amount;
+        const day = inv.at.toISOString().slice(0, 10);
+        const last = series[series.length - 1];
+        if (last?.day === day) last.cumulative = running;
+        else series.push({ day, cumulative: running });
+      }
+      const payout = payouts.find((x) => x.projectId === p.id);
+      const review = runs.find((r) => r.subjectId === p.id)?.output as { issues?: unknown[]; readinessScore?: number; summary?: string } | undefined;
+      return {
+        ...toPublicProject(p, user.name),
+        outcome: p.outcome,
+        reviewNotes: p.reviewNotes,
+        risk: risks.get(p.id),
+        series,
+        expectedPayout: payoutSplit(p.raisedAmount),
+        payout: payout ? { status: payout.status, netAmount: payout.netAmount, successFee: payout.successFee, paidAt: payout.paidAt?.toISOString() ?? null } : null,
+        aiReview: review ? { readinessScore: review.readinessScore ?? null, summary: review.summary ?? '', issues: review.issues ?? [] } : null,
+      };
+    }),
+    payoutAccount: user.stripeConnectStatus,
+    identity: user.kycStatus,
+  });
+});

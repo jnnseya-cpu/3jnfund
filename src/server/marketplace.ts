@@ -4,6 +4,7 @@ import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-o
 import { getDb, schema } from './db';
 import { toPublicProject } from './projects';
 import { SECTOR_FILTERS, DEAL_TYPES, categoryMatches } from '@/lib/project-options';
+import { latestRisks } from './risk';
 
 export const listQuery = z.object({
   q: z.string().trim().max(100).optional(),
@@ -12,11 +13,12 @@ export const listQuery = z.object({
   type: z.enum(['Equity', 'Royalty', 'Hybrid']).optional(),
   country: z.string().max(120).optional(),
   status: z.enum(['LIVE', 'FUNDED', 'all']).optional(),
+  risk: z.enum(['LOWER', 'MODERATE', 'HIGH', 'VERY_HIGH']).optional(),
   sort: z.enum(['newest', 'most_funded', 'closing_soon', 'target_high', 'target_low']).default('newest'),
   limit: z.coerce.number().int().min(1).max(100).default(60),
 });
 export type ListQuery = z.input<typeof listQuery>;
-export type PublicProject = ReturnType<typeof toPublicProject>;
+export type PublicProject = ReturnType<typeof toPublicProject> & { risk?: Awaited<ReturnType<typeof latestRisks>> extends Map<string, infer R> ? R : never };
 
 export async function listProjects(input: ListQuery = {}): Promise<PublicProject[]> {
   const f = listQuery.parse(input);
@@ -28,6 +30,9 @@ export async function listProjects(input: ListQuery = {}): Promise<PublicProject
   if (f.q) {
     const like = `%${f.q.replace(/[%_\\]/g, '\\$&')}%`;
     where.push(or(ilike(p.title, like), ilike(p.shortSummary, like), ilike(p.category, like), ilike(p.location, like))!);
+  }
+  if (f.risk) {
+    where.push(sql`(select r.level from risk_assessments r where r.project_id = ${p.id} order by r.created_at desc limit 1) = ${f.risk}`);
   }
   if (f.sector) {
     const sector = SECTOR_FILTERS.find((s) => s.value === f.sector);
@@ -49,7 +54,8 @@ export async function listProjects(input: ListQuery = {}): Promise<PublicProject
     .where(and(...where))
     .orderBy(...order)
     .limit(f.limit);
-  return rows.map((r) => toPublicProject(r.project, r.ownerName));
+  const risks = await latestRisks(rows.map((r) => r.project.id));
+  return rows.map((r) => ({ ...toPublicProject(r.project, r.ownerName), risk: risks.get(r.project.id) }));
 }
 
 export function sectorOf(category: string) {
@@ -60,7 +66,7 @@ export function sectorOf(category: string) {
 export async function marketplaceStats() {
   const p = schema.projects;
   const rows = await getDb()
-    .select({ category: p.category, type: p.type, stage: p.investmentStage, location: p.location, status: p.status, raised: p.raisedAmount, target: p.fundingTarget, investors: p.investorCount, currency: p.currency })
+    .select({ id: p.id, category: p.category, type: p.type, stage: p.investmentStage, location: p.location, status: p.status, raised: p.raisedAmount, target: p.fundingTarget, investors: p.investorCount, currency: p.currency })
     .from(p)
     .where(inArray(p.status, ['LIVE', 'FUNDED']));
 
@@ -81,7 +87,14 @@ export async function marketplaceStats() {
   const byType = group((r) => r.type);
   const byStage = group((r) => r.stage || 'Unspecified');
 
+  const riskRows = await getDb().execute<{ level: string; n: number }>(sql`
+    select ra.level, count(*)::int as n from projects p
+    join lateral (select level from risk_assessments r where r.project_id = p.id order by created_at desc limit 1) ra on true
+    where p.status in ('LIVE','FUNDED') group by ra.level`);
+  const byRisk = (['LOWER', 'MODERATE', 'HIGH', 'VERY_HIGH'] as const).map((k) => ({ key: k, count: riskRows.rows.find((r) => r.level === k)?.n ?? 0 }));
+
   return {
+    byRisk,
     currency: rows[0]?.currency ?? 'GBP',
     totalRaised: sum(rows, (r) => r.raised),
     totalTarget: sum(rows, (r) => r.target),

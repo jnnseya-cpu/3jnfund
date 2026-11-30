@@ -62,7 +62,7 @@ export default function NewsletterHistoryPage() {
                   View HTML Preview
                 </summary>
                 <div
-                  className="border rounded mt-2 p-2 bg-white max-h-64 overflow-auto"
+                  className="border rounded mt-2 p-2 bg-card max-h-64 overflow-auto"
                   dangerouslySetInnerHTML={{ __html: entry.html }}
                 />
               </details>

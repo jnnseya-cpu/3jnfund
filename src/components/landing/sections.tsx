@@ -7,6 +7,7 @@ import { Reveal } from './reveal';
 import { Wordmark } from './nav';
 import { BarList, DEAL_COLORS, Donut, Legend, StatTile, formatMoney } from '@/components/charts';
 import type { MarketplaceStats } from '@/server/marketplace';
+import { RISK_LEVELS, RISK_META } from '@/components/risk';
 
 const container = 'relative z-10 mx-auto w-full max-w-7xl px-6 lg:px-10';
 
@@ -80,6 +81,28 @@ export function LuxInsights({ stats, onSector, selectedSector }: { stats: Market
                 <Legend items={dealsByCount.map((d) => ({ label: d.label, color: d.color, value: String(d.value) }))} />
               </div>
             </Reveal>
+            {stats.byRisk.some((r) => r.count > 0) && (
+              <Reveal className="panel p-6 lg:p-8">
+                <h3 className="text-lg font-bold">Deals by AI risk level</h3>
+                <div className="mt-5 flex h-3 w-full gap-[3px] overflow-hidden rounded-full" role="img" aria-label="Number of deals at each risk level">
+                  {RISK_LEVELS.map((k) => {
+                    const n = stats.byRisk.find((r) => r.key === k)?.count ?? 0;
+                    return n ? <div key={k} style={{ flex: n, background: RISK_META[k].color }} title={`${RISK_META[k].label}: ${n}`} /> : null;
+                  })}
+                </div>
+                <ul className="mt-4 grid grid-cols-2 gap-2 text-sm">
+                  {RISK_LEVELS.map((k) => {
+                    const M = RISK_META[k];
+                    return (
+                      <li key={k} className="flex items-center justify-between gap-2">
+                        <span className="flex items-center gap-2"><M.icon size={14} style={{ color: M.color }} aria-hidden />{M.label}</span>
+                        <span className="tnum font-bold">{stats.byRisk.find((r) => r.key === k)?.count ?? 0}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </Reveal>
+            )}
             <Reveal className="panel p-6 lg:p-8">
               <h3 className="text-lg font-bold">Raised by company stage</h3>
               <div className="mt-5">

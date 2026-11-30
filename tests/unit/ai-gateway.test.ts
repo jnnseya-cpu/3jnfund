@@ -148,3 +148,42 @@ describe('agent loop', () => {
     expect(a.calls).toBe(4);
   });
 });
+
+import { levelForScore, scoreFromDimensions } from '@/server/risk';
+
+describe('risk scoring', () => {
+  const keys = ['business', 'financial', 'market', 'team', 'execution', 'jurisdiction', 'terms', 'liquidity'];
+  it('derives the level from scores by fixed rules', () => {
+    expect(levelForScore(0)).toBe('LOWER');
+    expect(levelForScore(35)).toBe('MODERATE');
+    expect(levelForScore(55)).toBe('HIGH');
+    expect(levelForScore(75)).toBe('VERY_HIGH');
+  });
+  it('lets one severe weakness raise the score, but not universal illiquidity', () => {
+    const calm = scoreFromDimensions([2, 2, 2, 2, 2, 2, 2, 5], keys);
+    const oneBad = scoreFromDimensions([2, 2, 2, 2, 5, 2, 2, 5], keys);
+    expect(levelForScore(calm)).toBe('LOWER');
+    expect(levelForScore(oneBad)).toBe('HIGH');
+    expect(oneBad).toBeGreaterThan(calm + 15);
+    expect(scoreFromDimensions([5, 5, 5, 5, 5, 5, 5, 5], keys)).toBe(100);
+    expect(scoreFromDimensions([1, 1, 1, 1, 1, 1, 1, 1], keys)).toBe(0);
+  });
+});
+
+import { payoutSplit, raiseSucceeded } from '@/server/lifecycle';
+
+describe('funding lifecycle money rules', () => {
+  it('pays a fully funded founder exactly what they asked for', () => {
+    // Founder asked for 100,000; target = 105,000 (5% success fee built in).
+    expect(payoutSplit(105_000)).toEqual({ gross: 105_000, successFee: 5_000, net: 100_000 });
+  });
+  it('applies the same proportion to a partial raise', () => {
+    expect(payoutSplit(52_500)).toEqual({ gross: 52_500, successFee: 2_500, net: 50_000 });
+  });
+  it('succeeds at the founder minimum when set, otherwise only at the full target', () => {
+    expect(raiseSucceeded({ raisedAmount: 6_000, fundingTarget: 10_500, minimumFundingThreshold: 5_000 })).toBe(true);
+    expect(raiseSucceeded({ raisedAmount: 4_999, fundingTarget: 10_500, minimumFundingThreshold: 5_000 })).toBe(false);
+    expect(raiseSucceeded({ raisedAmount: 10_499, fundingTarget: 10_500, minimumFundingThreshold: 0 })).toBe(false);
+    expect(raiseSucceeded({ raisedAmount: 10_500, fundingTarget: 10_500, minimumFundingThreshold: 0 })).toBe(true);
+  });
+});

@@ -75,7 +75,7 @@ export function AIResponseBlock({ response }: { response: IntelligenceResponse }
                         <ArrowRight className="w-5 h-5" />
                     </div>
                     <div className="space-y-1 text-foreground">
-                        <span className="text-[9px] font-black uppercase tracking-widest opacity-60 block">Execute Next Node</span> 
+                        <span className="text-[9px] font-black uppercase tracking-widest opacity-60 block">Next step</span> 
                         <span className="text-sm font-black underline decoration-primary underline-offset-4 cursor-pointer hover:text-primary transition-colors uppercase tracking-widest">{response.nextAction}</span>
                     </div>
                 </div>

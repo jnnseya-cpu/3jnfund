@@ -1,0 +1,171 @@
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { ArrowRight, CheckCircle2, Circle, Landmark, Loader2, PlusCircle, Sparkles } from 'lucide-react';
+import { apiRequest } from '@/lib/api-client';
+import { useAuth } from '@/lib/auth';
+import { AreaLine, DEAL_COLORS, ProgressRing, StatTile, formatMoney } from '@/components/charts';
+import { RiskBadge } from '@/components/risk';
+import { dealTypeLabel } from '@/lib/project-options';
+import type { Project } from '@/lib/types';
+import { cn } from '@/lib/utils';
+
+type Raise = Project & {
+  outcome: string | null;
+  reviewNotes: string | null;
+  series: { day: string; cumulative: number }[];
+  expectedPayout: { gross: number; successFee: number; net: number };
+  payout: { status: string; netAmount: number; successFee: number; paidAt: string | null } | null;
+  aiReview: { readinessScore: number | null; summary: string; issues: { field: string; severity: string; problem: string; fix: string }[] } | null;
+};
+type Data = { projects: Raise[]; payoutAccount: string; identity: string };
+
+const STATUS: Record<string, { label: string; cls: string }> = {
+  DRAFT: { label: 'Draft', cls: 'bg-white/10 text-white/70' },
+  PENDING_REVIEW: { label: 'In review', cls: 'bg-[#d28e05]/20 text-[#f2b84b]' },
+  SUBMITTED: { label: 'In review', cls: 'bg-[#d28e05]/20 text-[#f2b84b]' },
+  REVISION_REQUESTED: { label: 'Changes requested', cls: 'bg-[#e76624]/20 text-[#f18a59]' },
+  LIVE: { label: 'Live', cls: 'bg-[#338ced]/20 text-[#7cc4ff]' },
+  FUNDED: { label: 'Funded', cls: 'bg-[#0aac23]/20 text-[#53c556]' },
+  CLOSED: { label: 'Closed', cls: 'bg-white/10 text-white/70' },
+  REJECTED: { label: 'Not approved', cls: 'bg-[#eb6263]/20 text-[#ff8a8a]' },
+};
+
+function Step({ done, label, href, cta }: { done: boolean; label: string; href: string; cta: string }) {
+  return (
+    <li className="flex items-center gap-3">
+      {done ? <CheckCircle2 size={18} className="text-[#0aac23]" /> : <Circle size={18} className="text-[hsl(var(--lux-faint))]" />}
+      <span className={cn('flex-1 text-sm', done && 'text-[hsl(var(--lux-muted))] line-through')}>{label}</span>
+      {!done && <Link href={href} className="text-sm font-semibold text-[#7cc4ff] hover:underline">{cta}</Link>}
+    </li>
+  );
+}
+
+function RaiseCard({ r }: { r: Raise }) {
+  const money = (v: number, c = false) => formatMoney(v, r.currency, c);
+  const pct = r.fundingTarget ? (r.raisedAmount / r.fundingTarget) * 100 : 0;
+  const color = DEAL_COLORS[r.type] ?? 'var(--viz-7)';
+  const s = STATUS[r.status] ?? STATUS.DRAFT;
+  const days = r.endDate ? Math.max(0, Math.ceil((new Date(r.endDate).getTime() - Date.now()) / 86400_000)) : null;
+  return (
+    <div className="panel overflow-hidden">
+      <div className="h-1" style={{ background: color }} />
+      <div className="p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${s.cls}`}>{s.label}</span>
+              <span className="text-xs text-[hsl(var(--lux-muted))]">{dealTypeLabel(r.type)} · {r.investmentStage || 'Stage not set'}</span>
+              <RiskBadge risk={r.risk} />
+            </div>
+            <h3 className="font-display mt-3 text-2xl">{r.title}</h3>
+          </div>
+          {['LIVE', 'FUNDED', 'CLOSED'].includes(r.status) && <Link href={`/projects/${r.slug}`} className="btn-ghost !h-9 !px-4 !text-sm">View public page</Link>}
+        </div>
+
+        <div className="mt-6 grid gap-6 lg:grid-cols-[auto_1fr]">
+          <div className="flex items-center gap-5">
+            <ProgressRing pct={pct} color={color} size={104} stroke={9}>
+              <span className="tnum text-xl font-extrabold">{Math.round(pct)}%</span>
+            </ProgressRing>
+            <dl className="tnum space-y-1.5 text-sm">
+              <div><dt className="text-xs text-[hsl(var(--lux-faint))]">Raised</dt><dd className="text-xl font-extrabold">{money(r.raisedAmount)}</dd></div>
+              <div><dt className="text-xs text-[hsl(var(--lux-faint))]">Target</dt><dd className="font-semibold">{money(r.fundingTarget)}</dd></div>
+              <div><dt className="text-xs text-[hsl(var(--lux-faint))]">Investors · days left</dt><dd className="font-semibold">{r.investorCount} · {r.status === 'LIVE' && days !== null ? days : '—'}</dd></div>
+            </dl>
+          </div>
+          <div className="min-w-0">
+            {r.series.length < 2 ? (
+              <div className="flex h-[150px] items-center justify-center rounded-2xl border border-dashed hairline px-6 text-center text-sm text-[hsl(var(--lux-muted))]">
+                {r.status === 'LIVE' ? 'Your funding chart fills in as investments arrive.' : 'Your funding chart appears once the raise is live.'}
+              </div>
+            ) : (
+            <AreaLine
+              points={r.series.map((p) => ({ x: p.day, y: p.cumulative }))}
+              color={color}
+              height={150}
+              target={r.fundingTarget}
+              targetLabel="Target"
+              format={(v) => money(v)}
+              labelFor={(d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+            />
+            )}
+          </div>
+        </div>
+
+        <div className="mt-6 grid gap-4 md:grid-cols-2">
+          <div className="rounded-2xl bg-white/[0.03] p-4 text-sm">
+            <p className="flex items-center gap-2 font-bold"><Landmark size={15} /> {r.payout ? 'Your payout' : 'If the raise succeeds'}</p>
+            <dl className="tnum mt-2 space-y-1">
+              <div className="flex justify-between"><dt className="text-[hsl(var(--lux-muted))]">Raised from investors</dt><dd>{money(r.expectedPayout.gross)}</dd></div>
+              <div className="flex justify-between"><dt className="text-[hsl(var(--lux-muted))]">Success fee (5%)</dt><dd>−{money(r.payout?.successFee ?? r.expectedPayout.successFee)}</dd></div>
+              <div className="flex justify-between border-t hairline pt-1 font-bold"><dt>You receive</dt><dd>{money(r.payout?.netAmount ?? r.expectedPayout.net)}</dd></div>
+            </dl>
+            {r.payout && <p className="mt-2 text-xs text-[hsl(var(--lux-muted))]">Status: {r.payout.status === 'PAID' ? `paid ${r.payout.paidAt ? new Date(r.payout.paidAt).toLocaleDateString('en-GB') : ''}` : r.payout.status === 'WAITING_FOR_ACCOUNT' ? 'waiting for your payout account' : r.payout.status.toLowerCase()}</p>}
+          </div>
+          <div className="rounded-2xl bg-white/[0.03] p-4 text-sm">
+            <p className="flex items-center gap-2 font-bold"><Sparkles size={15} /> AI review{r.aiReview?.readinessScore != null ? ` · readiness ${r.aiReview.readinessScore}/100` : ''}</p>
+            {r.reviewNotes ? <p className="mt-2 text-[hsl(var(--lux-text)/0.85)]">{r.reviewNotes}</p> : r.aiReview?.summary ? <p className="mt-2 text-[hsl(var(--lux-text)/0.85)]">{r.aiReview.summary}</p> : <p className="mt-2 text-[hsl(var(--lux-muted))]">{r.status === 'DRAFT' ? 'Submit your project to get an AI review and risk assessment.' : 'Approved. No changes were requested.'}</p>}
+            {r.aiReview?.issues?.slice(0, 3).map((i, k) => <p key={k} className="mt-1.5 text-xs text-[hsl(var(--lux-muted))]">• <strong className="text-white/80">{i.field}:</strong> {i.fix}</p>)}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function FounderOverview() {
+  const { user } = useAuth();
+  const [d, setD] = useState<Data | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    apiRequest<Data>('/dashboard/founder').then(setD).catch((e) => setError(e.message));
+  }, []);
+  if (error) return <p className="text-[#ff8a8a]">{error}</p>;
+  if (!d) return <div className="flex h-64 items-center justify-center"><Loader2 className="animate-spin" /></div>;
+
+  const cur = d.projects[0]?.currency ?? 'GBP';
+  const live = d.projects.filter((p) => p.status === 'LIVE');
+  const raised = d.projects.reduce((s, p) => s + p.raisedAmount, 0);
+  const investors = d.projects.reduce((s, p) => s + p.investorCount, 0);
+  const hasSubmitted = d.projects.some((p) => p.status !== 'DRAFT');
+
+  return (
+    <div className="space-y-6">
+      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <p className="eyebrow">Your raises</p>
+          <h1 className="font-display mt-2 text-4xl sm:text-5xl">Hello, {user?.name.split(' ')[0]}.</h1>
+        </div>
+        <Link href="/dashboard/create-project" className="btn-gold self-start"><PlusCircle size={16} /> Start a raise</Link>
+      </header>
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatTile label="Raised so far" value={formatMoney(raised, cur)} note="Across all your raises" accent="var(--viz-1)" />
+        <StatTile label="Investors" value={investors.toLocaleString('en-GB')} accent="var(--viz-3)" />
+        <StatTile label="Live raises" value={live.length} accent="var(--viz-2)" />
+        <StatTile label="AI credits" value={(user?.wallet?.totalAcuBalance ?? 0).toLocaleString('en-GB')} note={<Link href="/dashboard/wallet" className="text-[#7cc4ff] hover:underline">Top up</Link>} accent="var(--viz-7)" />
+      </div>
+
+      <div className="panel p-6">
+        <h2 className="text-lg font-bold">Getting ready to raise</h2>
+        <ul className="mt-4 space-y-3">
+          <Step done={d.identity === 'APPROVED'} label="Verify your identity" href="/kyc" cta="Verify" />
+          <Step done={hasSubmitted} label="Submit your project for review" href="/dashboard/create-project" cta="Start" />
+          <Step done={d.payoutAccount === 'COMPLETED'} label="Connect your bank account for payouts" href="/dashboard/account?tab=payouts" cta="Connect" />
+        </ul>
+      </div>
+
+      {d.projects.length === 0 ? (
+        <div className="panel p-10 text-center">
+          <p className="font-display text-3xl">Your first raise starts here.</p>
+          <p className="mx-auto mt-2 max-w-md text-[hsl(var(--lux-muted))]">Tell investors about your business, set your terms, and our AI reviewers will check it before it goes live, usually within minutes.</p>
+          <Link href="/dashboard/create-project" className="btn-gold mt-6">Start a raise <ArrowRight size={16} /></Link>
+        </div>
+      ) : (
+        d.projects.map((r) => <RaiseCard key={r.id} r={r} />)
+      )}
+    </div>
+  );
+}

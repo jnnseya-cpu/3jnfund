@@ -51,7 +51,7 @@ export const POST = route(async (req) => {
   });
 
   await audit({ actorId: user.id, action: 'kyc.submitted', entityType: 'kyc', entityId: app.id });
-  await notify(user.id, 'Verification submitted', 'We are reviewing your documents. This usually takes one to two working days.', '/dashboard/account?tab=verification');
+  await notify(user.id, 'Verification submitted', 'We are reviewing your documents. This usually takes one to two working days.', '/kyc');
   onKycSubmitted(app.id);
   return json(toPublicKyc(app, user), 201);
 });

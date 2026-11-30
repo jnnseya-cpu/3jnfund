@@ -83,7 +83,7 @@ export default function PayoutsAdminPage() {
                 </Button>
             </CardHeader>
             <CardContent>
-                 <div className="bg-white dark:bg-gray-800 rounded-lg overflow-x-auto">
+                 <div className="bg-card dark:bg-gray-800 rounded-lg overflow-x-auto">
                     <Table>
                         <TableHeader>
                         <TableRow>
@@ -130,12 +130,12 @@ export default function PayoutsAdminPage() {
                         ))}
                         {!rows.length && !loading && (
                             <TableRow>
-                            <TableCell colSpan={6} className="p-6 text-center text-gray-500">No pending payouts found.</TableCell>
+                            <TableCell colSpan={6} className="p-6 text-center text-muted-foreground">No pending payouts found.</TableCell>
                             </TableRow>
                         )}
                          {loading && (
                              <TableRow>
-                                <TableCell colSpan={6} className="p-6 text-center text-gray-500">
+                                <TableCell colSpan={6} className="p-6 text-center text-muted-foreground">
                                     <Loader2 className="mx-auto h-6 w-6 animate-spin" />
                                 </TableCell>
                             </TableRow>

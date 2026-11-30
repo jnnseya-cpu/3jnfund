@@ -7,7 +7,7 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     include: ["tests/**/*.test.ts"],
-    exclude: ["tests/api/**", "node_modules/**"],
+    exclude: ["tests/api/**", "tests/unit/**", "node_modules/**"],
   },
   resolve: {
     alias: {

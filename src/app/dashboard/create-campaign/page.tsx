@@ -35,7 +35,7 @@ const ACU_COST = 75;
 const formSchema = z.object({
   industry: z.string().min(2, { message: 'Industry Focus Required.' }),
   country: z.string().min(2, { message: 'Jurisdiction Required.' }),
-  projectDescription: z.string().min(50, { message: 'Project description must exceed 50 nodes.' }),
+  projectDescription: z.string().min(50, { message: 'Project description must exceed 50.' }),
   tone: z.enum(['persuasive', 'neutral', 'conservative']).default('persuasive'),
 });
 
@@ -120,49 +120,49 @@ export default function CreateCampaignPage() {
   return (
     <div className="grid gap-10 lg:grid-cols-4 items-start">
       <div className="lg:col-span-1 space-y-6">
-        <Card className="rounded-none border-2 border-primary/20 shadow-2xl bg-white">
+        <Card className="border-2 border-primary/20 shadow-2xl bg-card">
           <CardHeader className="bg-secondary/10 border-b">
             <div className="flex items-center justify-between">
-                <CardTitle className="text-xs font-black uppercase tracking-[0.3em] flex items-center gap-2">
+                <CardTitle className="text-xs font-bold flex items-center gap-2">
                     <Target className="w-4 h-4 text-primary" /> Strategist Agent
                 </CardTitle>
                 <Lock className="h-3 w-3 text-muted-foreground opacity-30" />
             </div>
-            <CardDescription className="text-[10px] font-bold uppercase opacity-60">LOCKED INSTITUTIONAL MODULE</CardDescription>
+            <CardDescription className="text-xs font-bold opacity-60">LOCKED INSTITUTIONAL MODULE</CardDescription>
           </CardHeader>
           <CardContent className="pt-8">
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                 <FormField control={form.control} name="industry" render={({ field }) => (
-                    <FormItem><FormLabel className="text-[10px] font-black uppercase">Sector focus</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="rounded-none h-12 border-2"><SelectValue placeholder="Focus Node" /></SelectTrigger></FormControl><SelectContent>{projectCategories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></FormItem>
+                    <FormItem><FormLabel className="text-xs font-bold">Sector focus</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-12 border-2"><SelectValue placeholder="Focus" /></SelectTrigger></FormControl><SelectContent>{projectCategories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></FormItem>
                 )} />
                 <FormField control={form.control} name="country" render={({ field }) => (
-                    <FormItem><FormLabel className="text-[10px] font-black uppercase">Jurisdiction</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="rounded-none h-12 border-2"><SelectValue placeholder="Jurisdiction" /></SelectTrigger></FormControl><SelectContent>{countries.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></FormItem>
+                    <FormItem><FormLabel className="text-xs font-bold">Jurisdiction</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-12 border-2"><SelectValue placeholder="Jurisdiction" /></SelectTrigger></FormControl><SelectContent>{countries.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></FormItem>
                 )} />
                  <FormField control={form.control} name="tone" render={({ field }) => (
-                    <FormItem><FormLabel className="text-[10px] font-black uppercase">Copy Tone</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="rounded-none h-12 border-2"><SelectValue /></SelectTrigger></FormControl><SelectContent><SelectItem value="persuasive">PERSUASIVE</SelectItem><SelectItem value="neutral">NEUTRAL</SelectItem><SelectItem value="conservative">CONSERVATIVE</SelectItem></SelectContent></Select></FormItem>
+                    <FormItem><FormLabel className="text-xs font-bold">Copy Tone</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-12 border-2"><SelectValue /></SelectTrigger></FormControl><SelectContent><SelectItem value="persuasive">PERSUASIVE</SelectItem><SelectItem value="neutral">NEUTRAL</SelectItem><SelectItem value="conservative">CONSERVATIVE</SelectItem></SelectContent></Select></FormItem>
                 )} />
                 <FormField control={form.control} name="projectDescription" render={({ field }) => (
-                    <FormItem><FormLabel className="text-[10px] font-black uppercase">Asset Objectives</FormLabel><FormControl><Textarea placeholder="Technical telemetry..." className="rounded-none border-2 min-h-[160px] text-xs" {...field} /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel className="text-xs font-bold">Asset Objectives</FormLabel><FormControl><Textarea placeholder="Technical analytics..." className="border-2 min-h-[160px] text-xs" {...field} /></FormControl><FormMessage /></FormItem>
                 )} />
                 
                 <div className="pt-6 border-t border-primary/5">
                     <div className="flex justify-between items-center mb-6">
-                        <span className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-1"><Zap size={12}/> Monetisation Node</span>
-                        <Badge className="font-mono text-[10px] rounded-none">{ACU_COST} ACU</Badge>
+                        <span className="text-xs font-bold text-primary flex items-center gap-1"><Zap size={12}/> Monetisation</span>
+                        <Badge className="font-mono text-xs">{ACU_COST} ACU</Badge>
                     </div>
                     {balance < ACU_COST ? (
                         <div className="space-y-4">
-                            <Alert variant="destructive" className="rounded-none py-2 px-3">
+                            <Alert variant="destructive" className="py-2 px-3">
                                 <AlertCircle className="h-3 w-3" />
-                                <AlertDescription className="text-[9px] font-bold uppercase">Insufficient credits</AlertDescription>
+                                <AlertDescription className="text-xs font-bold">Insufficient credits</AlertDescription>
                             </Alert>
-                            <Button type="button" onClick={redirectToTopup} className="w-full h-12 bg-accent text-white rounded-none font-black text-xs uppercase tracking-widest shadow-xl">
-                                Re-Capitalise Node
+                            <Button type="button" onClick={redirectToTopup} className="w-full h-12 bg-accent text-white font-bold text-xs shadow-xl">
+                                Re-Capitalise
                             </Button>
                         </div>
                     ) : (
-                        <Button type="submit" disabled={isLoading} className="w-full h-14 bg-primary text-white rounded-none font-black text-xs uppercase tracking-widest shadow-xl shadow-primary/20">
+                        <Button type="submit" disabled={isLoading} className="w-full h-14 bg-primary text-primary-foreground font-bold text-xs shadow-xl shadow-primary/20">
                             {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Authorize Deployment Run'}
                         </Button>
                     )}
@@ -177,58 +177,58 @@ export default function CreateCampaignPage() {
         {isLoading && (
             <div className="flex flex-col items-center justify-center h-96 space-y-6 text-center">
                 <Loader2 className="h-12 w-12 animate-spin text-primary opacity-50" />
-                <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Orchestrating agentic copywriting engine...</p>
+                <p className="text-xs font-bold text-primary">Writing your campaign...</p>
             </div>
         )}
         {result && (
           <div className="space-y-10">
-            <Card className="rounded-none border-none shadow-2xl bg-[#020617] text-white overflow-hidden relative">
+            <Card className="border-none shadow-2xl bg-[#020617] text-white overflow-hidden relative">
                 <div className="scanning-line absolute inset-0 opacity-10 pointer-events-none"></div>
                 <CardHeader className="border-b border-white/10 p-10 bg-white/5">
-                    <p className="text-[10px] font-black uppercase tracking-[0.5em] text-primary mb-2">Campaign Specification Node</p>
-                    <CardTitle className="text-4xl font-black uppercase tracking-tighter">{result.title}</CardTitle>
+                    <p className="text-xs font-bold text-primary mb-2">Campaign details</p>
+                    <CardTitle className="text-4xl font-bold">{result.title}</CardTitle>
                 </CardHeader>
                 <CardContent className="p-10 space-y-12">
                     <Tabs defaultValue="pitch" className="w-full">
-                        <TabsList className="bg-white/5 border-b border-white/10 h-14 p-1 rounded-none w-full justify-start gap-8">
-                            <TabsTrigger value="pitch" className="rounded-none text-[10px] font-black uppercase tracking-widest data-[state=active]:bg-primary">Pitch Narrative</TabsTrigger>
-                            <TabsTrigger value="technical" className="rounded-none text-[10px] font-black uppercase tracking-widest data-[state=active]:bg-primary">Technical Annex</TabsTrigger>
-                            <TabsTrigger value="social" className="rounded-none text-[10px] font-black uppercase tracking-widest data-[state=active]:bg-primary">Social Pack</TabsTrigger>
-                            <TabsTrigger value="faq" className="rounded-none text-[10px] font-black uppercase tracking-widest data-[state=active]:bg-primary">Investor FAQ</TabsTrigger>
+                        <TabsList className="bg-white/5 border-b border-white/10 h-14 p-1 w-full justify-start gap-8">
+                            <TabsTrigger value="pitch" className="text-xs font-bold data-[state=active]:bg-primary">Pitch Narrative</TabsTrigger>
+                            <TabsTrigger value="technical" className="text-xs font-bold data-[state=active]:bg-primary">Technical Annex</TabsTrigger>
+                            <TabsTrigger value="social" className="text-xs font-bold data-[state=active]:bg-primary">Social Pack</TabsTrigger>
+                            <TabsTrigger value="faq" className="text-xs font-bold data-[state=active]:bg-primary">Investor FAQ</TabsTrigger>
                         </TabsList>
 
                         <TabsContent value="pitch" className="pt-10 space-y-8">
                             <section>
-                                <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary mb-4 flex items-center gap-2"><Zap size={14}/> Short discovery hook</h4>
-                                <div className="p-8 bg-white/5 border border-white/10 font-bold text-lg italic opacity-90 leading-relaxed uppercase tracking-tight">"{result.summary}"</div>
+                                <h4 className="text-xs font-bold text-primary mb-4 flex items-center gap-2"><Zap size={14}/> Short discovery hook</h4>
+                                <div className="p-8 bg-white/5 border border-white/10 font-bold text-lg italic opacity-90 leading-relaxed">"{result.summary}"</div>
                             </section>
                             <section>
-                                <h4 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary mb-4 flex items-center gap-2"><FileText size={14}/> Founder Story</h4>
-                                <p className="text-sm font-bold leading-loose uppercase tracking-tight opacity-70 whitespace-pre-wrap">{result.story}</p>
+                                <h4 className="text-xs font-bold text-primary mb-4 flex items-center gap-2"><FileText size={14}/> Founder Story</h4>
+                                <p className="text-sm font-bold leading-loose opacity-70 whitespace-pre-wrap">{result.story}</p>
                             </section>
                         </TabsContent>
 
                         <TabsContent value="technical" className="pt-10 space-y-12">
                              <div className="grid md:grid-cols-2 gap-10">
-                                <div><h5 className="text-[9px] font-black uppercase opacity-40 mb-3 tracking-widest">Problem Statement</h5><p className="text-xs font-bold leading-loose uppercase opacity-80">{result.problem}</p></div>
-                                <div><h5 className="text-[9px] font-black uppercase opacity-40 mb-3 tracking-widest">Solution architecture</h5><p className="text-xs font-bold leading-loose uppercase opacity-80">{result.solution}</p></div>
+                                <div><h5 className="text-xs font-bold opacity-40 mb-3">Problem Statement</h5><p className="text-xs font-bold leading-loose opacity-80">{result.problem}</p></div>
+                                <div><h5 className="text-xs font-bold opacity-40 mb-3">Solution architecture</h5><p className="text-xs font-bold leading-loose opacity-80">{result.solution}</p></div>
                              </div>
                              <Separator className="bg-white/10" />
                              <div className="p-8 border-2 border-dashed border-white/10 bg-white/5 space-y-4">
-                                <h5 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2"><AlertTriangle size={14}/> Forensic Risk Node</h5>
-                                <p className="text-xs font-bold leading-loose uppercase opacity-60 italic">{result.risk}</p>
+                                <h5 className="text-xs font-bold text-primary flex items-center gap-2"><AlertTriangle size={14}/> Risk</h5>
+                                <p className="text-xs font-bold leading-loose opacity-60 italic">{result.risk}</p>
                              </div>
                         </TabsContent>
 
                         <TabsContent value="social" className="pt-10 space-y-8">
                              {[
-                                 { label: 'LinkedIn Node', content: result.social.linkedin, icon: Share2 },
-                                 { label: 'Institutional Email', content: result.social.email, icon: Mail },
+                                 { label: 'LinkedIn', content: result.social.linkedin, icon: Share2 },
+                                 { label: 'Email', content: result.social.email, icon: Mail },
                                  { label: 'WhatsApp Loop', content: result.social.whatsapp, icon: MessageSquare },
                              ].map((pack, i) => (
                                 <div key={i} className="p-8 bg-white/5 border border-white/10 space-y-4">
-                                    <div className="flex justify-between items-center"><h5 className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-2"><pack.icon size={14}/> {pack.label}</h5><Button variant="ghost" className="h-8 text-[9px] font-black uppercase" onClick={() => { navigator.clipboard.writeText(pack.content); toast({ title: 'Node cached' }); }}>Copy Node</Button></div>
-                                    <p className="text-xs font-bold leading-loose uppercase opacity-70 italic whitespace-pre-wrap">"{pack.content}"</p>
+                                    <div className="flex justify-between items-center"><h5 className="text-xs font-bold text-primary flex items-center gap-2"><pack.icon size={14}/> {pack.label}</h5><Button variant="ghost" className="h-8 text-xs font-bold" onClick={() => { navigator.clipboard.writeText(pack.content); toast({ title: 'Saved' }); }}>Copy</Button></div>
+                                    <p className="text-xs font-bold leading-loose opacity-70 italic whitespace-pre-wrap">"{pack.content}"</p>
                                 </div>
                              ))}
                         </TabsContent>
@@ -236,8 +236,8 @@ export default function CreateCampaignPage() {
                         <TabsContent value="faq" className="pt-10 space-y-6">
                             {result.faq.map((item, i) => (
                                 <div key={i} className="p-6 border-l-4 border-l-primary bg-white/5 space-y-2">
-                                    <h5 className="text-sm font-black uppercase tracking-tight leading-none text-primary">Q: {item.q}</h5>
-                                    <p className="text-xs font-bold uppercase opacity-60 leading-relaxed">A: {item.a}</p>
+                                    <h5 className="text-sm font-bold leading-none text-primary">Q: {item.q}</h5>
+                                    <p className="text-xs font-bold opacity-60 leading-relaxed">A: {item.a}</p>
                                 </div>
                             ))}
                         </TabsContent>
@@ -249,38 +249,38 @@ export default function CreateCampaignPage() {
         {!isLoading && !result && (
             <div className="flex flex-col items-center justify-center h-96 border-2 border-dashed border-primary/10 opacity-30">
                 <FileText size={48} className="mb-4 text-primary" />
-                <p className="text-[10px] font-black uppercase tracking-[0.2em]">Awaiting technical parameters</p>
+                <p className="text-xs font-bold">Awaiting technical parameters</p>
             </div>
         )}
       </div>
 
       <Dialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
-        <DialogContent className="rounded-none border-2 border-primary/20 shadow-2xl max-w-sm">
+        <DialogContent className="border-2 border-primary/20 shadow-2xl max-w-sm">
             <DialogHeader className="space-y-4">
                 <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto"><Bot className="text-primary h-6 w-6" /></div>
-                <DialogTitle className="text-center font-black uppercase tracking-widest text-sm">Authorize Copywriting Run</DialogTitle>
-                <DialogDescription className="text-center text-[10px] font-bold uppercase leading-relaxed">
-                    Executing this agent run will consume a strategic capital node.
+                <DialogTitle className="text-center font-bold text-sm">Authorize Copywriting Run</DialogTitle>
+                <DialogDescription className="text-center text-xs font-bold leading-relaxed">
+                    Executing this agent run will consume a strategic capital.
                 </DialogDescription>
             </DialogHeader>
             <div className="p-6 bg-secondary/30 border-y border-primary/5 space-y-4 my-4">
-                <div className="flex justify-between items-center text-[10px] font-black uppercase">
+                <div className="flex justify-between items-center text-xs font-bold">
                     <span className="opacity-40">Agent Run Cost</span>
                     <span className="text-primary">{ACU_COST} ACU</span>
                 </div>
-                <div className="flex justify-between items-center text-[10px] font-black uppercase">
+                <div className="flex justify-between items-center text-xs font-bold">
                     <span className="opacity-40">Current Balance</span>
                     <span>{balance} ACU</span>
                 </div>
                 <Separator className="bg-primary/10" />
-                <div className="flex justify-between items-center text-[10px] font-black uppercase">
-                    <span className="opacity-40">Remaining Node</span>
+                <div className="flex justify-between items-center text-xs font-bold">
+                    <span className="opacity-40">Remaining</span>
                     <span className="text-green-600">{balance - ACU_COST} ACU</span>
                 </div>
             </div>
             <DialogFooter className="sm:justify-center gap-2">
-                <DialogClose asChild><Button variant="ghost" className="rounded-none font-black uppercase text-[10px]">Decline</Button></DialogClose>
-                <Button onClick={handleAuthorizeExecution} className="rounded-none bg-primary text-white font-black uppercase text-[10px] px-8">Authorize Run</Button>
+                <DialogClose asChild><Button variant="ghost" className="font-bold text-xs">Decline</Button></DialogClose>
+                <Button onClick={handleAuthorizeExecution} className="bg-primary text-primary-foreground font-bold text-xs px-8">Authorize Run</Button>
             </DialogFooter>
         </DialogContent>
       </Dialog>

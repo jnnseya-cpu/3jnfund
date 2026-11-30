@@ -88,7 +88,7 @@ export default function PlatformSettingsPage() {
 
   const handleApplyFees = (ownerFee: number) => {
     form.setValue('commissionRate', ownerFee);
-    toast({ title: "Operational Parameters Updated", description: "Strategic fee recommendations applied." });
+    toast({ title: "Operational Parameters Updated", description: "Fee recommendations applied." });
   };
 
   return (
@@ -96,7 +96,7 @@ export default function PlatformSettingsPage() {
       <CardHeader className="flex flex-row items-center justify-between">
         <div>
           <CardTitle>Infrastructure Config</CardTitle>
-          <CardDescription>Global OS parameters. Changes are synced to institutional memory instantly.</CardDescription>
+          <CardDescription>Global OS parameters. Changes are synced to memory instantly.</CardDescription>
         </div>
         <Badge variant="outline" className="flex items-center gap-1">
             <Save className={cn("h-3 w-3", autosaveStatus === 'saving' && "animate-pulse")} />
@@ -121,8 +121,8 @@ export default function PlatformSettingsPage() {
                             <AlertDescription>
                                 <p className="mb-4 text-xs italic">"{suggestion.reasoning}"</p>
                                 <div className="flex gap-8">
-                                     <div><p className="text-[10px] font-bold uppercase opacity-60">Rec. Owner Fee</p><p className="text-xl font-bold">{suggestion.suggestedOwnerFee}%</p></div>
-                                     <div><p className="text-[10px] font-bold uppercase opacity-60">Rec. Investor Fee</p><p className="text-xl font-bold">{suggestion.suggestedInvestorFee}%</p></div>
+                                     <div><p className="text-xs font-bold opacity-60">Rec. Owner Fee</p><p className="text-xl font-bold">{suggestion.suggestedOwnerFee}%</p></div>
+                                     <div><p className="text-xs font-bold opacity-60">Rec. Investor Fee</p><p className="text-xl font-bold">{suggestion.suggestedInvestorFee}%</p></div>
                                 </div>
                                 <Button size="sm" type="button" className="mt-4" onClick={() => handleApplyFees(suggestion.suggestedOwnerFee)}>Apply Recommendations</Button>
                             </AlertDescription>
@@ -133,12 +133,12 @@ export default function PlatformSettingsPage() {
 
             <div className="grid md:grid-cols-2 gap-8">
                 <div className="space-y-4">
-                    <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Commercial Parameters</h3>
+                    <h3 className="text-xs font-bold text-muted-foreground">Commercial Parameters</h3>
                     <FormField control={form.control} name="aiMarkupMultiplier" render={({ field }) => (<FormItem><FormLabel>AI Monetisation Multiplier</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormDescription>Multiplier applied to actual AI provider cost (Default 3x).</FormDescription></FormItem>)} />
                     <FormField control={form.control} name="commissionRate" render={({ field }) => (<FormItem><FormLabel>Asset Success Fee (%)</FormLabel><FormControl><Input type="number" {...field} /></FormControl></FormItem>)} />
                 </div>
                 <div className="space-y-4">
-                    <h3 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">Compliance Guardrails</h3>
+                    <h3 className="text-xs font-bold text-muted-foreground">Compliance Guardrails</h3>
                     <FormField control={form.control} name="maxAiRiskScoreForAutoRelease" render={({ field }) => (<FormItem><FormLabel>Max Risk Score (Auto-Release)</FormLabel><FormControl><Input type="number" {...field} /></FormControl></FormItem>)} />
                     <FormField control={form.control} name="max_single_unverified_amount" render={({ field }) => (<FormItem><FormLabel>Max Unverified Threshold</FormLabel><FormControl><Input type="number" {...field} /></FormControl></FormItem>)} />
                 </div>
@@ -148,12 +148,12 @@ export default function PlatformSettingsPage() {
 
             <FormField control={form.control} name="maintenanceMode" render={({ field }) => (
                 <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4 bg-secondary/10">
-                    <div className="space-y-0.5"><FormLabel>Infrastructure Maintenance</FormLabel><FormDescription>Disables all public capital entry nodes.</FormDescription></div>
+                    <div className="space-y-0.5"><FormLabel>Infrastructure Maintenance</FormLabel><FormDescription>Disables all public capital entry.</FormDescription></div>
                     <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl>
                 </FormItem>
             )} />
 
-            <Button type="button" disabled variant="secondary" className="w-full text-[10px] uppercase font-bold tracking-widest">Settings are managed by the Intelligence Layer</Button>
+            <Button type="button" disabled variant="secondary" className="w-full text-xs font-bold">Settings are managed by the AI</Button>
           </form>
         </Form>
       </CardContent>

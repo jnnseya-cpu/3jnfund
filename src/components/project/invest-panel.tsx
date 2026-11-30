@@ -1,0 +1,138 @@
+'use client';
+
+import Link from 'next/link';
+import { useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { ArrowRight, CheckCircle2, Loader2, Lock, ShieldCheck } from 'lucide-react';
+import type { Project } from '@/lib/types';
+import { useAuth } from '@/lib/auth';
+import { apiRequest, ApiRequestError } from '@/lib/api-client';
+import { formatMoney } from '@/components/charts';
+import { cn } from '@/lib/utils';
+
+/** Must match src/server/projects.ts (the server is the source of truth). */
+const INVESTOR_FEE_RATE = 0.02;
+
+export function InvestPanel({ project }: { project: Project }) {
+  const { user, loading, refreshUser } = useAuth();
+  const router = useRouter();
+  const cur = project.currency;
+  const remaining = Math.max(0, project.fundingTarget - project.raisedAmount);
+  const min = project.minimumInvestmentAmount || 1;
+  const max = Math.min(project.maximumInvestmentAmount || remaining, remaining);
+  const [amount, setAmount] = useState<number>(Math.min(Math.max(min, 500), max || min));
+  const [accepted, setAccepted] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+
+  const fee = Math.round(amount * INVESTOR_FEE_RATE);
+  const ownership = project.type !== 'Royalty' && project.fundingTarget ? (amount / project.fundingTarget) * project.equityOffered : 0;
+  const profitShare = project.type !== 'Equity' && project.fundingTarget ? (amount / project.fundingTarget) * project.profitShareOffered : 0;
+  const quick = useMemo(() => [...new Set([min, 250, 500, 1000, 5000].filter((v) => v >= min && v <= max))].slice(0, 4), [min, max]);
+
+  const tooLow = amount < min;
+  const tooHigh = amount > max;
+  const open = project.status === 'LIVE' && remaining > 0;
+  const isOwner = user?.id === project.ownerId;
+
+  async function invest() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await apiRequest<{ checkoutUrl?: string; status: string }>('/investments', {
+        method: 'POST',
+        body: { projectId: project.id, amount, acceptRisk: true },
+      });
+      if (res.checkoutUrl) {
+        window.location.href = res.checkoutUrl; // Stripe Checkout
+        return;
+      }
+      setDone(true);
+      await refreshUser();
+      router.refresh();
+    } catch (e) {
+      setError(e instanceof ApiRequestError || e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (done) {
+    return (
+      <div className="panel p-6 text-center">
+        <CheckCircle2 size={44} className="mx-auto text-[#0aac23]" />
+        <h3 className="font-display mt-4 text-2xl">You're in.</h3>
+        <p className="mt-2 text-sm text-[hsl(var(--lux-muted))]">Your investment of {formatMoney(amount, cur)} in {project.title} is confirmed. You'll find it in your portfolio.</p>
+        <Link href="/dashboard/portfolio" className="btn-gold mt-6 w-full justify-center">View my portfolio <ArrowRight size={16} /></Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="panel p-6">
+      <h3 className="text-lg font-bold">{open ? 'Invest in this opportunity' : project.status === 'FUNDED' ? 'Fully funded' : 'Not open for investment'}</h3>
+
+      {!open ? (
+        <p className="mt-2 text-sm text-[hsl(var(--lux-muted))]">This raise is no longer accepting investments. Browse other open opportunities.</p>
+      ) : (
+        <>
+          <label htmlFor="amount" className="mt-5 block text-xs font-semibold uppercase tracking-wider text-[hsl(var(--lux-muted))]">Amount ({cur})</label>
+          <input
+            id="amount"
+            type="number"
+            inputMode="numeric"
+            min={min}
+            max={max}
+            step={1}
+            value={Number.isFinite(amount) ? amount : ''}
+            onChange={(e) => setAmount(Math.floor(Number(e.target.value)))}
+            className="field tnum mt-2 w-full !h-14 !text-2xl !font-extrabold"
+          />
+          <div className="mt-3 flex flex-wrap gap-2">
+            {quick.map((q) => (
+              <button key={q} type="button" onClick={() => setAmount(q)} className="chip !h-8" aria-pressed={amount === q}>{formatMoney(q, cur)}</button>
+            ))}
+          </div>
+          <p className={cn('mt-2 text-xs', tooLow || tooHigh ? 'text-[#ff8a8a]' : 'text-[hsl(var(--lux-faint))]')}>
+            Minimum {formatMoney(min, cur)} · maximum {formatMoney(max, cur)}
+          </p>
+
+          <dl className="tnum mt-5 space-y-2 border-t hairline pt-4 text-sm">
+            <div className="flex justify-between"><dt className="text-[hsl(var(--lux-muted))]">Your investment</dt><dd className="font-semibold">{formatMoney(amount || 0, cur)}</dd></div>
+            <div className="flex justify-between"><dt className="text-[hsl(var(--lux-muted))]">Processing fee (2%)</dt><dd className="font-semibold">{formatMoney(fee, cur)}</dd></div>
+            <div className="flex justify-between border-t hairline pt-2 text-base"><dt className="font-bold">Total to pay</dt><dd className="font-extrabold">{formatMoney((amount || 0) + fee, cur)}</dd></div>
+            {ownership > 0 && <div className="flex justify-between text-xs"><dt className="text-[hsl(var(--lux-muted))]">Estimated equity if fully funded</dt><dd>{ownership.toFixed(3)}%</dd></div>}
+            {profitShare > 0 && <div className="flex justify-between text-xs"><dt className="text-[hsl(var(--lux-muted))]">Estimated share of profits</dt><dd>{profitShare.toFixed(3)}%</dd></div>}
+          </dl>
+
+          {loading ? (
+            <div className="mt-6 flex justify-center"><Loader2 className="animate-spin" /></div>
+          ) : !user ? (
+            <Link href={`/login?next=${encodeURIComponent(`/projects/${project.slug}`)}`} className="btn-gold mt-6 w-full justify-center"><Lock size={16} /> Sign in to invest</Link>
+          ) : isOwner ? (
+            <p className="mt-6 rounded-xl bg-white/[0.05] p-3 text-sm text-[hsl(var(--lux-muted))]">This is your project, so you can't invest in it.</p>
+          ) : user.kycStatus !== 'APPROVED' ? (
+            <div className="mt-6 rounded-xl border border-[#d28e05]/40 bg-[#d28e05]/[0.08] p-4 text-sm">
+              <p className="font-semibold text-[#f2b84b]">{user.kycStatus === 'SUBMITTED' ? 'Your identity is being verified' : 'Verify your identity to invest'}</p>
+              <p className="mt-1 text-[hsl(var(--lux-muted))]">{user.kycStatus === 'SUBMITTED' ? 'This usually takes minutes. We will notify you.' : 'It takes about two minutes: a photo ID and a selfie.'}</p>
+              {user.kycStatus !== 'SUBMITTED' && <Link href="/kyc" className="btn-gold mt-3 !h-10 w-full justify-center">Verify my identity</Link>}
+            </div>
+          ) : (
+            <>
+              <label className="mt-6 flex items-start gap-3 text-xs leading-relaxed text-[hsl(var(--lux-muted))]">
+                <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[#7cc4ff]" />
+                <span>I understand this investment is high risk and illiquid, I could lose all of it, and I have read the <Link href="/risks" className="text-[#7cc4ff] underline">risk warning</Link> and the risk assessment on this page.</span>
+              </label>
+              {error && <p role="alert" className="mt-3 text-sm text-[#ff8a8a]">{error}</p>}
+              <button onClick={invest} disabled={busy || !accepted || tooLow || tooHigh || !amount} className="btn-gold mt-4 w-full justify-center disabled:opacity-40">
+                {busy ? <Loader2 size={16} className="animate-spin" /> : <>Invest {formatMoney((amount || 0) + fee, cur)} <ArrowRight size={16} /></>}
+              </button>
+              <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-[hsl(var(--lux-faint))]"><ShieldCheck size={13} /> Secure payment by Stripe</p>
+            </>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

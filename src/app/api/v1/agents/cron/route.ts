@@ -3,7 +3,9 @@ import { and, eq, inArray, notExists, sql } from 'drizzle-orm';
 import { getDb, schema } from '@/server/db';
 import { route, json, ApiError } from '@/server/http';
 import { runAgent } from '@/server/agents/core';
-import { opsMonitorAgent, kycComplianceAgent, listingReviewAgent } from '@/server/agents/defs';
+import { opsMonitorAgent, kycComplianceAgent, listingReviewAgent, riskAssessorAgent } from '@/server/agents/defs';
+import { staleLiveProjects } from '@/server/risk';
+import { runLifecycle } from '@/server/lifecycle';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -16,8 +18,9 @@ function authorised(req: Request) {
 }
 
 /**
- * Scheduled agent work (call daily, e.g. from Vercel Cron or any scheduler,
- * with "Authorization: Bearer $CRON_SECRET"):
+ * Scheduled automation (call hourly or daily, e.g. from Vercel Cron, with
+ * "Authorization: Bearer $CRON_SECRET"):
+ * - the funding lifecycle (close raises, payouts, refunds, stale checkouts)
  * - the operations briefing
  * - catch-up reviews for submissions no agent has looked at yet
  */
@@ -25,6 +28,9 @@ export const GET = route(async (req) => {
   if (!authorised(req)) throw new ApiError(401, 'Unauthorised.');
   const db = getDb();
   const r = schema.agentRuns;
+
+  // Money first: close raises, pay founders, refund failed raises.
+  const lifecycle = await runLifecycle();
 
   const kycMissed = await db
     .select({ id: schema.kycApplications.id })
@@ -39,7 +45,10 @@ export const GET = route(async (req) => {
 
   for (const k of kycMissed) await runAgent(kycComplianceAgent, { trigger: 'schedule', subjectId: k.id });
   for (const p of projectsMissed) await runAgent(listingReviewAgent, { trigger: 'schedule', subjectId: p.id });
+  // Weekly refresh of risk assessments for live deals (and any that never had one).
+  const stale = await staleLiveProjects(7, 20);
+  for (const p of stale.rows) await runAgent(riskAssessorAgent, { trigger: 'schedule', subjectId: p.id });
   const briefing = await runAgent(opsMonitorAgent, { trigger: 'schedule' });
 
-  return json({ kycReviewed: kycMissed.length, projectsReviewed: projectsMissed.length, briefing: briefing?.status ?? 'skipped' });
+  return json({ lifecycle, kycReviewed: kycMissed.length, projectsReviewed: projectsMissed.length, risksRefreshed: stale.rows.length, briefing: briefing?.status ?? 'skipped' });
 });

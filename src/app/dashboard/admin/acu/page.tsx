@@ -81,7 +81,7 @@ export default function AdminAcuPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><Search className="h-5 w-5" /> User Lookup</CardTitle>
-            <CardDescription>Search for a user node to adjust credit levels.</CardDescription>
+            <CardDescription>Search for a user to adjust credit levels.</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex gap-2">
@@ -107,7 +107,7 @@ export default function AdminAcuPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><Wallet className="h-5 w-5" /> ACU Adjustment</CardTitle>
-            <CardDescription>Manually grant or deduct credits from the user node.</CardDescription>
+            <CardDescription>Manually grant or deduct credits from the user.</CardDescription>
           </CardHeader>
           <CardContent>
             <Form {...form}>
@@ -155,7 +155,7 @@ export default function AdminAcuPage() {
         </CardHeader>
         <CardContent>
             <Table>
-                <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>User</TableHead><TableHead>Type</TableHead><TableHead className="text-right">Delta</TableHead></TableRow></TableHeader>
+                <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>User</TableHead><TableHead>Type</TableHead><TableHead className="text-right">Change</TableHead></TableRow></TableHeader>
                 <TableBody>
                     <TableRow><TableCell colSpan={4} className="h-24 text-center text-muted-foreground">No recent adjustments logged.</TableCell></TableRow>
                 </TableBody>

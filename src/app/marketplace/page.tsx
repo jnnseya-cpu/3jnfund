@@ -55,16 +55,16 @@ export default function MarketplacePage() {
       <Header />
       <main className="flex-grow container mx-auto px-6 py-16">
         <div className="text-center mb-16 space-y-4">
-          <h1 className="text-5xl font-black font-headline uppercase tracking-tighter text-primary">Asset Marketplace</h1>
-          <p className="text-muted-foreground font-bold uppercase tracking-widest text-xs opacity-60">Authorized Capital Discovery | Live Decision Nodes</p>
+          <h1 className="text-5xl font-bold font-headline text-primary">Asset Marketplace</h1>
+          <p className="text-muted-foreground font-bold text-xs opacity-60">Authorized Capital Discovery | Live Decision</p>
         </div>
 
-        <div className="grid gap-6 mb-12 p-8 bg-white border-2 border-primary/5 shadow-2xl rounded-none md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-6 mb-12 p-8 bg-card border-2 border-primary/5 shadow-2xl md:grid-cols-2 lg:grid-cols-4">
           <div className="relative flex-grow lg:col-span-2">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="SEARCH PROJECT NODES..."
-              className="pl-12 h-14 rounded-none border-2 border-secondary bg-secondary/10 text-xs font-black uppercase tracking-widest"
+              className="pl-12 h-14 border-2 border-secondary bg-secondary/10 text-xs font-bold"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
@@ -75,14 +75,14 @@ export default function MarketplacePage() {
               selected={categories}
               onChange={setCategories}
               placeholder="SECTOR FOCUS"
-              className="w-full h-14 rounded-none border-2 border-secondary bg-secondary/10"
+              className="w-full h-14 border-2 border-secondary bg-secondary/10"
             />
           </div>
         </div>
 
         {loading ? (
            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-10">
-              {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-[500px] rounded-none" />)}
+              {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-[500px]" />)}
           </div>
         ) : filteredProjects.length > 0 ? (
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-10">
@@ -91,9 +91,9 @@ export default function MarketplacePage() {
             ))}
           </div>
         ) : (
-          <div className="text-center py-40 border-2 border-dashed border-primary/10 bg-secondary/5 rounded-none">
-            <h3 className="text-2xl font-black uppercase tracking-tighter">No Active Nodes Detected</h3>
-            <p className="text-muted-foreground font-bold uppercase tracking-widest text-[10px] mt-4">Adjust focus parameters to re-scan the intelligence layer.</p>
+          <div className="text-center py-40 border-2 border-dashed border-primary/10 bg-secondary/5">
+            <h3 className="text-2xl font-bold">No Active Detected</h3>
+            <p className="text-muted-foreground font-bold text-xs mt-4">Adjust focus parameters to re-scan the intelligence layer.</p>
           </div>
         )}
       </main>

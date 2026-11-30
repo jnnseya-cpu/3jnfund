@@ -97,7 +97,7 @@ export default function MatchDashboard() {
 
   if (loading) {
       return (
-          <div className="flex justify-center items-center h-48 text-gray-600 dark:text-gray-300">
+          <div className="flex justify-center items-center h-48 text-muted-foreground dark:text-gray-300">
              <Loader2 className="animate-spin w-8 h-8 mr-2" /> Loading projects...
           </div>
       )
@@ -136,7 +136,7 @@ export default function MatchDashboard() {
       </div>
 
       {loading && (
-        <div className="flex justify-center items-center h-48 text-gray-600 dark:text-gray-300">
+        <div className="flex justify-center items-center h-48 text-muted-foreground dark:text-gray-300">
           <Loader2 className="animate-spin w-6 h-6 mr-2" /> Analyzing matches...
         </div>
       )}

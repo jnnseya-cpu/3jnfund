@@ -18,7 +18,20 @@ export type AgentAction =
   | { type: 'kyc.review'; applicationId: string; status: 'APPROVED' | 'REJECTED'; notes: string }
   | { type: 'project.decision'; projectId: string; decision: 'LIVE' | 'REJECTED' | 'REVISION_REQUESTED'; notes: string }
   | { type: 'notify.users'; userIds: string[]; title: string; description: string; link: string }
-  | { type: 'notify.staff'; title: string; description: string; link: string };
+  | { type: 'notify.staff'; title: string; description: string; link: string }
+  | { type: 'risk.publish'; projectId: string; assessment: RiskPublish };
+
+export type RiskPublish = {
+  level: string;
+  score: number;
+  dimensions: { key: string; label: string; score: number; note: string }[];
+  keyRisks: { title: string; severity: string; detail: string; mitigation: string }[];
+  strengths: string[];
+  questionsForFounder: string[];
+  summary: string;
+  provider: string | null;
+  model: string | null;
+};
 
 export interface AgentOutcome {
   output: unknown;
@@ -88,6 +101,13 @@ export async function applyAction(action: AgentAction, deciderId: string | null,
         onProjectLive(p.id);
       }
       return p;
+    }
+    case 'risk.publish': {
+      const [row] = await getDb()
+        .insert(schema.riskAssessments)
+        .values({ projectId: action.projectId, ...action.assessment, agentRunId: runId })
+        .returning();
+      return row;
     }
     case 'notify.users':
       for (const id of action.userIds) await notify(id, action.title, action.description, action.link);

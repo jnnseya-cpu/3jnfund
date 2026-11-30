@@ -30,7 +30,7 @@ export async function reviewKyc(opts: { applicationId: string; status: 'APPROVED
     updated.userId,
     status === 'APPROVED' ? 'Identity verified' : 'Verification needs attention',
     status === 'APPROVED' ? 'You can now invest and raise on 3JN Fund.' : notes ?? '',
-    '/dashboard/account?tab=verification'
+    '/kyc'
   );
   await audit({
     actorId: reviewerId,

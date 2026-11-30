@@ -37,41 +37,41 @@ export default function AiCostsPage() {
       <CardHeader className="p-0">
         <div className="flex items-center gap-3 mb-2">
             <Zap className="text-primary h-5 w-5 animate-pulse" />
-            <span className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Intelligence Monetization Engine</span>
+            <span className="text-xs font-bold text-primary">AI Monetization Engine</span>
         </div>
-        <CardTitle className="text-4xl font-black uppercase tracking-tighter">AI Metrics Command</CardTitle>
+        <CardTitle className="text-4xl font-bold">AI Metrics Command</CardTitle>
       </CardHeader>
 
       <div className="grid gap-6 md:grid-cols-3">
-          <Card className="bg-[#020617] text-white border-none rounded-none p-8">
-              <p className="text-[9px] font-black uppercase tracking-widest opacity-40 mb-4">Total Consumption</p>
-              <div className="text-4xl font-black tracking-tighter">{totalAcu.toLocaleString()} ACU</div>
-              <p className="text-[9px] font-mono opacity-50 mt-2 uppercase">VALUE: {formatCurrency(totalAcu * 0.01)}</p>
+          <Card className="bg-[#020617] text-white border-none p-8">
+              <p className="text-xs font-bold opacity-40 mb-4">Total Consumption</p>
+              <div className="text-4xl font-bold">{totalAcu.toLocaleString()} ACU</div>
+              <p className="text-xs font-mono opacity-50 mt-2">VALUE: {formatCurrency(totalAcu * 0.01)}</p>
           </Card>
-          <Card className="rounded-none border-primary/10 p-8">
-              <p className="text-[9px] font-black uppercase tracking-widest opacity-40 mb-4 text-muted-foreground">Provider Overhead</p>
-              <div className="text-4xl font-black tracking-tighter text-red-600">{formatCurrency(totalCost)}</div>
-              <p className="text-[9px] font-bold text-red-600 mt-2 uppercase">100% WHOLE NUMBER NODES</p>
+          <Card className="border-primary/10 p-8">
+              <p className="text-xs font-bold opacity-40 mb-4 text-muted-foreground">Provider Overhead</p>
+              <div className="text-4xl font-bold text-red-600">{formatCurrency(totalCost)}</div>
+              <p className="text-xs font-bold text-red-600 mt-2">100% WHOLE NUMBER NODES</p>
           </Card>
-          <Card className="rounded-none border-primary/10 p-8">
-              <p className="text-[9px] font-black uppercase tracking-widest opacity-40 mb-4 text-muted-foreground">Operational Alpha</p>
-              <div className="text-4xl font-black tracking-tighter text-green-600">{profitMargin.toFixed(1)}%</div>
-              <p className="text-[9px] font-bold text-green-600 mt-2 uppercase">3X MARKUP PROTOCOL ACTIVE</p>
+          <Card className="border-primary/10 p-8">
+              <p className="text-xs font-bold opacity-40 mb-4 text-muted-foreground">Operational Alpha</p>
+              <div className="text-4xl font-bold text-green-600">{profitMargin.toFixed(1)}%</div>
+              <p className="text-xs font-bold text-green-600 mt-2">Priced at 3× AI provider cost</p>
           </Card>
       </div>
 
-      <Card className="rounded-none border-primary/10 shadow-2xl">
+      <Card className="border-primary/10 shadow-2xl">
         <CardHeader className="border-b bg-secondary/5 py-4 px-8">
-            <CardTitle className="text-xs font-black uppercase tracking-[0.2em] flex items-center gap-2"><Activity className="text-primary"/> Forensic Intelligence Log</CardTitle>
+            <CardTitle className="text-xs font-bold flex items-center gap-2"><Activity className="text-primary"/> AI Log</CardTitle>
         </CardHeader>
         <CardContent className="p-0">
             <Table>
                 <TableHeader className="bg-muted/30"><TableRow>
-                    <TableHead className="text-[9px] font-black uppercase tracking-widest pl-8">Agent Feature</TableHead>
-                    <TableHead className="text-[9px] font-black uppercase tracking-widest">Model node</TableHead>
-                    <TableHead className="text-[9px] font-black uppercase tracking-widest text-right">Tokens (In/Out)</TableHead>
-                    <TableHead className="text-[9px] font-black uppercase tracking-widest text-right">Cost</TableHead>
-                    <TableHead className="text-[9px] font-black uppercase tracking-widest text-right pr-8">Charged (ACU)</TableHead>
+                    <TableHead className="text-xs font-bold pl-8">Agent Feature</TableHead>
+                    <TableHead className="text-xs font-bold">Model</TableHead>
+                    <TableHead className="text-xs font-bold text-right">Tokens (In/Out)</TableHead>
+                    <TableHead className="text-xs font-bold text-right">Cost</TableHead>
+                    <TableHead className="text-xs font-bold text-right pr-8">Charged (ACU)</TableHead>
                 </TableRow></TableHeader>
                 <TableBody>
                     {loading ? (
@@ -79,15 +79,15 @@ export default function AiCostsPage() {
                     ) : requests.length > 0 ? requests.map((req, i) => (
                         <TableRow key={i} className="hover:bg-primary/5 transition-colors">
                             <TableCell className="pl-8">
-                                <div className="font-black text-xs uppercase tracking-tight">{req.feature.replace(/_/g, ' ')}</div>
-                                <div className="text-[9px] font-bold text-muted-foreground uppercase">{req.status}</div>
+                                <div className="font-bold text-xs">{req.feature.replace(/_/g, ' ')}</div>
+                                <div className="text-xs font-bold text-muted-foreground">{req.status}</div>
                             </TableCell>
-                            <TableCell><Badge variant="outline" className="rounded-none border-primary/20 text-[9px] font-black uppercase tracking-widest">{req.model}</Badge></TableCell>
-                            <TableCell className="text-right font-mono text-[10px] font-bold">{req.inputTokens} / {req.outputTokens}</TableCell>
-                            <TableCell className="text-right font-black text-xs text-red-600">{formatCurrency(req.providerCost)}</TableCell>
-                            <TableCell className="text-right pr-8 font-black text-xs text-primary">{req.acuCharged.toLocaleString()}</TableCell>
+                            <TableCell><Badge variant="outline" className="border-primary/20 text-xs font-bold">{req.model}</Badge></TableCell>
+                            <TableCell className="text-right font-mono text-xs font-bold">{req.inputTokens} / {req.outputTokens}</TableCell>
+                            <TableCell className="text-right font-bold text-xs text-red-600">{formatCurrency(req.providerCost)}</TableCell>
+                            <TableCell className="text-right pr-8 font-bold text-xs text-primary">{req.acuCharged.toLocaleString()}</TableCell>
                         </TableRow>
-                    )) : (<TableRow><TableCell colSpan={5} className="h-48 text-center text-[10px] font-bold uppercase opacity-30">No intelligence nodes consumed.</TableCell></TableRow>)}
+                    )) : (<TableRow><TableCell colSpan={5} className="h-48 text-center text-xs font-bold opacity-30">No intelligence consumed.</TableCell></TableRow>)}
                 </TableBody>
             </Table>
         </CardContent>

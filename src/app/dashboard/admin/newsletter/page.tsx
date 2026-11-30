@@ -185,7 +185,7 @@ export default function AdminNewslettersPage() {
             {!previewing && !previewHtml && <div className="text-center text-muted-foreground py-20 border-2 border-dashed rounded-lg">Generate a preview to see it here.</div>}
             {previewHtml && (
               <div
-                className="border rounded-lg overflow-auto max-h-[600px] bg-white"
+                className="border rounded-lg overflow-auto max-h-[600px] bg-card"
                 dangerouslySetInnerHTML={{ __html: previewHtml }}
               />
             )}

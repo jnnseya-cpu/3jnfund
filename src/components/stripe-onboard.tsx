@@ -27,7 +27,7 @@ export function StripeOnboard({ user }: { user: User }) {
     useEffect(() => {
         const urlParams = new URLSearchParams(window.location.search);
         if (urlParams.get('onboarding') === 'success') {
-            toast({ title: 'Onboarding Cycle Node Finalized', description: 'Institutional payout node successfully synchronized.' });
+            toast({ title: 'Onboarding Cycle Finalized', description: 'payout successfully synchronized.' });
             handleRefresh();
         }
     }, []);
@@ -38,10 +38,10 @@ export function StripeOnboard({ user }: { user: User }) {
             const node = await refreshStripeStatus();
             setStatus(node.status as StripeConnectStatus);
             await refreshUser();
-            toast({ title: 'Stripe Telemetry Synced' });
+            toast({ title: 'Stripe Analytics Synced' });
         } catch (e) {
             console.error("OS_STRIPE_SYNC_FAULT", e);
-            toast({ variant: 'destructive', title: 'Sync Error', description: 'Could not refresh node telemetry.' });
+            toast({ variant: 'destructive', title: 'Sync Error', description: 'Could not refresh analytics.' });
         } finally {
             setRefreshing(false);
         }
@@ -59,21 +59,21 @@ export function StripeOnboard({ user }: { user: User }) {
             toast({
                 variant: 'destructive',
                 title: 'Deployment Fault',
-                description: error.message || 'Infrastructure latency detected during payout node initialization.',
+                description: error.message || 'Infrastructure latency detected during payout initialization.',
             });
             setLoading(false);
         }
     };
 
     return (
-        <Card className="rounded-none border-2 border-primary/10 shadow-2xl bg-white overflow-hidden">
+        <Card className="border-2 border-primary/10 shadow-2xl bg-card overflow-hidden">
             <CardHeader className="bg-secondary/10 border-b flex flex-row items-center justify-between py-6">
                 <div>
-                    <CardTitle className="text-xs font-black uppercase tracking-[0.2em] flex items-center gap-2">
-                        <Landmark className="text-primary" size={16} /> Payout Node Synchronization
+                    <CardTitle className="text-xs font-bold flex items-center gap-2">
+                        <Landmark className="text-primary" size={16} /> Payout Synchronization
                     </CardTitle>
-                    <CardDescription className="text-[10px] font-bold uppercase opacity-60">
-                        Project owners require a verified capital disbursement node to receive cycle yields.
+                    <CardDescription className="text-xs font-bold opacity-60">
+                        Project owners require a verified capital disbursement to receive cycle yields.
                     </CardDescription>
                 </div>
                 {user.stripeConnectedAccountId && (
@@ -83,7 +83,7 @@ export function StripeOnboard({ user }: { user: User }) {
                 )}
             </CardHeader>
             <CardContent className="space-y-8 pt-8 p-10">
-                 <div className="flex flex-col md:flex-row items-center justify-between p-8 border-2 border-primary/5 bg-slate-50 gap-8">
+                 <div className="flex flex-col md:flex-row items-center justify-between p-8 border-2 border-primary/5 bg-secondary gap-8">
                     <div className="flex items-center gap-6">
                         {status === 'COMPLETED' ? (
                             <div className="p-4 bg-green-100 rounded-full shadow-inner"><CheckCircle className="h-8 w-8 text-green-600" /></div>
@@ -91,10 +91,10 @@ export function StripeOnboard({ user }: { user: User }) {
                             <div className="p-4 bg-amber-100 rounded-full shadow-inner"><AlertTriangle className="h-8 w-8 text-amber-600" /></div>
                         )}
                         <div className="space-y-1">
-                            <p className="text-sm font-black uppercase tracking-widest text-foreground">Stripe Connect Express</p>
+                            <p className="text-sm font-bold text-foreground">Stripe Connect Express</p>
                             <div className="flex items-center gap-2">
-                                <p className="text-[10px] font-bold text-muted-foreground uppercase">Current Protocol Status:</p>
-                                <Badge variant={status === 'COMPLETED' ? 'default' : 'secondary'} className="rounded-none h-6 text-[10px] font-black uppercase tracking-[0.2em] px-3">
+                                <p className="text-xs font-bold text-muted-foreground">Current Protocol Status:</p>
+                                <Badge variant={status === 'COMPLETED' ? 'default' : 'secondary'} className="h-6 text-xs font-bold px-3">
                                     {status.replace('_', ' ')}
                                 </Badge>
                             </div>
@@ -103,7 +103,7 @@ export function StripeOnboard({ user }: { user: User }) {
                      <Button 
                         onClick={createAccountAndRedirect} 
                         disabled={loading || status === 'COMPLETED'}
-                        className="rounded-none font-black text-xs uppercase tracking-widest px-10 h-14 shadow-xl shadow-primary/20 min-w-[240px]"
+                        className="font-bold text-xs px-10 h-14 shadow-xl shadow-primary/20 min-w-[240px]"
                     >
                         {loading ? <Loader2 className="animate-spin h-5 w-5 mr-3" /> : <Zap className="h-5 w-5 mr-3"/>}
                         {status === 'COMPLETED' ? 'NODE AUTHORIZED' :
@@ -112,19 +112,19 @@ export function StripeOnboard({ user }: { user: User }) {
                 </div>
                 
                 <div className="grid md:grid-cols-2 gap-8 pt-4">
-                    <div className="p-6 border-2 border-dashed border-primary/10 rounded-none space-y-4">
-                        <h4 className="text-[11px] font-black uppercase tracking-widest text-primary flex items-center gap-2"><div className="h-1.5 w-1.5 bg-primary" /> Institutional Requirements</h4>
+                    <div className="p-6 border-2 border-dashed border-primary/10 space-y-4">
+                        <h4 className="text-xs font-bold text-primary flex items-center gap-2"><div className="h-1.5 w-1.5 bg-primary" /> Requirements</h4>
                         <ul className="space-y-3">
-                            <li className="flex items-center gap-3 text-[10px] font-bold uppercase opacity-60">
-                                <div className={cn("h-4 w-4 rounded-full border flex items-center justify-center", status === 'COMPLETED' ? "bg-primary border-primary text-white" : "border-primary/20")}>{status === 'COMPLETED' && <Check size={10}/>}</div>
+                            <li className="flex items-center gap-3 text-xs font-bold opacity-60">
+                                <div className={cn("h-4 w-4 rounded-full border flex items-center justify-center", status === 'COMPLETED' ? "bg-primary border-primary text-primary-foreground" : "border-primary/20")}>{status === 'COMPLETED' && <Check size={10}/>}</div>
                                 Onboarding Protocol Finalized
                             </li>
-                            <li className="flex items-center gap-3 text-[10px] font-bold uppercase opacity-60">
-                                <div className={cn("h-4 w-4 rounded-full border flex items-center justify-center", user.kycStatus === 'APPROVED' ? "bg-primary border-primary text-white" : "border-primary/20")}>{user.kycStatus === 'APPROVED' && <Check size={10}/>}</div>
-                                Identity Node Verified (KYC)
+                            <li className="flex items-center gap-3 text-xs font-bold opacity-60">
+                                <div className={cn("h-4 w-4 rounded-full border flex items-center justify-center", user.kycStatus === 'APPROVED' ? "bg-primary border-primary text-primary-foreground" : "border-primary/20")}>{user.kycStatus === 'APPROVED' && <Check size={10}/>}</div>
+                                Identity Verified (KYC)
                             </li>
-                            <li className="flex items-center gap-3 text-[10px] font-bold uppercase opacity-60">
-                                <div className={cn("h-4 w-4 rounded-full border flex items-center justify-center", status === 'COMPLETED' ? "bg-primary border-primary text-white" : "border-primary/20")}>{status === 'COMPLETED' && <Check size={10}/>}</div>
+                            <li className="flex items-center gap-3 text-xs font-bold opacity-60">
+                                <div className={cn("h-4 w-4 rounded-full border flex items-center justify-center", status === 'COMPLETED' ? "bg-primary border-primary text-primary-foreground" : "border-primary/20")}>{status === 'COMPLETED' && <Check size={10}/>}</div>
                                 Capital Exit Authorization
                             </li>
                         </ul>
@@ -133,10 +133,10 @@ export function StripeOnboard({ user }: { user: User }) {
                         <div className="scanning-line absolute inset-0 opacity-10 pointer-events-none"></div>
                         <div className="flex items-center gap-3 text-primary relative z-10">
                             <Info size={18} />
-                            <h4 className="text-[10px] font-black uppercase tracking-[0.3em]">Commercial Advisory</h4>
+                            <h4 className="text-xs font-bold">Commercial Advisory</h4>
                         </div>
-                        <p className="text-[11px] font-medium leading-loose text-white/60 uppercase relative z-10">
-                            Verification is handled via the Global Intelligence Layer. Ensure your business documentation nodes are synchronized before initializing the disbursement cycle.
+                        <p className="text-xs font-medium leading-loose text-white/60 relative z-10">
+                            Verification is handled via the Global AI. Ensure your business documentation are synchronized before initializing the disbursement cycle.
                         </p>
                     </div>
                 </div>

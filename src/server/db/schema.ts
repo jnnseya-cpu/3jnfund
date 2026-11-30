@@ -173,6 +173,9 @@ export const projects = pgTable(
     submittedAt: timestamp('submitted_at', { withTimezone: true }),
     launchedAt: timestamp('launched_at', { withTimezone: true }),
     endDate: timestamp('end_date', { withTimezone: true }),
+    /** Set when the raise ends: SUCCESS (paid out) or FAILED (investors refunded). */
+    outcome: varchar('outcome', { length: 20 }),
+    closedAt: timestamp('closed_at', { withTimezone: true }),
     ...timestamps,
   },
   (t) => ({
@@ -426,3 +429,53 @@ export const agentRuns = pgTable(
   })
 );
 export type AgentRunRow = typeof agentRuns.$inferSelect;
+
+/* -------------------------------------------------------------------------- */
+/* Risk assessments (AI) and founder payouts                                   */
+/* -------------------------------------------------------------------------- */
+
+export const riskAssessments = pgTable(
+  'risk_assessments',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    projectId: uuid('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
+    /** LOWER | MODERATE | HIGH | VERY_HIGH (relative to other deals on the platform). */
+    level: varchar('level', { length: 12 }).notNull(),
+    /** 0-100, higher is riskier. */
+    score: integer('score').notNull(),
+    dimensions: jsonb('dimensions').$type<{ key: string; label: string; score: number; note: string }[]>().notNull(),
+    keyRisks: jsonb('key_risks').$type<{ title: string; severity: string; detail: string; mitigation: string }[]>().notNull(),
+    strengths: jsonb('strengths').$type<string[]>().notNull().default([]),
+    questionsForFounder: jsonb('questions_for_founder').$type<string[]>().notNull().default([]),
+    summary: text('summary').notNull(),
+    provider: varchar('provider', { length: 20 }),
+    model: varchar('model', { length: 80 }),
+    agentRunId: uuid('agent_run_id'),
+    /** Sample data from the development seed; never shown as a real assessment. */
+    isSample: boolean('is_sample').notNull().default(false),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ projectIdx: index('risk_assessments_project_idx').on(t.projectId, t.createdAt) })
+);
+export type RiskAssessmentRow = typeof riskAssessments.$inferSelect;
+
+export const payouts = pgTable(
+  'payouts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    projectId: uuid('project_id').notNull().references(() => projects.id, { onDelete: 'restrict' }),
+    ownerId: uuid('owner_id').notNull().references(() => users.id, { onDelete: 'restrict' }),
+    currency: varchar('currency', { length: 3 }).notNull(),
+    /** Total raised from investors (excluding their 2% processing fees). */
+    grossAmount: bigint('gross_amount', { mode: 'number' }).notNull(),
+    successFee: bigint('success_fee', { mode: 'number' }).notNull(),
+    netAmount: bigint('net_amount', { mode: 'number' }).notNull(),
+    /** PENDING | WAITING_FOR_ACCOUNT | PAID | FAILED */
+    status: varchar('status', { length: 24 }).notNull().default('PENDING'),
+    transferReference: varchar('transfer_reference', { length: 120 }),
+    error: text('error'),
+    paidAt: timestamp('paid_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => ({ projectIdx: uniqueIndex('payouts_project_idx').on(t.projectId) })
+);

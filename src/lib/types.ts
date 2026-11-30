@@ -39,8 +39,22 @@ export interface User {
   risk_tolerance?: 'low' | 'medium' | 'high';
 }
 
+export type RiskLevel = 'LOWER' | 'MODERATE' | 'HIGH' | 'VERY_HIGH';
+export interface ProjectRisk {
+  level: RiskLevel;
+  score: number;
+  summary: string;
+  assessedAt: string;
+  isSample: boolean;
+  dimensions?: { key: string; label: string; score: number; note: string }[];
+  keyRisks?: { title: string; severity: string; detail: string; mitigation: string }[];
+  strengths?: string[];
+  questionsForFounder?: string[];
+}
+
 export interface Project {
   id: string;
+  risk?: ProjectRisk;
   ownerId: string;
   ownerName: string;
   status: DeploymentStatus;

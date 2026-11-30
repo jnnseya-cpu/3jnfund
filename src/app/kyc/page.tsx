@@ -1,48 +1,221 @@
 'use client';
 
-import Header from '@/components/header';
-import Footer from '@/components/footer';
-import { AuthWrapper } from '@/lib/auth';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
-import { User, ShieldCheck, AlertCircle } from 'lucide-react';
-import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
+import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowRight, BadgeCheck, Camera, CheckCircle2, Clock, FileText, Loader2, ShieldCheck, Upload, XCircle } from 'lucide-react';
+import { AuthWrapper, useAuth } from '@/lib/auth';
+import { apiRequest } from '@/lib/api-client';
+import { uploadFile } from '@/lib/storage-service';
+import { countries } from '@/lib/countries';
+import { LuxNav } from '@/components/landing/nav';
+import { cn } from '@/lib/utils';
+
+type KycStatus = { status: 'NOT_STARTED' | 'SUBMITTED' | 'APPROVED' | 'REJECTED'; adminNotes?: string | null; createdAt?: string };
+type Slot = 'documentFront' | 'documentBack' | 'selfie' | 'proofOfAddress';
+type Uploaded = { id: string; name: string; preview?: string };
+
+const DOCS = [
+  { value: 'passport', label: 'Passport', needsBack: false },
+  { value: 'national_id', label: 'National ID card', needsBack: true },
+  { value: 'driving_licence', label: 'Driving licence', needsBack: true },
+] as const;
+
+function UploadBox({ label, hint, icon: Icon, value, onFile, busy, accept = 'image/jpeg,image/png,image/webp,application/pdf', capture }: {
+  label: string; hint: string; icon: typeof Upload; value?: Uploaded; onFile: (f: File) => void; busy: boolean; accept?: string; capture?: 'user' | 'environment';
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+  return (
+    <button
+      type="button"
+      onClick={() => ref.current?.click()}
+      className={cn('relative flex min-h-[150px] w-full flex-col items-center justify-center overflow-hidden rounded-2xl border-2 border-dashed p-4 text-center transition-colors', value ? 'border-[#0aac23]/60 bg-[#0aac23]/[0.06]' : 'border-white/15 hover:border-white/35')}
+    >
+      <input ref={ref} type="file" accept={accept} capture={capture} className="sr-only" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
+      {value?.preview ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={value.preview} alt="" className="absolute inset-0 h-full w-full object-cover opacity-35" />
+      ) : null}
+      <span className="relative flex flex-col items-center">
+        {busy ? <Loader2 className="animate-spin" /> : value ? <CheckCircle2 className="text-[#0aac23]" /> : <Icon className="text-[hsl(var(--lux-muted))]" />}
+        <span className="mt-2 font-bold">{label}</span>
+        <span className="mt-1 text-xs text-[hsl(var(--lux-muted))]">{value ? `${value.name} · tap to replace` : hint}</span>
+      </span>
+    </button>
+  );
+}
+
+function KycFlow() {
+  const { user, refreshUser } = useAuth();
+  const [status, setStatus] = useState<KycStatus | null>(null);
+  const [form, setForm] = useState({ firstName: '', lastName: '', dateOfBirth: '', country: user?.country ?? '', address: '', documentType: 'passport' as (typeof DOCS)[number]['value'] });
+  const [files, setFiles] = useState<Partial<Record<Slot, Uploaded>>>({});
+  const [uploading, setUploading] = useState<Slot | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [retry, setRetry] = useState(false);
+
+  useEffect(() => {
+    apiRequest<KycStatus>('/kyc/status').then(setStatus).catch(() => setStatus({ status: 'NOT_STARTED' }));
+    if (user?.name) {
+      const [first, ...rest] = user.name.split(' ');
+      setForm((f) => ({ ...f, firstName: f.firstName || first, lastName: f.lastName || rest.join(' ') }));
+    }
+  }, [user?.name]);
+
+  // While the AI compliance agent reviews, check back every few seconds.
+  useEffect(() => {
+    if (status?.status !== 'SUBMITTED') return;
+    const t = setInterval(async () => {
+      const s = await apiRequest<KycStatus>('/kyc/status').catch(() => null);
+      if (s && s.status !== 'SUBMITTED') {
+        setStatus(s);
+        refreshUser();
+      }
+    }, 5000);
+    return () => clearInterval(t);
+  }, [status?.status, refreshUser]);
+
+  const doc = DOCS.find((d) => d.value === form.documentType)!;
+  const ready = form.firstName && form.lastName && form.dateOfBirth && form.country && form.address.length >= 5 && files.documentFront && files.selfie && (!doc.needsBack || files.documentBack);
+
+  async function onFile(slot: Slot, file: File) {
+    setError(null);
+    if (file.size > 10 * 1024 * 1024) return setError('Files must be 10 MB or smaller.');
+    setUploading(slot);
+    const res = await uploadFile(file, 'kyc');
+    setUploading(null);
+    if (!res.success || !res.id) return setError(res.error ?? 'Upload failed. Please try again.');
+    setFiles((f) => ({ ...f, [slot]: { id: res.id!, name: file.name, preview: file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined } }));
+  }
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!ready) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await apiRequest('/kyc/submit', {
+        method: 'POST',
+        body: {
+          ...form,
+          documentFrontFileId: files.documentFront!.id,
+          documentBackFileId: doc.needsBack ? files.documentBack?.id : undefined,
+          selfieFileId: files.selfie!.id,
+          proofOfAddressFileId: files.proofOfAddress?.id,
+        },
+      });
+      setStatus({ status: 'SUBMITTED' });
+      setRetry(false);
+      await refreshUser();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Submission failed. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!status) return <div className="flex h-64 items-center justify-center"><Loader2 className="animate-spin" /></div>;
+
+  if (status.status === 'APPROVED') {
+    return (
+      <div className="panel mx-auto max-w-xl p-10 text-center">
+        <BadgeCheck size={56} className="mx-auto text-[#0aac23]" />
+        <h1 className="font-display mt-5 text-4xl">You&apos;re verified.</h1>
+        <p className="mt-3 text-[hsl(var(--lux-muted))]">You can now invest in opportunities{user?.role === 'PROJECT_OWNER' ? ' and launch your raise' : ''}.</p>
+        <Link href={user?.role === 'PROJECT_OWNER' ? '/dashboard/create-project' : '/projects'} className="btn-gold mt-8">{user?.role === 'PROJECT_OWNER' ? 'Start your raise' : 'Browse opportunities'} <ArrowRight size={16} /></Link>
+      </div>
+    );
+  }
+
+  if (status.status === 'SUBMITTED') {
+    return (
+      <div className="panel mx-auto max-w-xl p-10 text-center">
+        <Clock size={52} className="mx-auto text-[#7cc4ff]" />
+        <h1 className="font-display mt-5 text-4xl">We&apos;re checking your documents.</h1>
+        <p className="mt-3 text-[hsl(var(--lux-muted))]">Our compliance team, helped by AI, is reviewing your application. Most checks finish within minutes; some take up to one working day. This page updates by itself.</p>
+        <Loader2 className="mx-auto mt-6 animate-spin text-[hsl(var(--lux-muted))]" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl">
+      {status.status === 'REJECTED' && !retry ? (
+        <div className="panel mb-6 border-[#eb6263]/40 p-6">
+          <p className="flex items-center gap-2 font-bold text-[#ff8a8a]"><XCircle size={18} /> Your verification needs another look</p>
+          {status.adminNotes && <p className="mt-2 text-sm text-[hsl(var(--lux-text)/0.85)]">{status.adminNotes}</p>}
+          <button onClick={() => setRetry(true)} className="btn-gold mt-4 !h-10">Try again</button>
+        </div>
+      ) : null}
+
+      {(status.status !== 'REJECTED' || retry) && (
+        <form onSubmit={submit} className="space-y-6">
+          <div>
+            <p className="eyebrow"><ShieldCheck size={13} /> Identity verification</p>
+            <h1 className="font-display mt-3 text-4xl sm:text-5xl">Verify your identity.</h1>
+            <p className="mt-3 text-[hsl(var(--lux-muted))]">Required by law before you invest or raise. It takes about two minutes. Your documents are encrypted in transit and only our compliance team can see them.</p>
+          </div>
+
+          <section className="panel space-y-4 p-6">
+            <h2 className="text-lg font-bold">1. Your details</h2>
+            <p className="text-sm text-[hsl(var(--lux-muted))]">Exactly as they appear on your ID.</p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="text-sm">First name<input required value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} className="field mt-1 w-full" autoComplete="given-name" /></label>
+              <label className="text-sm">Last name<input required value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} className="field mt-1 w-full" autoComplete="family-name" /></label>
+              <label className="text-sm">Date of birth<input required type="date" value={form.dateOfBirth} onChange={(e) => setForm({ ...form, dateOfBirth: e.target.value })} className="field mt-1 w-full" autoComplete="bday" /></label>
+              <label className="text-sm">Country of residence
+                <select required value={form.country} onChange={(e) => setForm({ ...form, country: e.target.value })} className="field mt-1 w-full">
+                  <option value="">Select</option>
+                  {countries.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </label>
+            </div>
+            <label className="block text-sm">Home address<input required value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="field mt-1 w-full" autoComplete="street-address" placeholder="Street, city, postcode" /></label>
+          </section>
+
+          <section className="panel space-y-4 p-6">
+            <h2 className="text-lg font-bold">2. Photo ID</h2>
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Document type">
+              {DOCS.map((d) => (
+                <button key={d.value} type="button" className="chip" aria-pressed={form.documentType === d.value} onClick={() => setForm({ ...form, documentType: d.value })}>{d.label}</button>
+              ))}
+            </div>
+            <div className={cn('grid gap-4', doc.needsBack && 'sm:grid-cols-2')}>
+              <UploadBox label={doc.needsBack ? 'Front of document' : 'Photo page'} hint="Clear photo, all four corners visible" icon={FileText} value={files.documentFront} busy={uploading === 'documentFront'} onFile={(f) => onFile('documentFront', f)} capture="environment" />
+              {doc.needsBack && <UploadBox label="Back of document" hint="Clear photo of the reverse" icon={FileText} value={files.documentBack} busy={uploading === 'documentBack'} onFile={(f) => onFile('documentBack', f)} capture="environment" />}
+            </div>
+          </section>
+
+          <section className="panel space-y-4 p-6">
+            <h2 className="text-lg font-bold">3. Selfie and proof of address</h2>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <UploadBox label="Selfie" hint="Face the camera, good light, no hat or glasses" icon={Camera} value={files.selfie} busy={uploading === 'selfie'} onFile={(f) => onFile('selfie', f)} accept="image/jpeg,image/png,image/webp" capture="user" />
+              <UploadBox label="Proof of address (optional)" hint="Utility bill or bank statement from the last 3 months" icon={Upload} value={files.proofOfAddress} busy={uploading === 'proofOfAddress'} onFile={(f) => onFile('proofOfAddress', f)} />
+            </div>
+          </section>
+
+          {error && <p role="alert" className="rounded-xl border border-[#eb6263]/40 bg-[#eb6263]/10 p-3 text-sm text-[#ff8a8a]">{error}</p>}
+          <button type="submit" disabled={!ready || busy || !!uploading} className="btn-gold w-full justify-center disabled:opacity-40">
+            {busy ? <Loader2 size={16} className="animate-spin" /> : <>Submit for verification <ArrowRight size={16} /></>}
+          </button>
+          <p className="text-center text-xs text-[hsl(var(--lux-faint))]">By submitting you confirm the documents are genuine and belong to you. See our <Link href="/privacy" className="underline">privacy policy</Link>.</p>
+        </form>
+      )}
+    </div>
+  );
+}
 
 export default function KycPage() {
   return (
-    <AuthWrapper>
-      <div className="flex flex-col min-h-screen bg-background">
-        <Header />
-        <main className="flex-grow container mx-auto px-4 py-20">
-          <div className="max-w-2xl mx-auto space-y-8">
-            <div className="text-center space-y-4">
-              <h1 className="text-4xl font-black uppercase tracking-tighter">Identity Verification</h1>
-              <p className="text-muted-foreground font-bold uppercase text-xs tracking-widest opacity-60">Mandatory Sovereign Capital Guard</p>
-            </div>
-            
-            <Card className="rounded-none border-2 border-primary/10 shadow-2xl">
-              <CardHeader className="bg-secondary/10 border-b">
-                <CardTitle className="text-xs font-black uppercase tracking-[0.2em] flex items-center gap-2">
-                  <ShieldCheck className="text-primary" /> Verification Node
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="p-10 text-center">
-                 <div className="p-8 border-2 border-dashed border-primary/10 mb-8 rounded-none">
-                    <User className="h-12 w-12 mx-auto text-primary opacity-20 mb-4" />
-                    <p className="text-sm font-bold uppercase tracking-tight">Deployment Ready: Awaiting Ingestion</p>
-                 </div>
-                 <Alert variant="default" className="bg-primary/5 border-primary/20 rounded-none text-left">
-                    <AlertCircle className="h-4 w-4 text-primary" />
-                    <AlertTitle className="text-[10px] font-black uppercase">Institutional Requirement</AlertTitle>
-                    <AlertDescription className="text-[11px] font-bold uppercase leading-relaxed text-muted-foreground">
-                      Pass identity verification to enable capital deployment nodes and yield distributions.
-                    </AlertDescription>
-                 </Alert>
-              </CardContent>
-            </Card>
-          </div>
-        </main>
-        <Footer />
-      </div>
-    </AuthWrapper>
+    <div className="lux min-h-screen">
+      <LuxNav />
+      <main className="glow relative px-6 pb-24 pt-32">
+        <div className="relative z-10">
+          <AuthWrapper>
+            <KycFlow />
+          </AuthWrapper>
+        </div>
+      </main>
+    </div>
   );
 }

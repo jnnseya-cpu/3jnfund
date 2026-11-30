@@ -7,8 +7,10 @@ import type { Project } from '@/lib/types';
 import { DEAL_TYPES, SECTOR_FILTERS, dealTypeLabel } from '@/lib/project-options';
 import { DEAL_COLORS, ProgressBar, ProgressRing, formatMoney } from '@/components/charts';
 import { cn } from '@/lib/utils';
+import { RiskBadge, RISK_LEVELS, RISK_META } from '@/components/risk';
 
 export type MarketFilters = {
+  risk: string;
   q: string;
   sector: string;
   type: string;
@@ -17,7 +19,7 @@ export type MarketFilters = {
   sort: string;
 };
 
-export const EMPTY_FILTERS: MarketFilters = { q: '', sector: '', type: '', stage: '', country: '', sort: 'newest' };
+export const EMPTY_FILTERS: MarketFilters = { q: '', sector: '', type: '', stage: '', country: '', risk: '', sort: 'newest' };
 
 const SORTS = [
   { value: 'newest', label: 'Newest' },
@@ -85,6 +87,7 @@ export function ProjectCard({ project }: { project: Project }) {
           <ArrowUpRight size={18} className="mt-1 shrink-0 text-[hsl(var(--lux-muted))] transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-white" />
         </h3>
         <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-[hsl(var(--lux-muted))]">{project.shortSummary}</p>
+        <div className="mt-3"><RiskBadge risk={project.risk} /></div>
 
         <div className="mt-auto pt-5">
           <div className="mb-2 flex items-baseline justify-between">
@@ -196,7 +199,7 @@ export function Marketplace({
           </div>
         </div>
 
-        <div className={cn('mt-3 grid gap-3 sm:grid-cols-3', !showMore && 'hidden lg:grid')}>
+        <div className={cn('mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4', !showMore && 'hidden lg:grid')}>
           <select aria-label="Stage" value={filters.stage} onChange={(e) => set({ stage: e.target.value })} className="field">
             <option value="">Any stage</option>
             {facets.stages.map((s) => <option key={s} value={s}>{s}</option>)}
@@ -204,6 +207,10 @@ export function Marketplace({
           <select aria-label="Country" value={filters.country} onChange={(e) => set({ country: e.target.value })} className="field">
             <option value="">Any country</option>
             {facets.countries.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+          <select aria-label="Risk level" value={filters.risk} onChange={(e) => set({ risk: e.target.value })} className="field">
+            <option value="">Any risk level</option>
+            {RISK_LEVELS.map((r) => <option key={r} value={r}>{RISK_META[r].label}</option>)}
           </select>
           <select aria-label="Sort by" value={filters.sort} onChange={(e) => set({ sort: e.target.value })} className="field">
             {SORTS.map((s) => <option key={s.value} value={s.value}>Sort: {s.label}</option>)}

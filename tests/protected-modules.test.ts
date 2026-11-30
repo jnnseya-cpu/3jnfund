@@ -28,10 +28,11 @@ describe("Institutional Integrity: Protected Project Owner Modules", () => {
     });
   });
 
-  it("should ensure AI Strategic Tools section is active in Project Owner Dashboard", () => {
-    const dashboardPath = path.resolve(process.cwd(), "src/components/dashboards/project-owner-dashboard.tsx");
-    const content = fs.readFileSync(dashboardPath, "utf-8");
-    expect(content).toContain("AI Strategic Tools");
+  it("should ensure the AI tools are reachable from the founder dashboard navigation", () => {
+    const content = fs.readFileSync(path.resolve(process.cwd(), "src/app/dashboard/layout.tsx"), "utf-8");
+    for (const tool of ["niche-finder", "readiness", "suggest-terms", "financial-projections", "create-campaign"]) {
+      expect(content).toContain(`/dashboard/${tool}`);
+    }
   });
 
   it("should ensure ACU Monetization check is present in AI Gateway", () => {

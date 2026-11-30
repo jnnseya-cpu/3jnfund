@@ -16,7 +16,7 @@ type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
 export default async function ProjectsPage({ searchParams }: Props) {
   const sp = await searchParams;
-  const initial = { sector: sp.sector ?? '', type: sp.type ?? '', stage: sp.stage ?? '', country: sp.country ?? '', q: sp.q ?? '' };
+  const initial = { sector: sp.sector ?? '', type: sp.type ?? '', stage: sp.stage ?? '', country: sp.country ?? '', q: sp.q ?? '', risk: sp.risk ?? '' };
   let projects: Project[] = [];
   let facets = { countries: [] as string[], stages: [] as string[] };
   try {

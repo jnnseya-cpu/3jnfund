@@ -258,3 +258,122 @@ export function StatTile({ label, value, note, accent }: { label: string; value:
     </div>
   );
 }
+
+/* -------------------------------------------------------------------------- */
+/* Area line: one series over time, with crosshair + tooltip.                  */
+/* -------------------------------------------------------------------------- */
+
+export function AreaLine({
+  points,
+  color = 'var(--viz-1)',
+  height = 180,
+  format = (v: number) => v.toLocaleString('en-GB'),
+  labelFor = (x: string) => x,
+  target,
+  targetLabel,
+}: {
+  points: { x: string; y: number }[];
+  color?: string;
+  height?: number;
+  format?: (v: number) => string;
+  labelFor?: (x: string) => string;
+  target?: number;
+  targetLabel?: string;
+}) {
+  const [hover, setHover] = useState<number | null>(null);
+  if (points.length === 0) return <div className="flex items-center justify-center text-sm text-[hsl(var(--lux-muted))]" style={{ height }}>No activity yet.</div>;
+  const W = 600;
+  const H = height;
+  const pad = 8;
+  const max = Math.max(1, target ?? 0, ...points.map((p) => p.y)) * 1.08;
+  const xs = (i: number) => (points.length === 1 ? W / 2 : pad + (i / (points.length - 1)) * (W - 2 * pad));
+  const ys = (v: number) => H - pad - (v / max) * (H - 2 * pad);
+  const line = points.map((p, i) => `${i ? 'L' : 'M'}${xs(i).toFixed(1)},${ys(p.y).toFixed(1)}`).join(' ');
+  const area = `${line} L${xs(points.length - 1).toFixed(1)},${H - pad} L${xs(0).toFixed(1)},${H - pad} Z`;
+  const gid = `g${Math.abs(color.split('').reduce((a, c) => a * 31 + c.charCodeAt(0), 7)) % 1e6}`;
+
+  return (
+    <div className="relative" onMouseLeave={() => setHover(null)}>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        className="h-auto w-full"
+        role="img"
+        aria-label="Trend over time"
+        onMouseMove={(e) => {
+          const r = (e.currentTarget as SVGSVGElement).getBoundingClientRect();
+          const rel = ((e.clientX - r.left) / r.width) * W;
+          let best = 0;
+          points.forEach((_, i) => {
+            if (Math.abs(xs(i) - rel) < Math.abs(xs(best) - rel)) best = i;
+          });
+          setHover(best);
+        }}
+      >
+        <defs>
+          <linearGradient id={gid} x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0%" stopColor={color} stopOpacity="0.35" />
+            <stop offset="100%" stopColor={color} stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        {[0.25, 0.5, 0.75].map((f) => <line key={f} x1={pad} x2={W - pad} y1={pad + f * (H - 2 * pad)} y2={pad + f * (H - 2 * pad)} stroke="var(--viz-grid)" strokeWidth="1" />)}
+        <line x1={pad} x2={W - pad} y1={H - pad} y2={H - pad} stroke="#3a4560" strokeWidth="1" />
+        {target !== undefined && (
+          <>
+            <line x1={pad} x2={W - pad} y1={ys(target)} y2={ys(target)} stroke="#9aa6c4" strokeWidth="1.5" strokeDasharray="5 5" />
+            {targetLabel && <text x={W - pad} y={ys(target) - 6} textAnchor="end" fontSize="11" fill="#9aa6c4">{targetLabel}</text>}
+          </>
+        )}
+        <path d={area} fill={`url(#${gid})`} />
+        <path d={line} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+        {hover !== null && (
+          <>
+            <line x1={xs(hover)} x2={xs(hover)} y1={pad} y2={H - pad} stroke="#9aa6c4" strokeWidth="1" />
+            <circle cx={xs(hover)} cy={ys(points[hover].y)} r="5" fill={color} stroke="#0f1629" strokeWidth="2" />
+          </>
+        )}
+        {points.length === 1 && <circle cx={xs(0)} cy={ys(points[0].y)} r="5" fill={color} />}
+      </svg>
+      {hover !== null && (
+        <div className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 rounded-xl border border-white/10 bg-[#0b1122] px-3 py-2 text-xs shadow-xl" style={{ left: `${(xs(hover) / W) * 100}%` }}>
+          <p className="text-[hsl(var(--lux-muted))]">{labelFor(points[hover].x)}</p>
+          <p className="tnum font-bold">{format(points[hover].y)}</p>
+        </div>
+      )}
+      <div className="mt-1 flex justify-between text-[0.7rem] text-[hsl(var(--lux-muted))]">
+        <span>{labelFor(points[0].x)}</span>
+        {points.length > 1 && <span>{labelFor(points[points.length - 1].x)}</span>}
+      </div>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Daily bars: one measure per day.                                            */
+/* -------------------------------------------------------------------------- */
+
+export function DailyBars({ data, color = 'var(--viz-1)', format = (v: number) => v.toLocaleString('en-GB'), height = 140 }: { data: { day: string; value: number }[]; color?: string; format?: (v: number) => string; height?: number }) {
+  const [hover, setHover] = useState<number | null>(null);
+  const max = Math.max(1, ...data.map((d) => d.value));
+  const label = (d: string) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  return (
+    <div className="relative" onMouseLeave={() => setHover(null)}>
+      <div className="flex items-end gap-[3px] border-b border-[#3a4560]" style={{ height }}>
+        {data.map((d, i) => (
+          <div key={d.day} className="flex h-full flex-1 items-end" onMouseEnter={() => setHover(i)}>
+            <div className="w-full rounded-t-[3px]" style={{ height: d.value ? `${Math.max(3, (d.value / max) * 100)}%` : 2, background: d.value ? color : 'var(--viz-grid)', filter: hover === i ? 'brightness(1.3)' : undefined }} />
+          </div>
+        ))}
+      </div>
+      <div className="mt-1 flex justify-between text-[0.7rem] text-[hsl(var(--lux-muted))]">
+        <span>{label(data[0]?.day ?? new Date().toISOString())}</span>
+        <span>{label(data[data.length - 1]?.day ?? new Date().toISOString())}</span>
+      </div>
+      {hover !== null && data[hover] && (
+        <div className="pointer-events-none absolute -top-2 z-10 -translate-x-1/2 -translate-y-full rounded-xl border border-white/10 bg-[#0b1122] px-3 py-2 text-xs shadow-xl" style={{ left: `${((hover + 0.5) / data.length) * 100}%` }}>
+          <p className="text-[hsl(var(--lux-muted))]">{label(data[hover].day)}</p>
+          <p className="tnum font-bold">{format(data[hover].value)}</p>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -40,19 +40,19 @@ export default function InvestmentLedgerPage() {
       <CardHeader className="p-0">
         <div className="flex items-center gap-3 mb-2">
             <div className="h-2 w-2 rounded-full bg-primary animate-pulse" />
-            <span className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Global Capital Flow Active</span>
+            <span className="text-xs font-bold text-primary">Global Capital Flow Active</span>
         </div>
-        <CardTitle className="text-3xl font-black uppercase tracking-tighter">Investment Ledger</CardTitle>
-        <CardDescription className="text-xs font-bold uppercase tracking-widest opacity-60">Immutable record of all sovereign capital transit nodes.</CardDescription>
+        <CardTitle className="text-3xl font-bold">Investments</CardTitle>
+        <CardDescription className="text-xs font-bold opacity-60">Immutable record of all sovereign capital payments.</CardDescription>
       </CardHeader>
 
-      <Card className="rounded-none border-primary/10 shadow-2xl">
+      <Card className="border-primary/10 shadow-2xl">
         <CardHeader className="border-b bg-secondary/10 flex flex-row items-center justify-between py-4">
             <div className="flex items-center gap-4 flex-1">
                 <Search className="h-4 w-4 text-muted-foreground" />
                 <Input 
-                    placeholder="Search by Asset or Stakeholder Node ID..." 
-                    className="rounded-none border-none bg-transparent text-[11px] font-bold uppercase tracking-widest max-w-md focus-visible:ring-0"
+                    placeholder="Search by Asset or Stakeholder ID..." 
+                    className="border-none bg-transparent text-xs font-bold max-w-md focus-visible:ring-0"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
                 />
@@ -61,11 +61,11 @@ export default function InvestmentLedgerPage() {
         <CardContent className="p-0">
             <Table>
                 <TableHeader className="bg-muted/50"><TableRow>
-                    <TableHead className="text-[9px] font-black uppercase tracking-widest pl-8">Specification</TableHead>
-                    <TableHead className="text-[9px] font-black uppercase tracking-widest">Stakeholder</TableHead>
-                    <TableHead className="text-[9px] font-black uppercase tracking-widest">Status node</TableHead>
-                    <TableHead className="text-[9px] font-black uppercase tracking-widest text-right">Commitment</TableHead>
-                    <TableHead className="text-[9px] font-black uppercase tracking-widest text-right pr-8">Fee (2%)</TableHead>
+                    <TableHead className="text-xs font-bold pl-8">Project</TableHead>
+                    <TableHead className="text-xs font-bold">Stakeholder</TableHead>
+                    <TableHead className="text-xs font-bold">Status</TableHead>
+                    <TableHead className="text-xs font-bold text-right">Commitment</TableHead>
+                    <TableHead className="text-xs font-bold text-right pr-8">Fee (2%)</TableHead>
                 </TableRow></TableHeader>
                 <TableBody>
                     {loading ? (
@@ -73,19 +73,19 @@ export default function InvestmentLedgerPage() {
                     ) : filtered.length > 0 ? filtered.map((inv) => (
                         <TableRow key={inv.id} className="hover:bg-primary/5 transition-colors">
                             <TableCell className="pl-8">
-                                <div className="font-black text-xs uppercase tracking-tight">{inv.project?.title || 'Unknown Asset'}</div>
-                                <div className="text-[9px] font-bold text-muted-foreground uppercase">{inv.project?.type} NODE</div>
+                                <div className="font-bold text-xs">{inv.project?.title || 'Unknown Asset'}</div>
+                                <div className="text-xs font-bold text-muted-foreground">{inv.project?.type} NODE</div>
                             </TableCell>
                             <TableCell>
-                                <div className="text-[10px] font-black uppercase tracking-tight">ID: {inv.investorId.slice(0,12)}</div>
+                                <div className="text-xs font-bold">ID: {inv.investorId.slice(0,12)}</div>
                             </TableCell>
                             <TableCell>
-                                <Badge className="rounded-none text-[8px] font-black uppercase tracking-widest">{inv.status}</Badge>
+                                <Badge className="text-xs font-bold">{inv.status}</Badge>
                             </TableCell>
-                            <TableCell className="text-right font-black text-xs">{formatCurrency(inv.investmentAmount)}</TableCell>
-                            <TableCell className="text-right pr-8 font-black text-xs text-muted-foreground">{formatCurrency(inv.investorProcessingFeeAmount ?? 0)}</TableCell>
+                            <TableCell className="text-right font-bold text-xs">{formatCurrency(inv.investmentAmount)}</TableCell>
+                            <TableCell className="text-right pr-8 font-bold text-xs text-muted-foreground">{formatCurrency(inv.investorProcessingFeeAmount ?? 0)}</TableCell>
                         </TableRow>
-                    )) : (<TableRow><TableCell colSpan={5} className="h-48 text-center text-[10px] font-bold uppercase opacity-30">No investment nodes detected.</TableCell></TableRow>)}
+                    )) : (<TableRow><TableCell colSpan={5} className="h-48 text-center text-xs font-bold opacity-30">No investment detected.</TableCell></TableRow>)}
                 </TableBody>
             </Table>
         </CardContent>

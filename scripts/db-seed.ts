@@ -79,6 +79,8 @@ async function main() {
   if (ids.length) {
     const projIds = (await db.select({ id: schema.projects.id }).from(schema.projects).where(inArray(schema.projects.ownerId, ids))).map((p) => p.id);
     if (projIds.length) await db.delete(schema.investments).where(inArray(schema.investments.projectId, projIds));
+    if (projIds.length) await db.delete(schema.riskAssessments).where(inArray(schema.riskAssessments.projectId, projIds));
+    if (projIds.length) await db.delete(schema.payouts).where(inArray(schema.payouts.projectId, projIds));
     await db.delete(schema.investments).where(inArray(schema.investments.investorId, ids));
     if (projIds.length) await db.delete(schema.projects).where(inArray(schema.projects.id, projIds));
     await db.delete(schema.users).where(inArray(schema.users.id, ids));
@@ -150,6 +152,41 @@ async function main() {
       })
       .returning();
     created.push({ id: p.id, seed: s, target });
+
+    // Sample AI risk assessment (flagged isSample; real ones come from the Risk Assessor agent).
+    const stageRisk: Record<string, number> = { 'Pre-seed': 5, Seed: 4, 'Early growth': 3, Growth: 3, Established: 2 };
+    const base = stageRisk[s.stage] ?? 3;
+    const dims = [
+      ['business', 'Business model & traction', base, `${s.stage} business; traction is ${base >= 4 ? 'still early' : 'established'}.`],
+      ['financial', 'Financial health & forecasts', Math.min(5, base + (i % 2)), 'Forecasts are ambitious relative to current revenue.'],
+      ['market', 'Market & competition', 2 + (i % 3), 'Competitive local market with room for differentiation.'],
+      ['team', 'Founder & team', Math.max(1, base - 1), 'Founder is identity-verified with relevant experience.'],
+      ['execution', 'Execution & operations', base, 'Delivery depends on equipment arriving on schedule.'],
+      ['jurisdiction', 'Country, currency & regulation', s.location === 'United Kingdom' ? 2 : 3 + (i % 2), s.location === 'United Kingdom' ? 'Stable regulatory environment.' : 'Currency movements can reduce returns in GBP.'],
+      ['terms', 'Deal terms & valuation', s.type === 'Royalty' ? 2 : 3, s.type === 'Royalty' ? 'Profit share pays out before any exit.' : 'Returns depend on a future exit.'],
+      ['liquidity', 'Exit & liquidity', 5, 'Shares cannot easily be sold before an exit.'],
+    ].map(([key, label, score, note]) => ({ key: key as string, label: label as string, score: score as number, note: note as string }));
+    const avg = dims.reduce((a, d) => a + d.score, 0) / dims.length;
+    const worst = Math.max(...dims.filter((d) => d.key !== 'liquidity').map((d) => d.score)); // same rule as src/server/risk.ts
+    const score = Math.round(((0.7 * avg + 0.3 * worst - 1) / 4) * 100);
+    const level = score < 35 ? 'LOWER' : score < 55 ? 'MODERATE' : score < 75 ? 'HIGH' : 'VERY_HIGH';
+    await db.insert(schema.riskAssessments).values({
+      projectId: p.id,
+      level,
+      score,
+      dimensions: dims,
+      keyRisks: [
+        { title: 'Illiquid investment', severity: 'high', detail: 'You may not be able to sell your stake for many years.', mitigation: 'Only invest money you will not need.' },
+        { title: 'Forecast risk', severity: base >= 4 ? 'high' : 'medium', detail: 'Revenue forecasts assume strong growth.', mitigation: 'Ask for monthly sales figures for the last year.' },
+        { title: 'Currency risk', severity: s.location === 'United Kingdom' ? 'low' : 'medium', detail: 'Revenue is earned in local currency.', mitigation: 'Some costs are priced in the same currency.' },
+      ],
+      strengths: ['Identity-verified founder', `${s.investors} investors already backing it`],
+      questionsForFounder: ['What are your monthly sales for the last 12 months?', 'What happens if the raise only reaches the minimum?', 'Who are your three largest customers?'],
+      summary: `A ${s.stage.toLowerCase()} ${s.type === 'Royalty' ? 'profit-share' : s.type.toLowerCase()} opportunity in ${s.location}. The main risks are the early stage of the business and that the investment is hard to sell.`,
+      provider: null,
+      model: null,
+      isSample: true,
+    });
   }
 
   // A small portfolio for the demo investor (already counted in raised amounts).

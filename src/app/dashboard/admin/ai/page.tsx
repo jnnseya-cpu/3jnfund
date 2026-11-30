@@ -210,7 +210,7 @@ function AiControlCentre() {
   };
 
   return (
-    <div className="lux -m-4 min-h-screen rounded-none p-6 sm:-m-6 lg:p-10">
+    <div className="lux">
       <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <p className="eyebrow"><Bot size={14} /> AI operations</p>

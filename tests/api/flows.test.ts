@@ -32,6 +32,9 @@ describe('files', () => {
 
 describe('identity verification (KYC)', () => {
   it('submits with own documents and is reviewed by compliance', async () => {
+    // This test covers the human review path, so the KYC agent is switched off.
+    const settingsAdmin = await staff('ADMIN');
+    await settingsAdmin.c.req('PUT', '/api/v1/admin/ai', { agents: { 'kyc-compliance': { autonomy: 'off' } } });
     const { c, user } = await signup();
     expect((await c.get('/api/v1/kyc/status')).data.status).toBe('NOT_STARTED');
 

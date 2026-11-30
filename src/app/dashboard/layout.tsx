@@ -1,199 +1,210 @@
 'use client';
 
-import React from 'react';
 import Link from 'next/link';
-import {
-  Sidebar,
-  SidebarContent,
-  SidebarHeader,
-  SidebarInset,
-  SidebarMenu,
-  SidebarMenuItem,
-  SidebarMenuButton,
-  SidebarProvider,
-  SidebarTrigger,
-  SidebarFooter,
-} from '@/components/ui/sidebar';
-import { UserNav } from '@/components/user-nav';
-import { useAuth } from '@/lib/auth';
-import { Logo } from '@/components/logo';
-import {
-  LayoutDashboard,
-  Briefcase,
-  History,
-  Settings,
-  PlusCircle,
-  FileText,
-  MessageSquare,
-  Activity,
-  Wallet,
-  Lightbulb,
-  TrendingUp,
-  Target,
-  Calculator,
-  FilePen,
-  ShieldCheck,
-  FileSearch,
-  FileKey,
-  Sparkles,
-  Newspaper,
-  Landmark,
-  DollarSign,
-  Headset,
-  Cog,
-  Bot,
-  Zap,
-  ChevronRight,
-  Users
-} from 'lucide-react';
 import { usePathname } from 'next/navigation';
-import { Badge } from '@/components/ui/badge';
+import { useEffect, useRef, useState } from 'react';
+import {
+  Bell, Bot, Briefcase, Calculator, ClipboardCheck, Coins, Compass, FileClock, FilePen, Gauge, LayoutDashboard, Lightbulb, LogOut,
+  Menu, Newspaper, PlusCircle, Receipt, ScrollText, Settings, ShieldCheck, Target, TrendingUp, UserCheck, Users, Wallet, X, Landmark,
+} from 'lucide-react';
+import { AuthWrapper, useAuth } from '@/lib/auth';
+import { apiRequest } from '@/lib/api-client';
 import { Concierge } from '@/components/concierge';
-import { Notifications } from '@/components/notifications';
-import type { User as AppUser, UserRole } from '@/lib/types';
-import { AuthWrapper } from '@/lib/auth';
+import { Wordmark } from '@/components/landing/nav';
+import type { UserRole } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { IntelligencePulse } from '@/components/ui/intelligence-pulse';
 
-/**
- * @fileOverview Institutional Command HUD Layout (Build Pack V58).
- * Finalized navigation nodes for Project Owners and strict functional partitioning.
- * 100% compliant with the 15-node mandatory structure.
- */
+type NavItem = { href: string; icon: typeof LayoutDashboard; label: string; roles: UserRole[] | 'all'; group?: string };
 
-interface NavItem {
-  href: string;
-  icon: React.ElementType;
-  label: string;
-  category?: 'STRATEGIC_TOOLS' | 'CORE' | 'ASSET' | 'ADMIN' | 'FINANCE';
-  roles?: UserRole[];
-}
+const STAFF: UserRole[] = ['ADMIN', 'SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'SUPPORT', 'ACCOUNTING_OPERATOR'];
+const ADMINS: UserRole[] = ['ADMIN', 'SUPER_ADMIN'];
 
-const navItems: NavItem[] = [
-  // --- Project Owner: Main Navigation ---
-  { href: '/dashboard', icon: LayoutDashboard, label: 'Overview', roles: ['PROJECT_OWNER', 'INVESTOR', 'ADMIN', 'SUPER_ADMIN'] },
-  { href: '/dashboard/create-project', icon: PlusCircle, label: 'Submit Project', roles: ['PROJECT_OWNER', 'SUPER_ADMIN'] },
-  { href: '/dashboard/portfolio', icon: Briefcase, label: 'My Projects', roles: ['PROJECT_OWNER', 'INVESTOR'] },
-  
-  // --- AI Strategic Tools (LOCKED Section) ---
-  { href: '/dashboard/niche-finder', icon: Lightbulb, label: 'Niche Finder', roles: ['PROJECT_OWNER'], category: 'STRATEGIC_TOOLS' },
-  { href: '/dashboard/readiness', icon: TrendingUp, label: 'Readiness Assessment', roles: ['PROJECT_OWNER'], category: 'STRATEGIC_TOOLS' },
-  { href: '/dashboard/suggest-terms', icon: Target, label: 'Suggest Terms', roles: ['PROJECT_OWNER'], category: 'STRATEGIC_TOOLS' },
-  { href: '/dashboard/financial-projections', icon: Calculator, label: 'Financial Projections', roles: ['PROJECT_OWNER'], category: 'STRATEGIC_TOOLS' },
-  { href: '/dashboard/create-campaign', icon: FilePen, label: 'Campaign Pitch Generator', roles: ['PROJECT_OWNER'], category: 'STRATEGIC_TOOLS' },
-  
-  // --- Project Owner: Asset Management ---
-  { href: '/dashboard/drafts', icon: History, label: 'Drafts', roles: ['PROJECT_OWNER'] },
-  { href: '/dashboard/documents', icon: FileText, label: 'Documents', roles: ['PROJECT_OWNER'] },
-  { href: '/dashboard/messages', icon: MessageSquare, label: 'Investor Messages', roles: ['PROJECT_OWNER'] },
-  { href: '/dashboard/analytics', icon: Activity, label: 'Campaign Analytics', roles: ['PROJECT_OWNER'] },
-  
-  // --- Universal Finance & Settings ---
-  { href: '/dashboard/wallet', icon: Wallet, label: 'ACU Wallet', roles: ['PROJECT_OWNER', 'INVESTOR', 'ADMIN', 'SUPER_ADMIN'] },
-  { href: '/dashboard/account', icon: Settings, label: 'Settings', roles: ['PROJECT_OWNER', 'INVESTOR', 'ADMIN', 'SUPER_ADMIN'] },
-
-  // --- Admin Command Hub ---
-  { href: '/dashboard/admin/ai', icon: Bot, label: 'AI Control Centre', roles: ['SUPER_ADMIN', 'ADMIN', 'COMPLIANCE_OFFICER', 'ACCOUNTING_OPERATOR'] },
-  { href: '/dashboard/admin/approvals', icon: ShieldCheck, label: 'Diligence Queue', roles: ['SUPER_ADMIN', 'ADMIN', 'COMPLIANCE_OFFICER'] },
-  { href: '/dashboard/admin/compliance', icon: FileSearch, label: 'Compliance Runs', roles: ['SUPER_ADMIN', 'ADMIN', 'COMPLIANCE_OFFICER'] },
-  { href: '/dashboard/admin/matching', icon: Sparkles, label: 'AI Matching', roles: ['SUPER_ADMIN', 'ADMIN'] },
-  { href: '/dashboard/admin/newsletter', icon: Newspaper, label: 'Newsletter Hub', roles: ['SUPER_ADMIN', 'ADMIN'] },
-  { href: '/dashboard/admin/users', icon: Users, label: 'User Management', roles: ['SUPER_ADMIN', 'ADMIN'] },
-  { href: '/dashboard/admin/payouts', icon: Landmark, label: 'Stripe Payouts', roles: ['SUPER_ADMIN', 'ADMIN', 'ACCOUNTING_OPERATOR'] },
-  { href: '/dashboard/admin/commissions', icon: DollarSign, label: 'Commissions', roles: ['SUPER_ADMIN', 'ADMIN', 'ACCOUNTING_OPERATOR'] },
-  { href: '/dashboard/admin/support', icon: Headset, label: 'Support & Disputes', roles: ['SUPER_ADMIN', 'ADMIN', 'SUPPORT'] },
-  { href: '/dashboard/admin/settings', icon: Cog, label: 'OS Configuration', roles: ['SUPER_ADMIN'] },
+const NAV: NavItem[] = [
+  { href: '/dashboard', icon: LayoutDashboard, label: 'Overview', roles: 'all' },
+  // Investors
+  { href: '/projects', icon: Compass, label: 'Opportunities', roles: ['INVESTOR'] },
+  { href: '/dashboard/transactions', icon: Receipt, label: 'Transactions', roles: ['INVESTOR'] },
+  // Founders
+  { href: '/dashboard/create-project', icon: PlusCircle, label: 'Start a raise', roles: ['PROJECT_OWNER'] },
+  { href: '/dashboard/portfolio', icon: Briefcase, label: 'My raises', roles: ['PROJECT_OWNER'] },
+  { href: '/dashboard/niche-finder', icon: Lightbulb, label: 'Niche finder', roles: ['PROJECT_OWNER'], group: 'AI tools' },
+  { href: '/dashboard/readiness', icon: Gauge, label: 'Readiness check', roles: ['PROJECT_OWNER'], group: 'AI tools' },
+  { href: '/dashboard/suggest-terms', icon: Target, label: 'Suggest terms', roles: ['PROJECT_OWNER'], group: 'AI tools' },
+  { href: '/dashboard/financial-projections', icon: Calculator, label: 'Financial projections', roles: ['PROJECT_OWNER'], group: 'AI tools' },
+  { href: '/dashboard/create-campaign', icon: FilePen, label: 'Pitch writer', roles: ['PROJECT_OWNER'], group: 'AI tools' },
+  // Staff
+  { href: '/dashboard/admin/ai', icon: Bot, label: 'AI Control Centre', roles: ['ADMIN', 'SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'ACCOUNTING_OPERATOR'], group: 'Operations' },
+  { href: '/dashboard/admin/approvals', icon: ClipboardCheck, label: 'Reviews', roles: ['ADMIN', 'SUPER_ADMIN', 'COMPLIANCE_OFFICER'], group: 'Operations' },
+  { href: '/dashboard/admin/investments', icon: TrendingUp, label: 'Investments', roles: ['ADMIN', 'SUPER_ADMIN', 'ACCOUNTING_OPERATOR', 'COMPLIANCE_OFFICER'], group: 'Operations' },
+  { href: '/dashboard/admin/payouts', icon: Landmark, label: 'Payouts', roles: ['ADMIN', 'SUPER_ADMIN', 'ACCOUNTING_OPERATOR'], group: 'Operations' },
+  { href: '/dashboard/admin/users', icon: Users, label: 'Users', roles: ADMINS, group: 'Operations' },
+  { href: '/dashboard/admin/acu', icon: Coins, label: 'AI credits', roles: ADMINS, group: 'Operations' },
+  { href: '/dashboard/admin/audit', icon: ScrollText, label: 'Audit log', roles: ['ADMIN', 'SUPER_ADMIN', 'COMPLIANCE_OFFICER'], group: 'Operations' },
+  { href: '/dashboard/admin/ai-costs', icon: FileClock, label: 'AI usage', roles: ['ADMIN', 'SUPER_ADMIN', 'ACCOUNTING_OPERATOR'], group: 'Operations' },
+  { href: '/dashboard/admin/newsletter', icon: Newspaper, label: 'Newsletter', roles: ADMINS, group: 'Operations' },
+  { href: '/dashboard/admin/settings', icon: Settings, label: 'Platform settings', roles: ['SUPER_ADMIN'], group: 'Operations' },
+  // Everyone
+  { href: '/dashboard/wallet', icon: Wallet, label: 'AI credits wallet', roles: ['INVESTOR', 'PROJECT_OWNER'], group: 'Account' },
+  { href: '/kyc', icon: UserCheck, label: 'Verification', roles: ['INVESTOR', 'PROJECT_OWNER'], group: 'Account' },
+  { href: '/dashboard/account', icon: ShieldCheck, label: 'Account', roles: 'all', group: 'Account' },
 ];
 
-function DashboardContent({ children }: { children: React.ReactNode }) {
-    const { user, logout } = useAuth();
-    const pathname = usePathname();
+const ROLE_LABEL: Record<string, string> = {
+  INVESTOR: 'Investor', PROJECT_OWNER: 'Founder', ADMIN: 'Admin', SUPER_ADMIN: 'Super admin', COMPLIANCE_OFFICER: 'Compliance', SUPPORT: 'Support', ACCOUNTING_OPERATOR: 'Accounting',
+};
 
-    const handleLogout = async () => {
-      await logout();
+type Note = { id: string; title: string; description: string; link?: string | null; read: boolean; date: string };
+
+function NotificationsBell() {
+  const [open, setOpen] = useState(false);
+  const [notes, setNotes] = useState<Note[]>([]);
+  const ref = useRef<HTMLDivElement>(null);
+  const unread = notes.filter((n) => !n.read).length;
+
+  useEffect(() => {
+    const load = () => apiRequest<Note[]>('/notifications').then(setNotes).catch(() => {});
+    load();
+    const t = setInterval(load, 60_000);
+    const close = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && setOpen(false);
+    document.addEventListener('mousedown', close);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener('mousedown', close);
     };
-  
-    const appUser = user as AppUser | null;
-    const role = (appUser?.role || 'INVESTOR').toUpperCase() as UserRole;
-  
-    const filteredNavItems = navItems.filter(item => {
-        if (!item.roles) return true;
-        return item.roles.includes(role);
-    });
-  
-    return (
-      <SidebarProvider>
-        <Sidebar className="border-r border-border shadow-sm">
-          <SidebarHeader className="border-b py-6 px-6 bg-white dark:bg-slate-950">
-            <Link href="/" className="flex items-center gap-2">
-              <Logo />
-            </Link>
-            <div className="mt-6 flex items-center gap-2 px-1">
-              <Badge className={cn("border-none text-[10px] font-black uppercase tracking-[0.2em] w-full justify-center py-1.5 rounded-none bg-primary text-white")}>
-                {role.replace('_', ' ')} HUD ACTIVE
-              </Badge>
-            </div>
-          </SidebarHeader>
-          <SidebarContent className="px-3 pt-6 bg-white dark:bg-slate-950">
-            <SidebarMenu>
-              {filteredNavItems.map((item, index) => {
-                const isStrategicHeader = item.category === 'STRATEGIC_TOOLS' && 
-                                       (index === 0 || filteredNavItems[index - 1].category !== 'STRATEGIC_TOOLS');
+  }, []);
 
-                return (
-                  <React.Fragment key={item.label}>
-                    {isStrategicHeader && (
-                      <div className="px-4 py-4 mt-6 mb-2 border-l-4 border-primary bg-primary/5">
-                        <span className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">AI Strategic Tools</span>
-                      </div>
-                    )}
-                    <SidebarMenuItem>
-                      <SidebarMenuButton asChild tooltip={item.label} isActive={pathname === item.href} className="font-black text-[11px] uppercase tracking-widest transition-all hover:bg-primary/5 h-10 px-4">
-                        <Link href={item.href}>
-                          <item.icon className={cn("w-4 h-4", pathname === item.href ? "text-primary" : "text-muted-foreground")} />
-                          <span>{item.label}</span>
-                        </Link>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  </React.Fragment>
-                );
-              })}
-            </SidebarMenu>
-          </SidebarContent>
-          <SidebarFooter onLogout={handleLogout} className="bg-white dark:bg-slate-950 border-t" />
-        </Sidebar>
-        <SidebarInset>
-          <header className="sticky top-0 z-40 flex h-16 items-center gap-4 border-b bg-white/95 backdrop-blur-sm px-4 md:px-6 shadow-sm">
-            <div className="flex items-center gap-4 flex-1">
-              <SidebarTrigger className="md:hidden" />
-              <div className="hidden md:flex items-center gap-3">
-                <div className="flex h-2 w-2 rounded-full animate-pulse bg-green-500" />
-                <span className="text-[10px] font-black uppercase tracking-[0.25em] text-foreground opacity-80">Intelligence OS Synchronization</span>
-              </div>
-            </div>
-            <div className="flex items-center gap-4">
-              <Notifications />
-              <UserNav />
-            </div>
-          </header>
-          <main className="flex-1 p-6 lg:p-10 max-w-[1600px] mx-auto w-full bg-background">
-            <div className="mb-10 max-w-xl">
-              <IntelligencePulse />
-            </div>
-            {children}
-          </main>
-          <Concierge />
-        </SidebarInset>
-      </SidebarProvider>
-    );
+  async function toggle() {
+    setOpen((v) => !v);
+    if (!open && unread) {
+      await apiRequest('/notifications/read', { method: 'POST', body: {} }).catch(() => {});
+      setNotes((ns) => ns.map((n) => ({ ...n, read: true })));
+    }
   }
 
+  return (
+    <div className="relative" ref={ref}>
+      <button onClick={toggle} className="relative rounded-full p-2.5 text-[hsl(var(--lux-muted))] hover:bg-white/10 hover:text-white" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}>
+        <Bell size={19} />
+        {unread > 0 && <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#e24d8b] px-1 text-[0.6rem] font-bold text-white">{unread}</span>}
+      </button>
+      {open && (
+        <div className="absolute right-0 z-50 mt-2 max-h-[70vh] w-[min(380px,calc(100vw-32px))] overflow-y-auto rounded-2xl border border-white/10 bg-[#0b1122] p-2 shadow-2xl">
+          {notes.length === 0 ? (
+            <p className="p-6 text-center text-sm text-[hsl(var(--lux-muted))]">You&apos;re all caught up.</p>
+          ) : (
+            notes.map((n) => {
+              const body = (
+                <>
+                  <p className="text-sm font-semibold">{n.title}</p>
+                  {n.description && <p className="mt-0.5 line-clamp-2 text-xs text-[hsl(var(--lux-muted))]">{n.description}</p>}
+                  <p className="mt-1 text-[0.68rem] text-[hsl(var(--lux-faint))]">{new Date(n.date).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</p>
+                </>
+              );
+              return n.link ? (
+                <Link key={n.id} href={n.link} onClick={() => setOpen(false)} className="block rounded-xl p-3 hover:bg-white/[0.06]">{body}</Link>
+              ) : (
+                <div key={n.id} className="rounded-xl p-3">{body}</div>
+              );
+            })
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Shell({ children }: { children: React.ReactNode }) {
+  const { user, logout } = useAuth();
+  const pathname = usePathname();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const role = (user?.role ?? 'INVESTOR') as UserRole;
+  const items = NAV.filter((i) => i.roles === 'all' || i.roles.includes(role) || (role === 'SUPER_ADMIN' && i.roles.includes('ADMIN')));
+  const groups = items.reduce<Record<string, NavItem[]>>((acc, i) => ((acc[i.group ?? ''] ??= []).push(i), acc), {});
+  const current = [...items].sort((a, b) => b.href.length - a.href.length).find((i) => pathname === i.href || pathname.startsWith(`${i.href}/`));
+  const initials = (user?.name ?? '?').split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase();
+
+  const nav = (
+    <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-6" aria-label="Dashboard">
+      {Object.entries(groups).map(([group, list]) => (
+        <div key={group || 'main'}>
+          {group && <p className="mb-2 px-3 text-[0.68rem] font-bold uppercase tracking-[0.14em] text-[hsl(var(--lux-faint))]">{group}</p>}
+          <ul className="space-y-0.5">
+            {list.map((i) => {
+              const active = current?.href === i.href;
+              return (
+                <li key={i.href}>
+                  <Link
+                    href={i.href}
+                    onClick={() => setMobileOpen(false)}
+                    className={cn('flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition-colors', active ? 'bg-white text-[#0a0f1e]' : 'text-[hsl(var(--lux-text)/0.75)] hover:bg-white/[0.06] hover:text-white')}
+                    aria-current={active ? 'page' : undefined}
+                  >
+                    <i.icon size={17} className={active ? 'text-[#0a0f1e]' : 'text-[hsl(var(--lux-muted))]'} />
+                    {i.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  );
+
+  return (
+    <div className="lux flex min-h-screen">
+      {/* Desktop sidebar */}
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r hairline bg-[hsl(226_50%_5%)] lg:flex">
+        <div className="px-6 pt-7"><Wordmark /></div>
+        {nav}
+        <div className="border-t hairline p-3">
+          <button onClick={() => logout()} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[hsl(var(--lux-muted))] hover:bg-white/[0.06] hover:text-white">
+            <LogOut size={17} /> Sign out
+          </button>
+        </div>
+      </aside>
+
+      {/* Mobile drawer */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 flex lg:hidden">
+          <div className="absolute inset-0 bg-black/60" onClick={() => setMobileOpen(false)} />
+          <aside className="relative flex w-72 flex-col bg-[hsl(226_50%_5%)]">
+            <div className="flex items-center justify-between px-6 pt-6">
+              <Wordmark />
+              <button onClick={() => setMobileOpen(false)} aria-label="Close menu"><X size={20} /></button>
+            </div>
+            {nav}
+            <div className="border-t hairline p-3">
+              <button onClick={() => logout()} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[hsl(var(--lux-muted))]"><LogOut size={17} /> Sign out</button>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-40 flex h-16 items-center gap-3 border-b hairline bg-[hsl(var(--lux-ink)/0.85)] px-4 backdrop-blur-xl sm:px-6 lg:px-10">
+          <button className="rounded-lg p-2 lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open menu"><Menu size={20} /></button>
+          <p className="flex-1 truncate text-sm font-semibold text-[hsl(var(--lux-muted))]">{current?.label ?? 'Dashboard'}</p>
+          <NotificationsBell />
+          <Link href="/dashboard/account" className="flex items-center gap-3 rounded-full py-1 pl-1 pr-3 hover:bg-white/[0.06]">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[linear-gradient(120deg,#b9a6ff,#7cc4ff,#5ee6c8)] text-sm font-extrabold text-[#0a0f1e]">{initials}</span>
+            <span className="hidden text-left sm:block">
+              <span className="block text-sm font-bold leading-tight">{user?.name}</span>
+              <span className="block text-xs text-[hsl(var(--lux-muted))]">{ROLE_LABEL[role] ?? role}</span>
+            </span>
+          </Link>
+        </header>
+        <main className="w-full min-w-0 max-w-[1500px] flex-1 px-4 py-8 sm:px-6 lg:px-10">{children}</main>
+      </div>
+      <Concierge />
+    </div>
+  );
+}
+
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-    return (
-        <AuthWrapper>
-            <DashboardContent>
-                {children}
-            </DashboardContent>
-        </AuthWrapper>
-    )
+  return (
+    <AuthWrapper>
+      <Shell>{children}</Shell>
+    </AuthWrapper>
+  );
 }

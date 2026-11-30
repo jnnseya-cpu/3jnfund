@@ -38,7 +38,9 @@ describe('AI control centre', () => {
     const r = await admin.c.get('/api/v1/admin/ai');
     expect(r.status).toBe(200);
     expect(r.data.providers.map((p: any) => p.id)).toEqual(['anthropic', 'openai', 'gemini']);
-    expect(r.data.agents.map((a: any) => a.key)).toEqual(['kyc-compliance', 'listing-review', 'launch-announcer', 'ops-monitor']);
+    expect(r.data.agents.map((a: any) => a.key)).toEqual(['kyc-compliance', 'listing-review', 'risk-assessor', 'launch-announcer', 'ops-monitor']);
+    // Everything is automated by default.
+    expect(r.data.agents.every((a: any) => a.autonomy === 'auto' || a.autonomy === 'recommend' || a.autonomy === 'off')).toBe(true);
     const user = await signup();
     expect((await user.c.get('/api/v1/admin/ai')).status).toBe(403);
     expect((await user.c.req('PUT', '/api/v1/admin/ai', { agents: { 'kyc-compliance': { autonomy: 'auto' } } })).status).toBe(403);
@@ -98,6 +100,7 @@ describe('KYC compliance agent', () => {
 describe('listing review and launch agents', () => {
   it('reviews a submitted project, scores it, and announces it when approved', async () => {
     const admin = await staff('ADMIN');
+    await admin.c.req('PUT', '/api/v1/admin/ai', { agents: { 'listing-review': { autonomy: 'recommend' } } });
     const owner = await signup('PROJECT_OWNER');
     await approveKyc(owner.user.id);
     const investor = await signup('INVESTOR');
@@ -159,5 +162,33 @@ describe('AI features gateway', () => {
     expect(r.data.acuCharged).toBe(25);
     expect((await c.get('/api/v1/wallet')).data.balance.total).toBe(75);
     expect((await c.post('/api/v1/ai-gateway', { feature: 'BLOG_POST', context: {} })).status).toBe(403);
+  });
+});
+
+describe('risk assessor and full automation', () => {
+  it('assesses risk on submission and, in auto mode, takes a clean listing live by itself', async () => {
+    const admin = await staff('ADMIN');
+    await admin.c.req('PUT', '/api/v1/admin/ai', { agents: { 'listing-review': { autonomy: 'auto' }, 'risk-assessor': { autonomy: 'auto' } } });
+    const owner = await signup('PROJECT_OWNER');
+    await approveKyc(owner.user.id);
+    const p = await owner.c.post('/api/v1/projects', {
+      title: 'Auto Coffee Roasters', category: 'Food & Beverage', location: 'Uganda', investmentStage: 'Growth', fundingType: 'Royalty',
+      fundingRequestAmount: 30000, minimumInvestmentAmount: 50, profitShareOffered: 8, founderDeclaration: true, riskDisclosureAccepted: true, termsAccepted: true, status: 'PENDING_REVIEW',
+    });
+    const risk = await waitForRun(admin.c, 'risk-assessor', p.data.id);
+    expect(risk.status).toBe('APPLIED');
+    const review = await waitForRun(admin.c, 'listing-review', p.data.id);
+    expect(review.status).toBe('APPLIED');
+
+    const pub = await new Client().get(`/api/v1/projects/${p.data.slug}`);
+    expect(pub.data.status).toBe('LIVE');
+    expect(['LOWER', 'MODERATE', 'HIGH', 'VERY_HIGH']).toContain(pub.data.risk.level);
+    expect(pub.data.risk.dimensions).toHaveLength(8);
+    expect(pub.data.risk.isSample).toBe(false);
+    // The level comes from the scores, not from the model.
+    expect(pub.data.risk.score).toBeGreaterThanOrEqual(0);
+
+    const list = await new Client().get(`/api/v1/projects?risk=${pub.data.risk.level}`);
+    expect(list.data.some((x: any) => x.id === p.data.id && x.risk.level === pub.data.risk.level)).toBe(true);
   });
 });

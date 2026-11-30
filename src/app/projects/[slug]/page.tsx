@@ -1,106 +1,229 @@
-
-'use server';
-import { notFound } from 'next/navigation';
-import Header from '@/components/header';
-import Footer from '@/components/footer';
-import { ProjectDetailsClient } from '@/components/project-details-client';
-import type { Project } from '@/lib/types';
-import { getPublicProject } from '@/lib/api-frontend-services';
 import type { Metadata } from 'next';
-import { getPlaceholderImage } from '@/lib/assets/placeholder-images';
+import Image from 'next/image';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
+import { eq } from 'drizzle-orm';
+import { ArrowLeft, Clock, MapPin, Users } from 'lucide-react';
+import { getDb, schema } from '@/server/db';
+import { getCurrentUser, isStaff } from '@/server/auth';
+import { toPublicProject } from '@/server/projects';
+import { latestRisks } from '@/server/risk';
+import { LuxNav } from '@/components/landing/nav';
+import { LuxFooter } from '@/components/landing/sections';
+import { Concierge } from '@/components/concierge';
+import { InvestPanel } from '@/components/project/invest-panel';
+import { UseOfFundsChart, ForecastChart, FundingRing } from '@/components/project/project-charts';
+import { RiskBadge, RiskPanel } from '@/components/risk';
+import { DEAL_COLORS, ProgressBar, formatMoney } from '@/components/charts';
+import { dealTypeLabel } from '@/lib/project-options';
+import { parseShares, parseYearSeries } from '@/lib/parse-figures';
+import type { Project } from '@/lib/types';
 
-type Props = {
-  params: { slug: string }
-}
+export const dynamic = 'force-dynamic';
 
-async function getProject(slug: string): Promise<Project | null> {
-    try {
-        return await getPublicProject(slug);
-    } catch (error) {
-        console.error(`Failed to fetch project ${slug}`, error);
-        return null;
-    }
-}
+type Props = { params: Promise<{ slug: string }> };
 
-
-export async function generateMetadata(
-  { params }: Props
-): Promise<Metadata> {
-  const slug = params.slug;
-  const project = await getProject(slug);
-
-  if (!project) {
-    return {
-      title: 'Project Not Found | 3JN Fund',
-    }
+async function load(slug: string): Promise<Project | null> {
+  const p = schema.projects;
+  const [row] = await getDb()
+    .select({ project: p, ownerName: schema.users.name })
+    .from(p)
+    .innerJoin(schema.users, eq(p.ownerId, schema.users.id))
+    .where(eq(p.slug, slug))
+    .limit(1);
+  if (!row) return null;
+  if (!['LIVE', 'FUNDED', 'CLOSED'].includes(row.project.status)) {
+    const user = await getCurrentUser();
+    if (!user || (user.id !== row.project.ownerId && !isStaff(user))) return null;
   }
+  const risk = (await latestRisks([row.project.id], true)).get(row.project.id);
+  return { ...(toPublicProject(row.project, row.ownerName) as unknown as Project), risk };
+}
 
-  const projectImage = getPlaceholderImage(project.imageHint ?? '');
-
-  // Built from the project's own data: instant, free and always accurate.
-  // (Previously an AI call ran on every page view.)
-  const url = `${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/projects/${project.slug}`;
-  const deal = project.type === 'Royalty' ? 'profit-share' : project.type === 'Hybrid' ? 'hybrid equity and profit-share' : 'equity';
-  const title = `${project.title}: invest in this ${deal} opportunity | 3JN Fund`;
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const project = await load((await params).slug).catch(() => null);
+  if (!project) return { title: 'Project not found | 3JN Fund' };
+  const deal = project.type === 'Royalty' ? 'profit-share' : project.type === 'Hybrid' ? 'hybrid' : 'equity';
+  const title = `${project.title}: ${deal} investment opportunity | 3JN Fund`;
   const description = (project.shortSummary || `Invest in ${project.title} on 3JN Fund.`).slice(0, 160);
-  const image = project.imageUrl || projectImage.imageUrl;
+  const url = `${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/projects/${project.slug}`;
   return {
     title,
     description,
-    keywords: [project.category, project.location, `${deal} crowdfunding`, 'invest', project.title].filter(Boolean),
     alternates: { canonical: url },
-    openGraph: { title, description, url, images: [{ url: image, width: 1200, height: 630, alt: project.title }], type: 'article' },
-    twitter: { card: 'summary_large_image', title, description, images: [image] },
+    openGraph: { title, description, url, type: 'article', ...(project.imageUrl ? { images: [{ url: project.imageUrl }] } : {}) },
+    twitter: { card: 'summary_large_image', title, description },
   };
 }
 
-// This is now a Server Component
-export default async function ProjectDetailsPage({ params }: Props) {
-  const slug = params.slug;
-  const project = await getProject(slug);
+function Section({ id, title, children }: { id?: string; title: string; children: React.ReactNode }) {
+  return (
+    <section id={id} className="panel scroll-mt-24 p-6 lg:p-8">
+      <h2 className="font-display text-2xl">{title}</h2>
+      <div className="mt-5">{children}</div>
+    </section>
+  );
+}
 
-  if (!project) {
-    notFound();
-  }
-  
-  const projectImage = getPlaceholderImage(project.imageHint ?? '');
-  
+function Prose({ text }: { text: string }) {
+  return (
+    <div className="space-y-3 leading-relaxed text-[hsl(var(--lux-text)/0.86)]">
+      {text.split(/\n{2,}/).map((para, i) => <p key={i} className="whitespace-pre-line">{para}</p>)}
+    </div>
+  );
+}
+
+export default async function ProjectPage({ params }: Props) {
+  const project = await load((await params).slug);
+  if (!project) notFound();
+
+  const cur = project.currency;
+  const pct = project.fundingTarget ? (project.raisedAmount / project.fundingTarget) * 100 : 0;
+  const color = DEAL_COLORS[project.type] ?? 'var(--viz-7)';
+  const daysLeft = project.endDate ? Math.max(0, Math.ceil((new Date(project.endDate).getTime() - Date.now()) / 86400_000)) : null;
+  const funds = parseShares(project.useOfFunds);
+  const revenue = parseYearSeries(project.revenueForecast);
+  const terms: [string, string][] = [
+    ['Deal type', `${dealTypeLabel(project.type)}${project.type === 'Equity' ? ' (shares)' : ''}`],
+    ...(project.type !== 'Royalty' ? [['Equity offered to investors', `${project.equityOffered}%`] as [string, string]] : []),
+    ...(project.type !== 'Equity' ? [['Profit share offered', `${project.profitShareOffered}%`] as [string, string]] : []),
+    ...(project.founderOwnershipRetained ? [['Founder keeps', `${project.founderOwnershipRetained}%`] as [string, string]] : []),
+    ['Target', formatMoney(project.fundingTarget, cur)],
+    ...(project.minimumFundingThreshold ? [['Minimum to succeed', formatMoney(project.minimumFundingThreshold, cur)] as [string, string]] : []),
+    ['Minimum investment', formatMoney(project.minimumInvestmentAmount || 0, cur)],
+    ...(project.maximumInvestmentAmount ? [['Maximum investment', formatMoney(project.maximumInvestmentAmount, cur)] as [string, string]] : []),
+    ['Stage', project.investmentStage || 'Not stated'],
+    ...(project.endDate ? [['Raise closes', new Date(project.endDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })] as [string, string]] : []),
+  ];
+
+  // Structured data without invented ratings or reviews.
   const jsonLd = {
     '@context': 'https://schema.org',
-    '@type': 'Product',
-    'name': project.title,
-    'image': projectImage.imageUrl,
-    'description': project.fullDescription,
-    'brand': {
-        '@type': 'Brand',
-        'name': project.ownerName,
-    },
-    'offers': {
-        '@type': 'Offer',
-        'url': `${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/projects/${project.slug}`,
-        'priceCurrency': project.currency,
-        'price': project.fundingTarget,
-        'availability': 'https://schema.org/InStock',
-        'itemCondition': 'https://schema.org/NewCondition'
-    },
-    'aggregateRating': {
-        '@type': 'AggregateRating',
-        'ratingValue': '4.8',
-        'reviewCount': project.investorCount
-    }
+    '@type': 'Organization',
+    name: project.title,
+    description: project.shortSummary,
+    ...(project.imageUrl ? { image: project.imageUrl } : {}),
+    address: { '@type': 'PostalAddress', addressCountry: project.location },
   };
 
   return (
-    <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
-      />
-      <div className="flex flex-col min-h-screen">
-        <Header />
-        <ProjectDetailsClient project={project} />
-        <Footer />
-      </div>
-    </>
+    <div className="lux min-h-screen">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
+      <LuxNav />
+
+      <header className="relative isolate overflow-hidden grain">
+        {project.imageUrl && <Image src={project.imageUrl} alt="" fill priority sizes="100vw" className="-z-20 object-cover" />}
+        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[hsl(var(--lux-ink))] via-[hsl(var(--lux-ink)/0.75)] to-[hsl(var(--lux-ink)/0.45)]" />
+        <div className="mx-auto max-w-7xl px-6 pb-14 pt-32 lg:px-10 lg:pt-40">
+          <Link href="/projects" className="inline-flex items-center gap-1.5 text-sm font-semibold text-white/70 hover:text-white"><ArrowLeft size={15} /> All opportunities</Link>
+          <div className="mt-6 flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-2 rounded-full bg-black/50 px-3 py-1.5 text-sm font-bold backdrop-blur"><span className="h-2 w-2 rounded-full" style={{ background: color }} />{dealTypeLabel(project.type)}</span>
+            {project.investmentStage && <span className="rounded-full bg-black/50 px-3 py-1.5 text-sm font-bold backdrop-blur">{project.investmentStage}</span>}
+            <RiskBadge risk={project.risk} size="md" />
+            {project.status === 'FUNDED' && <span className="rounded-full bg-[#0aac23] px-3 py-1.5 text-sm font-extrabold text-white">Fully funded</span>}
+          </div>
+          <h1 className="font-display mt-5 max-w-4xl text-5xl leading-[0.98] sm:text-6xl lg:text-7xl">{project.title}</h1>
+          <p className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-[hsl(var(--lux-text)/0.75)]">
+            <span className="inline-flex items-center gap-1.5"><MapPin size={15} />{project.location}</span>
+            <span>{project.category}</span>
+            <span>Founded by {project.founderName || project.ownerName}</span>
+          </p>
+          <p className="mt-5 max-w-2xl text-lg leading-relaxed text-[hsl(var(--lux-text)/0.88)]">{project.shortSummary}</p>
+        </div>
+      </header>
+
+      <main className="mx-auto grid max-w-7xl gap-6 px-6 pb-24 lg:grid-cols-[1fr_380px] lg:px-10">
+        <div className="min-w-0 space-y-6">
+          <section className="panel flex flex-col gap-6 p-6 sm:flex-row sm:items-center lg:p-8">
+            <FundingRing pct={pct} color={color} />
+            <div className="flex-1">
+              <p className="tnum font-display text-4xl">{formatMoney(project.raisedAmount, cur)}</p>
+              <p className="text-sm text-[hsl(var(--lux-muted))]">raised of {formatMoney(project.fundingTarget, cur)} target</p>
+              <div className="mt-4"><ProgressBar pct={pct} color={color} /></div>
+              <dl className="tnum mt-5 grid grid-cols-3 gap-3 text-sm">
+                <div><dt className="text-xs text-[hsl(var(--lux-faint))]">Investors</dt><dd className="mt-0.5 flex items-center gap-1 text-lg font-extrabold"><Users size={15} />{project.investorCount.toLocaleString('en-GB')}</dd></div>
+                <div><dt className="text-xs text-[hsl(var(--lux-faint))]">Days left</dt><dd className="mt-0.5 flex items-center gap-1 text-lg font-extrabold"><Clock size={15} />{project.status === 'LIVE' && daysLeft !== null ? daysLeft : '—'}</dd></div>
+                <div><dt className="text-xs text-[hsl(var(--lux-faint))]">Still to raise</dt><dd className="mt-0.5 text-lg font-extrabold">{formatMoney(Math.max(0, project.fundingTarget - project.raisedAmount), cur, true)}</dd></div>
+              </dl>
+            </div>
+          </section>
+
+          <nav className="-mx-1 flex gap-2 overflow-x-auto px-1" aria-label="Sections">
+            {[['about', 'About'], ['terms', 'Deal terms'], ['funds', 'Use of funds'], ['financials', 'Financials'], ['risk', 'Risk'], ['founder', 'Founder']].map(([id, l]) => (
+              <a key={id} href={`#${id}`} className="chip">{l}</a>
+            ))}
+          </nav>
+
+          <Section id="about" title="About the business">
+            <Prose text={project.fullDescription || project.campaignFullPitch || project.shortSummary} />
+          </Section>
+
+          <Section id="terms" title="Deal terms">
+            <dl className="grid gap-x-8 sm:grid-cols-2">
+              {terms.map(([k, v]) => (
+                <div key={k} className="flex justify-between gap-4 border-b hairline py-3 text-sm">
+                  <dt className="text-[hsl(var(--lux-muted))]">{k}</dt>
+                  <dd className="tnum text-right font-semibold">{v}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="mt-4 text-xs text-[hsl(var(--lux-faint))]">Investors pay a 2% processing fee on top of their investment. The 5% founder success fee is already included in the target.</p>
+          </Section>
+
+          {(funds || project.useOfFunds) && (
+            <Section id="funds" title="How the money will be used">
+              {funds ? <UseOfFundsChart items={funds} total={project.fundingRequestAmount || project.fundingTarget} currency={cur} /> : <Prose text={project.useOfFunds} />}
+            </Section>
+          )}
+
+          {(revenue || project.revenueForecast || project.profitForecast || project.breakEvenAnalysis) && (
+            <Section id="financials" title="Financials">
+              {revenue && <ForecastChart series={revenue} currency={cur} title="Revenue forecast" />}
+              <dl className="mt-6 grid gap-4 text-sm sm:grid-cols-2">
+                {[['Revenue forecast', revenue ? '' : project.revenueForecast], ['Expenses', project.expenseForecast], ['Profit', project.profitForecast], ['Cash flow', project.cashFlowForecast], ['Break-even', project.breakEvenAnalysis], ['Investor returns', project.investorReturnSimulation]]
+                  .filter(([, v]) => v)
+                  .map(([k, v]) => (
+                    <div key={k} className="rounded-2xl bg-white/[0.03] p-4">
+                      <dt className="text-xs font-semibold uppercase tracking-wider text-[hsl(var(--lux-muted))]">{k}</dt>
+                      <dd className="mt-1.5 whitespace-pre-line">{v}</dd>
+                    </div>
+                  ))}
+              </dl>
+            </Section>
+          )}
+
+          <section id="risk" className="scroll-mt-24 space-y-4">
+            <RiskPanel risk={project.risk} />
+            {project.campaignRiskNote && (
+              <div className="panel p-6">
+                <h3 className="font-bold">The founder&apos;s risk statement</h3>
+                <p className="mt-2 text-sm leading-relaxed text-[hsl(var(--lux-text)/0.85)]">{project.campaignRiskNote}</p>
+              </div>
+            )}
+          </section>
+
+          <Section id="founder" title="The founder">
+            <p className="text-lg font-bold">{project.founderName || project.ownerName}</p>
+            {project.founderProfile && <div className="mt-2"><Prose text={project.founderProfile} /></div>}
+            {project.investorFaq && (
+              <div className="mt-6 border-t hairline pt-5">
+                <h3 className="font-bold">Questions and answers</h3>
+                <div className="mt-2"><Prose text={project.investorFaq} /></div>
+              </div>
+            )}
+          </Section>
+        </div>
+
+        <aside className="lg:sticky lg:top-24 lg:self-start">
+          <InvestPanel project={project} />
+          <p className="mt-4 px-2 text-xs leading-relaxed text-[hsl(var(--lux-faint))]">
+            Capital at risk. Investing in early-stage businesses involves risks including loss of investment, illiquidity, lack of dividends and dilution. <Link href="/risks" className="underline">Read the risk warning</Link>.
+          </p>
+        </aside>
+      </main>
+
+      <LuxFooter />
+      <Concierge />
+    </div>
   );
 }

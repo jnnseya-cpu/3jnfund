@@ -98,7 +98,7 @@ export default function NicheFinderPage() {
       
       await forceSave({ input: pendingValues, result: parsed }, "Agent scouting cycle finalized");
       
-      toast({ title: 'Discovery Node Finalized', description: `Charged ${response.acuCharged} ACU. Remaining Node Balance: ${balance - response.acuCharged}` });
+      toast({ title: 'Discovery Finalized', description: `Charged ${response.acuCharged} ACU. Remaining balance: ${balance - response.acuCharged}` });
     } catch (error: any) {
       toast({ variant: 'destructive', title: 'Gateway Fault', description: error.message });
     } finally {
@@ -109,19 +109,19 @@ export default function NicheFinderPage() {
   return (
     <div className="grid gap-10 lg:grid-cols-4 items-start">
       <div className="lg:col-span-1 space-y-6">
-        <Card className="rounded-none border-2 border-primary/10 shadow-2xl bg-white">
+        <Card className="border-2 border-primary/10 shadow-2xl bg-card">
           <CardHeader className="bg-secondary/10 border-b">
             <div className="flex items-center justify-between">
-                <CardTitle className="text-xs font-black uppercase tracking-[0.3em] flex items-center gap-2">
+                <CardTitle className="text-xs font-bold flex items-center gap-2">
                     <Target className="w-4 h-4 text-primary" /> Discovery Agent
                 </CardTitle>
                 <Lock className="h-3 w-3 text-muted-foreground opacity-30" />
             </div>
             <div className="flex items-center justify-between mt-2">
-                <CardDescription className="text-[10px] font-bold uppercase opacity-60">LOCKED MODULE</CardDescription>
-                <Badge variant="outline" className="rounded-none h-5 px-2 border-primary/20 bg-white">
+                <CardDescription className="text-xs font-bold opacity-60">LOCKED MODULE</CardDescription>
+                <Badge variant="outline" className="h-5 px-2 border-primary/20 bg-card">
                     <Save className={cn("h-2.5 w-2.5 mr-1.5 text-primary", autosaveStatus === 'saving' && "animate-pulse")} />
-                    <span className="text-[8px] font-black uppercase">{autosaveStatus === 'saving' ? 'Syncing' : 'Synced'}</span>
+                    <span className="text-xs font-bold">{autosaveStatus === 'saving' ? 'Syncing' : 'Synced'}</span>
                 </Badge>
             </div>
           </CardHeader>
@@ -129,31 +129,31 @@ export default function NicheFinderPage() {
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                 <FormField control={form.control} name="sector" render={({ field }) => (
-                    <FormItem><FormLabel className="text-[10px] font-black uppercase">Sector focus</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="rounded-none h-12 border-2"><SelectValue placeholder="Focus Node" /></SelectTrigger></FormControl><SelectContent>{projectCategories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></FormItem>
+                    <FormItem><FormLabel className="text-xs font-bold">Sector focus</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-12 border-2"><SelectValue placeholder="Focus" /></SelectTrigger></FormControl><SelectContent>{projectCategories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></FormItem>
                 )} />
                  <FormField control={form.control} name="location" render={({ field }) => (
-                    <FormItem><FormLabel className="text-[10px] font-black uppercase">Jurisdiction</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="rounded-none h-12 border-2"><SelectValue placeholder="Country" /></SelectTrigger></FormControl><SelectContent>{countries.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></FormItem>
+                    <FormItem><FormLabel className="text-xs font-bold">Jurisdiction</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-12 border-2"><SelectValue placeholder="Country" /></SelectTrigger></FormControl><SelectContent>{countries.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></FormItem>
                 )} />
                 <FormField control={form.control} name="capitalAvailable" render={({ field }) => (
-                    <FormItem><FormLabel className="text-[10px] font-black uppercase">Capital Node (Optional)</FormLabel><FormControl><Input type="number" placeholder="e.g., 50000" {...field} value={field.value ?? ''} className="rounded-none h-12 border-2" /></FormControl></FormItem>
+                    <FormItem><FormLabel className="text-xs font-bold">Capital (Optional)</FormLabel><FormControl><Input type="number" placeholder="e.g., 50000" {...field} value={field.value ?? ''} className="h-12 border-2" /></FormControl></FormItem>
                 )} />
                 <div className="pt-6 border-t border-primary/5">
                     <div className="flex justify-between items-center mb-6">
-                        <span className="text-[10px] font-black uppercase tracking-widest text-primary flex items-center gap-1"><Zap size={12}/> Monetisation</span>
-                        <Badge className="font-mono text-[10px] rounded-none">{ACU_COST} ACU NODE</Badge>
+                        <span className="text-xs font-bold text-primary flex items-center gap-1"><Zap size={12}/> Monetisation</span>
+                        <Badge className="font-mono text-xs">{ACU_COST} ACU NODE</Badge>
                     </div>
                     {balance < ACU_COST ? (
                         <div className="space-y-4">
-                            <Alert variant="destructive" className="rounded-none py-2 px-3">
+                            <Alert variant="destructive" className="py-2 px-3">
                                 <AlertCircle className="h-3 w-3" />
-                                <AlertDescription className="text-[9px] font-bold uppercase">Insufficient credits</AlertDescription>
+                                <AlertDescription className="text-xs font-bold">Insufficient credits</AlertDescription>
                             </Alert>
-                            <Button type="button" onClick={redirectToTopup} className="w-full h-12 bg-accent text-white rounded-none font-black text-xs uppercase tracking-widest shadow-xl">
-                                Re-Capitalise Node
+                            <Button type="button" onClick={redirectToTopup} className="w-full h-12 bg-accent text-white font-bold text-xs shadow-xl">
+                                Re-Capitalise
                             </Button>
                         </div>
                     ) : (
-                        <Button type="submit" disabled={isLoading} className="w-full h-12 rounded-none bg-primary text-white font-black text-xs uppercase tracking-widest shadow-xl shadow-primary/20">
+                        <Button type="submit" disabled={isLoading} className="w-full h-12 bg-primary text-primary-foreground font-bold text-xs shadow-xl shadow-primary/20">
                             {isLoading ? <Loader2 className="mr-2 animate-spin h-4 w-4" /> : 'Run Scouting Cycle'}
                         </Button>
                     )}
@@ -168,39 +168,39 @@ export default function NicheFinderPage() {
         {isLoading && (
             <div className="flex flex-col items-center justify-center h-96 space-y-6 text-center">
                 <Loader2 className="h-12 w-12 animate-spin text-primary opacity-50" />
-                <p className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Scanning global jurisdictional telemetry...</p>
+                <p className="text-xs font-bold text-primary">Scanning global jurisdictional analytics...</p>
             </div>
         )}
         {result && (
             <div className="space-y-12">
                 <div className="grid gap-8 md:grid-cols-2">
                     {result.niches.map((niche, index) => (
-                        <Card key={index} className="rounded-none border-2 border-primary/5 hover:border-primary/20 transition-all shadow-xl bg-white flex flex-col">
+                        <Card key={index} className="border-2 border-primary/5 hover:border-primary/20 transition-all shadow-xl bg-card flex flex-col">
                             <CardHeader className="bg-secondary/5 border-b py-6">
                                 <div className="flex justify-between items-start">
-                                    <span className="text-4xl font-black text-primary opacity-20">{index + 1}</span>
-                                    <Badge className="bg-primary text-white rounded-none uppercase text-[8px] font-black h-5">OPPORTUNITY NODE</Badge>
+                                    <span className="text-4xl font-bold text-primary opacity-20">{index + 1}</span>
+                                    <Badge className="bg-primary text-primary-foreground text-xs font-bold h-5">OPPORTUNITY</Badge>
                                 </div>
-                                <CardTitle className="text-xl font-black uppercase tracking-tighter mt-4">{niche.nicheName}</CardTitle>
-                                <CardDescription className="text-[10px] font-bold uppercase text-primary tracking-widest mt-2">Revenue: {niche.revenueModel}</CardDescription>
+                                <CardTitle className="text-xl font-bold mt-4">{niche.nicheName}</CardTitle>
+                                <CardDescription className="text-xs font-bold text-primary mt-2">Revenue: {niche.revenueModel}</CardDescription>
                             </CardHeader>
                             <CardContent className="p-8 space-y-8">
                                 <div className="grid grid-cols-2 gap-6">
-                                    <div><p className="text-[8px] font-black uppercase opacity-40 mb-1">Success node</p><p className="text-xs font-bold uppercase">{niche.successProspectScore}/10</p></div>
-                                    <div><p className="text-[8px] font-black uppercase opacity-40 mb-1">Competition</p><p className="text-xs font-bold uppercase">{niche.competitivenessScore}/10</p></div>
+                                    <div><p className="text-xs font-bold opacity-40 mb-1">Success</p><p className="text-xs font-bold">{niche.successProspectScore}/10</p></div>
+                                    <div><p className="text-xs font-bold opacity-40 mb-1">Competition</p><p className="text-xs font-bold">{niche.competitivenessScore}/10</p></div>
                                 </div>
                                 <div className="space-y-4 border-t border-primary/5 pt-6">
                                     <div className="flex items-start gap-4">
                                         <BarChart className="h-4 w-4 text-primary shrink-0" />
-                                        <div><p className="text-[9px] font-black uppercase opacity-40 mb-1">Market Gap</p><p className="text-xs font-bold leading-relaxed uppercase">{niche.marketGap}</p></div>
+                                        <div><p className="text-xs font-bold opacity-40 mb-1">Market Gap</p><p className="text-xs font-bold leading-relaxed">{niche.marketGap}</p></div>
                                     </div>
                                     <div className="flex items-start gap-4">
                                         <Users className="h-4 w-4 text-primary shrink-0" />
-                                        <div><p className="text-[9px] font-black uppercase opacity-40 mb-1">Target Audience</p><p className="text-xs font-bold uppercase">{niche.targetAudience}</p></div>
+                                        <div><p className="text-xs font-bold opacity-40 mb-1">Target Audience</p><p className="text-xs font-bold">{niche.targetAudience}</p></div>
                                     </div>
                                     <div className="flex items-start gap-4">
                                         <HandCoins className="h-4 w-4 text-primary shrink-0" />
-                                        <div><p className="text-[9px] font-black uppercase opacity-40 mb-1">Entry Barrier</p><p className="text-xs font-bold uppercase">{niche.entryBarrier}</p></div>
+                                        <div><p className="text-xs font-bold opacity-40 mb-1">Entry Barrier</p><p className="text-xs font-bold">{niche.entryBarrier}</p></div>
                                     </div>
                                 </div>
                             </CardContent>
@@ -212,38 +212,38 @@ export default function NicheFinderPage() {
         {!isLoading && !result && (
             <div className="flex flex-col items-center justify-center h-96 border-2 border-dashed border-primary/10 opacity-30">
                 <Lightbulb size={48} className="mb-4 text-primary" />
-                <p className="text-[10px] font-black uppercase tracking-[0.2em]">Awaiting scouting parameters</p>
+                <p className="text-xs font-bold">Awaiting scouting parameters</p>
             </div>
         )}
       </div>
 
       <Dialog open={isConfirmOpen} onOpenChange={setIsConfirmOpen}>
-        <DialogContent className="rounded-none border-2 border-primary/20 shadow-2xl max-w-sm">
+        <DialogContent className="border-2 border-primary/20 shadow-2xl max-w-sm">
             <DialogHeader className="space-y-4">
                 <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto"><Bot className="text-primary h-6 w-6" /></div>
-                <DialogTitle className="text-center font-black uppercase tracking-widest text-sm">Authorize Niche Scouting</DialogTitle>
-                <DialogDescription className="text-center text-[10px] font-bold uppercase leading-relaxed">
-                    Executing this agent run will consume a strategic capital node.
+                <DialogTitle className="text-center font-bold text-sm">Authorize Niche Scouting</DialogTitle>
+                <DialogDescription className="text-center text-xs font-bold leading-relaxed">
+                    Executing this agent run will consume a strategic capital.
                 </DialogDescription>
             </DialogHeader>
             <div className="p-6 bg-secondary/30 border-y border-primary/5 space-y-4 my-4">
-                <div className="flex justify-between items-center text-[10px] font-black uppercase">
+                <div className="flex justify-between items-center text-xs font-bold">
                     <span className="opacity-40">Agent Run Cost</span>
                     <span className="text-primary">{ACU_COST} ACU</span>
                 </div>
-                <div className="flex justify-between items-center text-[10px] font-black uppercase">
+                <div className="flex justify-between items-center text-xs font-bold">
                     <span className="opacity-40">Current Balance</span>
                     <span>{balance} ACU</span>
                 </div>
                 <Separator className="bg-primary/10" />
-                <div className="flex justify-between items-center text-[10px] font-black uppercase">
-                    <span className="opacity-40">Remaining Node</span>
+                <div className="flex justify-between items-center text-xs font-bold">
+                    <span className="opacity-40">Remaining</span>
                     <span className="text-green-600">{balance - ACU_COST} ACU</span>
                 </div>
             </div>
             <DialogFooter className="sm:justify-center gap-2">
-                <DialogClose asChild><Button variant="ghost" className="rounded-none font-black uppercase text-[10px]">Decline</Button></DialogClose>
-                <Button onClick={handleAuthorizeExecution} className="rounded-none bg-primary text-white font-black uppercase text-[10px] px-8">Authorize Run</Button>
+                <DialogClose asChild><Button variant="ghost" className="font-bold text-xs">Decline</Button></DialogClose>
+                <Button onClick={handleAuthorizeExecution} className="bg-primary text-primary-foreground font-bold text-xs px-8">Authorize Run</Button>
             </DialogFooter>
         </DialogContent>
       </Dialog>

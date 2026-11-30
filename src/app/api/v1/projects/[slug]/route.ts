@@ -3,6 +3,7 @@ import { getDb, schema } from '@/server/db';
 import { route, json, ApiError } from '@/server/http';
 import { getCurrentUser, isStaff } from '@/server/auth';
 import { toPublicProject } from '@/server/projects';
+import { latestRisks } from '@/server/risk';
 
 export const dynamic = 'force-dynamic';
 type Ctx = { params: Promise<{ slug: string }> };
@@ -24,5 +25,6 @@ export const GET = route<Ctx>(async (_req, { params }) => {
     const user = await getCurrentUser();
     if (!user || (user.id !== row.project.ownerId && !isStaff(user))) throw new ApiError(404, 'Project not found.');
   }
-  return json(toPublicProject(row.project, row.ownerName));
+  const risk = (await latestRisks([row.project.id], true)).get(row.project.id);
+  return json({ ...toPublicProject(row.project, row.ownerName), risk });
 });

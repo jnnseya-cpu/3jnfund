@@ -30,9 +30,9 @@ export function IntelligencePulse() {
                 <ShieldCheck className="h-6 w-6" />
             </div>
             <div className="space-y-1">
-                <p className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground">Security Protocol</p>
+                <p className="text-[9px] font-black uppercase tracking-[0.2em] text-muted-foreground">Security</p>
                 <div className="flex items-center gap-2">
-                    <span className="text-xs font-black tracking-tight text-foreground uppercase">E2EE Node Active</span>
+                    <span className="text-xs font-black tracking-tight text-foreground uppercase">Encrypted connection</span>
                     <Lock className="h-3 w-3 text-primary animate-pulse" />
                 </div>
             </div>

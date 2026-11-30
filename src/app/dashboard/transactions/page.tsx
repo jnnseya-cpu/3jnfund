@@ -78,7 +78,7 @@ export default function TransactionsPage() {
     return (
         <Card>
             <CardHeader>
-                <CardTitle>Unified Transaction Ledger</CardTitle>
+                <CardTitle>Transactions</CardTitle>
                 <CardDescription>A complete history of all your financial activities on the platform.</CardDescription>
             </CardHeader>
             <CardContent>
