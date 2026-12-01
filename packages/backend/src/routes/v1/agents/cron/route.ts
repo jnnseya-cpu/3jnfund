@@ -1,0 +1,57 @@
+import { timingSafeEqual } from 'node:crypto';
+import { and, eq, inArray, notExists, sql } from 'drizzle-orm';
+import { getDb, schema } from '@3jn/backend/db';
+import { route, json, ApiError } from '@3jn/backend/http';
+import { runAgent } from '@3jn/backend/agents/core';
+import { opsMonitorAgent, kycComplianceAgent, listingReviewAgent, riskAssessorAgent } from '@3jn/backend/agents/defs';
+import { staleLiveProjects } from '@3jn/backend/risk';
+import { runLifecycle } from '@3jn/backend/lifecycle';
+import { runRoyalties } from '@3jn/backend/royalty';
+
+export const dynamic = 'force-dynamic';
+export const maxDuration = 300;
+
+function authorised(req: Request) {
+  const secret = process.env.CRON_SECRET;
+  const got = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '') ?? '';
+  if (!secret || got.length !== secret.length) return false;
+  return timingSafeEqual(Buffer.from(got), Buffer.from(secret));
+}
+
+/**
+ * Scheduled automation (call hourly or daily, e.g. from Vercel Cron, with
+ * "Authorization: Bearer $CRON_SECRET"):
+ * - the funding lifecycle (close raises, payouts, refunds, stale checkouts)
+ * - the operations briefing
+ * - catch-up reviews for submissions no agent has looked at yet
+ */
+export const GET = route(async (req) => {
+  if (!authorised(req)) throw new ApiError(401, 'Unauthorised.');
+  const db = getDb();
+  const r = schema.agentRuns;
+
+  // Money first: close raises, pay founders, refund failed raises.
+  const lifecycle = await runLifecycle();
+  // Revenue-share servicing: new periods, overdue reports and payments, remittance retries.
+  const royalties = await runRoyalties();
+
+  const kycMissed = await db
+    .select({ id: schema.kycApplications.id })
+    .from(schema.kycApplications)
+    .where(and(eq(schema.kycApplications.status, 'SUBMITTED'), notExists(db.select().from(r).where(and(eq(r.agent, 'kyc-compliance'), sql`${r.subjectId} = ${schema.kycApplications.id}::text`)))))
+    .limit(25);
+  const projectsMissed = await db
+    .select({ id: schema.projects.id })
+    .from(schema.projects)
+    .where(and(inArray(schema.projects.status, ['PENDING_REVIEW', 'SUBMITTED']), notExists(db.select().from(r).where(and(eq(r.agent, 'listing-review'), sql`${r.subjectId} = ${schema.projects.id}::text`)))))
+    .limit(25);
+
+  for (const k of kycMissed) await runAgent(kycComplianceAgent, { trigger: 'schedule', subjectId: k.id });
+  for (const p of projectsMissed) await runAgent(listingReviewAgent, { trigger: 'schedule', subjectId: p.id });
+  // Weekly refresh of risk assessments for live deals (and any that never had one).
+  const stale = await staleLiveProjects(7, 20);
+  for (const p of stale.rows) await runAgent(riskAssessorAgent, { trigger: 'schedule', subjectId: p.id });
+  const briefing = await runAgent(opsMonitorAgent, { trigger: 'schedule' });
+
+  return json({ lifecycle, royalties, kycReviewed: kycMissed.length, projectsReviewed: projectsMissed.length, risksRefreshed: stale.rows.length, briefing: briefing?.status ?? 'skipped' });
+});

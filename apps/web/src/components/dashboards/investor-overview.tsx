@@ -1,0 +1,169 @@
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useState } from 'react';
+import { ArrowRight, Loader2, UserCheck } from 'lucide-react';
+import { apiRequest } from '@/lib/api-client';
+import { useAuth } from '@/lib/auth';
+import { AreaLine, BarList, DEAL_COLORS, Donut, Legend, StatTile, formatMoney } from '@/components/charts';
+import { RiskBadge, RISK_META } from '@/components/risk';
+import { ProjectCard } from '@/components/landing/marketplace';
+import { dealTypeLabel } from '@3jn/shared/project-options';
+import type { Project, ProjectRisk, RiskLevel } from '@3jn/shared/types';
+
+type Data = {
+  currency: string;
+  totals: { invested: number; feesPaid: number; holdings: number; liveRaises: number; fundedRaises: number; refunded: number; aiCredits: number };
+  byType: { key: string; amount: number }[];
+  bySector: { key: string; label: string; amount: number }[];
+  byRisk: { level: string; amount: number }[];
+  timeline: { month: string; cumulative: number }[];
+  holdings: { id: string; projectTitle: string; slug: string; type: string; amount: number; fee: number; equityPct: number; status: string; projectStatus: string; outcome: string | null; fundedPct: number; risk: ProjectRisk | null; date: string }[];
+  suggestions: Project[];
+};
+
+function statusText(h: Data['holdings'][number]) {
+  if (h.status === 'REFUNDED') return { text: 'Refunded', cls: 'bg-white/10 text-white/70' };
+  if (h.outcome === 'SUCCESS' || h.projectStatus === 'FUNDED') return { text: 'Funded', cls: 'bg-[#0aac23]/20 text-[#53c556]' };
+  if (h.projectStatus === 'LIVE') return { text: `Raising · ${h.fundedPct}%`, cls: 'bg-[#338ced]/20 text-[#7cc4ff]' };
+  return { text: h.projectStatus.charAt(0) + h.projectStatus.slice(1).toLowerCase(), cls: 'bg-white/10 text-white/70' };
+}
+
+export function InvestorOverview() {
+  const { user } = useAuth();
+  const [d, setD] = useState<Data | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    apiRequest<Data>('/dashboard/investor').then(setD).catch((e) => setError(e.message));
+  }, []);
+
+  if (error) return <p className="text-[#ff8a8a]">{error}</p>;
+  if (!d) return <div className="flex h-64 items-center justify-center"><Loader2 className="animate-spin" /></div>;
+  const money = (v: number, compact = false) => formatMoney(v, d.currency, compact);
+  const typeData = d.byType.map((t) => ({ key: t.key, label: dealTypeLabel(t.key), value: t.amount, color: DEAL_COLORS[t.key] ?? 'var(--viz-7)' }));
+
+  return (
+    <div className="space-y-6">
+      <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <p className="eyebrow">Your portfolio</p>
+          <h1 className="font-display mt-2 text-4xl sm:text-5xl">Hello, {user?.name.split(' ')[0]}.</h1>
+        </div>
+        <Link href="/projects" className="btn-gold self-start">Find opportunities <ArrowRight size={16} /></Link>
+      </header>
+
+      {user?.kycStatus !== 'APPROVED' && (
+        <div className="panel flex flex-col gap-4 border-[#d28e05]/40 p-5 sm:flex-row sm:items-center">
+          <UserCheck className="shrink-0 text-[#f2b84b]" />
+          <div className="flex-1">
+            <p className="font-bold">{user?.kycStatus === 'SUBMITTED' ? 'Your identity is being verified' : 'Verify your identity to start investing'}</p>
+            <p className="text-sm text-[hsl(var(--lux-muted))]">{user?.kycStatus === 'SUBMITTED' ? 'Usually takes minutes. We will notify you.' : 'A photo ID and a selfie. About two minutes.'}</p>
+          </div>
+          {user?.kycStatus !== 'SUBMITTED' && <Link href="/kyc" className="btn-gold !h-10">Verify now</Link>}
+        </div>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <StatTile label="Total invested" value={money(d.totals.invested)} note={`Plus ${money(d.totals.feesPaid)} processing fees`} accent="var(--viz-1)" />
+        <StatTile label="Companies backed" value={d.totals.holdings} note={`${d.totals.liveRaises} still raising · ${d.totals.fundedRaises} funded`} accent="var(--viz-3)" />
+        <StatTile label="Refunded" value={money(d.totals.refunded)} note="From raises that missed their minimum" accent="var(--viz-7)" />
+        <StatTile label="AI credits" value={d.totals.aiCredits.toLocaleString('en-GB')} note={<Link href="/dashboard/wallet" className="text-[#7cc4ff] hover:underline">Open wallet</Link>} accent="var(--viz-2)" />
+      </div>
+
+      {d.holdings.length === 0 ? (
+        <div className="panel p-10 text-center">
+          <p className="font-display text-3xl">Your portfolio starts here.</p>
+          <p className="mx-auto mt-2 max-w-md text-[hsl(var(--lux-muted))]">Browse vetted equity-share and revenue-share deals. Every opportunity shows an AI risk assessment.</p>
+          <Link href="/projects" className="btn-gold mt-6">Browse opportunities <ArrowRight size={16} /></Link>
+        </div>
+      ) : (
+        <>
+          <div className="grid gap-4 lg:grid-cols-12">
+            <div className="panel p-6 lg:col-span-7">
+              <h2 className="text-lg font-bold">Amount invested over time</h2>
+              <div className="mt-5">
+                <AreaLine
+                  points={d.timeline.map((t) => ({ x: t.month, y: t.cumulative }))}
+                  format={(v) => money(v)}
+                  labelFor={(m) => new Date(`${m}-01`).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}
+                />
+              </div>
+            </div>
+            <div className="panel flex items-center gap-6 p-6 lg:col-span-5">
+              <Donut data={typeData} size={150} thickness={16} label="Portfolio by deal type" format={(v) => money(v)} center={<span className="text-[0.65rem] font-bold uppercase tracking-wider text-[hsl(var(--lux-muted))]">By deal<br />type</span>} />
+              <div className="flex-1">
+                <h2 className="mb-3 text-lg font-bold">Deal types</h2>
+                <Legend items={typeData.map((t) => ({ label: t.label, color: t.color, value: money(t.value, true) }))} />
+              </div>
+            </div>
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="panel p-6">
+              <h2 className="text-lg font-bold">By sector</h2>
+              <div className="mt-5"><BarList data={d.bySector.map((s) => ({ key: s.key, label: s.label, value: s.amount }))} format={(v) => money(v, true)} color="var(--viz-1)" /></div>
+            </div>
+            <div className="panel p-6">
+              <h2 className="text-lg font-bold">By AI risk level</h2>
+              <ul className="mt-5 space-y-3">
+                {d.byRisk.sort((a, b) => b.amount - a.amount).map((r) => {
+                  const m = RISK_META[r.level as RiskLevel];
+                  const pct = d.totals.invested ? (r.amount / d.totals.invested) * 100 : 0;
+                  return (
+                    <li key={r.level}>
+                      <div className="mb-1.5 flex justify-between text-sm">
+                        <span className="flex items-center gap-2 font-semibold">{m ? <m.icon size={14} style={{ color: m.color }} /> : null}{m?.label ?? 'Not yet rated'}</span>
+                        <span className="tnum font-bold">{money(r.amount, true)} · {Math.round(pct)}%</span>
+                      </div>
+                      <div className="h-2.5 rounded-full bg-[var(--viz-grid)]"><div className="h-2.5 rounded-full" style={{ width: `${Math.max(2, pct)}%`, background: m?.color ?? '#9aa6c4' }} /></div>
+                    </li>
+                  );
+                })}
+              </ul>
+              <p className="mt-4 text-xs text-[hsl(var(--lux-faint))]">Spreading money across companies and risk levels reduces the impact of any one failing.</p>
+            </div>
+          </div>
+
+          <div className="panel overflow-hidden">
+            <h2 className="p-6 pb-3 text-lg font-bold">Your investments</h2>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[720px] text-sm">
+                <thead className="text-left text-xs text-[hsl(var(--lux-muted))]">
+                  <tr className="border-b hairline">
+                    <th className="px-6 py-3 font-semibold">Company</th><th className="px-3 py-3 font-semibold">Deal</th><th className="px-3 py-3 font-semibold">Risk</th>
+                    <th className="px-3 py-3 text-right font-semibold">Invested</th><th className="px-3 py-3 text-right font-semibold">Stake</th><th className="px-6 py-3 font-semibold">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {d.holdings.map((h) => {
+                    const s = statusText(h);
+                    return (
+                      <tr key={h.id} className="border-b hairline last:border-0 hover:bg-white/[0.02]">
+                        <td className="px-6 py-3.5"><Link href={`/projects/${h.slug}`} className="font-semibold hover:underline">{h.projectTitle}</Link><p className="text-xs text-[hsl(var(--lux-faint))]">{new Date(h.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</p></td>
+                        <td className="px-3 py-3.5"><span className="inline-flex items-center gap-2"><span className="h-2 w-2 rounded-full" style={{ background: DEAL_COLORS[h.type] }} />{dealTypeLabel(h.type)}</span></td>
+                        <td className="px-3 py-3.5"><RiskBadge risk={h.risk ?? undefined} /></td>
+                        <td className="tnum px-3 py-3.5 text-right font-semibold">{money(h.amount)}</td>
+                        <td className="tnum px-3 py-3.5 text-right text-[hsl(var(--lux-muted))]">{h.equityPct ? `${h.equityPct.toFixed(3)}%` : '—'}</td>
+                        <td className="px-6 py-3.5"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${s.cls}`}>{s.text}</span></td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
+
+      {d.suggestions.length > 0 && (
+        <section>
+          <h2 className="font-display text-2xl">Open now{user?.country ? `, starting with ${user.country}` : ''}</h2>
+          <div className="mt-4 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+            {d.suggestions.map((p) => <ProjectCard key={p.id} project={p} />)}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

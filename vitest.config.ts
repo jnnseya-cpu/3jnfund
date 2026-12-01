@@ -1,17 +1,16 @@
-import { defineConfig } from 'vitest/config'
-import path from 'path'
- 
+import { defineConfig } from 'vitest/config';
+import { aliases } from './vitest.aliases';
+
+/** Frontend and repository tests (jsdom). */
 export default defineConfig({
   test: {
     globals: true,
     environment: 'jsdom',
-    setupFiles: ['./src/test/setup.ts'],
-    include: ["tests/**/*.test.ts"],
-    exclude: ["tests/api/**", "tests/unit/**", "node_modules/**"],
+    setupFiles: ['./apps/web/src/test/setup.ts'],
+    include: ['tests/**/*.test.ts', 'apps/web/src/**/*.test.{ts,tsx}'],
+    exclude: ['tests/api/**', 'tests/unit/**', '**/node_modules/**'],
   },
-  resolve: {
-    alias: {
-      '@': path.resolve(__dirname, './src'),
-    },
-  },
-})
+  // React 17+ JSX transform, as Next uses: components do not import React.
+  esbuild: { jsx: 'automatic' },
+  resolve: { alias: aliases },
+});

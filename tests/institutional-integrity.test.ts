@@ -5,7 +5,7 @@ import {
     calculateInvestorCommitmentNode, 
     validateSovereignOwnership,
     roundToOSStandard 
-} from "../src/lib/utils";
+} from "@/lib/utils";
 
 /**
  * @fileOverview Institutional Integrity Test Suite (Build Pack V62).

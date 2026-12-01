@@ -1,22 +1,22 @@
 {
-  "name": "nextn",
+  "name": "3jn-fund",
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --turbopack",
-    "build": "npm run healthcheck && next build",
-    "start": "next start",
-    "lint": "next lint",
-    "typecheck": "tsc --noEmit",
-    "ts-prune": "ts-prune",
-    "test": "npm run healthcheck && vitest run",
+    "dev": "npm run dev -w @3jn/web",
+    "build": "npm run healthcheck && npm run build -w @3jn/web",
+    "start": "npm run start -w @3jn/web",
+    "lint": "npm run lint -w @3jn/web",
+    "typecheck": "tsc -p packages/shared --noEmit && tsc -p packages/backend --noEmit && tsc -p apps/web --noEmit && tsc -p tsconfig.json --noEmit",
     "healthcheck": "node scripts/healthcheck.cjs",
-    "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx --env-file=.env.local scripts/db-migrate.ts",
-    "db:seed": "tsx --env-file=.env.local scripts/db-seed.ts",
-    "create-admin": "tsx --env-file=.env.local scripts/create-admin.ts",
+    "test": "npm run healthcheck && vitest run",
+    "test:unit": "vitest run --config vitest.unit.config.ts",
     "test:api": "vitest run --config vitest.api.config.ts",
-    "test:unit": "vitest run --config vitest.unit.config.ts"
+    "test:all": "npm run test:unit && npm test && npm run test:api",
+    "db:generate": "npm run db:generate -w @3jn/backend",
+    "db:migrate": "npm run db:migrate -w @3jn/backend",
+    "db:seed": "npm run db:seed -w @3jn/backend",
+    "create-admin": "npm run create-admin -w @3jn/backend --"
   },
   "engines": {
     "node": ">=20"
@@ -110,5 +110,9 @@
     "tsx": "^4.23.15",
     "typescript": "^5",
     "vitest": "^2.0.4"
-  }
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ]
 }

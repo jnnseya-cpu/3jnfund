@@ -12,10 +12,11 @@ export async function setup() {
   // Fresh schema for every run.
   const pool = new Pool({ connectionString: TEST_DB });
   await pool.query('drop schema if exists public cascade; create schema public; drop schema if exists drizzle cascade;');
-  await migrate(drizzle(pool), { migrationsFolder: './drizzle' });
+  await migrate(drizzle(pool), { migrationsFolder: './packages/backend/drizzle' });
   await pool.end();
 
   server = spawn('npx', ['next', 'start', '-p', String(TEST_PORT)], {
+    cwd: 'apps/web',
     env: {
       ...process.env,
       DATABASE_URL: TEST_DB,

@@ -1,0 +1,7 @@
+{
+  "name": "@3jn/shared",
+  "version": "0.1.0",
+  "private": true,
+  "sideEffects": false,
+  "description": "3JN Fund shared rules and types: deal terms, royalty maths, money formatting, AI result shapes. No server or browser dependencies."
+}

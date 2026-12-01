@@ -1,0 +1,15 @@
+{
+  "name": "@3jn/backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "3JN Fund backend: database, auth, payments, AI gateway and agents, royalty engine and API handlers.",
+  "scripts": {
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx --env-file=../../.env.local scripts/db-migrate.ts",
+    "db:seed": "tsx --env-file=../../.env.local scripts/db-seed.ts",
+    "create-admin": "tsx --env-file=../../.env.local scripts/create-admin.ts"
+  },
+  "dependencies": {
+    "@3jn/shared": "*"
+  }
+}

@@ -9,16 +9,16 @@ import path from "path";
 
 describe("Institutional Integrity: Protected Project Owner Modules", () => {
   const protectedPaths = [
-    "src/app/dashboard/create-project/page.tsx",
-    "src/app/dashboard/niche-finder/page.tsx",
-    "src/app/dashboard/readiness/page.tsx",
-    "src/app/dashboard/suggest-terms/page.tsx",
-    "src/app/dashboard/financial-projections/page.tsx",
-    "src/app/dashboard/create-campaign/page.tsx",
-    "src/app/dashboard/wallet/page.tsx",
-    "src/app/api/ai-gateway/route.ts",
-    "src/hooks/use-autosave.ts",
-    "src/lib/persistence/autosave.ts",
+    "apps/web/src/app/dashboard/create-project/page.tsx",
+    "apps/web/src/app/dashboard/niche-finder/page.tsx",
+    "apps/web/src/app/dashboard/readiness/page.tsx",
+    "apps/web/src/app/dashboard/suggest-terms/page.tsx",
+    "apps/web/src/app/dashboard/financial-projections/page.tsx",
+    "apps/web/src/app/dashboard/create-campaign/page.tsx",
+    "apps/web/src/app/dashboard/wallet/page.tsx",
+    "packages/backend/src/routes/ai-gateway/route.ts",
+    "apps/web/src/hooks/use-autosave.ts",
+    "apps/web/src/lib/persistence/autosave.ts",
   ];
 
   protectedPaths.forEach((filePath) => {
@@ -29,7 +29,7 @@ describe("Institutional Integrity: Protected Project Owner Modules", () => {
   });
 
   it("should ensure the AI tools are reachable from the founder dashboard navigation", () => {
-    const content = fs.readFileSync(path.resolve(process.cwd(), "src/app/dashboard/layout.tsx"), "utf-8");
+    const content = fs.readFileSync(path.resolve(process.cwd(), "apps/web/src/app/dashboard/layout.tsx"), "utf-8");
     for (const tool of ["niche-finder", "readiness", "suggest-terms", "financial-projections", "create-campaign"]) {
       expect(content).toContain(`/dashboard/${tool}`);
     }
@@ -37,9 +37,9 @@ describe("Institutional Integrity: Protected Project Owner Modules", () => {
 
   it("should ensure ACU Monetization check is present in AI Gateway", () => {
     // The route delegates to the shared gateway, which must gate on balance and debit credits.
-    const route = fs.readFileSync(path.resolve(process.cwd(), "src/app/api/ai-gateway/route.ts"), "utf-8");
+    const route = fs.readFileSync(path.resolve(process.cwd(), "packages/backend/src/routes/ai-gateway/route.ts"), "utf-8");
     expect(route).toContain("aiGatewayPOST");
-    const gateway = fs.readFileSync(path.resolve(process.cwd(), "src/server/ai-gateway.ts"), "utf-8");
+    const gateway = fs.readFileSync(path.resolve(process.cwd(), "packages/backend/src/ai-gateway.ts"), "utf-8");
     expect(gateway).toContain("INSUFFICIENT_CREDITS");
     expect(gateway).toContain("AI_DEBIT");
   });

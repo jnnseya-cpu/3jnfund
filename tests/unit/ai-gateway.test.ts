@@ -11,7 +11,7 @@ import {
   type ProviderId,
   type TurnResult,
   type ToolResult,
-} from '@/server/ai/gateway';
+} from '@3jn/backend/ai/gateway';
 
 type Script = (turn: number, toolResults?: ToolResult[]) => TurnResult | Error;
 
@@ -149,7 +149,7 @@ describe('agent loop', () => {
   });
 });
 
-import { levelForScore, scoreFromDimensions } from '@/server/risk';
+import { levelForScore, scoreFromDimensions } from '@3jn/backend/risk';
 
 describe('risk scoring', () => {
   const keys = ['business', 'financial', 'market', 'team', 'execution', 'jurisdiction', 'terms', 'liquidity'];
@@ -170,7 +170,7 @@ describe('risk scoring', () => {
   });
 });
 
-import { payoutSplit, raiseSucceeded } from '@/server/lifecycle';
+import { payoutSplit, raiseSucceeded } from '@3jn/backend/lifecycle';
 
 describe('funding lifecycle money rules', () => {
   it('pays a fully funded founder exactly what they asked for', () => {

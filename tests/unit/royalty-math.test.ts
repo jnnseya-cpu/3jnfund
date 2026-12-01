@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { allocatePeriod, pctString, royaltyQuote, periodBounds, majorToMinor } from '@/lib/royalty-math';
-import { equityMaxInvestment, royaltyMaxInvestment, equityStakeFor } from '@/lib/deal-terms';
+import { allocatePeriod, pctString, royaltyQuote, periodBounds, majorToMinor } from '@3jn/shared/royalty-math';
+import { equityMaxInvestment, royaltyMaxInvestment, equityStakeFor } from '@3jn/shared/deal-terms';
 
 const T = majorToMinor(10_000);
 const holder = (id: string, credited: number, received = 0, carried = 0) => ({

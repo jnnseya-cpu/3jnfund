@@ -1,0 +1,59 @@
+import { z } from 'zod';
+import { eq } from 'drizzle-orm';
+import { getDb, schema } from '@3jn/backend/db';
+import { route, json, readJson, rateLimitIp, clientIp, ApiError } from '@3jn/backend/http';
+import { createSession, hashPassword, toPublicUser } from '@3jn/backend/auth';
+import { adjustAcu, WELCOME_BONUS_ACU } from '@3jn/backend/wallet';
+import { audit, notify } from '@3jn/backend/audit';
+import { emailSchema, passwordSchema, countrySchema } from '@3jn/backend/validation';
+
+const body = z.object({
+  email: emailSchema,
+  password: passwordSchema,
+  name: z.string().trim().min(2, 'Enter your full name.').max(200),
+  // Staff roles can never be self-assigned.
+  role: z.enum(['INVESTOR', 'PROJECT_OWNER']).default('INVESTOR'),
+  country: countrySchema,
+  phone: z.string().trim().max(40).optional(),
+});
+
+export const POST = route(async (req) => {
+  rateLimitIp(req, 'signup', 10, 60 * 60_000);
+  const input = await readJson(req, body);
+  const db = getDb();
+
+  const existing = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.email, input.email)).limit(1);
+  if (existing.length) {
+    throw new ApiError(409, 'An account with this email already exists. Try signing in instead.', 'EMAIL_TAKEN');
+  }
+
+  const passwordHash = await hashPassword(input.password);
+  const user = await db.transaction(async (tx) => {
+    const [u] = await tx
+      .insert(schema.users)
+      .values({
+        email: input.email,
+        passwordHash,
+        name: input.name,
+        role: input.role,
+        country: input.country ?? null,
+        phone: input.phone || null,
+      })
+      .returning();
+    if (WELCOME_BONUS_ACU > 0) {
+      await adjustAcu({ userId: u.id, amount: WELCOME_BONUS_ACU, type: 'WELCOME_BONUS', note: 'Welcome bonus' }, tx);
+    }
+    return u;
+  }).catch((e) => {
+    // Unique violation from a concurrent signup with the same email.
+    if (e?.code === '23505') throw new ApiError(409, 'An account with this email already exists.', 'EMAIL_TAKEN');
+    throw e;
+  });
+
+  await createSession(user.id);
+  await audit({ actorId: user.id, action: 'user.signup', entityType: 'user', entityId: user.id, details: { role: user.role }, ip: clientIp(req) });
+  await notify(user.id, 'Welcome to 3JN Fund', 'Complete identity verification to start investing or raising.', '/kyc');
+
+  const [fresh] = await db.select().from(schema.users).where(eq(schema.users.id, user.id));
+  return json({ user: toPublicUser(fresh) }, 201);
+});
