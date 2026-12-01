@@ -3,7 +3,7 @@
 # One Blueprint creates everything:
 #   jnfund-db         PostgreSQL database
 #   jnfund-backend    API service (private network only; the browser never calls it directly)
-#   jnfund-web        Website; forwards /api/* to the backend
+#   jnfund-web        Website at https://3jncrowdfunding.com; forwards /api/* to the backend
 #   jnfund-scheduler  Hourly job: closes raises, pays founders, refunds, royalties, exchange rates
 #
 # Render: New > Blueprint > pick this repository. You are asked for the values
@@ -42,9 +42,9 @@ services:
       # Requests arrive through the website, which forwards the visitor's address.
       - key: TRUST_PROXY
         value: "true"
-      # The public site address, used for payment return links (same value as on jnfund-web).
+      # The public site address, used for payment return links.
       - key: NEXT_PUBLIC_BASE_URL
-        sync: false
+        value: https://3jncrowdfunding.com
       # Payments. Leave empty until ready: investing then shows "not available yet".
       - key: STRIPE_SECRET_KEY
         sync: false
@@ -65,6 +65,11 @@ services:
     buildCommand: npm ci --include=dev && npm run build:web
     startCommand: npm run start:web
     healthCheckPath: /
+    # Your domain. Render shows the DNS records to add at your domain registrar;
+    # www.3jncrowdfunding.com redirects to 3jncrowdfunding.com.
+    domains:
+      - 3jncrowdfunding.com
+      - www.3jncrowdfunding.com
     envVars:
       - key: NODE_VERSION
         value: "22"
@@ -76,10 +81,9 @@ services:
           type: pserv
           name: jnfund-backend
           property: hostport
-      # The public site address, e.g. https://jnfund-web.onrender.com or your own domain.
-      # Built into the pages, so redeploy after changing it.
+      # The public site address. Built into the pages, so redeploy after changing it.
       - key: NEXT_PUBLIC_BASE_URL
-        sync: false
+        value: https://3jncrowdfunding.com
 
   - type: cron
     name: jnfund-scheduler

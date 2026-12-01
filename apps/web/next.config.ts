@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parse } from 'dotenv';
 import type { NextConfig } from 'next';
+import { PRODUCTION_DOMAIN } from '../../packages/shared/src/site';
 
 const repoRoot = path.resolve(__dirname, '../..');
 
@@ -20,6 +21,10 @@ const nextConfig: NextConfig = {
   // The shared package lives outside this app and is compiled with it.
   experimental: { externalDir: true },
   outputFileTracingRoot: repoRoot,
+  // One address for the site: www.3jncrowdfunding.com sends visitors to 3jncrowdfunding.com.
+  async redirects() {
+    return [{ source: '/:path*', has: [{ type: 'host', value: `www.${PRODUCTION_DOMAIN}` }], destination: `https://${PRODUCTION_DOMAIN}/:path*`, permanent: true }];
+  },
   // /api/* is forwarded to the backend service by src/app/api/[...path]/route.ts,
   // which reads BACKEND_URL at runtime (rewrites would fix it at build time).
   images: {

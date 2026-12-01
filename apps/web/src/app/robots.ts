@@ -1,8 +1,9 @@
 
+import { siteUrl } from '@3jn/shared/site';
 import { MetadataRoute } from 'next';
  
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://3jncrowdfunding.com';
+  const baseUrl = siteUrl();
   
   return {
     rules: {

@@ -9,8 +9,11 @@ import '@/components/landing/lux.css';
 import { cn } from '@/lib/utils';
 import { Providers } from '@/components/providers';
 import Script from 'next/script';
+import { siteUrl } from '@3jn/shared/site';
 
 export const metadata: Metadata = {
+  // Makes share links and preview images absolute: https://3jncrowdfunding.com/...
+  metadataBase: new URL(siteUrl()),
   title: '3JN Fund: Equity crowdfunding for every investor',
   description: 'Invest in vetted private businesses and own real equity. 3JN Fund connects founders with individual, professional and institutional investors.',
 };

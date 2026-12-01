@@ -1,4 +1,5 @@
 
+import { siteUrl } from '@3jn/shared/site';
 import { MetadataRoute } from 'next';
 import { backendGet } from '@/lib/backend';
 
@@ -14,7 +15,7 @@ async function fetchLiveProjects(): Promise<{ slug: string; updatedAt: Date }[]>
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://3jncrowdfunding.com';
+  const baseUrl = siteUrl();
 
   const projects = await fetchLiveProjects();
 

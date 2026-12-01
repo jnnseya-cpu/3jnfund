@@ -1,3 +1,4 @@
+import { siteUrl } from '@3jn/shared/site';
 import 'server-only';
 import { and, eq, sql } from 'drizzle-orm';
 import { getDb, schema } from './db';
@@ -19,7 +20,8 @@ export function paymentMode(): PaymentMode {
 }
 
 export function appUrl(req: Request) {
-  return process.env.NEXT_PUBLIC_BASE_URL || new URL(req.url).origin;
+  // The backend sits behind the website, so its own request address is not the site's.
+  return process.env.NEXT_PUBLIC_BASE_URL ? siteUrl() : new URL(req.url).origin;
 }
 
 export async function createCheckout(opts: {

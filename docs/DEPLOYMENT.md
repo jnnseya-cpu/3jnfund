@@ -1,5 +1,7 @@
 # Deploying 3JN Fund
 
+The live site is **https://3jncrowdfunding.com** (www.3jncrowdfunding.com redirects there).
+
 The platform runs as two services plus a database and an hourly job:
 
 | Part | What it is | Public? |
@@ -23,7 +25,6 @@ Two ready-made set-ups are included. Pick one.
 
    | Setting | Where | What to enter |
    |---|---|---|
-   | `NEXT_PUBLIC_BASE_URL` | jnfund-web **and** jnfund-backend | The site address. Use `https://jnfund-web.onrender.com` to start (Render shows the exact address); change it later if you add your own domain. Use the same value in both places. |
    | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | jnfund-backend | Leave empty for now. Investing then shows "not available yet". |
    | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` | jnfund-backend | At least one, for the AI tools and agents. Others can stay empty. |
 
@@ -36,8 +37,24 @@ Two ready-made set-ups are included. Pick one.
 
 **Cost:** the Blueprint uses Render's smallest paid plans (Starter services, Basic 256 MB database, Starter cron job). Check Render's pricing page for current prices; plans can be changed per service in `render.yaml` or the dashboard.
 
-### Your own domain
-In **jnfund-web › Settings › Custom Domains**, add the domain and follow the DNS instructions. Then set `NEXT_PUBLIC_BASE_URL` to `https://your-domain` on both jnfund-web and jnfund-backend, and redeploy jnfund-web (the address is built into the pages).
+### Connecting 3jncrowdfunding.com
+The Blueprint already adds 3jncrowdfunding.com and www.3jncrowdfunding.com to the website service, and sets the site address to `https://3jncrowdfunding.com`.
+
+1. In Render, open **jnfund-web › Settings › Custom Domains**. It lists the DNS records for each domain.
+2. At the company where you bought the domain (its DNS settings), add exactly those records. They are usually:
+
+   | Type | Name | Value |
+   |---|---|---|
+   | A | `@` (3jncrowdfunding.com) | the IP address Render shows (currently `216.24.57.1`) |
+   | CNAME | `www` | `jnfund-web.onrender.com` |
+
+   Remove any other A, AAAA or CNAME records for `@` and `www` (for example an old parking page). If the DNS provider supports ALIAS/ANAME records, Render may suggest one for `@` instead; use what Render shows.
+3. Back in Render, select **Verify**. Render then issues the HTTPS certificate automatically. DNS changes can take from a few minutes to a few hours.
+4. If you use Cloudflare for DNS, set both records to "DNS only" (grey cloud) until the certificate is issued.
+
+Until the domain is connected, the site is reachable at `https://jnfund-web.onrender.com`. Sign-in works there too, but payment return links already point to 3jncrowdfunding.com.
+
+To use a different address later, change `NEXT_PUBLIC_BASE_URL` on both jnfund-web and jnfund-backend and redeploy jnfund-web (the address is built into the pages).
 
 ---
 
@@ -56,10 +73,10 @@ docker compose exec backend npm run create-admin -- --email you@example.com --na
 This local set-up confirms payments without charging (`PAYMENTS_SIMULATE`) and allows sign-in over plain `http://` (`INSECURE_COOKIES`). Keys can go in a `.env` file next to `docker-compose.yml` (copy `.env.example`); never commit it.
 
 ### On a server
-1. Put HTTPS in front of port 3000 (for example [Caddy](https://caddyserver.com): `reverse_proxy localhost:3000`).
+1. Put HTTPS in front of port 3000 (for example [Caddy](https://caddyserver.com): `3jncrowdfunding.com { reverse_proxy localhost:3000 }`), and point the domain's A record at the server.
 2. Create a `.env` file:
    ```bash
-   SITE_URL=https://your-domain
+   SITE_URL=https://3jncrowdfunding.com
    POSTGRES_PASSWORD=<a long random password>
    CRON_SECRET=<a long random string>
    PAYMENTS_SIMULATE=false
@@ -73,7 +90,7 @@ This local set-up confirms payments without charging (`PAYMENTS_SIMULATE`) and a
 ### On another platform
 Deploy the two images as separate services and set:
 - **backend:** `DATABASE_URL`, `CRON_SECRET`, `NEXT_PUBLIC_BASE_URL`, `TRUST_PROXY=true`, plus Stripe and AI keys. Add `DATABASE_SSL=true` if the database requires SSL. Listens on `PORT` (default 4000); health check `GET /healthz`.
-- **web:** `BACKEND_URL` (the backend's private address, e.g. `http://backend:4000`; a bare `host:port` also works). Build with `--build-arg NEXT_PUBLIC_BASE_URL=https://your-domain`.
+- **web:** `BACKEND_URL` (the backend's private address, e.g. `http://backend:4000`; a bare `host:port` also works). Build with `--build-arg NEXT_PUBLIC_BASE_URL=https://3jncrowdfunding.com`.
 - **scheduler:** run `node scripts/run-scheduler.mjs` hourly with `BACKEND_URL` and `CRON_SECRET`.
 
 ---
@@ -81,7 +98,7 @@ Deploy the two images as separate services and set:
 ## Payments (Stripe)
 
 1. In the Stripe dashboard, copy the secret key into `STRIPE_SECRET_KEY` on the backend.
-2. **Developers › Webhooks › Add endpoint:** `https://<site address>/api/v1/stripe/webhook`. Copy its signing secret into `STRIPE_WEBHOOK_SECRET`.
+2. **Developers › Webhooks › Add endpoint:** `https://3jncrowdfunding.com/api/v1/stripe/webhook`. Copy its signing secret into `STRIPE_WEBHOOK_SECRET`.
 3. **Settings › Payments › Adaptive Pricing:** turn it on so investors can pay by card in their own currency. Amounts are still recorded in US dollars.
 4. Founders receive payouts through Stripe Connect: enable Connect in the Stripe dashboard.
 

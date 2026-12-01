@@ -1,3 +1,4 @@
+import { siteUrl } from '@3jn/shared/site';
 import { Approx } from '@/lib/currency';
 import type { Metadata } from 'next';
 import Image from 'next/image';
@@ -34,7 +35,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const deal = project.type === 'Royalty' ? 'revenue-share' : 'equity';
   const title = `${project.title}: ${deal} investment opportunity | 3JN Fund`;
   const description = (project.shortSummary || `Invest in ${project.title} on 3JN Fund.`).slice(0, 160);
-  const url = `${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/projects/${project.slug}`;
+  const url = `${siteUrl()}/projects/${project.slug}`;
   return {
     title,
     description,
