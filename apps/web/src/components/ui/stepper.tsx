@@ -92,14 +92,15 @@ const Stepper = React.forwardRef<
         <div
           ref={ref}
           className={cn(
-            "flex w-full flex-col gap-4",
-            isVertical ? "flex-col" : "flex-row",
+            // Steps above, current step's content below. (The step bar itself runs
+            // horizontally or vertically; the content never sits beside it.)
+            "flex w-full flex-col gap-8",
             className
           )}
         >
             <div className={cn(
                 "flex items-center justify-between",
-                isVertical ? "flex-col items-start" : "flex-row"
+                isVertical ? "flex-col items-start" : "flex-row gap-2 overflow-x-auto pb-1"
             )}>
                  {steps.map((step, index) => (
                     <div key={index} className={cn("flex items-center gap-2", isVertical ? "w-full" : "flex-1")}>

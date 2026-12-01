@@ -49,15 +49,16 @@ import { createProject } from '@/lib/api-frontend-services';
 
 const projectSchema = z.object({
   title: z.string().min(5, 'Asset title too short.'),
-  category: z.string().min(1, 'Sector selection required.'),
-  location: z.string().min(2, 'Jurisdiction required.'),
-  founderName: z.string().min(2, 'Founder identity required.'),
-  founderProfile: z.string().min(50, 'Founder profile too short.'),
+  category: z.string().min(1, 'Choose a sector.'),
+  location: z.string().min(2, 'Choose a country.'),
+  founderName: z.string().min(2, "Enter the founder's name."),
+  founderProfile: z.string().min(50, 'Tell investors a little more about the founder (at least 50 characters).'),
   shortSummary: z.string().min(20).max(200),
   fullDescription: z.string().min(100),
   fundingRequestAmount: z.coerce.number().min(10),
   campaignDurationDays: z.coerce.number().min(7).max(90),
-  minimumFundingThreshold: z.coerce.number().min(1),
+  /** Percentage of the target the raise must reach to succeed (sent to the server as an amount). */
+  minimumFundingThreshold: z.coerce.number().min(1, 'At least 1%.').max(100, 'At most 100%.'),
   useOfFunds: z.string().min(50),
   fundingType: z.enum(['Equity', 'Royalty']),
   equityOffered: z.coerce.number().min(0).max(EQUITY_RULES.investorPoolMaxPct, `You can offer at most ${EQUITY_RULES.investorPoolMaxPct}%.`),
@@ -97,12 +98,12 @@ function StepBasic({ form }: { form: any }) {
                     <FormItem><FormLabel className="text-xs font-bold">Project Name</FormLabel><FormControl><Input {...field} className="h-12 border-2" /></FormControl><FormMessage /></FormItem>
                 )} />
                 <FormField control={form.control} name="category" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs font-bold">Sector focus</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-12 border-2"><SelectValue placeholder="Focus" /></SelectTrigger></FormControl><SelectContent>{projectCategories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></FormItem>
+                    <FormItem><FormLabel className="text-xs font-bold">Sector focus</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-12 border-2"><SelectValue placeholder="Choose a sector" /></SelectTrigger></FormControl><SelectContent>{projectCategories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></FormItem>
                 )} />
             </div>
             <div className="grid md:grid-cols-2 gap-8">
                 <FormField control={form.control} name="location" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs font-bold">Jurisdiction</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-12 border-2"><SelectValue placeholder="Select Country" /></SelectTrigger></FormControl><SelectContent>{countries.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></FormItem>
+                    <FormItem><FormLabel className="text-xs font-bold">Country</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-12 border-2"><SelectValue placeholder="Select Country" /></SelectTrigger></FormControl><SelectContent>{countries.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></FormItem>
                 )} />
                 <FormField control={form.control} name="founderName" render={({ field }) => (
                     <FormItem><FormLabel className="text-xs font-bold">Founder</FormLabel><FormControl><Input {...field} className="h-12 border-2" /></FormControl><FormMessage /></FormItem>
@@ -112,9 +113,9 @@ function StepBasic({ form }: { form: any }) {
                 <FormItem><FormLabel className="text-xs font-bold">Founder profile</FormLabel><FormControl><Textarea rows={4} {...field} className="border-2" /></FormControl><FormMessage /></FormItem>
             )} />
             <FormField control={form.control} name="shortSummary" render={({ field }) => (
-                <FormItem><FormLabel className="text-xs font-bold">Asset summary (200 limit)</FormLabel><FormControl><Textarea {...field} className="border-2" /></FormControl><FormMessage /></FormItem>
+                <FormItem><FormLabel className="text-xs font-bold">Short summary (up to 200 characters)</FormLabel><FormControl><Textarea {...field} className="border-2" /></FormControl><FormMessage /></FormItem>
             )} />
-            <div className="flex justify-end"><Button onClick={nextStep} className="h-12 px-8 font-bold text-xs">authorize step 02 <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
+            <div className="flex justify-end"><Button onClick={nextStep} className="h-12 px-8 font-bold text-xs">Continue <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
         </div>
     );
 }
@@ -136,7 +137,7 @@ function StepFunding({ form }: { form: any }) {
                             <FormItem><FormLabel className="text-xs font-bold">Duration (Days)</FormLabel><FormControl><Input type="number" {...field} className="h-11 border-2" /></FormControl></FormItem>
                         )} />
                          <FormField control={form.control} name="minimumFundingThreshold" render={({ field }) => (
-                            <FormItem><FormLabel className="text-xs font-bold">Release threshold (%)</FormLabel><FormControl><Input type="number" {...field} className="h-11 border-2" /></FormControl></FormItem>
+                            <FormItem><FormLabel className="text-xs font-bold">Raise succeeds at (% of target)</FormLabel><FormControl><Input type="number" {...field} className="h-11 border-2" /></FormControl></FormItem>
                         )} />
                     </div>
                 </div>
@@ -152,9 +153,9 @@ function StepFunding({ form }: { form: any }) {
                 </Card>
             </div>
             <FormField control={form.control} name="useOfFunds" render={({ field }) => (
-                <FormItem><FormLabel className="text-xs font-bold">Capital deployment specification</FormLabel><FormControl><Textarea rows={5} {...field} className="border-2" /></FormControl><FormMessage /></FormItem>
+                <FormItem><FormLabel className="text-xs font-bold">How the money will be used</FormLabel><FormControl><Textarea rows={5} {...field} className="border-2" /></FormControl><FormMessage /></FormItem>
             )} />
-            <div className="flex justify-between"><StepperPrevious className="">Back</StepperPrevious><Button onClick={nextStep} className="h-12 px-8 font-bold text-xs">authorize step 03 <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
+            <div className="flex justify-between"><StepperPrevious className="">Back</StepperPrevious><Button onClick={nextStep} className="h-12 px-8 font-bold text-xs">Continue <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
         </div>
     );
 }
@@ -287,7 +288,7 @@ function StepFinancials({ form }: { form: any }) {
                     <FormItem><FormLabel className="text-xs font-bold">ROI Simulation</FormLabel><FormControl><Input {...field} className="h-12 border-2" /></FormControl><FormMessage /></FormItem>
                 )} />
             </div>
-            <div className="flex justify-between pt-4 border-t"><StepperPrevious className="">Back</StepperPrevious><Button onClick={nextStep} className="h-12 px-8 font-bold text-xs">authorize step 05 <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
+            <div className="flex justify-between pt-4 border-t"><StepperPrevious className="">Back</StepperPrevious><Button onClick={nextStep} className="h-12 px-8 font-bold text-xs">Continue <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
         </div>
     );
 }
@@ -303,7 +304,7 @@ function StepPitch({ form }: { form: any }) {
                 <FormItem><FormLabel className="text-xs font-bold">Short discovery pitch (120)</FormLabel><FormControl><Textarea rows={3} {...field} className="border-2" /></FormControl><FormMessage /></FormItem>
             )} />
             <FormField control={form.control} name="campaignFullPitch" render={({ field }) => (
-                <FormItem><FormLabel className="text-xs font-bold">Technical Annex (Full Narrative)</FormLabel><FormControl><Textarea rows={10} {...field} className="border-2" /></FormControl><FormMessage /></FormItem>
+                <FormItem><FormLabel className="text-xs font-bold">Full pitch</FormLabel><FormControl><Textarea rows={10} {...field} className="border-2" /></FormControl><FormMessage /></FormItem>
             )} />
             <div className="grid md:grid-cols-2 gap-8">
                  <FormField control={form.control} name="investorFaq" render={({ field }) => (
@@ -313,7 +314,7 @@ function StepPitch({ form }: { form: any }) {
                     <FormItem><FormLabel className="text-xs font-bold">Campaign Risk</FormLabel><FormControl><Textarea rows={5} {...field} className="border-2" /></FormControl><FormMessage /></FormItem>
                 )} />
             </div>
-            <div className="flex justify-between pt-4 border-t"><StepperPrevious className="">Back</StepperPrevious><Button onClick={nextStep} className="h-12 px-8 font-bold text-xs">authorize step 06 <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
+            <div className="flex justify-between pt-4 border-t"><StepperPrevious className="">Back</StepperPrevious><Button onClick={nextStep} className="h-12 px-8 font-bold text-xs">Continue <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
         </div>
     );
 }
@@ -331,19 +332,19 @@ function StepCompliance({ form }: { form: any }) {
                 <FormField control={form.control} name="founderDeclaration" render={({ field }) => (
                     <FormItem className="flex flex-row items-start space-x-4 space-y-0 p-6 border-2 border-primary/5 bg-secondary">
                         <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} className="mt-1" /></FormControl>
-                        <div className="space-y-1"><FormLabel className="text-xs font-bold">Declaration</FormLabel><FormDescription className="text-xs font-bold">I affirm that all provided technical and financial analytics is 100% accurate and verifiable.</FormDescription></div>
+                        <div className="space-y-1"><FormLabel className="text-xs font-bold">Declaration</FormLabel><FormDescription className="text-xs font-bold">I confirm the information and figures I have provided are accurate and can be verified.</FormDescription></div>
                     </FormItem>
                 )} />
                 <FormField control={form.control} name="riskDisclosureAccepted" render={({ field }) => (
                     <FormItem className="flex flex-row items-start space-x-4 space-y-0 p-6 border-2 border-primary/5 bg-secondary">
                         <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} className="mt-1" /></FormControl>
-                        <div className="space-y-1"><FormLabel className="text-xs font-bold">Risk Acknowledgement</FormLabel><FormDescription className="text-xs font-bold">I have reviewed and authorized the risk note provided in Step 05.</FormDescription></div>
+                        <div className="space-y-1"><FormLabel className="text-xs font-bold">Risk Acknowledgement</FormLabel><FormDescription className="text-xs font-bold">I have reviewed the risk statement in the Pitch step.</FormDescription></div>
                     </FormItem>
                 )} />
                 <FormField control={form.control} name="termsAccepted" render={({ field }) => (
                     <FormItem className="flex flex-row items-start space-x-4 space-y-0 p-6 border-2 border-primary/5 bg-secondary">
                         <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} className="mt-1" /></FormControl>
-                        <div className="space-y-1"><FormLabel className="text-xs font-bold">I accept the terms</FormLabel><FormDescription className="text-xs font-bold">I agree to the 3JN 3JN Fund Terms of Service and the 5% Success Fee.</FormDescription></div>
+                        <div className="space-y-1"><FormLabel className="text-xs font-bold">I accept the terms</FormLabel><FormDescription className="text-xs font-bold">I agree to the 3JN Fund Terms of Service and the 5% success fee, charged only if the raise succeeds.</FormDescription></div>
                     </FormItem>
                 )} />
             </div>
@@ -375,12 +376,14 @@ function StepFinal({ form }: { form: any }) {
                 currency: 'GBP',
                 type: values.fundingType as any,
                 endDate: new Date(Date.now() + values.campaignDurationDays * 24 * 60 * 60 * 1000).toISOString(),
-                fundingTarget: publicTarget
+                fundingTarget: publicTarget,
+                // The form collects a percentage; the server stores the amount the raise must reach.
+                minimumFundingThreshold: Math.ceil((publicTarget * values.minimumFundingThreshold) / 100),
             });
-            toast({ title: 'Authorized', description: 'Asset pipeline entering compliance queue.' });
+            toast({ title: 'Submitted for review', description: 'Our AI reviewers and team are checking your raise. We will notify you.' });
             router.push('/dashboard/portfolio');
         } catch (e: any) {
-            toast({ variant: 'destructive', title: 'Payments Fault', description: e.message });
+            toast({ variant: 'destructive', title: 'Could not submit', description: e.message });
             setIsLoading(false);
         }
     };
@@ -389,15 +392,15 @@ function StepFinal({ form }: { form: any }) {
         <div className="space-y-10 py-10 animate-in fade-in zoom-in-95">
             <div className="text-center space-y-6 max-w-xl mx-auto">
                 <CheckCircle2 className="h-20 w-20 text-primary mx-auto animate-pulse" />
-                <h3 className="text-3xl font-bold leading-none">Deployment Ready</h3>
+                <h3 className="text-3xl font-bold leading-none">Ready to submit</h3>
                 <p className="text-xs font-bold text-muted-foreground leading-loose">
-                    data submission finalized. Authorize the final to transmit your asset pipeline to the Audit Hub.
+                    Submit your raise for review. Our AI reviewers check it first, usually within minutes, and you will be notified of the decision.
                 </p>
             </div>
 
             <Card className="border-2 border-primary/20 shadow-2xl bg-card overflow-hidden">
                 <CardHeader className="bg-secondary/10 border-b py-6 px-10">
-                    <CardTitle className="text-xs font-bold">Operational Snapshot</CardTitle>
+                    <CardTitle className="text-xs font-bold">Summary</CardTitle>
                 </CardHeader>
                 <CardContent className="p-10">
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
@@ -410,9 +413,9 @@ function StepFinal({ form }: { form: any }) {
             </Card>
 
             <div className="flex justify-between pt-10 border-t">
-                <StepperPrevious className="">Re-verify Technical Annex</StepperPrevious>
+                <StepperPrevious className="">Back</StepperPrevious>
                 <Button onClick={handleDeploy} disabled={isLoading} className="h-16 px-16 bg-primary text-primary-foreground font-bold text-sm shadow-2xl shadow-primary/30">
-                    {isLoading ? <Loader2 className="mr-2 animate-spin h-5 w-5" /> : 'AUTHORIZE DEPLOYMENT'}
+                    {isLoading ? <Loader2 className="mr-2 animate-spin h-5 w-5" /> : 'Submit for review'}
                 </Button>
             </div>
         </div>
@@ -446,14 +449,14 @@ export default function CreateProjectPage() {
     <div className="max-w-6xl mx-auto space-y-12 pb-20">
       <header className="flex items-center justify-between border-b pb-8">
         <div className="space-y-2">
-            <div className="flex items-center gap-3 text-primary"><Zap size={20}/><span className="text-xs font-bold">Infrastructure Status: Deployer</span></div>
-            <h1 className="text-5xl font-bold">Initialize pipeline</h1>
+            <div className="flex items-center gap-3 text-primary"><Zap size={20}/><span className="text-xs font-bold">Start a raise</span></div>
+            <h1 className="text-4xl font-bold sm:text-5xl">Tell investors about your business</h1>
         </div>
         <Badge variant="outline" className="h-8 px-4 flex items-center gap-2 border-primary/20 bg-card">
             <Save className={cn("h-3 w-3 text-primary", autosaveStatus === 'saving' && "animate-pulse")} />
             <span className="text-xs font-bold">
                 {autosaveStatus === 'saving' ? 'Ingesting...' : 
-                 autosaveStatus === 'error' ? 'Sync Fault' : 'Memory Synced'}
+                 autosaveStatus === 'error' ? 'Sync Fault' : 'Draft saved'}
             </span>
         </Badge>
       </header>
@@ -462,13 +465,13 @@ export default function CreateProjectPage() {
         <CardContent className="p-12">
           <Form {...form}>
             <Stepper initialStep={0} clickable={false}>
-                <StepperItem label="BASIC"><StepBasic form={form} /></StepperItem>
-                <StepperItem label="FUNDING"><StepFunding form={form} /></StepperItem>
-                <StepperItem label="GOVERNANCE"><StepTerms form={form} /></StepperItem>
-                <StepperItem label="FISCAL"><StepFinancials form={form} /></StepperItem>
-                <StepperItem label="PITCH"><StepPitch form={form} /></StepperItem>
-                <StepperItem label="REVIEW"><StepCompliance form={form} /></StepperItem>
-                <StepperItem label="DEPLOY"><StepFinal form={form} /></StepperItem>
+                <StepperItem label="About"><StepBasic form={form} /></StepperItem>
+                <StepperItem label="Funding"><StepFunding form={form} /></StepperItem>
+                <StepperItem label="Offer terms"><StepTerms form={form} /></StepperItem>
+                <StepperItem label="Financials"><StepFinancials form={form} /></StepperItem>
+                <StepperItem label="Pitch"><StepPitch form={form} /></StepperItem>
+                <StepperItem label="Declarations"><StepCompliance form={form} /></StepperItem>
+                <StepperItem label="Submit"><StepFinal form={form} /></StepperItem>
             </Stepper>
           </Form>
         </CardContent>

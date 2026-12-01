@@ -86,6 +86,9 @@ export const POST = route(async (req) => {
       throw new ApiError(400, 'Please confirm the founder declaration, risk disclosure and terms before submitting.', 'DECLARATIONS_REQUIRED');
     }
     if (input.fundingRequestAmount <= 0) throw new ApiError(400, 'Enter how much you want to raise.');
+    if (input.minimumFundingThreshold > fundingTarget) {
+      throw new ApiError(400, 'The amount needed for the raise to succeed cannot be more than the target.', 'INVALID_THRESHOLD');
+    }
     const problem = termsProblem({ ...terms, equityOffered: input.equityOffered });
     if (problem) throw new ApiError(400, problem, 'INVALID_TERMS');
     if (input.maximumInvestmentAmount && input.minimumInvestmentAmount > input.maximumInvestmentAmount) {

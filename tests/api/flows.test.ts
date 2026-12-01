@@ -142,6 +142,11 @@ describe('projects, review and investing', () => {
     slug = r.data.slug;
   });
 
+  it('rejects a success threshold above the target', async () => {
+    const r = await owner.c.post('/api/v1/projects', { ...project, status: 'PENDING_REVIEW', minimumFundingThreshold: 20000 });
+    expect(r.data.code).toBe('INVALID_THRESHOLD');
+  });
+
   it('requires declarations before submitting', async () => {
     const r = await owner.c.post('/api/v1/projects', { ...project, status: 'PENDING_REVIEW', termsAccepted: false });
     expect(r.status).toBe(400);
