@@ -41,13 +41,11 @@ export const openaiAdapter: ProviderAdapter = {
         ),
       },
     ];
-    const tools: OpenAI.Responses.FunctionTool[] | undefined = req.tools?.map((t) => ({
-      type: 'function',
-      name: t.name,
-      description: t.description,
-      parameters: t.parameters,
-      strict: false,
-    }));
+    const tools: OpenAI.Responses.Tool[] = [
+      ...(req.tools ?? []).map((t): OpenAI.Responses.FunctionTool => ({ type: 'function', name: t.name, description: t.description, parameters: t.parameters, strict: false })),
+      // Live research with OpenAI's hosted web search.
+      ...(req.webSearch ? [{ type: 'web_search', search_context_size: 'high' } as OpenAI.Responses.WebSearchTool] : []),
+    ];
 
     return {
       async next(toolResults?: ToolResult[]): Promise<TurnResult> {
@@ -61,7 +59,7 @@ export const openaiAdapter: ProviderAdapter = {
             instructions: req.system,
             input,
             store: false,
-            include: ['reasoning.encrypted_content'],
+            include: req.webSearch ? ['reasoning.encrypted_content', 'web_search_call.action.sources'] : ['reasoning.encrypted_content'],
             max_output_tokens: req.maxTokens ?? 16000,
             ...(tools?.length ? { tools } : {}),
             ...(isReasoningModel(model) ? { reasoning: { effort: req.effort ?? 'medium' } } : {}),
@@ -93,7 +91,14 @@ export const openaiAdapter: ProviderAdapter = {
             return { id: o.call_id, name: o.name, input: parsed };
           });
 
+        const sources: { url: string; title?: string }[] = [];
+        for (const o of res.output as unknown as { type: string; action?: { sources?: { url?: string }[] }; content?: { annotations?: { type: string; url?: string; title?: string }[] }[] }[]) {
+          if (o.type === 'web_search_call') for (const s of o.action?.sources ?? []) if (s.url) sources.push({ url: s.url });
+          if (o.type === 'message') for (const c of o.content ?? []) for (const a of c.annotations ?? []) if (a.type === 'url_citation' && a.url) sources.push({ url: a.url, title: a.title });
+        }
+
         return {
+          sources,
           text: res.output_text ?? '',
           toolCalls,
           stop: toolCalls.length ? 'tool_use' : res.status === 'incomplete' ? 'max_tokens' : 'end',

@@ -242,7 +242,17 @@
       "questionsForFounder": [
         "What are monthly sales?"
       ],
-      "summary": "A growth-stage profit-share deal with moderate risks."
+      "summary": "A growth-stage profit-share deal with moderate risks.",
+      "sources": [
+        {
+          "title": "Example regulator guidance",
+          "url": "https://example.org/regulator"
+        },
+        {
+          "title": "Invented",
+          "url": "https://fabricated.example/nope"
+        }
+      ]
     }
   },
   "agent_royalty-auditor": {
@@ -372,7 +382,17 @@
           "Pilot one site",
           "Collect trader commitments"
         ]
-      }
+      },
+      "sources": [
+        {
+          "title": "Example market report",
+          "url": "https://example.org/market-report"
+        },
+        {
+          "title": "Invented report",
+          "url": "https://fabricated.example/not-real"
+        }
+      ]
     }
   },
   "copilot_terms": {

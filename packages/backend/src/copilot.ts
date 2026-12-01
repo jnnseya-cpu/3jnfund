@@ -54,23 +54,23 @@ export function copilotPricing(mode: 'idea' | 'existing' = 'idea') {
 /* What the founder tells us                                                   */
 /* -------------------------------------------------------------------------- */
 
+export const NOTES_MAX = 300;
+
 export const intakeSchema = z
   .object({
+    /** idea: the AI finds the niche. existing: the founder knows what they want and skips the niche finder. */
     mode: z.enum(['idea', 'existing']),
-    country: z.string().trim().min(2, 'Which country will the business be in?').max(80),
+    country: z.string().trim().min(2, 'Choose a country.').max(80),
     city: z.string().trim().max(80).default(''),
-    interests: z.string().trim().max(500).default(''),
-    businessName: z.string().trim().max(120).default(''),
-    businessDescription: z.string().trim().max(4000).default(''),
+    sector: z.string().trim().min(2, 'Choose a sector.').max(80),
+    notes: z.string().trim().max(NOTES_MAX, `Keep it to ${NOTES_MAX} characters.`).default(''),
     amountNeeded: z.coerce.number().int().min(500, 'At least £500.').max(10_000_000),
-    skills: z.string().trim().max(1000).default(''),
     founderName: z.string().trim().max(120).default(''),
-    founderBackground: z.string().trim().max(2000).default(''),
     preferredDeal: z.enum(['Equity', 'Royalty', 'AI_DECIDES']).default('AI_DECIDES'),
   })
-  .refine((i) => i.mode === 'idea' || i.businessDescription.length >= 40, {
-    message: 'Describe your business in a few sentences (at least 40 characters).',
-    path: ['businessDescription'],
+  .refine((i) => i.mode === 'idea' || i.notes.length >= 20, {
+    message: 'Describe what you want to build in a sentence or two (at least 20 characters).',
+    path: ['notes'],
   });
 export type Intake = z.output<typeof intakeSchema>;
 
@@ -95,6 +95,7 @@ const NicheOut = z.object({
         whyHere: z.string().describe('Why this works in this location, with the reasoning, not invented statistics'),
         risks: z.array(z.string()).max(4),
         firstSteps: z.array(z.string()).max(4).describe('Cheap ways to validate demand before raising'),
+        sources: z.array(z.object({ title: z.string(), url: z.string() })).max(12).default([]).describe('Research sources this relies on, copied exactly from the research brief'),
       })
     )
     .min(3)
@@ -124,6 +125,7 @@ const PlanOut = z.object({
     gaps: z.array(z.object({ area: z.string(), fix: z.string() })).max(6),
     plan: z.array(z.string()).max(6),
   }),
+  sources: z.array(z.object({ title: z.string(), url: z.string() })).max(12).default([]).describe('Research sources this relies on, copied exactly from the research brief'),
 });
 
 const TermsOut = z.object({
@@ -139,6 +141,7 @@ const TermsOut = z.object({
   campaignDays: z.number().describe('30 to 90'),
   successThresholdPct: z.number().describe('% of the target needed for the raise to go ahead, 50 to 100'),
   alternative: z.string().describe('The other deal type in one sentence, and when it would suit better'),
+  sources: z.array(z.object({ title: z.string(), url: z.string() })).max(12).default([]).describe('Research sources this relies on, copied exactly from the research brief'),
 });
 
 const ProjectionsOut = z.object({
@@ -148,6 +151,7 @@ const ProjectionsOut = z.object({
   investorReturns: z.string().describe('What investors could receive under these terms in a base and a downside case; no promises'),
   useOfFunds: z.array(z.object({ item: z.string(), pct: z.number() })).min(2).max(8),
   assumptions: z.array(z.string()).max(8),
+  sources: z.array(z.object({ title: z.string(), url: z.string() })).max(12).default([]).describe('Research sources this relies on, copied exactly from the research brief'),
 });
 
 const PitchOut = z.object({
@@ -157,12 +161,15 @@ const PitchOut = z.object({
   faq: z.array(z.object({ q: z.string(), a: z.string() })).min(3).max(8),
   riskNote: z.string(),
   founderProfile: z.string(),
+  sources: z.array(z.object({ title: z.string(), url: z.string() })).max(12).default([]).describe('Research sources this relies on, copied exactly from the research brief'),
 });
 
 const SYSTEM = `You are part of 3JN Fund's AI Launch Copilot. 3JN Fund is a crowdfunding platform where ordinary people back real businesses by buying shares (equity share) or a share of revenue (royalty / revenue share).
 You help a founder build an honest, investor-ready raise. Rules:
-- Be specific to the founder's location, budget and skills.
-- Never invent statistics, sources, customers, traction, awards or credentials. When you estimate, say so and stay conservative.
+- Everything must come from deep research about this founder's country, city and sector: real local prices, costs, competitors (by name), regulations, licences and demand signals, taken from the research brief.
+- Generic statements that would fit any business anywhere are not acceptable. If the research found no evidence for something, say so plainly.
+- Never invent statistics, sources, customers, traction, awards or credentials. When you estimate, show the basis and stay conservative.
+- The founder's own notes are their words: use them to shape everything, but check their claims against the evidence.
 - Plain English for ordinary investors. No hype, no guarantees of success or returns.
 - Money is in GBP.`;
 
@@ -186,6 +193,7 @@ export function normaliseTerms(t: z.output<typeof TermsOut>, intake: Intake) {
     type,
     reasoning: t.reasoning,
     alternative: t.alternative,
+    sources: t.sources ?? [],
     fundingRequest,
     fundingTarget: publicTargetFor(fundingRequest),
     equityOffered: type === 'Equity' ? round1(clamp(t.equityOffered, 1, EQUITY_RULES.investorPoolMaxPct)) : 0,
@@ -222,6 +230,17 @@ const IMAGES: [RegExp, string][] = [
 ];
 const imageFor = (text: string) => `/images/projects/${IMAGES.find(([re]) => re.test(text))?.[1] ?? 'market'}.jpg`;
 
+/** Research sources behind the plan and projections, listed for investors. */
+function evidence(...parts: { sources?: { title: string; url: string }[] }[]) {
+  const seen = new Set<string>();
+  return parts
+    .flatMap((p) => p.sources ?? [])
+    .filter((s) => !seen.has(s.url) && seen.add(s.url))
+    .slice(0, 10)
+    .map((s) => `• ${s.title}: ${s.url}`)
+    .join('\n');
+}
+
 function draftFields(s: typeof schema.copilotSessions.$inferSelect, owner: { name: string }) {
   const intake = s.intake as Intake;
   const plan = s.plan as z.output<typeof PlanOut>;
@@ -238,7 +257,7 @@ function draftFields(s: typeof schema.copilotSessions.$inferSelect, owner: { nam
     fundingType: terms.type,
     currency: 'GBP',
     shortSummary: plan.shortSummary.slice(0, 1000),
-    fullDescription: [section('The problem', plan.problem), section('Our solution', plan.solution), section('The market', plan.market), section('Customers', plan.customers), section('Business model', plan.businessModel), section('Competition', plan.competition), section('Why we win', plan.advantage), section('Operations', plan.operations), section('Milestones', plan.milestones.map((m) => `• ${m}`).join('\n'))].filter(Boolean).join('\n\n'),
+    fullDescription: [section('The problem', plan.problem), section('Our solution', plan.solution), section('The market', plan.market), section('Customers', plan.customers), section('Business model', plan.businessModel), section('Competition', plan.competition), section('Why we win', plan.advantage), section('Operations', plan.operations), section('Milestones', plan.milestones.map((m) => `• ${m}`).join('\n')), section('Evidence', evidence(plan, proj))].filter(Boolean).join('\n\n'),
     founderName: intake.founderName || owner.name,
     founderProfile: pitch.founderProfile,
     imageUrl: imageFor(`${plan.category} ${plan.title} ${plan.shortSummary}`),
@@ -290,12 +309,13 @@ function background(task: () => Promise<unknown>) {
 
 function prompt(stage: StageKey, s: Session) {
   const intake = s.intake as Intake;
-  const about = `Founder: ${intake.founderName || 'not given'}. Background: ${intake.founderBackground || 'not given'}. Skills: ${intake.skills || 'not given'}.
-Location: ${[intake.city, intake.country].filter(Boolean).join(', ')}. Capital they want to raise: about £${intake.amountNeeded.toLocaleString('en-GB')}.`;
-  const idea = s.chosenNiche ? `The business: ${JSON.stringify(s.chosenNiche)}` : '';
+  const about = `Founder: ${intake.founderName || 'not given'}.
+Location: ${[intake.city, intake.country].filter(Boolean).join(', ')}. Sector: ${intake.sector}. Capital they want to raise: about £${intake.amountNeeded.toLocaleString('en-GB')}.
+Founder's own notes: ${intake.notes ? `"${intake.notes}"` : 'none'}.`;
+  const idea = s.chosenNiche ? `The business (carry this through every step): ${JSON.stringify(s.chosenNiche)}` : '';
   switch (stage) {
     case 'niches':
-      return `${about}\nInterests: ${intake.interests || 'open to anything'}.\nFind five fundable business opportunities this founder could realistically start here, ranked best first. Prefer businesses with clear cash revenue that ordinary crowd investors can understand.`;
+      return `${about}\nFind the five most fundable, under-served opportunities in the ${intake.sector} sector in ${intake.city || intake.country} that this founder could realistically start with about this much capital, ranked best first. Each must rest on evidence about local demand, named competitors, costs and prices. Prefer businesses with clear cash revenue that ordinary crowd investors can understand.`;
     case 'plan':
       return `${about}\n${idea}\nWrite the business description for the investment page and assess how ready it is to raise, honestly. Readiness: competitiveness and prospect of success 0-10 (0-4 weak, 5-7 fair, 8-10 strong), an overall score 0-100, the main gaps with fixes, and an improvement plan.`;
     case 'terms':
@@ -313,6 +333,15 @@ Revenue share suits businesses with steady cash sales; equity suits businesses a
 
 const OUTPUT = { niches: NicheOut, plan: PlanOut, terms: TermsOut, projections: ProjectionsOut, pitch: PitchOut } as const;
 
+/** Every step researches live before answering: what it looks for, and how many searches it may run. */
+const RESEARCH: Record<keyof typeof OUTPUT, { maxSearches: number; focus: string }> = {
+  niches: { maxSearches: 12, focus: 'unmet demand, gaps, named competitors, start-up costs, prices and margins in this sector and location' },
+  plan: { maxSearches: 10, focus: 'market size, customers, named competitors, suppliers, operations, regulation and licences for this exact business here' },
+  terms: { maxSearches: 6, focus: 'comparable crowdfunding and small-business raises, valuations and revenue-based finance terms in this sector and country' },
+  projections: { maxSearches: 10, focus: 'local prices, volumes, costs, wages, rents, taxes, inflation and exchange rates for this business' },
+  pitch: { maxSearches: 5, focus: 'verifiable facts that support or challenge the pitch, and recent local news about this market' },
+};
+
 /** Runs one AI step. Returns false when the run must pause (credits, choice or failure). */
 async function runStage(s: Session, stage: Exclude<StageKey, 'assemble' | 'risk'>, payer: { id: string; staff: boolean }): Promise<Session | null> {
   const price = payer.staff ? 0 : priceOf(stage);
@@ -327,7 +356,7 @@ async function runStage(s: Session, stage: Exclude<StageKey, 'assemble' | 'risk'
   const step = { stage, credits: 0, provider: null as string | null, at: new Date().toISOString() };
   let output: unknown;
   try {
-    const r = await runAi({ task: `copilot:${stage}`, system: SYSTEM, user: prompt(stage, s), output: OUTPUT[stage], effort: stage === 'niches' || stage === 'plan' ? 'medium' : 'low', userId: payer.id });
+    const r = await runAi({ task: `copilot:${stage}`, system: SYSTEM, user: prompt(stage, s), output: OUTPUT[stage], effort: 'high', research: RESEARCH[stage], userId: payer.id });
     output = r.output;
     step.provider = r.provider;
     if (stage === 'terms') output = normaliseTerms(r.output as z.output<typeof TermsOut>, s.intake as Intake);
@@ -445,7 +474,7 @@ export async function startSession(owner: { id: string }, raw: unknown) {
       intake,
       stage: existing ? 'plan' : 'niches',
       status: 'RUNNING',
-      chosenNiche: existing ? { name: intake.businessName || 'The founder’s business', description: intake.businessDescription } : null,
+      chosenNiche: existing ? { name: 'Your idea', description: intake.notes, sector: intake.sector } : null,
     })
     .returning();
   await audit({ actorId: owner.id, action: 'copilot.started', entityType: 'copilot_session', entityId: row.id, details: { mode: intake.mode } });

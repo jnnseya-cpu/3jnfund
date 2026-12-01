@@ -1,0 +1,1 @@
+ALTER TABLE "risk_assessments" ADD COLUMN "sources" jsonb DEFAULT '[]'::jsonb NOT NULL;

@@ -25,3 +25,11 @@ export const SECTOR_FILTERS = [
 export function categoryMatches(category: string, keyword: string) {
   return new RegExp(`(^|[^a-z])${keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i').test(category);
 }
+
+/** Sectors a founder can choose when starting (master specification, section 16). */
+export const SECTORS = [
+  'Agriculture', 'Agritech', 'Food and beverage', 'Energy', 'Infrastructure', 'Construction', 'Real estate', 'Manufacturing',
+  'Technology', 'Artificial intelligence', 'Fintech', 'Healthcare', 'Education', 'Transport', 'Logistics', 'E-commerce', 'Retail',
+  'Tourism and hospitality', 'Media', 'Creative industries', 'Telecommunications', 'Environment', 'Water', 'Waste and recycling',
+  'Mining', 'Professional services', 'Social enterprise', 'Biotech', 'Cybersecurity', 'Sports', 'Other',
+] as const;

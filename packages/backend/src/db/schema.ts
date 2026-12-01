@@ -463,6 +463,8 @@ export const riskAssessments = pgTable(
     keyRisks: jsonb('key_risks').$type<{ title: string; severity: string; detail: string; mitigation: string }[]>().notNull(),
     strengths: jsonb('strengths').$type<string[]>().notNull().default([]),
     questionsForFounder: jsonb('questions_for_founder').$type<string[]>().notNull().default([]),
+    /** Pages the AI analyst actually retrieved while researching this assessment. */
+    sources: jsonb('sources').$type<{ title: string; url: string }[]>().notNull().default([]),
     summary: text('summary').notNull(),
     provider: varchar('provider', { length: 20 }),
     model: varchar('model', { length: 80 }),

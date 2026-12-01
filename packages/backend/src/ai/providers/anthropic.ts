@@ -40,11 +40,19 @@ export const anthropicAdapter: ProviderAdapter = {
         ),
       },
     ];
-    const tools: Anthropic.Beta.BetaTool[] | undefined = req.tools?.map((t) => ({
+    const custom: Anthropic.Beta.BetaToolUnion[] = (req.tools ?? []).map((t) => ({
       name: t.name,
       description: t.description,
       input_schema: t.parameters as Anthropic.Beta.BetaTool['input_schema'],
     }));
+    // Live research: server-side web search and page fetching (dynamic filtering on current models).
+    const research: Anthropic.Beta.BetaToolUnion[] = req.webSearch
+      ? [
+          { type: 'web_search_20260209', name: 'web_search', max_uses: req.webSearch.maxUses ?? 8 },
+          { type: 'web_fetch_20260209', name: 'web_fetch', max_uses: Math.ceil((req.webSearch.maxUses ?? 8) / 2) },
+        ]
+      : [];
+    const tools = [...custom, ...research];
 
     return {
       async next(toolResults?: ToolResult[]): Promise<TurnResult> {
@@ -55,7 +63,11 @@ export const anthropicAdapter: ProviderAdapter = {
             content: toolResults.map((r) => ({ type: 'tool_result', tool_use_id: r.id, content: r.output, is_error: r.isError })),
           });
         }
-        let res: Anthropic.Beta.BetaMessage;
+        let res!: Anthropic.Beta.BetaMessage;
+        const usage = { inputTokens: 0, outputTokens: 0 };
+        const sources: { url: string; title?: string }[] = [];
+        // A long server-side search can pause the turn; send it back unchanged so the server resumes.
+        for (let resumes = 0; resumes < 6; resumes++) {
         try {
           res = await getClient().beta.messages.create({
             model,
@@ -74,8 +86,21 @@ export const anthropicAdapter: ProviderAdapter = {
           mapError(e);
         }
 
-        // Keep the full assistant content (including thinking blocks) for the next turn.
+        // Keep the full assistant content (including thinking and search blocks) for the next turn.
         messages.push({ role: 'assistant', content: res.content as Anthropic.Beta.BetaContentBlockParam[] });
+        usage.inputTokens += res.usage.input_tokens;
+        usage.outputTokens += res.usage.output_tokens;
+        for (const block of res.content as unknown as { type: string; content?: unknown }[]) {
+          if (block.type === 'web_search_tool_result' && Array.isArray(block.content)) {
+            for (const r of block.content as { type?: string; url?: string; title?: string }[]) if (r.url) sources.push({ url: r.url, title: r.title });
+          }
+          if (block.type === 'web_fetch_tool_result') {
+            const c = block.content as { url?: string; content?: { title?: string } } | undefined;
+            if (c?.url) sources.push({ url: c.url, title: c.content?.title });
+          }
+        }
+        if (res.stop_reason !== 'pause_turn') break;
+        }
 
         if (res.stop_reason === 'refusal') throw new ProviderRefusalError('anthropic');
 
@@ -88,8 +113,9 @@ export const anthropicAdapter: ProviderAdapter = {
           text,
           toolCalls,
           stop: res.stop_reason === 'tool_use' ? 'tool_use' : res.stop_reason === 'max_tokens' ? 'max_tokens' : 'end',
-          usage: { inputTokens: res.usage.input_tokens, outputTokens: res.usage.output_tokens },
+          usage,
           model: res.model,
+          sources,
         };
       },
     };

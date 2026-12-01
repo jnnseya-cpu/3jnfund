@@ -41,9 +41,9 @@ export function scoreFromDimensions(scores: number[], keys?: string[]) {
 export function toPublicRisk(r: RiskAssessmentRow, full = false) {
   const base = { level: r.level as RiskLevel, score: r.score, summary: r.summary, assessedAt: r.createdAt.toISOString(), isSample: r.isSample };
   if (!full) return base;
-  return { ...base, dimensions: r.dimensions, keyRisks: r.keyRisks, strengths: r.strengths, questionsForFounder: r.questionsForFounder, provider: r.provider, model: r.model };
+  return { ...base, dimensions: r.dimensions, keyRisks: r.keyRisks, strengths: r.strengths, questionsForFounder: r.questionsForFounder, sources: r.sources, provider: r.provider, model: r.model };
 }
-export type PublicRisk = ReturnType<typeof toPublicRisk> & Partial<{ dimensions: RiskAssessmentRow['dimensions']; keyRisks: RiskAssessmentRow['keyRisks']; strengths: string[]; questionsForFounder: string[] }>;
+export type PublicRisk = ReturnType<typeof toPublicRisk> & Partial<{ dimensions: RiskAssessmentRow['dimensions']; keyRisks: RiskAssessmentRow['keyRisks']; strengths: string[]; questionsForFounder: string[]; sources: { title: string; url: string }[] }>;
 
 /** Latest assessment for each project id. */
 export async function latestRisks(projectIds: string[], full = false) {

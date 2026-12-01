@@ -7,6 +7,7 @@ import { anthropicAdapter } from './providers/anthropic';
 import { openaiAdapter } from './providers/openai';
 import { geminiAdapter } from './providers/gemini';
 import { fakeAdapterFromEnv } from './providers/fake';
+import type { WebSource } from './types';
 import {
   ProviderRefusalError,
   ProviderUnavailableError,
@@ -167,6 +168,13 @@ export interface RunOptions<T extends ZodTypeAny | undefined> {
   userId?: string | null;
   projectId?: string | null;
   agentRunId?: string | null;
+  /**
+   * Deep research before answering: a high-effort pass with live web search and
+   * page reading writes a sourced research brief; the answer is then built from
+   * that brief only. Sources the answer cites are kept only if the search
+   * actually retrieved them.
+   */
+  research?: { maxSearches?: number; focus?: string };
 }
 
 export interface RunResult<O> {
@@ -178,6 +186,53 @@ export interface RunResult<O> {
   costUsd: number;
   steps: { tool: string; input: unknown; ok: boolean; ms: number }[];
   latencyMs: number;
+  /** Pages retrieved by live research (empty when research was not used). */
+  sources: WebSource[];
+}
+
+const RESEARCH_SYSTEM = `You are a meticulous research analyst preparing evidence for an investment platform.
+Research the question below in depth before writing anything: run several targeted web searches and read the most relevant pages.
+- Prefer primary and local sources: national statistics offices, central banks, regulators and licensing bodies, industry associations, local news, company websites, published price lists, credible reports. Note each source's publication date and prefer the last two years.
+- Find concrete, location-specific facts: prices and costs in local currency (with a GBP conversion and the rate used), wages, rents, demand indicators, named competitors, required licences and permits, taxes, import duties, seasonality, infrastructure constraints.
+- Cross-check important figures across at least two sources; say when sources disagree.
+- Do not search for private individuals or personal data.
+Write a structured research brief with headings: Key findings (each with its figure and source URL), Competitors, Regulation and licences, Costs and prices, Demand signals, Risks, and Gaps (what you could not verify).
+Never fill a gap with generic statements that would apply to any business anywhere; say plainly that the evidence was not found.`;
+
+/** Appended to every answer built on research. */
+const GROUNDED_RULES = `Use only facts from the research brief above, or clearly labelled assumptions. Be specific to this case: generic advice that would fit any business anywhere is not acceptable. If the brief has no evidence for something, say so. Where the answer has a "sources" field, list the URLs you relied on, copied exactly from the brief.`;
+
+async function researchOnProvider(adapter: ProviderAdapter, model: string, opts: RunOptions<ZodTypeAny | undefined>) {
+  const user = typeof opts.user === 'string' ? [{ type: 'text' as const, text: opts.user }] : opts.user;
+  const conv = adapter.start(model, {
+    system: `${RESEARCH_SYSTEM}\n\nContext for this task:\n${opts.system}`,
+    user: [...user, { type: 'text', text: `Research this now${opts.research?.focus ? `, focusing on: ${opts.research.focus}` : ''}. Today's date is ${new Date().toISOString().slice(0, 10)}.` }],
+    webSearch: { maxUses: opts.research?.maxSearches ?? 8 },
+    effort: 'high',
+    maxTokens: 16000,
+  });
+  const res = await conv.next();
+  const seen = new Set<string>();
+  const sources = (res.sources ?? []).filter((s) => /^https?:\/\//i.test(s.url) && !seen.has(s.url) && seen.add(s.url)).slice(0, 30);
+  return { brief: res.text.trim(), sources, usage: res.usage };
+}
+
+/** Keeps only cited sources that the research actually retrieved (no invented links). */
+function keepRetrievedSources(output: unknown, retrieved: WebSource[]): unknown {
+  if (!retrieved.length || !output || typeof output !== 'object') return output;
+  const allowed = new Map(retrieved.map((s) => [s.url, s]));
+  const clean = (v: unknown): unknown => {
+    if (Array.isArray(v)) return v.map(clean);
+    if (!v || typeof v !== 'object') return v;
+    const o = { ...(v as Record<string, unknown>) };
+    for (const [k, val] of Object.entries(o)) {
+      if (k === 'sources' && Array.isArray(val)) {
+        o[k] = val.filter((s) => s && typeof s === 'object' && allowed.has((s as WebSource).url)).map((s) => ({ title: (s as WebSource).title || allowed.get((s as WebSource).url)?.title || (s as WebSource).url, url: (s as WebSource).url }));
+      } else o[k] = clean(val);
+    }
+    return o;
+  };
+  return clean(output);
 }
 
 function parseJson(text: string): unknown {
@@ -189,7 +244,7 @@ async function runOnProvider<T extends ZodTypeAny | undefined>(
   adapter: ProviderAdapter,
   model: string,
   opts: RunOptions<T>
-): Promise<Omit<RunResult<T extends ZodTypeAny ? z.output<T> : string>, 'latencyMs' | 'costUsd'>> {
+): Promise<Omit<RunResult<T extends ZodTypeAny ? z.output<T> : string>, 'latencyMs' | 'costUsd' | 'sources'>> {
   const jsonSchema = opts.output ? { name: opts.task.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60), schema: toPortableSchema(opts.output) } : undefined;
   const req: ConversationRequest = {
     system: opts.system,
@@ -278,11 +333,27 @@ export async function runAi<T extends ZodTypeAny | undefined = undefined>(
   for (const { adapter, model } of candidates) {
     const t0 = Date.now();
     try {
-      const r = await runOnProvider(adapter, model, opts);
+      let runOpts = opts;
+      let sources: WebSource[] = [];
+      const extra = { inputTokens: 0, outputTokens: 0 };
+      if (opts.research) {
+        // Phase 1: deep research with live web search. Phase 2 (below): a fresh call that answers from the brief.
+        const r1 = await researchOnProvider(adapter, model, opts as RunOptions<ZodTypeAny | undefined>);
+        sources = r1.sources;
+        extra.inputTokens += r1.usage.inputTokens;
+        extra.outputTokens += r1.usage.outputTokens;
+        const list = sources.map((s, i) => `${i + 1}. ${s.title ? `${s.title} — ` : ''}${s.url}`).join('\n');
+        const brief = `## Research brief (live web research, ${new Date().toISOString().slice(0, 10)})\n${r1.brief || 'No findings were returned.'}\n\n## Sources retrieved\n${list || 'None.'}\n\n${GROUNDED_RULES}`;
+        const user = typeof opts.user === 'string' ? [{ type: 'text' as const, text: opts.user }] : opts.user;
+        runOpts = { ...opts, user: [...user, { type: 'text', text: brief }] };
+      }
+      const r = await runOnProvider(adapter, model, runOpts);
+      const usage = { inputTokens: r.usage.inputTokens + extra.inputTokens, outputTokens: r.usage.outputTokens + extra.outputTokens };
+      const output = opts.research ? (keepRetrievedSources(r.output, sources) as typeof r.output) : r.output;
       const latencyMs = Date.now() - t0;
-      const costUsd = await costFor(r.model, r.usage.inputTokens, r.usage.outputTokens);
-      await logRequest({ ...opts, provider: adapter.id, model: r.model, status: 'SUCCESS', usage: r.usage, costUsd, latencyMs, output: r.output });
-      return { ...r, costUsd, latencyMs };
+      const costUsd = await costFor(r.model, usage.inputTokens, usage.outputTokens);
+      await logRequest({ ...opts, provider: adapter.id, model: r.model, status: 'SUCCESS', usage, costUsd, latencyMs, output });
+      return { ...r, output, usage, costUsd, latencyMs, sources };
     } catch (e) {
       const latencyMs = Date.now() - t0;
       const message = e instanceof Error ? e.message : String(e);

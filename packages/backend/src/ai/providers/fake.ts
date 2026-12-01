@@ -30,6 +30,16 @@ export function fakeAdapterFromEnv(): ProviderAdapter | null {
       return {
         async next(results?: ToolResult[]): Promise<TurnResult> {
           const usage = { inputTokens: 100, outputTokens: 50 };
+          if (req.webSearch) {
+            return {
+              text: 'Key findings: test research brief built from scripted sources. Gaps: none for this test.',
+              toolCalls: [],
+              stop: 'end',
+              usage,
+              model: 'fake-model',
+              sources: [{ url: 'https://example.org/market-report', title: 'Example market report' }, { url: 'https://example.org/regulator', title: 'Example regulator guidance' }],
+            };
+          }
           if (!fx) return { text: JSON.stringify({ error: `no fixture for ${name}` }), toolCalls: [], stop: 'end', usage, model: 'fake-model' };
           if (turn++ === 0 && fx.tools?.length && req.tools?.length) {
             return { text: '', toolCalls: fx.tools.map((t, i) => ({ id: `call_${i}`, name: t.name, input: t.input ?? {} })), stop: 'tool_use', usage, model: 'fake-model' };

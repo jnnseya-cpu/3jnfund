@@ -50,6 +50,8 @@ export interface ProjectRisk {
   keyRisks?: { title: string; severity: string; detail: string; mitigation: string }[];
   strengths?: string[];
   questionsForFounder?: string[];
+  /** Research sources behind the assessment. */
+  sources?: { title: string; url: string }[];
 }
 
 export interface Project {

@@ -3,27 +3,29 @@
 import Link from 'next/link';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowRight, Bot, Check, CheckCircle2, Coins, ImagePlus, Loader2, PauseCircle, RefreshCw, Sparkles, TriangleAlert, Upload, User, Video, X } from 'lucide-react';
+import { ArrowRight, Bot, Check, CheckCircle2, Coins, ImagePlus, Loader2, PauseCircle, RefreshCw, Search, Sparkles, TriangleAlert, Upload, User, Video, X } from 'lucide-react';
 import { apiRequest } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth';
 import { countries } from '@/lib/countries';
 import { formatMoney } from '@3jn/shared/format';
-import { dealTypeLabel } from '@3jn/shared/project-options';
+import { SECTORS, dealTypeLabel } from '@3jn/shared/project-options';
 import { frequencyLabel } from '@3jn/shared/deal-terms';
 import { cn } from '@/lib/utils';
 import type { ProjectRisk } from '@3jn/shared/types';
 import { RiskBadge, RiskPanel } from '@/components/risk';
 import { ProjectVideo } from '@/components/project/video';
+import { SourceList } from '@/components/sources';
 
 type Stage = { key: string; label: string; does: string; credits: number };
 type Pricing = { stages: Stage[]; total: number };
-type Niche = { name: string; oneLiner: string; sector: string; customers: string; demand: number; competition: number; fundability: number; startupCostLow: number; startupCostHigh: number; revenueModel: string; whyHere: string; risks: string[]; firstSteps: string[] };
-type Terms = { type: string; reasoning: string; alternative: string; fundingRequest: number; fundingTarget: number; equityOffered: number; revenueSharePct: number; repaymentCap: number; termMonths: number; frequency: string; minimumInvestment: number; maximumInvestment: number; campaignDays: number; successThresholdPct: number };
-type Plan = { title: string; shortSummary: string; category: string; investmentStage: string; readiness: { competitiveness: number; prospect: number; score: number; gaps: { area: string; fix: string }[]; plan: string[] } };
-type Projections = { years: { year: number; revenue: number; expenses: number; profit: number }[]; breakEven: string; useOfFundsNormalised: { item: string; pct: number }[]; assumptions: string[] };
-type Pitch = { headline: string; shortPitch: string; faq: { q: string; a: string }[]; riskNote: string };
+type Src = { title: string; url: string }[];
+type Niche = { sources?: Src; name: string; oneLiner: string; sector: string; customers: string; demand: number; competition: number; fundability: number; startupCostLow: number; startupCostHigh: number; revenueModel: string; whyHere: string; risks: string[]; firstSteps: string[] };
+type Terms = { sources?: Src; type: string; reasoning: string; alternative: string; fundingRequest: number; fundingTarget: number; equityOffered: number; revenueSharePct: number; repaymentCap: number; termMonths: number; frequency: string; minimumInvestment: number; maximumInvestment: number; campaignDays: number; successThresholdPct: number };
+type Plan = { sources?: Src; title: string; shortSummary: string; category: string; investmentStage: string; readiness: { competitiveness: number; prospect: number; score: number; gaps: { area: string; fix: string }[]; plan: string[] } };
+type Projections = { sources?: Src; years: { year: number; revenue: number; expenses: number; profit: number }[]; breakEven: string; useOfFundsNormalised: { item: string; pct: number }[]; assumptions: string[] };
+type Pitch = { sources?: Src; headline: string; shortPitch: string; faq: { q: string; a: string }[]; riskNote: string };
 type Session = {
-  id: string; status: string; stage: string; intake: { mode: string; country: string; amountNeeded: number };
+  id: string; status: string; stage: string; intake: { mode: string; country: string; sector: string; notes: string; amountNeeded: number };
   niches: Niche[] | null; chosenNiche: Partial<Niche> | null; plan: Plan | null; terms: Terms | null; projections: Projections | null; pitch: Pitch | null;
   steps: { stage: string; status: string; credits: number }[]; creditsSpent: number; creditsNeeded: number; error: string | null;
   project: { id: string; slug: string; status: string; title: string; type: string; imageUrl: string | null; videoUrl: string | null; hasOwnImage: boolean } | null; pricing: Pricing;
@@ -44,12 +46,13 @@ const YOU_DO = ['Answer a few questions (2 minutes)', 'Pick an idea, or describe
 function Intake({ pricing, onStarted }: { pricing: { idea: Pricing; existing: Pricing } | null; onStarted: (s: Session) => void }) {
   const { user } = useAuth();
   const [mode, setMode] = useState<'idea' | 'existing'>('idea');
-  const [f, setF] = useState({ country: user?.country ?? '', city: '', interests: '', businessName: '', businessDescription: '', amountNeeded: '25000', skills: '', founderBackground: '', preferredDeal: 'AI_DECIDES' });
+  const [f, setF] = useState({ country: user?.country ?? '', city: '', sector: '', notes: '', amountNeeded: '25000', preferredDeal: 'AI_DECIDES' });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
   const p = pricing?.[mode];
   const balance = user?.wallet?.totalAcuBalance ?? 0;
+  const skip = mode === 'existing';
 
   async function start(e: React.FormEvent) {
     e.preventDefault();
@@ -66,39 +69,54 @@ function Intake({ pricing, onStarted }: { pricing: { idea: Pricing; existing: Pr
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
       <form onSubmit={start} className="panel space-y-5 p-5 sm:p-7">
-        <div role="radiogroup" aria-label="Starting point" className="grid gap-3 sm:grid-cols-2">
-          {([['idea', 'Help me find an idea', 'The AI suggests five businesses for your area.'], ['existing', 'I already have a business', 'Describe it and the AI builds the raise.']] as const).map(([v, t, d]) => (
-            <button key={v} type="button" role="radio" aria-checked={mode === v} onClick={() => setMode(v)} className={cn('rounded-2xl border p-4 text-left transition-colors', mode === v ? 'border-[#7cc4ff] bg-[#7cc4ff]/10' : 'hairline hover:border-white/30')}>
-              <span className="font-bold">{t}</span>
-              <span className="mt-1 block text-sm text-[hsl(var(--lux-muted))]">{d}</span>
-            </button>
-          ))}
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <label className="block text-sm font-semibold">Country
-            <select required value={f.country} onChange={set('country')} className="field mt-1.5 w-full">
-              <option value="">Choose…</option>
-              {countries.map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
-          </label>
-          <label className="block text-sm font-semibold">Town or city <span className="font-normal text-[hsl(var(--lux-faint))]">(optional)</span>
-            <input value={f.city} onChange={set('city')} className="field mt-1.5 w-full" placeholder="e.g. Kisumu" />
-          </label>
-        </div>
-        {mode === 'idea' ? (
-          <label className="block text-sm font-semibold">What interests you? <span className="font-normal text-[hsl(var(--lux-faint))]">(optional)</span>
-            <input value={f.interests} onChange={set('interests')} className="field mt-1.5 w-full" placeholder="e.g. farming, food, solar, fashion" />
-          </label>
-        ) : (
-          <>
-            <label className="block text-sm font-semibold">Business name
-              <input value={f.businessName} onChange={set('businessName')} className="field mt-1.5 w-full" />
+        <div>
+          <p className="font-bold">1. Where, and in which sector?</p>
+          <div className="mt-3 grid gap-4 sm:grid-cols-3">
+            <label className="block text-sm font-semibold">Country
+              <select required value={f.country} onChange={set('country')} className="field mt-1.5 w-full">
+                <option value="">Choose…</option>
+                {countries.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
             </label>
-            <label className="block text-sm font-semibold">What does it do, and what will the money be for?
-              <textarea required minLength={40} rows={4} value={f.businessDescription} onChange={set('businessDescription')} className="field mt-1.5 w-full !h-auto py-2" placeholder="We buy fish from fishers on Lake Victoria and sell it chilled to restaurants. We want a second cold room and a delivery van." />
+            <label className="block text-sm font-semibold">Sector
+              <select required value={f.sector} onChange={set('sector')} className="field mt-1.5 w-full">
+                <option value="">Choose…</option>
+                {SECTORS.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
             </label>
-          </>
-        )}
+            <label className="block text-sm font-semibold">Town or city <span className="font-normal text-[hsl(var(--lux-faint))]">(optional)</span>
+              <input value={f.city} onChange={set('city')} className="field mt-1.5 w-full" placeholder="e.g. Kisumu" />
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <p className="font-bold">2. Do you already know what you want to build?</p>
+          <div role="radiogroup" aria-label="Starting point" className="mt-3 grid gap-3 sm:grid-cols-2">
+            {([['idea', 'No, find me the best niche', 'The AI researches your country and sector and ranks five opportunities.'], ['existing', 'Yes, skip the niche finder', 'Describe it below and the AI starts at the business plan.']] as const).map(([v, t, d]) => (
+              <button key={v} type="button" role="radio" aria-checked={mode === v} onClick={() => setMode(v)} className={cn('rounded-2xl border p-4 text-left transition-colors', mode === v ? 'border-[#7cc4ff] bg-[#7cc4ff]/10' : 'hairline hover:border-white/30')}>
+                <span className="font-bold">{t}</span>
+                <span className="mt-1 block text-sm text-[hsl(var(--lux-muted))]">{d}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <label className="block text-sm font-semibold">
+          {skip ? 'What do you want to build?' : 'Anything that should shape the result?'} <span className="font-normal text-[hsl(var(--lux-faint))]">{skip ? '(required)' : '(optional)'}</span>
+          <textarea
+            required={skip}
+            minLength={skip ? 20 : undefined}
+            maxLength={300}
+            rows={3}
+            value={f.notes}
+            onChange={set('notes')}
+            className="field mt-1.5 w-full !h-auto py-2"
+            placeholder={skip ? 'e.g. A solar cold room at Dunga beach renting crates to fish traders, run by me and my brother.' : 'e.g. I have two acres near Lake Victoria and five years in fish trading. I want something I can start within six months.'}
+          />
+          <span className={cn('mt-1 block text-right text-xs tnum', f.notes.length > 280 ? 'text-[#f2b84b]' : 'text-[hsl(var(--lux-faint))]')}>{f.notes.length}/300</span>
+        </label>
+
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block text-sm font-semibold">Roughly how much do you need? (£)
             <input required type="number" min={500} max={10000000} step={500} value={f.amountNeeded} onChange={set('amountNeeded')} className="field tnum mt-1.5 w-full" />
@@ -111,12 +129,14 @@ function Intake({ pricing, onStarted }: { pricing: { idea: Pricing; existing: Pr
             </select>
           </label>
         </div>
-        <label className="block text-sm font-semibold">Your skills and experience <span className="font-normal text-[hsl(var(--lux-faint))]">(optional, helps the AI)</span>
-          <textarea rows={2} value={f.skills} onChange={set('skills')} className="field mt-1.5 w-full !h-auto py-2" placeholder="e.g. 5 years in fish trading, good with numbers" />
-        </label>
+
+        <p className="flex gap-2 rounded-xl bg-white/[0.04] p-3 text-sm text-[hsl(var(--lux-muted))]">
+          <Search size={16} className="mt-0.5 shrink-0 text-[#7cc4ff]" />
+          Every step researches live sources first (local prices, competitors by name, regulations, demand) and thinks it through in depth. Nothing generic: each result shows the sources it used.
+        </p>
         {error && <p role="alert" className="text-sm text-[#ff8a8a]">{error}</p>}
         <button type="submit" disabled={busy} className="btn-gold w-full justify-center sm:w-auto">
-          {busy ? <Loader2 size={16} className="animate-spin" /> : <>Start <ArrowRight size={16} /></>}
+          {busy ? <Loader2 size={16} className="animate-spin" /> : <>{skip ? 'Build my raise' : 'Find my niche'} <ArrowRight size={16} /></>}
         </button>
       </form>
 
@@ -124,12 +144,13 @@ function Intake({ pricing, onStarted }: { pricing: { idea: Pricing; existing: Pr
         <div className="panel p-5">
           <p className="flex items-center gap-2 font-bold"><Coins size={16} /> Cost in AI credits</p>
           <ul className="tnum mt-3 space-y-1.5 text-sm">
-            {p?.stages.filter((s) => s.credits > 0).map((s) => <li key={s.key} className="flex justify-between gap-3"><span className="text-[hsl(var(--lux-muted))]">{s.label}</span><span>{s.credits}</span></li>)}
+            {p?.stages.filter((st) => st.credits > 0).map((st) => <li key={st.key} className="flex justify-between gap-3"><span className="text-[hsl(var(--lux-muted))]">{st.label}</span><span>{st.credits}</span></li>)}
             <li className="flex justify-between gap-3 border-t hairline pt-1.5 font-extrabold"><span>Total</span><span>{p?.total ?? '…'}</span></li>
           </ul>
+          {skip && <p className="mt-2 text-xs text-[hsl(var(--lux-faint))]">Skipping the niche finder saves {pricing ? pricing.idea.total - pricing.existing.total : 25} credits.</p>}
           <p className="mt-3 text-sm">You have <strong className="tnum">{balance.toLocaleString('en-GB')}</strong> credits.</p>
           {p && balance < p.total && <p className="mt-1 text-xs text-[hsl(var(--lux-muted))]">You can start now; the copilot pauses when it needs more. <Link href="/dashboard/wallet" className="text-[#7cc4ff] underline">Top up</Link> (£10 = 1,000 credits).</p>}
-          <p className="mt-3 text-xs text-[hsl(var(--lux-faint))]">Each step is charged only if it succeeds. The risk review and publishing are free.</p>
+          <p className="mt-3 text-xs text-[hsl(var(--lux-faint))]">Each step is charged only if it succeeds. The risk assessment and publishing are free.</p>
         </div>
       </aside>
     </div>
@@ -196,6 +217,7 @@ function ChooseNiche({ s, onChange }: { s: Session; onChange: (s: Session) => vo
             <p className="tnum mt-4 text-sm"><span className="text-[hsl(var(--lux-muted))]">Start-up cost:</span> {formatMoney(n.startupCostLow)} – {formatMoney(n.startupCostHigh)} · <span className="text-[hsl(var(--lux-muted))]">Earns from:</span> {n.revenueModel}</p>
             <p className="mt-2 text-sm text-[hsl(var(--lux-muted))]">{n.whyHere}</p>
             {!!n.risks?.length && <p className="mt-2 text-xs text-[hsl(var(--lux-faint))]">Risks: {n.risks.join(' · ')}</p>}
+            <SourceList sources={n.sources} label="Evidence" />
             <button type="button" onClick={() => choose(i)} disabled={busy !== null} className="btn-gold mt-5 justify-center sm:self-start">
               {busy === i ? <Loader2 size={16} className="animate-spin" /> : <>Build my raise from this <ArrowRight size={16} /></>}
             </button>
@@ -216,9 +238,9 @@ function ChosenIdea({ s, compact = false }: { s: Session; compact?: boolean }) {
     <section className={cn('panel flex gap-4 border-[#7cc4ff]/40', compact ? 'items-center p-4' : 'p-5 sm:p-6')}>
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#7cc4ff]/15 text-[#7cc4ff]"><Sparkles size={18} /></span>
       <div className="min-w-0">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[hsl(var(--lux-muted))]">{s.intake.mode === 'idea' ? 'The idea you chose' : 'Your business'}</p>
+        <p className="text-xs font-semibold uppercase tracking-wider text-[hsl(var(--lux-muted))]">{s.intake.mode === 'idea' ? 'The idea you chose' : 'Your idea'} · {s.intake.sector} · {s.intake.country}</p>
         <p className="mt-0.5 font-bold">{name}</p>
-        {line && !compact && <p className="mt-1 text-sm text-[hsl(var(--lux-muted))]">{line}</p>}
+        {line && <p className={cn('mt-1 text-sm text-[hsl(var(--lux-muted))]', compact && 'line-clamp-1')}>{line}</p>}
         {!compact && n.whyHere && <p className="mt-1 text-sm text-[hsl(var(--lux-muted))]">{n.whyHere}</p>}
         {!compact && <p className="mt-2 text-xs text-[hsl(var(--lux-faint))]">Every step below was built from this.</p>}
       </div>
@@ -420,6 +442,7 @@ function Review({ s, onChange }: { s: Session; onChange: (s: Session) => void })
           {!!plan.readiness.gaps.length && (
             <ul className="mt-4 space-y-1.5 text-sm">{plan.readiness.gaps.map((g) => <li key={g.area}><strong>{g.area}:</strong> <span className="text-[hsl(var(--lux-muted))]">{g.fix}</span></li>)}</ul>
           )}
+          <SourceList sources={plan.sources} label="Evidence behind the plan" />
         </section>
 
         <section className="panel p-5 sm:p-6">
@@ -437,6 +460,7 @@ function Review({ s, onChange }: { s: Session; onChange: (s: Session) => void })
             <div><dt className="text-xs text-[hsl(var(--lux-faint))]">Campaign</dt><dd className="font-bold">{terms.campaignDays} days</dd></div>
           </dl>
           <p className="mt-4 text-sm text-[hsl(var(--lux-muted))]"><Sparkles size={13} className="mr-1 inline" />{terms.reasoning}</p>
+          <SourceList sources={terms.sources} label="Comparable deals researched" />
         </section>
 
         <section className="panel p-5 sm:p-6">
@@ -451,11 +475,14 @@ function Review({ s, onChange }: { s: Session; onChange: (s: Session) => void })
           </ul>
           <p className="mt-4 text-sm text-[hsl(var(--lux-muted))]">Break-even: {proj.breakEven}</p>
           <p className="mt-3 text-sm"><span className="text-[hsl(var(--lux-muted))]">Use of funds:</span> {proj.useOfFundsNormalised.map((u) => `${u.item} ${u.pct}%`).join(' · ')}</p>
+          {!!proj.assumptions?.length && <p className="mt-3 text-xs text-[hsl(var(--lux-faint))]">Assumptions: {proj.assumptions.join(' · ')}</p>}
+          <SourceList sources={proj.sources} label="Prices and costs researched" />
         </section>
 
         <section className="panel p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">Pitch</h3><Redo stage="pitch" /></div>
           <p className="mt-3 text-sm leading-relaxed text-[hsl(var(--lux-text)/0.88)]">{pitch.shortPitch}</p>
+          <SourceList sources={pitch.sources} label="Facts checked" />
           <p className="mt-3 text-xs text-[hsl(var(--lux-faint))]">Plus a full pitch, {pitch.faq.length} investor questions and a risk statement. {s.project && <Link href={`/projects/${s.project.slug}`} className="text-[#7cc4ff] underline">See the full page</Link>}</p>
         </section>
       </div>

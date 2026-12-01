@@ -28,7 +28,7 @@ describe('AI Launch Copilot', () => {
     await f.c.post('/api/v1/wallet/topup', { package_gbp: 10 }); // 100 welcome + 1,000
     expect(await balance(f.c)).toBe(1100);
 
-    const start = await f.c.post('/api/v1/copilot/sessions', { mode: 'idea', country: 'Ghana', city: 'Accra', interests: 'food, energy', amountNeeded: 20000, founderName: 'Ama Owusu' });
+    const start = await f.c.post('/api/v1/copilot/sessions', { mode: 'idea', country: 'Ghana', city: 'Accra', sector: 'Energy', notes: 'I trade fish at Jamestown and know the cold-chain problem well.', amountNeeded: 20000, founderName: 'Ama Owusu' });
     expect(start.status).toBe(201);
     expect(start.data.pricing.total).toBe(265); // 25 + 50 + 15 + 100 + 75
 
@@ -42,6 +42,10 @@ describe('AI Launch Copilot', () => {
     expect(ready.creditsSpent).toBe(265);
     expect(await balance(f.c)).toBe(835);
     expect(ready.steps.map((s: any) => s.stage)).toEqual(['niches', 'plan', 'terms', 'projections', 'pitch', 'assemble', 'risk']);
+    // Every step researched live first; only sources the research actually retrieved are kept.
+    expect(ready.plan.sources).toEqual([{ title: 'Example market report', url: 'https://example.org/market-report' }]);
+    expect(ready.risk.sources).toEqual([{ title: 'Example regulator guidance', url: 'https://example.org/regulator' }]);
+    expect(ready.intake).toMatchObject({ sector: 'Energy', country: 'Ghana' });
     // The chosen idea is carried to the end.
     expect(ready.chosenNiche.name).toBe('Solar cold storage for fishers');
     // The risk level is assessed before submission, free of charge.
@@ -58,6 +62,8 @@ describe('AI Launch Copilot', () => {
 
     const draft = (await f.c.get(`/api/v1/projects/${ready.project.slug}`)).data;
     expect(draft).toMatchObject({ status: 'DRAFT', type: 'Equity', fundingTarget: 31500, equityOffered: 49, aiReadinessScore: 72, imageUrl: '/images/projects/solar.jpg' });
+    expect(draft.fullDescription).toContain('Evidence\n• Example market report: https://example.org/market-report');
+    expect(draft.fullDescription).not.toContain('fabricated.example');
     expect(draft.revenueForecast).toBe('Year 1: £24k · Year 2: £52k · Year 3: £90k');
     expect(draft.useOfFunds).toBe('Solar cold room 54%, Installation 20%, Working capital 15%, Contingency 11%');
     expect(draft.maximumInvestmentAmount).toBe(1607); // 2.5% of the company: 31,500 x 2.5 / 49
@@ -101,10 +107,11 @@ describe('AI Launch Copilot', () => {
   it('pauses when credits run out, and continues after a top-up', async () => {
     const f = await signup('PROJECT_OWNER'); // 100 welcome credits
     const start = await f.c.post('/api/v1/copilot/sessions', {
-      mode: 'existing', country: 'Kenya', businessName: 'Lake Fresh', amountNeeded: 15000, preferredDeal: 'Royalty',
-      businessDescription: 'We buy fish from fishers on Lake Victoria and sell it chilled to restaurants in Kisumu every morning.',
+      mode: 'existing', country: 'Kenya', sector: 'Food and beverage', amountNeeded: 15000, preferredDeal: 'Royalty',
+      notes: 'Buy fish from fishers on Lake Victoria and sell it chilled to restaurants in Kisumu every morning.',
     });
-    expect(start.data.pricing.total).toBe(240); // no niche search for an existing business
+    expect(start.data.pricing.total).toBe(240); // the niche finder is skipped
+    expect(start.data.chosenNiche).toMatchObject({ description: expect.stringContaining('Lake Victoria'), sector: 'Food and beverage' });
     const paused = await waitFor(f.c, start.data.id, ['NEEDS_CREDITS']);
     expect(paused.stage).toBe('projections');
     expect(paused.creditsNeeded).toBe(100);
@@ -120,12 +127,14 @@ describe('AI Launch Copilot', () => {
 
   it('keeps each founder’s runs private', async () => {
     const a = await signup('PROJECT_OWNER');
-    const s = await a.c.post('/api/v1/copilot/sessions', { mode: 'idea', country: 'Uganda', amountNeeded: 5000 });
+    const s = await a.c.post('/api/v1/copilot/sessions', { mode: 'idea', country: 'Uganda', sector: 'Agriculture', amountNeeded: 5000 });
     const b = await signup('PROJECT_OWNER');
     expect((await b.c.get(`/api/v1/copilot/sessions/${s.data.id}`)).status).toBe(404);
     const inv = await signup('INVESTOR');
-    expect((await inv.c.post('/api/v1/copilot/sessions', { mode: 'idea', country: 'Uganda', amountNeeded: 5000 })).status).toBe(403);
-    const bad = await a.c.post('/api/v1/copilot/sessions', { mode: 'existing', country: 'Uganda', amountNeeded: 5000, businessDescription: 'short' });
-    expect(bad.status).toBe(400);
+    expect((await inv.c.post('/api/v1/copilot/sessions', { mode: 'idea', country: 'Uganda', sector: 'Agriculture', amountNeeded: 5000 })).status).toBe(403);
+    // Skipping the niche finder needs a short description; notes are limited to 300 characters; a sector is required.
+    expect((await a.c.post('/api/v1/copilot/sessions', { mode: 'existing', country: 'Uganda', sector: 'Agriculture', amountNeeded: 5000, notes: 'short' })).status).toBe(400);
+    expect((await a.c.post('/api/v1/copilot/sessions', { mode: 'idea', country: 'Uganda', sector: 'Agriculture', amountNeeded: 5000, notes: 'x'.repeat(301) })).status).toBe(400);
+    expect((await a.c.post('/api/v1/copilot/sessions', { mode: 'idea', country: 'Uganda', amountNeeded: 5000 })).status).toBe(400);
   });
 });

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { AlertTriangle, ShieldAlert, ShieldCheck, Shield, Sparkles, HelpCircle, ChevronDown, ChevronUp } from 'lucide-react';
 import type { ProjectRisk, RiskLevel } from '@3jn/shared/types';
 import { cn } from '@/lib/utils';
+import { SourceList } from './sources';
 
 /** Status colours (fixed, never reused for data series), always shown with an icon and a label. */
 export const RISK_META: Record<RiskLevel, { label: string; short: string; color: string; icon: typeof Shield; blurb: string }> = {
@@ -155,6 +156,8 @@ export function RiskPanel({ risk }: { risk?: ProjectRisk }) {
             </div>
           )}
         </div>
+
+        <SourceList sources={risk.sources} label="Evidence the analyst researched" />
 
         <p className="mt-8 border-t hairline pt-4 text-xs leading-relaxed text-[hsl(var(--lux-faint))]">
           {risk.isSample ? 'Sample assessment for demonstration. ' : ''}Assessed by 3JN Fund's AI risk analyst on {new Date(risk.assessedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}. The level compares opportunities on this platform; all early-stage investing is high risk. This is not financial advice.

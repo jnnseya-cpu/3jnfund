@@ -29,6 +29,7 @@ export type RiskPublish = {
   keyRisks: { title: string; severity: string; detail: string; mitigation: string }[];
   strengths: string[];
   questionsForFounder: string[];
+  sources?: { title: string; url: string }[];
   summary: string;
   provider: string | null;
   model: string | null;
@@ -83,7 +84,7 @@ export async function autonomyFor(def: AgentDef): Promise<Autonomy> {
 }
 
 /** Runs one AI task on behalf of an agent, tagging logs with the run id. */
-export function agentAi<T extends ZodTypeAny>(ctx: AgentContext, def: AgentDef, opts: { system: string; user: string | UserPart[]; tools?: Tool[]; output: T; effort?: 'low' | 'medium' | 'high' }) {
+export function agentAi<T extends ZodTypeAny>(ctx: AgentContext, def: AgentDef, opts: { system: string; user: string | UserPart[]; tools?: Tool[]; output: T; effort?: 'low' | 'medium' | 'high'; research?: { maxSearches?: number; focus?: string } }) {
   return runAi({ task: `agent:${def.key}`, agentRunId: ctx.runId, maxTurns: 10, ...opts });
 }
 

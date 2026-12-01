@@ -256,7 +256,7 @@ export const listingReviewAgent: AgentDef = {
     const tools = listingReviewTools(p, row.ownerKyc, row.ownerCreated);
     const listing = projectForAi(p);
 
-    const ai = await agentAi(ctx, this, { system: LISTING_SYSTEM, user: `Submitted listing:\n${JSON.stringify(listing, null, 2)}`, tools, output: ListingVerdict, effort: 'high' });
+    const ai = await agentAi(ctx, this, { system: LISTING_SYSTEM, user: `Submitted listing:\n${JSON.stringify(listing, null, 2)}`, tools, output: ListingVerdict, effort: 'high', research: { maxSearches: 6, focus: 'whether the claims, market and figures in this listing hold up against public evidence for this country and sector' } });
     const v = ai.output;
     // The readiness score is advisory and always saved for the founder and reviewers.
     await db.update(schema.projects).set({ aiReadinessScore: v.readinessScore }).where(eq(schema.projects.id, p.id));
@@ -428,6 +428,7 @@ const RiskOutput = z.object({
     .describe('The 3 to 6 most important risks, most serious first.'),
   strengths: z.array(z.string()).describe('2 to 4 factors that reduce risk.'),
   questionsForFounder: z.array(z.string()).describe('3 to 5 questions a careful investor should ask the founder.'),
+  sources: z.array(z.object({ title: z.string(), url: z.string() })).describe('The research sources this assessment relies on, copied from the research brief.').default([]),
   summary: z.string().describe('Two or three plain-English sentences an everyday investor can understand.'),
 });
 
@@ -468,6 +469,8 @@ export const riskAssessorAgent: AgentDef = {
       tools: listingReviewTools(p, row.ownerKyc, row.ownerSince),
       output: RiskOutput,
       effort: 'high',
+      // Risk must be judged on evidence about this business, sector and country, not general knowledge.
+      research: { maxSearches: 10, focus: 'country and currency risk, sector conditions, regulation, competitors and failure patterns for this exact business' },
     });
     const v = ai.output;
     // Exactly one score per dimension; a missing dimension counts as high risk.
@@ -483,6 +486,7 @@ export const riskAssessorAgent: AgentDef = {
       keyRisks: v.keyRisks.slice(0, 6),
       strengths: v.strengths.slice(0, 4),
       questionsForFounder: v.questionsForFounder.slice(0, 5),
+      sources: (v.sources ?? []).slice(0, 12),
       summary: v.summary,
       provider: ai.provider,
       model: ai.model,

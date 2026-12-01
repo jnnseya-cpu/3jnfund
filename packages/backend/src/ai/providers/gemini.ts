@@ -53,10 +53,11 @@ export const geminiAdapter: ProviderAdapter = {
             config: {
               systemInstruction: req.system,
               maxOutputTokens: req.maxTokens ?? 16000,
-              ...(functionDeclarations?.length ? { tools: [{ functionDeclarations }] } : {}),
+              // Live research is grounded in Google Search; it is never combined with function calling here.
+              ...(functionDeclarations?.length ? { tools: [{ functionDeclarations }] } : req.webSearch ? { tools: [{ googleSearch: {} }] } : {}),
               // Gemini cannot combine function calling with a forced JSON response, so
               // the JSON format is applied only on turns without tools.
-              ...(req.jsonSchema && !functionDeclarations?.length
+              ...(req.jsonSchema && !functionDeclarations?.length && !req.webSearch
                 ? { responseMimeType: 'application/json', responseJsonSchema: req.jsonSchema.schema }
                 : {}),
             },
@@ -73,7 +74,9 @@ export const geminiAdapter: ProviderAdapter = {
 
         const calls = res.functionCalls ?? [];
         const toolCalls = calls.map((c, i) => ({ id: c.id ?? `${c.name}-${contents.length}-${i}`, name: c.name ?? '', input: (c.args ?? {}) as Record<string, unknown> }));
+        const sources = (candidate.groundingMetadata?.groundingChunks ?? []).flatMap((g) => (g.web?.uri ? [{ url: g.web.uri, title: g.web.title }] : []));
         return {
+          sources,
           text: toolCalls.length ? '' : res.text ?? '',
           toolCalls,
           stop: toolCalls.length ? 'tool_use' : candidate.finishReason === FinishReason.MAX_TOKENS ? 'max_tokens' : 'end',

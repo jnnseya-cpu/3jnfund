@@ -52,6 +52,8 @@ export interface TurnResult {
   usage: Usage;
   /** The model that actually served the turn (may differ if a provider-side fallback ran). */
   model: string;
+  /** Pages retrieved by provider-side web search during this turn. */
+  sources?: WebSource[];
 }
 
 export interface ConversationRequest {
@@ -63,6 +65,14 @@ export interface ConversationRequest {
   jsonSchema?: { name: string; schema: Record<string, unknown> };
   effort?: Effort;
   maxTokens?: number;
+  /** Let the model search the live web (and read pages where the provider supports it). Not combined with jsonSchema. */
+  webSearch?: { maxUses?: number };
+}
+
+/** A web page the model actually retrieved while researching. */
+export interface WebSource {
+  url: string;
+  title?: string;
 }
 
 /** A live conversation with one provider; it keeps the native message history. */
