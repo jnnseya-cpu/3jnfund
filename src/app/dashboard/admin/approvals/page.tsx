@@ -25,7 +25,7 @@ import Image from 'next/image';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useToast } from '@/hooks/use-toast';
 import type { Project, KycApplication } from '@/lib/types';
-import type { GenerateReadinessScoreOutput } from '@/ai/flows/generate-readiness-score';
+import type { GenerateReadinessScoreOutput } from '@/lib/ai-contracts';
 import { cn, formatCurrency } from '@/lib/utils';
 import { adminGetPendingKyc, adminReviewKyc, adminGetSubmittedProjects, adminDecideProject } from '@/lib/api-frontend-services';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';

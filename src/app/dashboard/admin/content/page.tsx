@@ -57,7 +57,7 @@ import {
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
-import type { GenerateBlogPostOutput } from '@/ai/flows/generate-blog-post';
+import type { GenerateBlogPostOutput } from '@/lib/ai-contracts';
 import type { BlogPost } from '@/lib/types';
 import { projectCategories } from '@/lib/data';
 import { Input } from '@/components/ui/input';

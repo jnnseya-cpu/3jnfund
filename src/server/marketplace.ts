@@ -1,4 +1,5 @@
 import 'server-only';
+import type { MarketplaceStats } from '@/lib/marketplace';
 import { z } from 'zod';
 import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { getDb, schema } from './db';
@@ -63,7 +64,7 @@ export function sectorOf(category: string) {
 }
 
 /** Aggregate figures for the public marketplace, computed from live data. */
-export async function marketplaceStats() {
+export async function marketplaceStats(): Promise<MarketplaceStats> {
   const p = schema.projects;
   const rows = await getDb()
     .select({ id: p.id, category: p.category, type: p.type, stage: p.investmentStage, location: p.location, status: p.status, raised: p.raisedAmount, target: p.fundingTarget, investors: p.investorCount, currency: p.currency })
@@ -114,7 +115,7 @@ export async function marketplaceStats() {
     byStage: [...byStage.entries()].map(([k, v]) => ({ key: k, label: k, ...v })).sort((a, b) => b.raised - a.raised),
   };
 }
-export type MarketplaceStats = Awaited<ReturnType<typeof marketplaceStats>>;
+export type { MarketplaceStats };
 
 export async function marketplaceFacets() {
   const p = schema.projects;

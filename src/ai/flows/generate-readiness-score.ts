@@ -8,6 +8,9 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
+import { GenerateReadinessScoreOutputSchema, type GenerateReadinessScoreOutput } from '@/lib/ai-contracts';
+export type { GenerateReadinessScoreOutput };
+
 
 const GenerateReadinessScoreInputSchema = z.object({
   sector: z.string().describe('The sector or category of the project.'),
@@ -22,13 +25,7 @@ const GenerateReadinessScoreInputSchema = z.object({
 });
 export type GenerateReadinessScoreInput = z.infer<typeof GenerateReadinessScoreInputSchema>;
 
-const GenerateReadinessScoreOutputSchema = z.object({
-  competitivenessScore: z.number().min(0).max(10).describe('A score from 0 to 10 for market competitiveness.'),
-  successScore: z.number().min(0).max(10).describe('A score from 0 to 10 for prospect of success.'),
-  summary: z.string().describe('A 50-100 word justification for the scores.'),
-  improvementPlan: z.array(z.string()).describe('A tailored, actionable improvement plan based on the scores.'),
-});
-export type GenerateReadinessScoreOutput = z.infer<typeof GenerateReadinessScoreOutputSchema>;
+
 
 export async function generateReadinessScore(input: GenerateReadinessScoreInput): Promise<GenerateReadinessScoreOutput> {
   return generateReadinessScoreFlow(input);

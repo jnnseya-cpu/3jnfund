@@ -8,6 +8,9 @@
 
 import {ai} from '@/ai/genkit';
 import { z } from 'zod';
+import { GenerateCampaignPitchOutputSchema, type GenerateCampaignPitchOutput } from '@/lib/ai-contracts';
+export type { GenerateCampaignPitchOutput };
+
 
 const GenerateCampaignPitchInputSchema = z.object({
   industry: z.string().describe('The industry of the project.'),
@@ -17,11 +20,7 @@ const GenerateCampaignPitchInputSchema = z.object({
 });
 export type GenerateCampaignPitchInput = z.infer<typeof GenerateCampaignPitchInputSchema>;
 
-const GenerateCampaignPitchOutputSchema = z.object({
-  shortPitch: z.string().describe('A short, public-facing pitch for the campaign (a one-sentence hook + a 60-120 word paragraph).'),
-  longPitch: z.string().describe('A long-form, detailed project description for investors, structured with clear headings for the narrative, benefits, and risks, and including a disclaimer.'),
-});
-export type GenerateCampaignPitchOutput = z.infer<typeof GenerateCampaignPitchOutputSchema>;
+
 
 export async function generateCampaignPitch(input: GenerateCampaignPitchInput): Promise<GenerateCampaignPitchOutput> {
   return generateCampaignPitchFlow(input);

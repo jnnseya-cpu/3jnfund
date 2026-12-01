@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
 import { Separator } from '@/components/ui/separator';
-import type { SuggestPlatformFeesOutput } from '@/ai/flows/suggest-platform-fees';
+import type { SuggestPlatformFeesOutput } from '@/lib/ai-contracts';
 import { useState, useEffect } from 'react';
 import { Bot, Loader2, Sparkles, Save } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';

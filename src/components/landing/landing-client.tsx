@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import type { Project } from '@/lib/types';
-import type { MarketplaceStats } from '@/server/marketplace';
+import type { MarketplaceStats } from '@/lib/marketplace';
 import { LuxHero } from './hero';
 import { Marketplace, EMPTY_FILTERS, type MarketFilters } from './marketplace';
 import { LuxInsights, LuxHowItWorks, LuxAudiences, LuxProtection, LuxClosing, SectionHeading } from './sections';

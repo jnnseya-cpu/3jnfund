@@ -11,9 +11,9 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import type { GenerateCampaignPitchOutput } from '@/ai/flows/generate-campaign-pitch';
-import type { GenerateFinancialProjectionsOutput } from '@/ai/flows/generate-financial-projections';
-import type { SuggestFundingTermsOutput } from '@/ai/flows/suggest-funding-terms';
+import type { GenerateCampaignPitchOutput } from '@/lib/ai-contracts';
+import type { GenerateFinancialProjectionsOutput } from '@/lib/ai-contracts';
+import type { SuggestFundingTermsOutput } from '@/lib/ai-contracts';
 import { Loader2, Sheet, FileText } from 'lucide-react';
 import { countries } from '@/lib/countries';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';

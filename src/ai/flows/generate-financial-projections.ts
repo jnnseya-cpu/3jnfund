@@ -8,6 +8,9 @@
 
 import {ai} from '@/ai/genkit';
 import { z } from 'zod';
+import { ProjectionYearSchema, CashflowQuarterSchema, GenerateFinancialProjectionsOutputSchema, type GenerateFinancialProjectionsOutput } from '@/lib/ai-contracts';
+export type { GenerateFinancialProjectionsOutput };
+
 
 const GenerateFinancialProjectionsInputSchema = z.object({
   industry: z.string().describe('The industry of the project.'),
@@ -27,33 +30,11 @@ const GenerateFinancialProjectionsInputSchema = z.object({
 });
 export type GenerateFinancialProjectionsInput = z.infer<typeof GenerateFinancialProjectionsInputSchema>;
 
-const ProjectionYearSchema = z.object({
-  year: z.number(),
-  revenue: z.number(),
-  cogs: z.number(),
-  grossMargin: z.number(),
-  opex: z.number(),
-  ebitda: z.number(),
-});
 
-const CashflowQuarterSchema = z.object({
-  year: z.number(),
-  quarter: z.string(), // "Q1", "Q2", "Q3", "Q4"
-  receipts: z.number(),
-  payments: z.number(),
-  netCashflow: z.number(),
-});
 
-const GenerateFinancialProjectionsOutputSchema = z.object({
-  projections: z.array(ProjectionYearSchema).describe('A 3-year annual P&L projection (revenues, COGS, gross margin, OpEx, EBITDA).'),
-  cashflowForecast: z.array(CashflowQuarterSchema).describe('A 3-year quarterly cashflow forecast (receipts, payments, net cashflow).'),
-  breakEvenAnalysis: z.string().describe('The break-even analysis (month & revenue).'),
-  repaymentSchedule: z.string().describe('For royalty models, a projected monthly repayment schedule and the date when the investment multiple is expected to be reached under baseline, fast, and slow scenarios.'),
-  equityValuationPath: z.string().describe('For equity models, projected exit valuation scenarios (baseline, high, low) and the implied ROI for investors.'),
-  sensitivityAnalysis: z.string().describe('A summary of sensitivity analysis: +/- 20% scenarios for revenue & margin.'),
-  assumptions: z.array(z.string()).describe('A list of key assumptions made for transparency.'),
-});
-export type GenerateFinancialProjectionsOutput = z.infer<typeof GenerateFinancialProjectionsOutputSchema>;
+
+
+
 
 export async function generateFinancialProjections(input: GenerateFinancialProjectionsInput): Promise<GenerateFinancialProjectionsOutput> {
   return generateFinancialProjectionsFlow(input);

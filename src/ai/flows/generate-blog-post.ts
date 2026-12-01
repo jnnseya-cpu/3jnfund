@@ -8,6 +8,9 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
+import { GenerateBlogPostOutputSchema, type GenerateBlogPostOutput } from '@/lib/ai-contracts';
+export type { GenerateBlogPostOutput };
+
 
 export const GenerateBlogPostInputSchema = z.object({
   topic: z.string().describe('The target topic for the blog article.'),
@@ -16,17 +19,7 @@ export const GenerateBlogPostInputSchema = z.object({
 });
 export type GenerateBlogPostInput = z.infer<typeof GenerateBlogPostInputSchema>;
 
-export const GenerateBlogPostOutputSchema = z.object({
-    title: z.string(),
-    meta_title: z.string(),
-    meta_description: z.string().max(160, "Meta description should be under 160 characters."),
-    primary_keyword: z.string(),
-    secondary_keywords: z.array(z.string()),
-    excerpt: z.string(),
-    content_markdown: z.string().describe("The full article content in Markdown format, with H1, H2, H3 headings, lists, and bold text."),
-    hero_image_prompt: z.string().describe("A descriptive prompt for an AI image generator to create a hero image for the article."),
-});
-export type GenerateBlogPostOutput = z.infer<typeof GenerateBlogPostOutputSchema>;
+
 
 export async function generateBlogPost(input: GenerateBlogPostInput): Promise<GenerateBlogPostOutput> {
   return generateBlogPostFlow(input);

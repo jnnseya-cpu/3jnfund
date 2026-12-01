@@ -8,6 +8,9 @@
 
 import {ai} from '@/ai/genkit';
 import { z } from 'zod';
+import { SuggestFundingTermsOutputSchema, type SuggestFundingTermsOutput } from '@/lib/ai-contracts';
+export type { SuggestFundingTermsOutput };
+
 
 const SuggestFundingTermsInputSchema = z.object({
   location: z
@@ -18,19 +21,7 @@ const SuggestFundingTermsInputSchema = z.object({
 });
 export type SuggestFundingTermsInput = z.infer<typeof SuggestFundingTermsInputSchema>;
 
-const SuggestFundingTermsOutputSchema = z.object({
-  fundingAsk: z
-    .string()
-    .describe('Suggested funding ask amount (e.g., $100,000).'),
-  equityPercentage: z
-    .string()
-    .describe('Suggested equity percentage to offer (e.g., 10%).'),
-  royaltyTerms: z
-    .string()
-    .describe('Suggested royalty terms (e.g., 5% of revenue until 2x investment multiple).'),
-  reasoning: z.string().describe('The reasoning behind the suggested terms.'),
-});
-export type SuggestFundingTermsOutput = z.infer<typeof SuggestFundingTermsOutputSchema>;
+
 
 export async function suggestFundingTerms(
   input: SuggestFundingTermsInput

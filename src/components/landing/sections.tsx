@@ -6,7 +6,7 @@ import { ArrowRight, BadgeCheck, CreditCard, FileText, Receipt, Search, LineChar
 import { Reveal } from './reveal';
 import { Wordmark } from './nav';
 import { BarList, DEAL_COLORS, Donut, Legend, StatTile, formatMoney } from '@/components/charts';
-import type { MarketplaceStats } from '@/server/marketplace';
+import type { MarketplaceStats } from '@/lib/marketplace';
 import { RISK_LEVELS, RISK_META } from '@/components/risk';
 
 const container = 'relative z-10 mx-auto w-full max-w-7xl px-6 lg:px-10';

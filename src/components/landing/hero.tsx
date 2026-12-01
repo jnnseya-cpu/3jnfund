@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, Activity } from 'lucide-react';
 import { DEAL_COLORS, Donut, Legend, ProgressBar, formatMoney } from '@/components/charts';
-import type { MarketplaceStats } from '@/server/marketplace';
+import type { MarketplaceStats } from '@/lib/marketplace';
 
 const slides = [
   { src: '/images/landing/hero-industry.jpg', position: 'center 40%' },

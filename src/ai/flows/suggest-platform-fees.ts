@@ -8,6 +8,9 @@
 
 import { ai } from '@/ai/genkit';
 import { z } from 'zod';
+import { SuggestPlatformFeesOutputSchema, type SuggestPlatformFeesOutput } from '@/lib/ai-contracts';
+export type { SuggestPlatformFeesOutput };
+
 
 const SuggestPlatformFeesInputSchema = z.object({
   currentOwnerFee: z.number().describe('The current success fee for project owners (e.g., 5).'),
@@ -21,12 +24,7 @@ const SuggestPlatformFeesInputSchema = z.object({
 });
 export type SuggestPlatformFeesInput = z.infer<typeof SuggestPlatformFeesInputSchema>;
 
-const SuggestPlatformFeesOutputSchema = z.object({
-  suggestedOwnerFee: z.number().describe('The AI-suggested success fee for owners.'),
-  suggestedInvestorFee: z.number().describe('The AI-suggested transaction fee for investors.'),
-  reasoning: z.string().describe('A detailed explanation for the fee recommendations, considering market position, growth, and competitiveness.'),
-});
-export type SuggestPlatformFeesOutput = z.infer<typeof SuggestPlatformFeesOutputSchema>;
+
 
 export async function suggestPlatformFees(input: SuggestPlatformFeesInput): Promise<SuggestPlatformFeesOutput> {
   return suggestPlatformFeesFlow(input);
