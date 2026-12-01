@@ -1,6 +1,6 @@
 /**
  * Exact royalty arithmetic (spec section 8). Pure functions, integer minor
- * units (pence) and BigInt throughout, so results never depend on rounding of
+ * units (cents) and BigInt throughout, so results never depend on rounding of
  * floating-point percentages. Rounding is always down per holder; the
  * remainder is reported as a residual and is never paid twice.
  *
@@ -9,7 +9,7 @@
  *   holder gross          = floor(basis x rate x credited / target)
  */
 
-export const MIN_REMITTANCE_MINOR = 100; // £1: smaller amounts are carried forward (paid on the final period regardless).
+export const MIN_REMITTANCE_MINOR = 100; // $1: smaller amounts are carried forward (paid on the final period regardless).
 
 /** Percent with up to two decimals (e.g. 6.25) -> basis points of 10,000. */
 export const pctToBps = (pct: number) => BigInt(Math.round(pct * 100));

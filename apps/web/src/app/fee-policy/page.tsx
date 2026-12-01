@@ -8,9 +8,9 @@ export const metadata: Metadata = {
 };
 
 const CREDIT_PACKS = [
-  { price: '£10', credits: '1,000', extra: '' },
-  { price: '£20', credits: '2,200', extra: '10% bonus' },
-  { price: '£30', credits: '3,520', extra: '17% bonus' },
+  { price: '$10', credits: '1,000', extra: '' },
+  { price: '$20', credits: '2,200', extra: '10% bonus' },
+  { price: '$30', credits: '3,520', extra: '17% bonus' },
 ];
 const TOOL_COSTS: [string, string][] = [
   ['Niche finder', '25'],
@@ -29,7 +29,7 @@ export default function FeesPage() {
     >
       <Block title="Investors">
         <div className="grid gap-4 md:grid-cols-2">
-          <Sum title="Investing £500" rows={[['Investment (counts towards the raise)', '£500.00'], ['Processing fee (2%)', '£10.00'], ['Total you pay', '£510.00']]} />
+          <Sum title="Investing $500" rows={[['Investment (counts towards the raise)', '$500.00'], ['Processing fee (2%)', '$10.00'], ['Total you pay', '$510.00']]} />
           <div className="panel p-5 text-sm leading-relaxed text-[hsl(var(--lux-muted))]">
             <p className="font-bold text-white">When the fee is refunded</p>
             <p className="mt-2">If a raise closes without reaching its goal, every investor is refunded in full, investment and fee.</p>
@@ -41,8 +41,8 @@ export default function FeesPage() {
 
       <Block title="Founders">
         <div className="grid gap-4 md:grid-cols-2">
-          <Sum title="Needing £100,000" rows={[['Amount you need', '£100,000'], ['Success fee (5%)', '£5,000'], ['Public target investors see', '£105,000']]} />
-          <Sum title="If the raise succeeds" rows={[['Raised from investors', '£105,000'], ['Success fee kept by 3JN Fund', '−£5,000'], ['Paid to you', '£100,000']]} note="If you set a lower minimum and close there, the fee is the same proportion of what was raised. If the raise fails, you pay nothing." />
+          <Sum title="Needing $100,000" rows={[['Amount you need', '$100,000'], ['Success fee (5%)', '$5,000'], ['Public target investors see', '$105,000']]} />
+          <Sum title="If the raise succeeds" rows={[['Raised from investors', '$105,000'], ['Success fee kept by 3JN Fund', '−$5,000'], ['Paid to you', '$100,000']]} note="If you set a lower minimum and close there, the fee is the same proportion of what was raised. If the raise fails, you pay nothing." />
         </div>
       </Block>
 
@@ -70,7 +70,8 @@ export default function FeesPage() {
         <Faq
           items={[
             { q: 'Are there any monthly or account fees?', a: 'No. Creating an account and browsing are free.' },
-            { q: 'How are amounts rounded?', a: 'Investments are in whole pounds. Revenue-share payments are calculated exactly in pence, always rounding down for each investor so nobody is overpaid.' },
+            { q: 'Can I pay in my own currency?', a: 'Every amount on 3JN Fund is in US dollars, and that is what is recorded. You can choose your own currency to see approximate equivalents next to dollar amounts, and where your card supports it checkout can charge you in that currency at the payment provider\'s rate.' },
+            { q: 'How are amounts rounded?', a: 'Every amount is in US dollars. Investments are in whole dollars. Revenue-share payments are calculated exactly in cents, always rounding down for each investor so nobody is overpaid.' },
             { q: 'Do card fees come on top?', a: 'No. Card processing costs are paid by 3JN Fund out of the 2% fee.' },
             { q: 'Can fees change?', a: <>Any change applies only to new raises, never to money already committed. See the <Link href="/terms" className="text-[#7cc4ff] underline">terms</Link>.</> },
           ]}

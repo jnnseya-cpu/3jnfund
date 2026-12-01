@@ -1,3 +1,4 @@
+import { BASE_CURRENCY } from '@3jn/shared/currency';
 import 'server-only';
 import { background as runLater } from './context';
 import { z } from 'zod';
@@ -64,7 +65,7 @@ export const intakeSchema = z
     city: z.string().trim().max(80).default(''),
     sector: z.string().trim().min(2, 'Choose a sector.').max(80),
     notes: z.string().trim().max(NOTES_MAX, `Keep it to ${NOTES_MAX} characters.`).default(''),
-    amountNeeded: z.coerce.number().int().min(500, 'At least £500.').max(10_000_000),
+    amountNeeded: z.coerce.number().int().min(500, 'At least $500.').max(10_000_000),
     founderName: z.string().trim().max(120).default(''),
     preferredDeal: z.enum(['Equity', 'Royalty', 'AI_DECIDES']).default('AI_DECIDES'),
   })
@@ -131,13 +132,13 @@ const PlanOut = z.object({
 const TermsOut = z.object({
   dealType: z.enum(['Equity', 'Royalty']),
   reasoning: z.string(),
-  fundingRequest: z.number().describe('Amount the business needs, in GBP, before the 5% platform fee'),
+  fundingRequest: z.number().describe('Amount the business needs, in US dollars, before the 5% platform fee'),
   equityOffered: z.number().describe('Equity only: % of the company offered, at most 49'),
   revenueSharePct: z.number().describe('Royalty only: % of net collected revenue paid to investors, at most 30'),
   repaymentCap: z.number().describe('Royalty only: investors repaid until they receive this multiple, 1.1 to 3'),
   termMonths: z.number().describe('Royalty only: 12 to 120'),
   frequency: z.enum(['MONTHLY', 'QUARTERLY', 'ANNUALLY']),
-  minimumInvestment: z.number().describe('Smallest investment in GBP; keep it low so ordinary people can take part'),
+  minimumInvestment: z.number().describe('Smallest investment in US dollars; keep it low so ordinary people can take part'),
   campaignDays: z.number().describe('30 to 90'),
   successThresholdPct: z.number().describe('% of the target needed for the raise to go ahead, 50 to 100'),
   alternative: z.string().describe('The other deal type in one sentence, and when it would suit better'),
@@ -171,7 +172,7 @@ You help a founder build an honest, investor-ready raise. Rules:
 - Never invent statistics, sources, customers, traction, awards or credentials. When you estimate, show the basis and stay conservative.
 - The founder's own notes are their words: use them to shape everything, but check their claims against the evidence.
 - Plain English for ordinary investors. No hype, no guarantees of success or returns.
-- Money is in GBP.`;
+- Money is in US dollars (USD); give local-currency figures only alongside their USD conversion.`;
 
 /* -------------------------------------------------------------------------- */
 /* Turning AI output into a raise that follows the platform's rules            */
@@ -179,9 +180,9 @@ You help a founder build an honest, investor-ready raise. Rules:
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Number.isFinite(v) ? v : lo));
 const round1 = (v: number) => Math.round(v * 10) / 10;
-const gbp = (n: number) => {
+const usd = (n: number) => {
   const a = Math.abs(n);
-  const s = a >= 1e6 ? `£${round1(a / 1e6)}m` : a >= 1e3 ? `£${Math.round(a / 1e3)}k` : `£${Math.round(a)}`;
+  const s = a >= 1e6 ? `$${round1(a / 1e6)}m` : a >= 1e3 ? `$${Math.round(a / 1e3)}k` : `$${Math.round(a)}`;
   return n < 0 ? `-${s}` : s;
 };
 
@@ -247,7 +248,7 @@ function draftFields(s: typeof schema.copilotSessions.$inferSelect, owner: { nam
   const terms = s.terms as ReturnType<typeof normaliseTerms>;
   const proj = s.projections as z.output<typeof ProjectionsOut> & { useOfFundsNormalised: { item: string; pct: number }[] };
   const pitch = s.pitch as z.output<typeof PitchOut>;
-  const series = (k: 'revenue' | 'expenses' | 'profit') => proj.years.map((y, i) => `Year ${i + 1}: ${gbp(y[k])}`).join(' · ');
+  const series = (k: 'revenue' | 'expenses' | 'profit') => proj.years.map((y, i) => `Year ${i + 1}: ${usd(y[k])}`).join(' · ');
   const section = (h: string, t: string) => (t?.trim() ? `${h}\n${t.trim()}` : '');
   return {
     title: plan.title.slice(0, 200),
@@ -255,7 +256,7 @@ function draftFields(s: typeof schema.copilotSessions.$inferSelect, owner: { nam
     location: intake.country,
     investmentStage: plan.investmentStage,
     fundingType: terms.type,
-    currency: 'GBP',
+    currency: BASE_CURRENCY,
     shortSummary: plan.shortSummary.slice(0, 1000),
     fullDescription: [section('The problem', plan.problem), section('Our solution', plan.solution), section('The market', plan.market), section('Customers', plan.customers), section('Business model', plan.businessModel), section('Competition', plan.competition), section('Why we win', plan.advantage), section('Operations', plan.operations), section('Milestones', plan.milestones.map((m) => `• ${m}`).join('\n')), section('Evidence', evidence(plan, proj))].filter(Boolean).join('\n\n'),
     founderName: intake.founderName || owner.name,
@@ -304,7 +305,7 @@ const background = (task: () => Promise<unknown>) => runLater(task, 'copilot');
 function prompt(stage: StageKey, s: Session) {
   const intake = s.intake as Intake;
   const about = `Founder: ${intake.founderName || 'not given'}.
-Location: ${[intake.city, intake.country].filter(Boolean).join(', ')}. Sector: ${intake.sector}. Capital they want to raise: about £${intake.amountNeeded.toLocaleString('en-GB')}.
+Location: ${[intake.city, intake.country].filter(Boolean).join(', ')}. Sector: ${intake.sector}. Capital they want to raise: about $${intake.amountNeeded.toLocaleString('en-US')} (US dollars).
 Founder's own notes: ${intake.notes ? `"${intake.notes}"` : 'none'}.`;
   const idea = s.chosenNiche ? `The business (carry this through every step): ${JSON.stringify(s.chosenNiche)}` : '';
   switch (stage) {
@@ -314,7 +315,7 @@ Founder's own notes: ${intake.notes ? `"${intake.notes}"` : 'none'}.`;
       return `${about}\n${idea}\nWrite the business description for the investment page and assess how ready it is to raise, honestly. Readiness: competitiveness and prospect of success 0-10 (0-4 weak, 5-7 fair, 8-10 strong), an overall score 0-100, the main gaps with fixes, and an improvement plan.`;
     case 'terms':
       return `${about}\n${idea}\nBusiness plan: ${JSON.stringify(s.plan)}\nFounder's preference: ${intake.preferredDeal === 'AI_DECIDES' ? 'none, recommend the better fit' : intake.preferredDeal}.
-Platform rules: equity raises offer at most 49% so the founder keeps at least 51%; revenue-share raises pay at most 30% of net collected revenue, with a repayment ceiling of 1.1x to 3x and a term of 12 to 120 months. The platform adds a 5% success fee to the target; investors pay 2% on top. Keep the minimum investment low (e.g. £10 to £100).
+Platform rules: equity raises offer at most 49% so the founder keeps at least 51%; revenue-share raises pay at most 30% of net collected revenue, with a repayment ceiling of 1.1x to 3x and a term of 12 to 120 months. The platform adds a 5% success fee to the target; investors pay 2% on top. Keep the minimum investment low (e.g. $10 to $100).
 Revenue share suits businesses with steady cash sales; equity suits businesses aiming to grow in value or be sold. Recommend terms a fair investor would accept.`;
     case 'projections':
       return `${about}\n${idea}\nBusiness plan: ${JSON.stringify(s.plan)}\nTerms: ${JSON.stringify(s.terms)}\nBuild conservative 3-year projections (yearly revenue, expenses, profit), cash flow, break-even, what investors could receive under these terms in a base and a downside case, how the money raised will be used (percentages), and the key assumptions.`;

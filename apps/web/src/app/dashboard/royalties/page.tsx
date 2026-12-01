@@ -210,7 +210,7 @@ export default function RoyaltiesPage() {
   if (!data) return <div className="flex h-64 items-center justify-center"><Loader2 className="animate-spin" /></div>;
   const due = data.flatMap((c) => c.periods.filter((p) => p.status === 'PAYABLE'));
   const overdue = data.flatMap((c) => c.periods.filter((p) => p.status === 'OVERDUE'));
-  const cur = data[0]?.currency ?? 'GBP';
+  const cur = data[0]?.currency ?? 'USD';
 
   return (
     <div className="space-y-6">

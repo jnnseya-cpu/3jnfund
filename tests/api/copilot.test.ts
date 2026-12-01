@@ -25,7 +25,7 @@ describe('AI Launch Copilot', () => {
   it('takes a founder from an idea to a live raise, charging each AI step at its tool price', async () => {
     const f = await signup('PROJECT_OWNER');
     await approveKyc(f.user.id);
-    await f.c.post('/api/v1/wallet/topup', { package_gbp: 10 }); // 100 welcome + 1,000
+    await f.c.post('/api/v1/wallet/topup', { package_usd: 10 }); // 100 welcome + 1,000
     expect(await balance(f.c)).toBe(1100);
 
     const start = await f.c.post('/api/v1/copilot/sessions', { mode: 'idea', country: 'Ghana', city: 'Accra', sector: 'Energy', notes: 'I trade fish at Jamestown and know the cold-chain problem well.', amountNeeded: 20000, founderName: 'Ama Owusu' });
@@ -57,14 +57,14 @@ describe('AI Launch Copilot', () => {
     // The AI's terms were corrected to the platform rules.
     expect(ready.terms.type).toBe('Equity');
     expect(ready.terms.equityOffered).toBe(49); // asked for 70
-    expect(ready.terms.fundingRequest).toBe(30000); // anchored to the founder's £20,000 (at most +50%)
+    expect(ready.terms.fundingRequest).toBe(30000); // anchored to the founder's $20,000 (at most +50%)
     expect(ready.terms.minimumInvestment).toBe(10);
 
     const draft = (await f.c.get(`/api/v1/projects/${ready.project.slug}`)).data;
     expect(draft).toMatchObject({ status: 'DRAFT', type: 'Equity', fundingTarget: 31500, equityOffered: 49, aiReadinessScore: 72, imageUrl: '/images/projects/solar.jpg' });
     expect(draft.fullDescription).toContain('Evidence\n• Example market report: https://example.org/market-report');
     expect(draft.fullDescription).not.toContain('fabricated.example');
-    expect(draft.revenueForecast).toBe('Year 1: £24k · Year 2: £52k · Year 3: £90k');
+    expect(draft.revenueForecast).toBe('Year 1: $24k · Year 2: $52k · Year 3: $90k');
     expect(draft.useOfFunds).toBe('Solar cold room 54%, Installation 20%, Working capital 15%, Contingency 11%');
     expect(draft.maximumInvestmentAmount).toBe(1607); // 2.5% of the company: 31,500 x 2.5 / 49
     expect(draft.minimumFundingThreshold).toBe(25200); // 80% of target
@@ -118,7 +118,7 @@ describe('AI Launch Copilot', () => {
     expect(paused.creditsSpent).toBe(65);
     expect(await balance(f.c)).toBe(35);
 
-    await f.c.post('/api/v1/wallet/topup', { package_gbp: 10 });
+    await f.c.post('/api/v1/wallet/topup', { package_usd: 10 });
     expect((await f.c.post(`/api/v1/copilot/sessions/${start.data.id}/continue`, {})).status).toBe(200);
     const ready = await waitFor(f.c, start.data.id, ['READY']);
     expect(ready.creditsSpent).toBe(240);

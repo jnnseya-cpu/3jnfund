@@ -1,5 +1,6 @@
 'use client';
 
+import { Approx } from '@/lib/currency';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ArrowRight, Loader2, UserCheck } from 'lucide-react';
@@ -65,7 +66,7 @@ export function InvestorOverview() {
       )}
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <StatTile label="Total invested" value={money(d.totals.invested)} note={`Plus ${money(d.totals.feesPaid)} processing fees`} accent="var(--viz-1)" />
+        <StatTile label="Total invested" value={money(d.totals.invested)} note={<>Plus {money(d.totals.feesPaid)} processing fees <Approx usd={d.totals.invested} className="block" /></>} accent="var(--viz-1)" />
         <StatTile label="Companies backed" value={d.totals.holdings} note={`${d.totals.liveRaises} still raising · ${d.totals.fundedRaises} funded`} accent="var(--viz-3)" />
         <StatTile label="Refunded" value={money(d.totals.refunded)} note="From raises that missed their minimum" accent="var(--viz-7)" />
         <StatTile label="AI credits" value={d.totals.aiCredits.toLocaleString('en-GB')} note={<Link href="/dashboard/wallet" className="text-[#7cc4ff] hover:underline">Open wallet</Link>} accent="var(--viz-2)" />

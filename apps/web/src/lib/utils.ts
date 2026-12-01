@@ -61,7 +61,7 @@ export function validateSovereignOwnership(founderPct: number, investorPoolPct: 
 /**
  * Formats currency with strict 0-decimal precision for institutional clarity.
  */
-export function formatCurrency(amount: number, currency = 'GBP'): string {
+export function formatCurrency(amount: number, currency = 'USD'): string {
   const numericAmount = typeof amount === 'string' ? parseFloat(amount) : amount;
   const roundedAmount = Math.round(numericAmount || 0);
   

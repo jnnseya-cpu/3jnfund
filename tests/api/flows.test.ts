@@ -94,7 +94,7 @@ describe('projects, review and investing', () => {
     location: 'Kenya',
     investmentStage: 'Seed',
     fundingType: 'Equity',
-    currency: 'GBP',
+    currency: 'USD',
     shortSummary: 'A test solar project.',
     fundingRequestAmount: 10000,
     minimumInvestmentAmount: 100,
@@ -242,7 +242,7 @@ describe('projects, review and investing', () => {
 
 describe('offer types: equity share and royalty / revenue share', () => {
   const base = {
-    category: 'Food & Beverage', location: 'Ghana', investmentStage: 'Seed', currency: 'GBP', shortSummary: 'A test business.',
+    category: 'Food & Beverage', location: 'Ghana', investmentStage: 'Seed', currency: 'USD', shortSummary: 'A test business.',
     fundingRequestAmount: 20000, minimumInvestmentAmount: 50, founderDeclaration: true, riskDisclosureAccepted: true, termsAccepted: true,
   };
   let owner: Awaited<ReturnType<typeof signup>>;
@@ -311,8 +311,8 @@ describe('offer types: equity share and royalty / revenue share', () => {
 describe('wallet, AI credits and drafts', () => {
   it('tops up (simulated), refuses unknown packages, and never charges for failed AI requests', async () => {
     const { c } = await signup();
-    expect((await c.post('/api/v1/wallet/topup', { package_gbp: 7 })).status).toBe(400);
-    const top = await c.post('/api/v1/wallet/topup', { package_gbp: 10 });
+    expect((await c.post('/api/v1/wallet/topup', { package_usd: 7 })).status).toBe(400);
+    const top = await c.post('/api/v1/wallet/topup', { package_usd: 10 });
     expect(top.status).toBe(200);
     const w = await c.get('/api/v1/wallet');
     expect(w.data.balance.total).toBe(1100);

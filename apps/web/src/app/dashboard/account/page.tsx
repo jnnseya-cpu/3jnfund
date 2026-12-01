@@ -2,6 +2,7 @@
 // src/app/dashboard/account/page.tsx
 'use client';
 
+import { CurrencyPicker } from '@/lib/currency';
 import { Suspense } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -283,6 +284,11 @@ function AccountSettingsPageContent() {
                           </FormItem>
                         )}
                       />
+                    <div>
+                      <p className="text-xs font-bold opacity-60">Currency</p>
+                      <CurrencyPicker className="mt-2" />
+                      <p className="mt-2 text-xs opacity-60">All investments are shown and recorded in US dollars. Your currency is shown alongside as an approximate equivalent, and card payments can be charged in it where supported.</p>
+                    </div>
                     <FormField control={profileForm.control} name="bio" render={({ field }) => (<FormItem><FormLabel className="text-xs font-bold opacity-60">Professional Brief</FormLabel><FormControl><Textarea className="border-2 min-h-[120px]" {...field} /></FormControl><FormMessage /></FormItem>)} />
                     <Button type="submit" className="font-bold text-xs h-12 px-10 shadow-xl shadow-primary/20">Sync Memory</Button>
                     </form>

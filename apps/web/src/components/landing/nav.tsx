@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { CurrencyPicker } from '@/lib/currency';
 
 const links = [
   { href: '/projects', label: 'Opportunities' },
@@ -57,6 +58,7 @@ export function LuxNav() {
         </nav>
 
         <div className="hidden items-center gap-6 md:flex">
+          <CurrencyPicker compact />
           <Link href="/login" className="text-[0.9rem] font-semibold text-[hsl(var(--lux-text)/0.75)] hover:text-white">
             Sign in
           </Link>
@@ -84,6 +86,7 @@ export function LuxNav() {
               </Link>
             ))}
           </nav>
+          <CurrencyPicker className="mt-6" />
           <div className="mt-6 flex gap-3">
             <Link href="/login" className="btn-ghost flex-1 justify-center">Sign in</Link>
             <Link href="/signup" className="btn-gold flex-1 justify-center">Get started</Link>

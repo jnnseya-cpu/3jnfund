@@ -77,7 +77,7 @@ function tools(user: UserRow | null): Tool[] {
           Equity: 'Equity share: investors buy shares. Founder always keeps at least 51%; investors together hold at most 49%; no single investor more than 15%.',
           Royalty: 'Royalty / revenue-based profit share: investors get an agreed % of revenue, paid monthly, quarterly or yearly, until they have received an agreed multiple (1.1x to 3x) of their money or the term ends. No shares change hands.',
         },
-        aiCredits: '100 AI credits = £1. New accounts get 100 free credits for AI tools.',
+        aiCredits: '100 AI credits = $1. All amounts on 3JN Fund are in US dollars; users can choose a preferred currency to see local equivalents and pay by card in it. New accounts get 100 free credits for AI tools.',
         risk: 'Capital at risk. Investments are illiquid, may not pay dividends and can be diluted. Only invest money you can afford to lose.',
         pages: { opportunities: '/#opportunities', signup: '/signup', raise: '/signup?role=owner', fees: '/fee-policy', risks: '/risks', wallet: '/dashboard/wallet', verification: '/kyc' },
       }),

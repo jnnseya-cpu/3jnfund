@@ -202,7 +202,7 @@ export default function SuggestTermsPage() {
                     <div className="space-y-4">
                         <div className="flex justify-between items-center border-b pb-2">
                             <span className="text-xs font-bold opacity-40">Owner Success Fee (5%)</span>
-                            <span className="text-sm font-bold text-primary">£{terms.successFee.toLocaleString()}</span>
+                            <span className="text-sm font-bold text-primary">${terms.successFee.toLocaleString()}</span>
                         </div>
                         <div className="flex justify-between items-center border-b pb-2">
                             <span className="text-xs font-bold opacity-40">Investor Fee (2%)</span>

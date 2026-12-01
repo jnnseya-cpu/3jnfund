@@ -26,6 +26,7 @@ export async function setup() {
       DATABASE_URL: TEST_DB,
       PAYMENTS_SIMULATE: 'true',
       AI_FAKE_PROVIDER_FILE: new URL('./ai-fixtures.json', import.meta.url).pathname,
+      FX_RATES_FILE: new URL('./fx-rates.json', import.meta.url).pathname,
       ANTHROPIC_API_KEY: '',
       OPENAI_API_KEY: '',
       CRON_SECRET: 'test-cron-secret',

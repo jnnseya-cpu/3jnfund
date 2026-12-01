@@ -36,7 +36,7 @@ async function notifyStaff(title: string, description: string, link: string) {
   for (const s of staff) await notify(s.id, title, description, link);
 }
 
-const money = (minor: bigint | number, currency: string) => `${(Number(minor) / 100).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
+const money = (minor: bigint | number, currency: string) => `${(Number(minor) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
 
 /* -------------------------------------------------------------------------- */
 /* Activation and periods                                                      */

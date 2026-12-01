@@ -24,6 +24,7 @@ The frontend and backend are **two separate services** that share only `@3jn/sha
 - **Two kinds of offer**, shown as two marketplace tabs:
   - *Equity share*: investors buy shares. The founder keeps at least 51%, investors together at most 49%, one person at most 2.5%.
   - *Royalty / revenue share*: investors receive a share of net collected revenue (or adjusted profit) each period until they reach an agreed ceiling or the term ends. One person can hold at most 2.5/49 of the payout pool.
+- **One currency, every user's own view:** every target, investment, fee, payout and royalty is in US dollars. Each user picks a preferred currency (suggested from their country) and sees an approximate local equivalent next to USD figures; with Stripe Adaptive Pricing switched on, cards can be charged in that currency while the platform records USD.
 - **Fees:** investors pay 2% on top (refunded if a raise fails); founders pay 5% of the amount they need, added to the target, only on success.
 - **Funding lifecycle:** raises close automatically, founders are paid, failed raises are refunded in full.
 - **Royalty engine:** periods, founder reports with evidence, independent review (AI auditor or staff), exact pence allocation with ceilings and carry-forward, investor payouts, overdue handling.
@@ -57,4 +58,4 @@ Optional local sample data (never on a live site): `npm run db:seed`. Demo accou
 
 ## Configuration
 
-See `.env.example`. Without Stripe keys, payments show "not available yet"; `PAYMENTS_SIMULATE=true` confirms payments instantly for local development. Without any AI key, AI features and agents are skipped with a clear message. `BACKEND_URL` tells the web service where the backend is; the backend listens on `PORT` (default 4000). Set `CRON_SECRET` and call `/api/v1/agents/cron` on a schedule to run raise closing, payouts, refunds and royalty servicing.
+See `.env.example`. Without Stripe keys, payments show "not available yet"; `PAYMENTS_SIMULATE=true` confirms payments instantly for local development. Without any AI key, AI features and agents are skipped with a clear message. Exchange rates (for local equivalents only) come from `FX_RATES_URL` (default open.er-api.com, refreshed by the scheduled job), or `FX_RATES_FILE`, or staff via `PUT /api/v1/admin/fx`; without a rate, no equivalent is shown. To let investors pay by card in their own currency, turn on Adaptive Pricing in the Stripe dashboard (Settings › Payments). `BACKEND_URL` tells the web service where the backend is; the backend listens on `PORT` (default 4000). Set `CRON_SECRET` and call `/api/v1/agents/cron` on a schedule to run raise closing, payouts, refunds and royalty servicing.

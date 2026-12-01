@@ -42,6 +42,10 @@ export async function createCheckout(opts: {
         quantity: 1,
         price_data: { currency: opts.currency.toLowerCase(), unit_amount: Math.round(l.amount * 100), product_data: { name: l.name } },
       })),
+    // Amounts are always USD. With Adaptive Pricing switched on in the Stripe
+    // dashboard (Settings > Payments > Adaptive Pricing), card holders see and
+    // pay in their own currency where Stripe supports it; Stripe converts, and
+    // the platform still receives, records and refunds USD.
     metadata: { kind: opts.kind, refId: opts.refId },
     payment_intent_data: { metadata: { kind: opts.kind, refId: opts.refId } },
     success_url: `${base}${opts.successPath}`,

@@ -118,7 +118,7 @@ function Intake({ pricing, onStarted }: { pricing: { idea: Pricing; existing: Pr
         </label>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <label className="block text-sm font-semibold">Roughly how much do you need? (£)
+          <label className="block text-sm font-semibold">Roughly how much do you need? ($)
             <input required type="number" min={500} max={10000000} step={500} value={f.amountNeeded} onChange={set('amountNeeded')} className="field tnum mt-1.5 w-full" />
           </label>
           <label className="block text-sm font-semibold">Type of deal
@@ -149,7 +149,7 @@ function Intake({ pricing, onStarted }: { pricing: { idea: Pricing; existing: Pr
           </ul>
           {skip && <p className="mt-2 text-xs text-[hsl(var(--lux-faint))]">Skipping the niche finder saves {pricing ? pricing.idea.total - pricing.existing.total : 25} credits.</p>}
           <p className="mt-3 text-sm">You have <strong className="tnum">{balance.toLocaleString('en-GB')}</strong> credits.</p>
-          {p && balance < p.total && <p className="mt-1 text-xs text-[hsl(var(--lux-muted))]">You can start now; the copilot pauses when it needs more. <Link href="/dashboard/wallet" className="text-[#7cc4ff] underline">Top up</Link> (£10 = 1,000 credits).</p>}
+          {p && balance < p.total && <p className="mt-1 text-xs text-[hsl(var(--lux-muted))]">You can start now; the copilot pauses when it needs more. <Link href="/dashboard/wallet" className="text-[#7cc4ff] underline">Top up</Link> ($10 = 1,000 credits).</p>}
           <p className="mt-3 text-xs text-[hsl(var(--lux-faint))]">Each step is charged only if it succeeds. The risk assessment and publishing are free.</p>
         </div>
       </aside>
@@ -448,7 +448,7 @@ function Review({ s, onChange }: { s: Session; onChange: (s: Session) => void })
         <section className="panel p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">Deal terms · {dealTypeLabel(terms.type)}</h3><Redo stage="terms" /></div>
           <dl className="tnum mt-3 grid grid-cols-2 gap-x-6 gap-y-3 text-sm sm:grid-cols-3">
-            <div><dt className="text-xs text-[hsl(var(--lux-faint))]">You need (£)</dt><dd><input type="number" min={500} step={500} value={edits.fundingRequestAmount} onChange={(e) => setEdits({ ...edits, fundingRequestAmount: e.target.value })} className="field tnum mt-0.5 w-full !h-9" /></dd></div>
+            <div><dt className="text-xs text-[hsl(var(--lux-faint))]">You need ($)</dt><dd><input type="number" min={500} step={500} value={edits.fundingRequestAmount} onChange={(e) => setEdits({ ...edits, fundingRequestAmount: e.target.value })} className="field tnum mt-0.5 w-full !h-9" /></dd></div>
             <div><dt className="text-xs text-[hsl(var(--lux-faint))]">Public target (+5%)</dt><dd className="font-bold">{formatMoney(Math.round(Number(edits.fundingRequestAmount) || 0) + Math.round((Number(edits.fundingRequestAmount) || 0) * 0.05))}</dd></div>
             {terms.type === 'Equity' ? (
               <div><dt className="text-xs text-[hsl(var(--lux-faint))]">Equity offered</dt><dd className="font-bold">{terms.equityOffered}% · you keep {100 - terms.equityOffered}%</dd></div>
@@ -468,7 +468,7 @@ function Review({ s, onChange }: { s: Session; onChange: (s: Session) => void })
           <ul className="tnum mt-4 space-y-3 text-sm">
             {proj.years.map((y, i) => (
               <li key={i}>
-                <div className="mb-1 flex justify-between"><span>Year {i + 1}</span><span className="text-[hsl(var(--lux-muted))]">Revenue <strong className="text-white">{formatMoney(y.revenue, 'GBP', true)}</strong> · Profit <strong className={y.profit < 0 ? 'text-[#ff8a8a]' : 'text-white'}>{formatMoney(y.profit, 'GBP', true)}</strong></span></div>
+                <div className="mb-1 flex justify-between"><span>Year {i + 1}</span><span className="text-[hsl(var(--lux-muted))]">Revenue <strong className="text-white">{formatMoney(y.revenue, 'USD', true)}</strong> · Profit <strong className={y.profit < 0 ? 'text-[#ff8a8a]' : 'text-white'}>{formatMoney(y.profit, 'USD', true)}</strong></span></div>
                 <div className="h-2.5 rounded-full bg-[var(--viz-grid)]"><div className="h-2.5 rounded-full bg-[var(--viz-1)]" style={{ width: `${(y.revenue / maxRev) * 100}%` }} /></div>
               </li>
             ))}

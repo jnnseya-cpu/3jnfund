@@ -24,7 +24,7 @@ export default function IncomePage() {
   }, []);
   if (error) return <p className="text-[#ff8a8a]">{error}</p>;
   if (!rows) return <div className="flex h-64 items-center justify-center"><Loader2 className="animate-spin" /></div>;
-  const cur = rows[0]?.currency ?? 'GBP';
+  const cur = rows[0]?.currency ?? 'USD';
   const sum = (k: 'paidMinor' | 'pendingMinor' | 'carriedMinor') => rows.reduce((s, r) => s + BigInt(r[k]), 0n);
   const waiting = rows.some((r) => r.payments.some((p) => p.status === 'WAITING_FOR_ACCOUNT'));
 
@@ -46,7 +46,7 @@ export default function IncomePage() {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
         <StatTile label="Received" value={formatMinor(sum('paidMinor'), cur)} note="Cash paid to you" accent="var(--viz-6)" />
         <StatTile label="On its way" value={formatMinor(sum('pendingMinor'), cur)} note="Approved, being sent" accent="var(--viz-1)" />
-        <StatTile label="Carried forward" value={formatMinor(sum('carriedMinor'), cur)} note="Under £1, paid with a later payment" accent="var(--viz-7)" />
+        <StatTile label="Carried forward" value={formatMinor(sum('carriedMinor'), cur)} note="Under $1, paid with a later payment" accent="var(--viz-7)" />
       </div>
 
       {rows.length === 0 ? (

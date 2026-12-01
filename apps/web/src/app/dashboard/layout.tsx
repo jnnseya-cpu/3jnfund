@@ -1,5 +1,6 @@
 'use client';
 
+import { CurrencyPicker } from '@/lib/currency';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -188,6 +189,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         <header className="sticky top-0 z-40 flex h-16 items-center gap-3 border-b hairline bg-[hsl(var(--lux-ink)/0.85)] px-4 backdrop-blur-xl sm:px-6 lg:px-10">
           <button className="rounded-lg p-2 lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open menu"><Menu size={20} /></button>
           <p className="flex-1 truncate text-sm font-semibold text-[hsl(var(--lux-muted))]">{current?.label ?? 'Dashboard'}</p>
+          <CurrencyPicker compact className="hidden sm:inline-flex" />
           <NotificationsBell />
           <Link href="/dashboard/account" className="flex items-center gap-3 rounded-full py-1 pl-1 pr-3 hover:bg-white/[0.06]">
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[linear-gradient(120deg,#b9a6ff,#7cc4ff,#5ee6c8)] text-sm font-extrabold text-[#0a0f1e]">{initials}</span>

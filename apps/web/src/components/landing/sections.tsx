@@ -185,7 +185,7 @@ export function LuxAudiences() {
   return (
     <section className="relative border-t hairline py-24 lg:py-32">
       <div className={container}>
-        <SectionHeading eyebrow="For everyone" title={<>From your first £50 <span className="text-grad">to a full allocation.</span></>} align="center" />
+        <SectionHeading eyebrow="For everyone" title={<>From your first $50 <span className="text-grad">to a full allocation.</span></>} align="center" />
         <div className="mt-14 grid gap-4 lg:grid-cols-2">
           <AudiencePanel
             eyebrow="For investors"

@@ -34,7 +34,7 @@ export const POST = route(async (req) => {
   if (input.amount > remaining) {
     throw new ApiError(400, `Only ${remaining.toLocaleString()} ${project.currency} is left in this raise.`, 'OVER_TARGET');
   }
-  // The last few pounds of a raise can always be taken, even below the usual minimum, so a raise can complete.
+  // The last few dollars of a raise can always be taken, even below the usual minimum, so a raise can complete.
   if (project.minimumInvestmentAmount && input.amount < project.minimumInvestmentAmount && input.amount !== remaining) {
     throw new ApiError(400, `The minimum investment is ${project.minimumInvestmentAmount.toLocaleString()} ${project.currency}.`, 'BELOW_MIN');
   }

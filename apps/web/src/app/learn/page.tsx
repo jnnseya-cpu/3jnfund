@@ -25,7 +25,7 @@ export default function LearnPage() {
     >
       <Block title="Equity share: owning part of a company" intro="Your money buys new shares. The value of your stake rises or falls with the company.">
         <div className="grid gap-4 md:grid-cols-2">
-          <Sum title="Example: £100 in a £10,500 raise offering 49%" rows={[['Your share of the raise', '0.95%'], ['Your share of the company', '0.466667%']]} note="Share of company = your investment ÷ target × equity offered." />
+          <Sum title="Example: $100 in a $10,500 raise offering 49%" rows={[['Your share of the raise', '0.95%'], ['Your share of the company', '0.466667%']]} note="Share of company = your investment ÷ target × equity offered." />
           <div className="panel p-5 text-sm leading-relaxed text-[hsl(var(--lux-muted))]">
             <p className="font-bold text-white">How you can make money</p>
             <p className="mt-2">If the company is sold or lists on a stock market, or pays dividends. Many young companies do neither for years, and many fail.</p>
@@ -35,7 +35,7 @@ export default function LearnPage() {
 
       <Block title="Revenue share: a slice of the takings" intro="You are paid a percentage of what the business earns, until you reach the agreed ceiling or the term ends.">
         <div className="grid gap-4 md:grid-cols-2">
-          <Sum title="Example: £1,000 in a £100,000 raise sharing 5%" rows={[['Revenue this quarter', '£40,000'], ['Paid to all investors (5%)', '£2,000'], ['Your 1% of that', '£20']]} note="Payments stop once you have received the ceiling, for example 2.5× = £2,500, or when the term ends." />
+          <Sum title="Example: $1,000 in a $100,000 raise sharing 5%" rows={[['Revenue this quarter', '$40,000'], ['Paid to all investors (5%)', '$2,000'], ['Your 1% of that', '$20']]} note="Payments stop once you have received the ceiling, for example 2.5× = $2,500, or when the term ends." />
           <div className="panel p-5 text-sm leading-relaxed text-[hsl(var(--lux-muted))]">
             <p className="font-bold text-white">How payments are checked</p>
             <p className="mt-2">The founder reports each period with evidence such as bank statements. An independent reviewer checks it before anything is calculated. Founders can never approve their own figures.</p>
@@ -60,7 +60,7 @@ export default function LearnPage() {
             { q: 'Can I lose all my money?', a: <>Yes. Most young businesses fail. Only invest money you can afford to lose, and spread it across several companies. Read the <Link href="/risks" className="text-[#7cc4ff] underline">risk warning</Link>.</> },
             { q: 'What is the AI risk level on each deal?', a: 'An assessment of eight areas such as finances, market, team and terms, scored by our AI risk assessor and turned into a level by fixed rules. It helps you compare deals; it is not advice or a guarantee.' },
             { q: 'Can I sell my investment?', a: 'Not on the platform at the moment. Plan to hold until the company is sold, lists, or the revenue-share contract ends.' },
-            { q: 'What is the smallest amount I can invest?', a: 'Each founder sets a minimum, often £50 to £100.' },
+            { q: 'What is the smallest amount I can invest?', a: 'Each founder sets a minimum, often $50 to $100.' },
             { q: 'What do I pay?', a: <>2% on top of your investment, refunded if the raise fails. See <Link href="/fee-policy" className="text-[#7cc4ff] underline">fees</Link>.</> },
           ]}
         />

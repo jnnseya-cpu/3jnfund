@@ -1,5 +1,6 @@
 'use client';
 
+import { Approx, useCurrency } from '@/lib/currency';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -93,6 +94,7 @@ export function InvestPanel({ project }: { project: Project }) {
             onChange={(e) => setAmount(Math.floor(Number(e.target.value)))}
             className="field tnum mt-2 w-full !h-14 !text-2xl !font-extrabold"
           />
+          <Approx usd={amount || 0} className="mt-1.5 block" />
           <div className="mt-3 flex flex-wrap gap-2">
             {quick.map((q) => (
               <button key={q} type="button" onClick={() => setAmount(q)} className="chip !h-8" aria-pressed={amount === q}>{formatMoney(q, cur)}</button>
@@ -106,7 +108,7 @@ export function InvestPanel({ project }: { project: Project }) {
           <dl className="tnum mt-5 space-y-2 border-t hairline pt-4 text-sm">
             <div className="flex justify-between"><dt className="text-[hsl(var(--lux-muted))]">Your investment</dt><dd className="font-semibold">{formatMoney(amount || 0, cur)}</dd></div>
             <div className="flex justify-between"><dt className="text-[hsl(var(--lux-muted))]">Processing fee (2%)</dt><dd className="font-semibold">{formatMoney(fee, cur)}</dd></div>
-            <div className="flex justify-between border-t hairline pt-2 text-base"><dt className="font-bold">Total to pay</dt><dd className="font-extrabold">{formatMoney((amount || 0) + fee, cur)}</dd></div>
+            <div className="flex justify-between border-t hairline pt-2 text-base"><dt className="font-bold">Total to pay</dt><dd className="text-right font-extrabold">{formatMoney((amount || 0) + fee, cur)}<Approx usd={(amount || 0) + fee} className="block" /></dd></div>
             {ownership > 0 && <div className="flex justify-between text-xs"><dt className="text-[hsl(var(--lux-muted))]">Your share of the company</dt><dd>{ownership.toFixed(3)}%</dd></div>}
             {revenueShare > 0 && (
               <>
@@ -116,6 +118,7 @@ export function InvestPanel({ project }: { project: Project }) {
               </>
             )}
           </dl>
+          <PayNote />
 
           {loading ? (
             <div className="mt-6 flex justify-center"><Loader2 className="animate-spin" /></div>
@@ -145,5 +148,16 @@ export function InvestPanel({ project }: { project: Project }) {
         </>
       )}
     </div>
+  );
+}
+
+/** Explains that USD is what counts, and how a card in another currency is charged. */
+function PayNote() {
+  const { currency } = useCurrency();
+  return (
+    <p className="mt-3 text-xs leading-relaxed text-[hsl(var(--lux-faint))]">
+      All investments are in US dollars.
+      {currency !== 'USD' && ` Where your card supports it, checkout can charge you in ${currency} at the payment provider's rate; your investment is recorded in USD. Local amounts shown here are approximate.`}
+    </p>
   );
 }

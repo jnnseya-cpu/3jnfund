@@ -1,3 +1,4 @@
+import { BASE_CURRENCY } from '@3jn/shared/currency';
 import { and, desc, eq, inArray, notInArray, sql } from 'drizzle-orm';
 import { investorRoyaltySummary } from '@3jn/backend/royalty';
 import { getDb, schema } from '@3jn/backend/db';
@@ -59,7 +60,7 @@ export const GET = route(async () => {
   const royalties = await investorRoyaltySummary(user.id);
   return json({
     royalties,
-    currency: rows[0]?.project.currency ?? 'GBP',
+    currency: BASE_CURRENCY,
     totals: {
       invested: sum(active, (r) => r.inv.amount),
       feesPaid: sum(active, (r) => r.inv.processingFee),

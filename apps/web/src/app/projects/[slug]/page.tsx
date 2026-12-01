@@ -1,3 +1,4 @@
+import { Approx } from '@/lib/currency';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -136,8 +137,8 @@ export default async function ProjectPage({ params }: Props) {
           <section className="panel flex flex-col gap-6 p-6 sm:flex-row sm:items-center lg:p-8">
             <FundingRing pct={pct} color={color} />
             <div className="flex-1">
-              <p className="tnum font-display text-4xl">{formatMoney(project.raisedAmount, cur)}</p>
-              <p className="text-sm text-[hsl(var(--lux-muted))]">raised of {formatMoney(project.fundingTarget, cur)} target</p>
+              <p className="tnum font-display text-4xl">{formatMoney(project.raisedAmount, cur)} <Approx usd={project.raisedAmount} className="font-sans text-sm" /></p>
+              <p className="text-sm text-[hsl(var(--lux-muted))]">raised of {formatMoney(project.fundingTarget, cur)} target <Approx usd={project.fundingTarget} /></p>
               <div className="mt-4"><ProgressBar pct={pct} color={color} /></div>
               <dl className="tnum mt-5 grid grid-cols-3 gap-3 text-sm">
                 <div><dt className="text-xs text-[hsl(var(--lux-faint))]">Investors</dt><dd className="mt-0.5 flex items-center gap-1 text-lg font-extrabold"><Users size={15} />{project.investorCount.toLocaleString('en-GB')}</dd></div>

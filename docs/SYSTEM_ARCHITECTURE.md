@@ -61,6 +61,8 @@ Runtime needs: PostgreSQL, a scheduler calling `/api/v1/agents/cron` with `CRON_
 
 ## Money flows
 
+- Every amount is in US dollars (`@3jn/shared/currency` `BASE_CURRENCY`). A user's preferred currency only adds approximate equivalents (rates in `fx_rates`, from `packages/backend/src/fx.ts`) and lets Stripe Adaptive Pricing charge their card in it; the ledger, payouts, refunds and royalty maths stay in USD cents.
+
 - Investor pays investment + 2% processing fee. Only the investment counts towards the raise.
 - Founder's 5% success fee is added to the target (request × 1.05) and kept only on success.
 - Raise closes automatically: success pays the founder (Stripe Connect), failure refunds investors in full.

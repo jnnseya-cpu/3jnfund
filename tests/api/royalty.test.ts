@@ -42,7 +42,7 @@ describe('royalty payout engine', () => {
     await a0.c.req('PUT', '/api/v1/admin/ai', { agents: { 'listing-review': { autonomy: 'recommend' } } });
     await approveKyc(owner.user.id);
     admin = await staff('ADMIN');
-    // Spec example: £100,000 raise (95,238 requested + 5% fee), 5% of net collected revenue, 2.5x ceiling, monthly.
+    // Spec example: $100,000 raise (95,238 requested + 5% fee), 5% of net collected revenue, 2.5x ceiling, monthly.
     const p = await owner.c.post('/api/v1/projects', {
       title: 'Royalty Engine Farm', category: 'Agriculture & AgriTech', location: 'Cameroon', investmentStage: 'Operational', fundingType: 'Royalty',
       fundingRequestAmount: 95238, minimumFundingThreshold: 1000, minimumInvestmentAmount: 1,
@@ -102,7 +102,7 @@ describe('royalty payout engine', () => {
     expect(early.data.code).toBe('PERIOD_NOT_ENDED');
   });
 
-  it('£40,000 eligible revenue at 5% pays the 1% holder £20, after the AI auditor approves and the founder pays', async () => {
+  it('$40,000 eligible revenue at 5% pays the 1% holder $20, after the AI auditor approves and the founder pays', async () => {
     const p0 = (await periods(owner.c, projectId)).periods[0];
     const sub = await owner.c.post(`/api/v1/royalty/periods/${p0.id}/evidence`, { grossReceipts: 42000, deductions: 2000, evidenceFileIds: [await evidence(owner.c)], note: 'Harvest sales' });
     expect(sub.status).toBe(200);
@@ -110,8 +110,8 @@ describe('royalty payout engine', () => {
 
     const payable = await waitFor(owner.c, projectId, 0, ['PAYABLE']);
     expect(payable.approvedByAgent).toBe(true);
-    expect(payable.poolMinor).toBe('200000'); // £2,000 pool
-    expect(payable.fundingMinor).toBe('12000'); // £20 + £100 to the two holders; the unsold pool stays with the founder
+    expect(payable.poolMinor).toBe('200000'); // $2,000 pool
+    expect(payable.fundingMinor).toBe('12000'); // $20 + $100 to the two holders; the unsold pool stays with the founder
 
     const pay = await owner.c.post(`/api/v1/royalty/periods/${p0.id}/pay`, {});
     expect(pay.status).toBe(200);
@@ -161,7 +161,7 @@ describe('royalty payout engine', () => {
     // Revenue large enough to exhaust both holders' 2.5x ceilings in one period.
     await owner.c.post(`/api/v1/royalty/periods/${p3.id}/evidence`, { grossReceipts: 20_000_000, deductions: 0, evidenceFileIds: [await evidence(owner.c)] });
     const due = await waitFor(owner.c, projectId, 3, ['PAYABLE']);
-    // Ceilings: A £2,500 - £20 - small p2 share; B £12,500 - £100 - p2 share. Exactly what remains, never more.
+    // Ceilings: A $2,500 - $20 - small p2 share; B $12,500 - $100 - p2 share. Exactly what remains, never more.
     const [{ before }] = await sql(`select coalesce(sum(allocated_minor),0)::text as before from royalty_entitlements where project_id = $1 and period_id <> $2`, [projectId, p3.id]);
     expect(BigInt(due.fundingMinor) + BigInt(before)).toBe(250000n + 1250000n);
     await owner.c.post(`/api/v1/royalty/periods/${p3.id}/pay`, {});

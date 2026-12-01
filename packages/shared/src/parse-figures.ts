@@ -20,7 +20,7 @@ function toNumber(raw: string, unit?: string) {
   return n * (u === 'k' ? 1e3 : u === 'm' || u === 'mn' ? 1e6 : u === 'bn' || u === 'b' ? 1e9 : 1);
 }
 
-/** "Year 1: £420k · Year 2: £780k · Year 3: £1.3m" -> [{label: 'Year 1', value: 420000}, ...] */
+/** "Year 1: $420k · Year 2: $780k · Year 3: $1.3m" -> [{label: 'Year 1', value: 420000}, ...] */
 export function parseYearSeries(text: string): { label: string; value: number }[] | null {
   if (!text) return null;
   const items = [...text.matchAll(/(Year\s*\d+|Y\d+|20\d\d)\s*[:\-–]?\s*[£$€]?\s*([\d.,]+)\s*(k|m|mn|bn|b)?\b/gi)].map((m) => ({

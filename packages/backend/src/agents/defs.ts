@@ -538,7 +538,7 @@ export const royaltyAuditorAgent: AgentDef = {
     if (!row) throw new Error('Period not found');
     const { period, project } = row;
     if (!['EVIDENCE_RECEIVED', 'RECONCILED'].includes(period.status)) return { output: { skipped: `Period is ${period.status}` }, ai: null };
-    const pounds = (v: bigint | null) => (v === null ? null : Number(v) / 100);
+    const dollars = (v: bigint | null) => (v === null ? null : Number(v) / 100);
 
     const tools: Tool[] = [
       {
@@ -548,7 +548,7 @@ export const royaltyAuditorAgent: AgentDef = {
         run: async () =>
           (await db.select().from(schema.royaltyPeriods).where(and(eq(schema.royaltyPeriods.projectId, project.id), ne(schema.royaltyPeriods.id, period.id))))
             .filter((p) => p.basisMinor !== null)
-            .map((p) => ({ period: p.index + 1, end: p.periodEnd.toISOString().slice(0, 10), gross: pounds(p.grossReceiptsMinor), deductions: pounds(p.deductionsMinor), basis: pounds(p.basisMinor), status: p.status })),
+            .map((p) => ({ period: p.index + 1, end: p.periodEnd.toISOString().slice(0, 10), gross: dollars(p.grossReceiptsMinor), deductions: dollars(p.deductionsMinor), basis: dollars(p.basisMinor), status: p.status })),
       },
       {
         name: 'get_founder_forecasts',
@@ -562,7 +562,7 @@ export const royaltyAuditorAgent: AgentDef = {
       project: project.title, category: project.category, currency: period.currency,
       payoutBasis: period.basis, poolRatePct: period.rateBps / 100,
       period: { number: period.index + 1, start: period.periodStart.toISOString().slice(0, 10), end: period.periodEnd.toISOString().slice(0, 10), isFinal: period.isFinal },
-      grossReceipts: pounds(period.grossReceiptsMinor), deductions: pounds(period.deductionsMinor), basis: pounds(period.basisMinor),
+      grossReceipts: dollars(period.grossReceiptsMinor), deductions: dollars(period.deductionsMinor), basis: dollars(period.basisMinor),
       arithmeticOk: period.grossReceiptsMinor !== null && period.deductionsMinor !== null && period.basisMinor === period.grossReceiptsMinor - period.deductionsMinor,
       evidenceFiles: period.evidence.map((e) => e.name),
       founderNote: period.note,

@@ -7,6 +7,7 @@ import {
   integer,
   bigint,
   doublePrecision,
+  numeric,
   boolean,
   timestamp,
   jsonb,
@@ -76,6 +77,8 @@ export const users = pgTable(
     stripeConnectStatus: stripeConnectStatus('stripe_connect_status').notNull().default('NOT_STARTED'),
     stripeAccountId: varchar('stripe_account_id', { length: 100 }),
     country: varchar('country', { length: 80 }),
+    /** Currency the user prefers to see equivalents and pay in. Amounts themselves are always USD. */
+    preferredCurrency: varchar('preferred_currency', { length: 3 }),
     phone: varchar('phone', { length: 40 }),
     bio: text('bio'),
     avatarUrl: text('avatar_url'),
@@ -505,7 +508,7 @@ export const payouts = pgTable(
 /**
  * One reporting period of a royalty contract.
  * OPEN -> EVIDENCE_RECEIVED -> RECONCILED -> PAYABLE -> PAYING -> SETTLED, with
- * OVERDUE and DISPUTED as exceptions. All money is in minor units (pence).
+ * OVERDUE and DISPUTED as exceptions. All money is in minor units (cents).
  */
 export const royaltyPeriods = pgTable(
   'royalty_periods',
@@ -615,3 +618,14 @@ export const copilotSessions = pgTable(
   },
   (t) => ({ ownerIdx: index('copilot_sessions_owner_idx').on(t.ownerId) })
 );
+
+/**
+ * Exchange rates used only to show local equivalents of USD amounts.
+ * `perUsd` is units of the currency per 1 USD. Refreshed from FX_RATES_URL.
+ */
+export const fxRates = pgTable('fx_rates', {
+  currency: varchar('currency', { length: 3 }).primaryKey(),
+  perUsd: numeric('per_usd', { precision: 24, scale: 10 }).notNull(),
+  source: varchar('source', { length: 200 }).notNull(),
+  fetchedAt: timestamp('fetched_at', { withTimezone: true }).notNull().defaultNow(),
+});

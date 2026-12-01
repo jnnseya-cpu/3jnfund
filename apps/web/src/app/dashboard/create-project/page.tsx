@@ -234,17 +234,17 @@ function StepTerms({ form }: { form: any }) {
                         <FormItem><FormLabel className="text-xs font-bold">Days to report and pay after each period</FormLabel><FormControl><Input type="number" min={7} max={90} {...field} className="h-12 border-2 font-bold" /></FormControl><FormDescription className="text-xs">After this, the report is overdue.</FormDescription><FormMessage /></FormItem>
                     )} />
                     <p className="text-sm text-muted-foreground md:col-span-2 lg:col-span-4">
-                        Example: on £100 of {type === 'Royalty' && form.getValues('royaltyPayoutBasis') === 'ADJUSTED_PROJECT_PROFIT' ? 'profit' : 'revenue'} you pay investors £{revenue.toFixed(2)} every {periodWord(freq)}. Someone who invests £1,000 is repaid until they have received £{Math.round(1000 * cap).toLocaleString('en-GB')}, or for {term} months, whichever comes first. You keep 100% of your shares.
+                        Example: on $100 of {type === 'Royalty' && form.getValues('royaltyPayoutBasis') === 'ADJUSTED_PROJECT_PROFIT' ? 'profit' : 'revenue'} you pay investors ${revenue.toFixed(2)} every {periodWord(freq)}. Someone who invests $1,000 is repaid until they have received ${Math.round(1000 * cap).toLocaleString('en-GB')}, or for {term} months, whichever comes first. You keep 100% of your shares.
                     </p>
                 </div>
             )}
 
             <div className="grid gap-6 md:grid-cols-2">
                 <FormField control={form.control} name="minimumInvestmentAmount" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs font-bold">Minimum investment (£)</FormLabel><FormControl><Input type="number" {...field} className="h-12 border-2" /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel className="text-xs font-bold">Minimum investment ($)</FormLabel><FormControl><Input type="number" {...field} className="h-12 border-2" /></FormControl><FormMessage /></FormItem>
                 )} />
                 <FormField control={form.control} name="maximumInvestmentAmount" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs font-bold">Maximum investment per person (£)</FormLabel><FormControl><Input type="number" {...field} className="h-12 border-2" /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel className="text-xs font-bold">Maximum investment per person ($)</FormLabel><FormControl><Input type="number" {...field} className="h-12 border-2" /></FormControl><FormMessage /></FormItem>
                 )} />
             </div>
 
@@ -373,7 +373,7 @@ function StepFinal({ form }: { form: any }) {
                 raisedAmount: 0,
                 investorCount: 0,
                 aiReadinessScore: 0,
-                currency: 'GBP',
+                currency: 'USD',
                 type: values.fundingType as any,
                 endDate: new Date(Date.now() + values.campaignDurationDays * 24 * 60 * 60 * 1000).toISOString(),
                 fundingTarget: publicTarget,

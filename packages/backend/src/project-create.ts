@@ -1,3 +1,4 @@
+import { BASE_CURRENCY } from '@3jn/shared/currency';
 import 'server-only';
 import { z } from 'zod';
 import { and, eq } from 'drizzle-orm';
@@ -22,7 +23,8 @@ export const projectInput = z.object({
   investmentStage: text(80).default(''),
   type: z.enum(['Equity', 'Royalty']).optional(),
   fundingType: z.enum(['Equity', 'Royalty']).optional(),
-  currency: z.string().length(3).toUpperCase().default('GBP'),
+  // Every raise is in US dollars.
+  currency: z.string().length(3).toUpperCase().default(BASE_CURRENCY).refine((c) => c === BASE_CURRENCY, 'All raises are in US dollars (USD).'),
   shortSummary: text(1000).default(''),
   fullDescription: text().default(''),
   founderName: text(200).default(''),

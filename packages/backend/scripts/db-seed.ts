@@ -120,7 +120,7 @@ async function main() {
         location: s.location,
         investmentStage: s.stage,
         type: s.type,
-        currency: 'GBP',
+        currency: 'USD',
         shortSummary: s.summary,
         fullDescription: `${s.summary}\n\nThis is a sample listing created for local development. It is not a real investment offer.`,
         founderName: s.founder,
@@ -141,7 +141,7 @@ async function main() {
         royaltyTermMonths: s.type === 'Royalty' ? 60 : 0,
         royaltyPayoutFrequency: 'QUARTERLY',
         useOfFunds: 'Equipment 45%, working capital 30%, hiring 15%, marketing 10%.',
-        revenueForecast: 'Year 1: £420k · Year 2: £780k · Year 3: £1.3m',
+        revenueForecast: 'Year 1: $420k · Year 2: $780k · Year 3: $1.3m',
         campaignHeadline: s.title,
         campaignShortPitch: s.summary,
         campaignRiskNote: 'Early-stage investments are risky and illiquid. You may lose all of your investment.',
@@ -168,7 +168,7 @@ async function main() {
       ['market', 'Market & competition', 2 + (i % 3), 'Competitive local market with room for differentiation.'],
       ['team', 'Founder & team', Math.max(1, base - 1), 'Founder is identity-verified with relevant experience.'],
       ['execution', 'Execution & operations', base, 'Delivery depends on equipment arriving on schedule.'],
-      ['jurisdiction', 'Country, currency & regulation', s.location === 'United Kingdom' ? 2 : 3 + (i % 2), s.location === 'United Kingdom' ? 'Stable regulatory environment.' : 'Currency movements can reduce returns in GBP.'],
+      ['jurisdiction', 'Country, currency & regulation', s.location === 'United Kingdom' ? 2 : 3 + (i % 2), s.location === 'United Kingdom' ? 'Stable regulatory environment.' : 'Currency movements can reduce returns in US dollars.'],
       ['terms', 'Deal terms & valuation', s.type === 'Royalty' ? 2 : 3, s.type === 'Royalty' ? 'Profit share pays out before any exit.' : 'Returns depend on a future exit.'],
       ['liquidity', 'Exit & liquidity', 5, 'Shares cannot easily be sold before an exit.'],
     ].map(([key, label, score, note]) => ({ key: key as string, label: label as string, score: score as number, note: note as string }));
@@ -222,13 +222,13 @@ async function main() {
       .insert(schema.projects)
       .values({
         ownerId: founderUser.id, status: 'FUNDED', outcome: 'SUCCESS', closedAt: start, slug: 'kivu-valley-honey', title: 'Kivu Valley Honey Co-operative',
-        category: 'Agriculture & AgriTech', location: 'Congo, Democratic Republic of the', investmentStage: 'Operational', type: 'Royalty', currency: 'GBP',
+        category: 'Agriculture & AgriTech', location: 'Congo, Democratic Republic of the', investmentStage: 'Operational', type: 'Royalty', currency: 'USD',
         shortSummary: 'Processing and export of raw honey from 400 beekeepers around Lake Kivu.',
         fullDescription: 'Sample revenue-share contract created for local development. It is not a real investment offer.',
         founderName: 'Amani Mbuyi', imageUrl: '/images/projects/coffee.jpg', fundingRequestAmount: 95238, fundingTarget: 100000, minimumInvestmentAmount: 10,
         raisedAmount: 100000, investorCount: 212, profitShareOffered: 5, royaltyRepaymentCap: 1.8, royaltyTermMonths: 36, royaltyPayoutFrequency: 'QUARTERLY',
         royaltyPayoutBasis: 'NET_COLLECTED_REVENUE', royaltyStatus: 'ACTIVE', royaltyStartAt: start, royaltyEndAt: end, endDate: start, launchedAt: new Date(start.getTime() - 50 * 86400_000),
-        revenueForecast: 'Year 1: £180k · Year 2: £260k · Year 3: £340k', founderDeclaration: true, riskDisclosureAccepted: true, termsAccepted: true,
+        revenueForecast: 'Year 1: $180k · Year 2: $260k · Year 3: $340k', founderDeclaration: true, riskDisclosureAccepted: true, termsAccepted: true,
       })
       .returning();
     for (const [who, amount] of [[investor, 500], [backer, 2000]] as const) {
@@ -250,7 +250,7 @@ async function main() {
         .insert(schema.royaltyPeriods)
         .values({
           projectId: rp.id, index, periodStart: b.start, periodEnd: b.end, dueAt: new Date(b.end.getTime() + 30 * 86400_000), isFinal: b.isFinal,
-          status: settled ? 'SETTLED' : reported ? 'EVIDENCE_RECEIVED' : 'OPEN', currency: 'GBP', basis: 'NET_COLLECTED_REVENUE', rateBps: 500,
+          status: settled ? 'SETTLED' : reported ? 'EVIDENCE_RECEIVED' : 'OPEN', currency: 'USD', basis: 'NET_COLLECTED_REVENUE', rateBps: 500,
           grossReceiptsMinor: reported ? gross : null, deductionsMinor: reported ? deductions : null, basisMinor: reported ? basis : null,
           evidence: [], note: reported ? 'Sample period for local development.' : null, submittedBy: reported ? founderUser.id : null, submittedAt: reported ? new Date(b.end.getTime() + 5 * 86400_000) : null,
           approvedAt: settled ? new Date(b.end.getTime() + 8 * 86400_000) : null, poolMinor: alloc?.poolMinor ?? null, fundingMinor: alloc?.fundingMinor ?? null, residualMinor: alloc?.residualMinor ?? null,
@@ -261,7 +261,7 @@ async function main() {
         for (const r of alloc.results) {
           const h = holders.find((x) => x.investorId === r.investorId)!;
           await db.insert(schema.royaltyEntitlements).values({
-            periodId: period.id, projectId: rp.id, investorId: r.investorId, currency: 'GBP', creditedMinor: h.creditedMinor, targetMinor: 10_000_000n,
+            periodId: period.id, projectId: rp.id, investorId: r.investorId, currency: 'USD', creditedMinor: h.creditedMinor, targetMinor: 10_000_000n,
             grossMinor: r.grossMinor, allocatedMinor: r.allocatedMinor, payableMinor: r.payableMinor, status: 'PAID', transferReference: 'SEED', paidAt: period.settledAt,
           });
         }

@@ -32,7 +32,7 @@ export const GET = route(async () => {
     revenue: {
       processingFees: fees[0].v,
       successFees: successFees[0].v,
-      // Approximate: £1 buys about 100 credits (larger packages include bonus credits).
+      // Approximate: $1 buys about 100 credits (larger packages include bonus credits).
       aiCreditSales: Math.round(aiSales[0].acu / 100),
     },
     agentWork,

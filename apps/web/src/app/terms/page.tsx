@@ -56,7 +56,7 @@ export default function TermsOfServicePage() {
             Strategic agentic tasks are monetised via whole-number AI Credit Units (ACUs). 
           </p>
           <ul className="font-medium">
-            <li><strong>Standardised Packages:</strong> £10, £20, £30.</li>
+            <li><strong>Standardised Packages:</strong> $10, $20, $30.</li>
             <li><strong>Precision Rounding:</strong> All capital mutations are rounded to the nearest whole currency. Decimal fractions are suppressed.</li>
           </ul>
 

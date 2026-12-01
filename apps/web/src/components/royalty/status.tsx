@@ -18,7 +18,7 @@ export const PAYMENT_STATUS: Record<string, { label: string; cls: string }> = {
   PENDING: { label: 'Sending', cls: 'text-[#7cc4ff]' },
   WAITING_FOR_ACCOUNT: { label: 'Connect your bank to receive', cls: 'text-[#f2b84b]' },
   FAILED: { label: 'Retrying', cls: 'text-[#f2b84b]' },
-  CARRIED_FORWARD: { label: 'Carried forward (under £1)', cls: 'text-white/60' },
+  CARRIED_FORWARD: { label: 'Carried forward (under $1)', cls: 'text-white/60' },
   ROLLED_FORWARD: { label: 'Added to a later payment', cls: 'text-white/60' },
   NIL: { label: 'Nothing due', cls: 'text-white/50' },
 };

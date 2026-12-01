@@ -29,6 +29,8 @@ export interface User {
     promoAcuBalance: number;
   };
   country?: string;
+  /** Currency for local equivalents and card payments; all amounts are USD. */
+  preferredCurrency?: string;
   phone?: string;
   avatarUrl?: string;
   avatarHint?: string;

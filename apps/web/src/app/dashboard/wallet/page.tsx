@@ -15,7 +15,7 @@ import { formatCurrency } from '@/lib/utils';
 
 /**
  * @fileOverview Premium ACU Monetization Centre (Integer Core).
- * Standardised node packages: £10, £20, £30.
+ * Standardised node packages: $10, $20, $30.
  */
 
 const transactionTypes: Record<string, { icon: React.ElementType, style: string }> = {
@@ -28,9 +28,9 @@ const transactionTypes: Record<string, { icon: React.ElementType, style: string 
 };
 
 const PACKAGES = [
-  { gbp: 10, acu: 1000, label: "Starter · 1,000 credits" },
-  { gbp: 20, acu: 2200, label: "Growth · 10% bonus" },
-  { gbp: 30, acu: 3520, label: "Pro · 17% bonus" }
+  { usd: 10, acu: 1000, label: "Starter · 1,000 credits" },
+  { usd: 20, acu: 2200, label: "Growth · 10% bonus" },
+  { usd: 30, acu: 3520, label: "Pro · 17% bonus" }
 ];
 
 export default function WalletPage() {
@@ -54,10 +54,10 @@ export default function WalletPage() {
     if (user) loadLedger();
   }, [user]);
 
-  const handleTopup = async (package_gbp: number) => {
-    setLoadingTopup(package_gbp);
+  const handleTopup = async (package_usd: number) => {
+    setLoadingTopup(package_usd);
     try {
-      const result = await apiRequest<{ checkoutUrl?: string; simulated?: boolean }>('/wallet/topup', { method: 'POST', body: { package_gbp } });
+      const result = await apiRequest<{ checkoutUrl?: string; simulated?: boolean }>('/wallet/topup', { method: 'POST', body: { package_usd } });
       if (result.checkoutUrl) {
         window.location.href = result.checkoutUrl;
         return;
@@ -76,7 +76,7 @@ export default function WalletPage() {
 
   const appUser = user as AppUser;
   const balanceAcu = appUser?.wallet?.totalAcuBalance || 0;
-  const balanceGbp = Math.round(balanceAcu * 0.01);
+  const balanceUsd = Math.round(balanceAcu * 0.01);
 
   return (
     <div className="space-y-8 max-w-[1200px] mx-auto">
@@ -102,25 +102,25 @@ export default function WalletPage() {
                     <h2 className="text-5xl font-bold">{Math.round(balanceAcu).toLocaleString()}</h2>
                     <span className="text-primary font-bold text-xl">ACU</span>
                 </div>
-                <p className="text-xs font-mono opacity-60 mt-4">Worth {formatCurrency(balanceGbp, 'GBP')}</p>
+                <p className="text-xs font-mono opacity-60 mt-4">Worth {formatCurrency(balanceUsd, 'USD')}</p>
             </Card>
 
             <Card className="md:col-span-2 border-primary/10 bg-card shadow-md relative">
                 <CardHeader>
                     <CardTitle className="text-xs font-bold">Top up</CardTitle>
-                    <CardDescription className="text-xs font-bold">100 credits = £1. Bigger packs include bonus credits.</CardDescription>
+                    <CardDescription className="text-xs font-bold">100 credits = $1. Bigger packs include bonus credits.</CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-wrap gap-4">
                     {PACKAGES.map(pkg => (
                         <Button 
-                            key={pkg.gbp} 
-                            onClick={() => handleTopup(pkg.gbp)} 
+                            key={pkg.usd} 
+                            onClick={() => handleTopup(pkg.usd)} 
                             disabled={!!loadingTopup}
                             className="h-16 px-6 bg-background border-2 border-primary/20 text-foreground hover:bg-primary hover:text-primary-foreground transition-all flex flex-col items-center justify-center min-w-[220px]"
                         >
-                            {loadingTopup === pkg.gbp ? <Loader2 className="h-4 w-4 animate-spin mb-1" /> : <PlusCircle className="h-4 w-4 text-primary mb-1" />}
+                            {loadingTopup === pkg.usd ? <Loader2 className="h-4 w-4 animate-spin mb-1" /> : <PlusCircle className="h-4 w-4 text-primary mb-1" />}
                             <span className="font-bold text-xs">{pkg.label}</span>
-                            <span className="font-mono text-xs font-bold">{pkg.acu.toLocaleString()} ACU / {formatCurrency(pkg.gbp, 'GBP')}</span>
+                            <span className="font-mono text-xs font-bold">{pkg.acu.toLocaleString()} ACU / {formatCurrency(pkg.usd, 'USD')}</span>
                         </Button>
                     ))}
                 </CardContent>

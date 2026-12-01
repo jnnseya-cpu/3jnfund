@@ -56,7 +56,7 @@ export function StaffOverview() {
       </header>
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <StatTile label="Invested (all time)" value={formatMoney(t.totalInvestmentVolume, 'GBP', true)} note={`${t.investmentCount.toLocaleString('en-GB')} paid investments`} accent="var(--viz-1)" />
+        <StatTile label="Invested (all time)" value={formatMoney(t.totalInvestmentVolume, 'USD', true)} note={`${t.investmentCount.toLocaleString('en-GB')} paid investments`} accent="var(--viz-1)" />
         <StatTile label="Users" value={t.totalUsers.toLocaleString('en-GB')} note={`${t.totalInvestors} investors · ${t.totalProjectOwners} founders`} accent="var(--viz-3)" />
         <StatTile label="Live raises" value={t.liveProjects} note={`${t.fundedProjects} funded · ${t.pendingProjects} in review`} accent="var(--viz-2)" />
         <StatTile label="KYC waiting" value={t.pendingKycCount} note={<Link href="/dashboard/admin/approvals" className="text-[#7cc4ff] hover:underline">Open reviews</Link>} accent="var(--viz-4)" />
@@ -64,8 +64,8 @@ export function StaffOverview() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="panel p-6">
-          <div className="flex items-baseline justify-between"><h2 className="text-lg font-bold">Money invested per day</h2><span className="tnum text-sm font-bold">{formatMoney(vol30, 'GBP', true)} · 30 days</span></div>
-          <div className="mt-6"><DailyBars data={a.series.map((s) => ({ day: s.day, value: s.volume }))} format={(v) => formatMoney(v, 'GBP')} color="var(--viz-1)" /></div>
+          <div className="flex items-baseline justify-between"><h2 className="text-lg font-bold">Money invested per day</h2><span className="tnum text-sm font-bold">{formatMoney(vol30, 'USD', true)} · 30 days</span></div>
+          <div className="mt-6"><DailyBars data={a.series.map((s) => ({ day: s.day, value: s.volume }))} format={(v) => formatMoney(v, 'USD')} color="var(--viz-1)" /></div>
         </div>
         <div className="panel p-6">
           <div className="flex items-baseline justify-between"><h2 className="text-lg font-bold">New sign-ups per day</h2><span className="tnum text-sm font-bold">{signups30} · 30 days</span></div>
@@ -75,8 +75,8 @@ export function StaffOverview() {
 
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="panel flex flex-col items-center gap-5 p-6 sm:flex-row lg:flex-col xl:flex-row">
-          <Donut data={revenue} size={140} thickness={15} label="Platform revenue by source" format={(v) => formatMoney(v, 'GBP')} center={<><span className="tnum text-lg font-extrabold">{formatMoney(totalRevenue, 'GBP', true)}</span><span className="text-[0.6rem] font-bold uppercase tracking-wider text-[hsl(var(--lux-muted))]">revenue</span></>} />
-          <div className="w-full flex-1"><h2 className="mb-3 font-bold">Revenue</h2><Legend items={revenue.map((r) => ({ label: r.label, color: r.color, value: formatMoney(r.value, 'GBP', true) }))} /></div>
+          <Donut data={revenue} size={140} thickness={15} label="Platform revenue by source" format={(v) => formatMoney(v, 'USD')} center={<><span className="tnum text-lg font-extrabold">{formatMoney(totalRevenue, 'USD', true)}</span><span className="text-[0.6rem] font-bold uppercase tracking-wider text-[hsl(var(--lux-muted))]">revenue</span></>} />
+          <div className="w-full flex-1"><h2 className="mb-3 font-bold">Revenue</h2><Legend items={revenue.map((r) => ({ label: r.label, color: r.color, value: formatMoney(r.value, 'USD', true) }))} /></div>
         </div>
         <div className="panel p-6">
           <h2 className="font-bold">Project pipeline</h2>

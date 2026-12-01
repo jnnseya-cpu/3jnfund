@@ -125,7 +125,7 @@ export function FounderOverview() {
   if (error) return <p className="text-[#ff8a8a]">{error}</p>;
   if (!d) return <div className="flex h-64 items-center justify-center"><Loader2 className="animate-spin" /></div>;
 
-  const cur = d.projects[0]?.currency ?? 'GBP';
+  const cur = d.projects[0]?.currency ?? 'USD';
   const live = d.projects.filter((p) => p.status === 'LIVE');
   const raised = d.projects.reduce((s, p) => s + p.raisedAmount, 0);
   const investors = d.projects.reduce((s, p) => s + p.investorCount, 0);

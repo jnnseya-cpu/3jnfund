@@ -1,3 +1,4 @@
+import { BASE_CURRENCY } from '@3jn/shared/currency';
 import 'server-only';
 import type { MarketplaceStats } from '@3jn/shared/marketplace';
 import { z } from 'zod';
@@ -96,7 +97,7 @@ export async function marketplaceStats(): Promise<MarketplaceStats> {
 
   return {
     byRisk,
-    currency: rows[0]?.currency ?? 'GBP',
+    currency: BASE_CURRENCY,
     totalRaised: sum(rows, (r) => r.raised),
     totalTarget: sum(rows, (r) => r.target),
     liveCount: rows.filter((r) => r.status === 'LIVE').length,

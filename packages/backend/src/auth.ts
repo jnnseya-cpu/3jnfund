@@ -1,3 +1,4 @@
+import { currencyForCountry } from '@3jn/shared/currency';
 import 'server-only';
 import { createHash, randomBytes, scrypt as _scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
@@ -172,6 +173,8 @@ export function toPublicUser(u: UserRow) {
       promoAcuBalance: u.acuPromoBalance,
     },
     country: u.country ?? undefined,
+    /** Amounts are always USD; this is the currency the user sees equivalents and pays by card in. */
+    preferredCurrency: u.preferredCurrency ?? currencyForCountry(u.country),
     phone: u.phone ?? undefined,
     bio: u.bio ?? undefined,
     avatarUrl: u.avatarUrl ?? undefined,

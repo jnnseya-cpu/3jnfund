@@ -6,7 +6,7 @@
 export type ValueComplexity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
 
 export class StrategicCommercialAgent {
-  private static readonly ACU_GBP_RATE = 100; // 100 ACU = £1 node
+  private static readonly ACU_USD_RATE = 100; // 100 ACU = $1 node
 
   /**
    * Evaluates a task and returns a strategic multiplier based on complexity and value impact.
@@ -25,25 +25,25 @@ export class StrategicCommercialAgent {
    * Performs a Commercial Run to calculate the final ACU debit.
    * user_charge = actual_cost * multiplier (5-10x)
    */
-  static performCommercialRun(actualCostGbp: number, complexity: ValueComplexity = 'MEDIUM'): {
-    userChargeGbp: number;
+  static performCommercialRun(actualCostUsd: number, complexity: ValueComplexity = 'MEDIUM'): {
+    userChargeUsd: number;
     acuDebit: number;
     multiplier: number;
     valueAssessment: string;
   } {
     const multiplier = this.getMultiplier(complexity);
-    const rawChargeGbp = actualCostGbp * multiplier;
+    const rawChargeUsd = actualCostUsd * multiplier;
     
-    // Enforce Integer Sovereignty Protocol (Round to nearest whole GBP/ACU)
-    const userChargeGbp = Math.round(rawChargeGbp);
-    const acuDebit = userChargeGbp * this.ACU_GBP_RATE;
+    // Enforce Integer Sovereignty Protocol (Round to nearest whole USD/ACU)
+    const userChargeUsd = Math.round(rawChargeUsd);
+    const acuDebit = userChargeUsd * this.ACU_USD_RATE;
 
     const valueAssessment = multiplier > 8 
         ? "CRITICAL_ALPHA: High value impact detected. Complexity weighting applied."
         : "OPERATIONAL_SYNC: Standard strategic multiplier applied.";
 
     return {
-      userChargeGbp,
+      userChargeUsd,
       acuDebit,
       multiplier,
       valueAssessment

@@ -66,8 +66,8 @@ export default function HowItWorksPage() {
 
       <Block title="What it costs" intro="Two fees, both shown before anyone pays.">
         <div className="grid gap-4 md:grid-cols-2">
-          <Sum title="Investor: invest £1,000" rows={[['Your investment', '£1,000'], ['Processing fee (2%)', '£20'], ['You pay', '£1,020']]} note="Only the £1,000 counts towards the raise. If the raise fails, you get all £1,020 back." />
-          <Sum title="Founder: need £100,000" rows={[['Amount you need', '£100,000'], ['Success fee (5%), added to the target', '£5,000'], ['Public target', '£105,000']]} note="If the raise reaches its target you receive £100,000. If it fails, you pay nothing." />
+          <Sum title="Investor: invest $1,000" rows={[['Your investment', '$1,000'], ['Processing fee (2%)', '$20'], ['You pay', '$1,020']]} note="Only the $1,000 counts towards the raise. If the raise fails, you get all $1,020 back." />
+          <Sum title="Founder: need $100,000" rows={[['Amount you need', '$100,000'], ['Success fee (5%), added to the target', '$5,000'], ['Public target', '$105,000']]} note="If the raise reaches its target you receive $100,000. If it fails, you pay nothing." />
         </div>
         <p className="mt-4 text-sm text-[hsl(var(--lux-muted))]">Full details, including AI credits, are on the <Link href="/fee-policy" className="text-[#7cc4ff] underline">fees page</Link>.</p>
       </Block>
