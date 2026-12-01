@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import {
   Bell, Bot, Briefcase, Calculator, ClipboardCheck, Coins, Compass, FileClock, FilePen, Gauge, LayoutDashboard, Lightbulb, LogOut,
-  Menu, Newspaper, PlusCircle, Receipt, ScrollText, Settings, ShieldCheck, Target, TrendingUp, UserCheck, Users, Wallet, X, Landmark, HandCoins } from 'lucide-react';
+  Menu, Newspaper, PlusCircle, Receipt, ScrollText, Settings, ShieldCheck, Target, TrendingUp, UserCheck, Users, Wallet, X, Landmark, HandCoins, Rocket } from 'lucide-react';
 import { AuthWrapper, useAuth } from '@/lib/auth';
 import { apiRequest } from '@/lib/api-client';
 import { Concierge } from '@/components/concierge';
@@ -28,6 +28,7 @@ const NAV: NavItem[] = [
   { href: '/dashboard/create-project', icon: PlusCircle, label: 'Start a raise', roles: ['PROJECT_OWNER'] },
   { href: '/dashboard/portfolio', icon: Briefcase, label: 'My raises', roles: ['PROJECT_OWNER'] },
   { href: '/dashboard/royalties', icon: HandCoins, label: 'Revenue reporting', roles: ['PROJECT_OWNER'] },
+  { href: '/dashboard/copilot', icon: Rocket, label: 'Launch Copilot', roles: ['PROJECT_OWNER'], group: 'AI tools' },
   { href: '/dashboard/niche-finder', icon: Lightbulb, label: 'Niche finder', roles: ['PROJECT_OWNER'], group: 'AI tools' },
   { href: '/dashboard/readiness', icon: Gauge, label: 'Readiness check', roles: ['PROJECT_OWNER'], group: 'AI tools' },
   { href: '/dashboard/suggest-terms', icon: Target, label: 'Suggest terms', roles: ['PROJECT_OWNER'], group: 'AI tools' },

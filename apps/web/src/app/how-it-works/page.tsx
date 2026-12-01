@@ -55,7 +55,7 @@ export default function HowItWorksPage() {
           color="var(--viz-2)"
           items={[
             { title: 'Verify your identity', body: 'Required before your raise can go live.' },
-            { title: 'Prepare with AI tools', body: 'Niche finder, readiness check, suggested terms, financial projections and a pitch writer.' },
+            { title: 'Let AI build your raise', body: 'The Launch Copilot finds an opportunity, then writes your plan, terms, projections and pitch. Or use each AI tool yourself.' },
             { title: 'Choose your deal', body: 'Offer up to 49% equity, or a share of revenue with a ceiling and term you set.' },
             { title: 'Submit for review', body: 'AI reviewers check your listing and write its risk assessment, usually within minutes. A person reviews anything unclear.' },
             { title: 'Raise', body: 'Your raise goes live. Investors back you; you track progress on your dashboard.' },

@@ -272,5 +272,194 @@
       "questionsForFounder": [],
       "summary": "Report is consistent with its evidence and forecasts. File contents could not be opened."
     }
+  },
+  "copilot_niches": {
+    "output": {
+      "niches": [
+        {
+          "name": "Solar cold storage for fishers",
+          "oneLiner": "Pay-per-crate solar cold rooms at landing beaches.",
+          "sector": "Renewable Energy",
+          "customers": "Small-scale fishers and fish traders",
+          "demand": 8,
+          "competition": 3,
+          "fundability": 78,
+          "startupCostLow": 18000,
+          "startupCostHigh": 30000,
+          "revenueModel": "Daily crate rental",
+          "whyHere": "Fish spoils quickly in heat and grid power is unreliable at landing sites.",
+          "risks": [
+            "Equipment failure",
+            "Seasonal catches"
+          ],
+          "firstSteps": [
+            "Survey 30 traders",
+            "Pilot one rented chest freezer"
+          ]
+        },
+        {
+          "name": "Mobile bakery route",
+          "oneLiner": "Fresh bread delivered to kiosks each morning.",
+          "sector": "Food & Beverage",
+          "customers": "Neighbourhood kiosks",
+          "demand": 7,
+          "competition": 5,
+          "fundability": 64,
+          "startupCostLow": 8000,
+          "startupCostHigh": 15000,
+          "revenueModel": "Wholesale sales",
+          "whyHere": "Kiosks lack a reliable early supplier.",
+          "risks": [
+            "Flour prices"
+          ],
+          "firstSteps": [
+            "Sign five kiosks"
+          ]
+        },
+        {
+          "name": "Tailoring studio",
+          "oneLiner": "Made-to-measure workwear for local firms.",
+          "sector": "Retail & Consumer",
+          "customers": "Schools and offices",
+          "demand": 6,
+          "competition": 6,
+          "fundability": 55,
+          "startupCostLow": 5000,
+          "startupCostHigh": 9000,
+          "revenueModel": "Order-based",
+          "whyHere": "Uniform demand is steady.",
+          "risks": [
+            "Payment delays"
+          ],
+          "firstSteps": [
+            "Quote three schools"
+          ]
+        }
+      ],
+      "assumptions": "Costs are estimates for planning only."
+    }
+  },
+  "copilot_plan": {
+    "output": {
+      "title": "CoolCatch Solar Cold Rooms",
+      "category": "Renewable Energy",
+      "investmentStage": "Seed",
+      "shortSummary": "Solar-powered cold rooms that let fishers keep their catch fresh and sell at better prices.",
+      "problem": "Fish spoils within hours without cooling.",
+      "solution": "Solar cold rooms rented by the crate.",
+      "market": "Landing beaches along the coast.",
+      "customers": "Fishers and fish traders.",
+      "businessModel": "Daily crate rental fees.",
+      "competition": "Ice sellers with inconsistent supply.",
+      "advantage": "Off-grid and pay-as-you-go.",
+      "operations": "Two attendants per site.",
+      "team": "Founder with five years in fish trading.",
+      "milestones": [
+        "First site live",
+        "Second site in year two"
+      ],
+      "readiness": {
+        "competitiveness": 7,
+        "prospect": 7,
+        "score": 72,
+        "gaps": [
+          {
+            "area": "Evidence",
+            "fix": "Run a 4-week pilot and record usage"
+          }
+        ],
+        "plan": [
+          "Pilot one site",
+          "Collect trader commitments"
+        ]
+      }
+    }
+  },
+  "copilot_terms": {
+    "output": {
+      "dealType": "Equity",
+      "reasoning": "Growth-focused asset business.",
+      "fundingRequest": 999999,
+      "equityOffered": 70,
+      "revenueSharePct": 8,
+      "repaymentCap": 1.6,
+      "termMonths": 48,
+      "frequency": "QUARTERLY",
+      "minimumInvestment": 5,
+      "campaignDays": 45,
+      "successThresholdPct": 80,
+      "alternative": "Revenue share would suit if daily cash sales are steady."
+    }
+  },
+  "copilot_projections": {
+    "output": {
+      "years": [
+        {
+          "year": 1,
+          "revenue": 24000,
+          "expenses": 19000,
+          "profit": 5000
+        },
+        {
+          "year": 2,
+          "revenue": 52000,
+          "expenses": 38000,
+          "profit": 14000
+        },
+        {
+          "year": 3,
+          "revenue": 90000,
+          "expenses": 61000,
+          "profit": 29000
+        }
+      ],
+      "cashFlow": "Positive from month 9 in the base case.",
+      "breakEven": "Around month 9.",
+      "investorReturns": "Base case: value grows with a second site. Downside: no returns for several years.",
+      "useOfFunds": [
+        {
+          "item": "Solar cold room",
+          "pct": 55
+        },
+        {
+          "item": "Installation",
+          "pct": 20
+        },
+        {
+          "item": "Working capital",
+          "pct": 15
+        },
+        {
+          "item": "Contingency",
+          "pct": 11
+        }
+      ],
+      "assumptions": [
+        "60% crate occupancy in year one"
+      ]
+    }
+  },
+  "copilot_pitch": {
+    "output": {
+      "headline": "Keep the catch cold, keep the value",
+      "shortPitch": "CoolCatch rents solar-powered cold storage to fishers by the crate, so fish stays fresh and sells for more.",
+      "fullPitch": "Every day fish spoils on hot beaches. CoolCatch fixes that with off-grid cold rooms.",
+      "faq": [
+        {
+          "q": "How do you make money?",
+          "a": "Daily crate rental."
+        },
+        {
+          "q": "What if a unit breaks?",
+          "a": "Warranty and a maintenance budget."
+        },
+        {
+          "q": "When does it break even?",
+          "a": "Around month nine in the base case."
+        }
+      ],
+      "riskNote": "Equipment can fail and catches are seasonal. You could lose your investment.",
+      "founderProfile": "The founder has traded fish for five years."
+    }
   }
 }

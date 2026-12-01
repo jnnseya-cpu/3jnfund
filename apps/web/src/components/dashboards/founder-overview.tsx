@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { ArrowRight, CheckCircle2, Circle, Landmark, Loader2, PlusCircle, Sparkles } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Circle, Landmark, Loader2, PlusCircle, Rocket, Sparkles } from 'lucide-react';
 import { apiRequest } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth';
 import { AreaLine, DEAL_COLORS, ProgressRing, StatTile, formatMoney } from '@/components/charts';
@@ -147,6 +147,15 @@ export function FounderOverview() {
         <StatTile label="Live raises" value={live.length} accent="var(--viz-2)" />
         <StatTile label="AI credits" value={(user?.wallet?.totalAcuBalance ?? 0).toLocaleString('en-GB')} note={<Link href="/dashboard/wallet" className="text-[#7cc4ff] hover:underline">Top up</Link>} accent="var(--viz-7)" />
       </div>
+
+      <Link href="/dashboard/copilot" className="panel group flex flex-col gap-4 overflow-hidden p-6 transition-colors hover:border-[#7cc4ff]/60 sm:flex-row sm:items-center">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[linear-gradient(110deg,#b9a6ff,#7cc4ff_50%,#5ee6c8)] text-[#0a0f1e]"><Rocket size={22} /></span>
+        <span className="flex-1">
+          <span className="block text-lg font-bold">Let AI build your raise</span>
+          <span className="mt-0.5 block text-sm text-[hsl(var(--lux-muted))]">The Launch Copilot finds the opportunity, writes the plan, terms, projections and pitch, and gets it published. You review and submit.</span>
+        </span>
+        <span className="inline-flex items-center gap-1 text-sm font-semibold text-[#7cc4ff]">Open Launch Copilot <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" /></span>
+      </Link>
 
       <div className="panel p-6">
         <h2 className="text-lg font-bold">Getting ready to raise</h2>

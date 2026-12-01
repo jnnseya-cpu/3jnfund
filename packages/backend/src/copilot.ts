@@ -1,0 +1,540 @@
+import 'server-only';
+import { after } from 'next/server';
+import { z } from 'zod';
+import { and, desc, eq, inArray, lt, or } from 'drizzle-orm';
+import { getDb, schema } from './db';
+import { runAi, AiNotConfiguredError, ProviderRefusalError } from './ai/gateway';
+import { FEATURES } from './ai-gateway';
+import { adjustAcu } from './wallet';
+import { ApiError } from './http';
+import { audit, notify } from './audit';
+import { createProject, updateDraft } from './project-create';
+import { publicTargetFor } from './projects';
+import { EQUITY_RULES, ROYALTY_RULES, maxInvestmentFor, termsProblem } from '@3jn/shared/deal-terms';
+import { INVESTMENT_STAGES } from '@3jn/shared/project-options';
+
+/**
+ * AI Launch Copilot: takes a founder from an idea (or an existing business) to a
+ * complete, rule-checked raise ready to submit. It drives the same AI tools the
+ * founder can use one by one (Niche Finder, Readiness, Suggest Terms, Financial
+ * Projections, Pitch) and charges each step at that tool's credit price, only
+ * when the step succeeds. After the founder confirms, the existing AI reviewers
+ * assess risk and publish the raise.
+ *
+ * The founder: describes themselves (2 minutes), picks an idea, reviews and submits.
+ * The AI: everything else.
+ */
+
+export const STAGES = [
+  { key: 'niches', label: 'Find a niche', feature: 'NICHE_FINDER', does: 'Ranks five business opportunities for your location, skills and budget.' },
+  { key: 'plan', label: 'Business plan and readiness', feature: 'PROJECT_READINESS', does: 'Writes your business description and scores how ready you are to raise.' },
+  { key: 'terms', label: 'Deal terms', feature: 'SUGGEST_TERMS', does: 'Chooses equity or revenue share, the target and terms within the platform rules.' },
+  { key: 'projections', label: 'Financial projections', feature: 'FINANCIAL_PROJECTIONS', does: 'Builds a 3-year forecast, break-even and use of funds.' },
+  { key: 'pitch', label: 'Campaign pitch', feature: 'PITCH_GENERATION', does: 'Writes the headline, pitch, investor questions and risk statement.' },
+  { key: 'assemble', label: 'Assemble your raise', feature: null, does: 'Puts everything into a complete draft raise for you to review.' },
+] as const;
+type StageKey = (typeof STAGES)[number]['key'];
+const ORDER = STAGES.map((s) => s.key) as StageKey[];
+const priceOf = (stage: StageKey) => {
+  const f = STAGES.find((s) => s.key === stage)?.feature;
+  return f ? FEATURES[f].acu : 0;
+};
+
+export function copilotPricing(mode: 'idea' | 'existing' = 'idea') {
+  const stages = STAGES.filter((s) => mode === 'idea' || s.key !== 'niches').map((s) => ({ key: s.key, label: s.label, does: s.does, credits: priceOf(s.key) }));
+  return { stages, total: stages.reduce((n, s) => n + s.credits, 0) };
+}
+
+/* -------------------------------------------------------------------------- */
+/* What the founder tells us                                                   */
+/* -------------------------------------------------------------------------- */
+
+export const intakeSchema = z
+  .object({
+    mode: z.enum(['idea', 'existing']),
+    country: z.string().trim().min(2, 'Which country will the business be in?').max(80),
+    city: z.string().trim().max(80).default(''),
+    interests: z.string().trim().max(500).default(''),
+    businessName: z.string().trim().max(120).default(''),
+    businessDescription: z.string().trim().max(4000).default(''),
+    amountNeeded: z.coerce.number().int().min(500, 'At least £500.').max(10_000_000),
+    skills: z.string().trim().max(1000).default(''),
+    founderName: z.string().trim().max(120).default(''),
+    founderBackground: z.string().trim().max(2000).default(''),
+    preferredDeal: z.enum(['Equity', 'Royalty', 'AI_DECIDES']).default('AI_DECIDES'),
+  })
+  .refine((i) => i.mode === 'idea' || i.businessDescription.length >= 40, {
+    message: 'Describe your business in a few sentences (at least 40 characters).',
+    path: ['businessDescription'],
+  });
+export type Intake = z.output<typeof intakeSchema>;
+
+/* -------------------------------------------------------------------------- */
+/* What each AI step must return                                               */
+/* -------------------------------------------------------------------------- */
+
+const NicheOut = z.object({
+  niches: z
+    .array(
+      z.object({
+        name: z.string(),
+        oneLiner: z.string(),
+        sector: z.string(),
+        customers: z.string(),
+        demand: z.number().min(0).max(10).describe('0-10, higher means stronger local demand'),
+        competition: z.number().min(0).max(10).describe('0-10, higher means more crowded'),
+        fundability: z.number().min(0).max(100).describe('0-100: how attractive to crowd investors'),
+        startupCostLow: z.number().min(0),
+        startupCostHigh: z.number().min(0),
+        revenueModel: z.string(),
+        whyHere: z.string().describe('Why this works in this location, with the reasoning, not invented statistics'),
+        risks: z.array(z.string()).max(4),
+        firstSteps: z.array(z.string()).max(4).describe('Cheap ways to validate demand before raising'),
+      })
+    )
+    .min(3)
+    .max(5),
+  assumptions: z.string(),
+});
+
+const PlanOut = z.object({
+  title: z.string().describe('Company or project name, short'),
+  category: z.string().describe('Sector, e.g. "Agriculture & AgriTech", "Renewable Energy", "Retail & Consumer"'),
+  investmentStage: z.enum(INVESTMENT_STAGES),
+  shortSummary: z.string().describe('One or two sentences, under 200 characters'),
+  problem: z.string(),
+  solution: z.string(),
+  market: z.string(),
+  customers: z.string(),
+  businessModel: z.string(),
+  competition: z.string(),
+  advantage: z.string(),
+  operations: z.string(),
+  team: z.string(),
+  milestones: z.array(z.string()).max(6),
+  readiness: z.object({
+    competitiveness: z.number().min(0).max(10),
+    prospect: z.number().min(0).max(10),
+    score: z.number().min(0).max(100),
+    gaps: z.array(z.object({ area: z.string(), fix: z.string() })).max(6),
+    plan: z.array(z.string()).max(6),
+  }),
+});
+
+const TermsOut = z.object({
+  dealType: z.enum(['Equity', 'Royalty']),
+  reasoning: z.string(),
+  fundingRequest: z.number().describe('Amount the business needs, in GBP, before the 5% platform fee'),
+  equityOffered: z.number().describe('Equity only: % of the company offered, at most 49'),
+  revenueSharePct: z.number().describe('Royalty only: % of net collected revenue paid to investors, at most 30'),
+  repaymentCap: z.number().describe('Royalty only: investors repaid until they receive this multiple, 1.1 to 3'),
+  termMonths: z.number().describe('Royalty only: 12 to 120'),
+  frequency: z.enum(['MONTHLY', 'QUARTERLY', 'ANNUALLY']),
+  minimumInvestment: z.number().describe('Smallest investment in GBP; keep it low so ordinary people can take part'),
+  campaignDays: z.number().describe('30 to 90'),
+  successThresholdPct: z.number().describe('% of the target needed for the raise to go ahead, 50 to 100'),
+  alternative: z.string().describe('The other deal type in one sentence, and when it would suit better'),
+});
+
+const ProjectionsOut = z.object({
+  years: z.array(z.object({ year: z.number(), revenue: z.number(), expenses: z.number(), profit: z.number() })).min(3).max(3),
+  cashFlow: z.string(),
+  breakEven: z.string(),
+  investorReturns: z.string().describe('What investors could receive under these terms in a base and a downside case; no promises'),
+  useOfFunds: z.array(z.object({ item: z.string(), pct: z.number() })).min(2).max(8),
+  assumptions: z.array(z.string()).max(8),
+});
+
+const PitchOut = z.object({
+  headline: z.string(),
+  shortPitch: z.string().describe('60 to 120 words'),
+  fullPitch: z.string(),
+  faq: z.array(z.object({ q: z.string(), a: z.string() })).min(3).max(8),
+  riskNote: z.string(),
+  founderProfile: z.string(),
+});
+
+const SYSTEM = `You are part of 3JN Fund's AI Launch Copilot. 3JN Fund is a crowdfunding platform where ordinary people back real businesses by buying shares (equity share) or a share of revenue (royalty / revenue share).
+You help a founder build an honest, investor-ready raise. Rules:
+- Be specific to the founder's location, budget and skills.
+- Never invent statistics, sources, customers, traction, awards or credentials. When you estimate, say so and stay conservative.
+- Plain English for ordinary investors. No hype, no guarantees of success or returns.
+- Money is in GBP.`;
+
+/* -------------------------------------------------------------------------- */
+/* Turning AI output into a raise that follows the platform's rules            */
+/* -------------------------------------------------------------------------- */
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Number.isFinite(v) ? v : lo));
+const round1 = (v: number) => Math.round(v * 10) / 10;
+const gbp = (n: number) => {
+  const a = Math.abs(n);
+  const s = a >= 1e6 ? `£${round1(a / 1e6)}m` : a >= 1e3 ? `£${Math.round(a / 1e3)}k` : `£${Math.round(a)}`;
+  return n < 0 ? `-${s}` : s;
+};
+
+export function normaliseTerms(t: z.output<typeof TermsOut>, intake: Intake) {
+  const type = intake.preferredDeal === 'AI_DECIDES' ? t.dealType : intake.preferredDeal;
+  // The founder's own figure anchors the raise; the AI may refine it by up to half either way.
+  const fundingRequest = Math.round(clamp(t.fundingRequest, intake.amountNeeded * 0.5, intake.amountNeeded * 1.5));
+  const out = {
+    type,
+    reasoning: t.reasoning,
+    alternative: t.alternative,
+    fundingRequest,
+    fundingTarget: publicTargetFor(fundingRequest),
+    equityOffered: type === 'Equity' ? round1(clamp(t.equityOffered, 1, EQUITY_RULES.investorPoolMaxPct)) : 0,
+    revenueSharePct: type === 'Royalty' ? round1(clamp(t.revenueSharePct, 1, ROYALTY_RULES.revenueShareMaxPct)) : 0,
+    repaymentCap: round1(clamp(t.repaymentCap, ROYALTY_RULES.repaymentCapMin, ROYALTY_RULES.repaymentCapMax)),
+    termMonths: Math.round(clamp(t.termMonths, ROYALTY_RULES.termMonthsMin, ROYALTY_RULES.termMonthsMax)),
+    frequency: t.frequency,
+    minimumInvestment: Math.round(clamp(t.minimumInvestment, 10, 1000)),
+    campaignDays: Math.round(clamp(t.campaignDays, 30, 90)),
+    successThresholdPct: Math.round(clamp(t.successThresholdPct, 50, 100)),
+  };
+  const maximumInvestment = maxInvestmentFor({ type, fundingTarget: out.fundingTarget, equityOffered: out.equityOffered, profitShareOffered: out.revenueSharePct });
+  const problem = termsProblem({ type, fundingTarget: out.fundingTarget, equityOffered: out.equityOffered, profitShareOffered: out.revenueSharePct, royaltyRepaymentCap: out.repaymentCap, royaltyTermMonths: out.termMonths });
+  if (problem) throw new Error(`Terms still break a rule after correction: ${problem}`);
+  return { ...out, maximumInvestment: Math.max(out.minimumInvestment, maximumInvestment) };
+}
+
+/** Use-of-funds shares rounded to whole percentages that add up to exactly 100. */
+export function normaliseUseOfFunds(items: { item: string; pct: number }[]) {
+  const clean = items.filter((i) => i.pct > 0 && i.item.trim()).slice(0, 8);
+  const total = clean.reduce((s, i) => s + i.pct, 0) || 1;
+  const scaled = clean.map((i) => ({ item: i.item.trim().replace(/[:%]/g, ''), pct: Math.max(1, Math.round((i.pct / total) * 100)) }));
+  const diff = 100 - scaled.reduce((s, i) => s + i.pct, 0);
+  if (scaled.length) scaled.sort((a, b) => b.pct - a.pct)[0].pct += diff;
+  return scaled;
+}
+
+const IMAGES: [RegExp, string][] = [
+  [/wind/i, 'wind'], [/solar|energy|power|electric/i, 'solar'], [/coffee|tea/i, 'coffee'], [/cafe|restaurant|bakery|catering/i, 'cafe'],
+  [/grain|mill|flour|maize|rice/i, 'grain'], [/vineyard|wine/i, 'vineyard'], [/grocery|retail|shop|store|e-?commerce/i, 'grocery'],
+  [/hous|real estate|property|construction/i, 'housing'], [/logistic|transport|delivery|freight|courier/i, 'logistics'],
+  [/salon|beauty|fashion|creative|studio/i, 'salon'], [/fabricat|manufactur|workshop|metal/i, 'fabrication'],
+  [/farm|agri|produce|fruit|vegetable|food/i, 'produce'], [/infrastructure|telecom|utility/i, 'powerlines'],
+];
+const imageFor = (text: string) => `/images/projects/${IMAGES.find(([re]) => re.test(text))?.[1] ?? 'market'}.jpg`;
+
+function draftFields(s: typeof schema.copilotSessions.$inferSelect, owner: { name: string }) {
+  const intake = s.intake as Intake;
+  const plan = s.plan as z.output<typeof PlanOut>;
+  const terms = s.terms as ReturnType<typeof normaliseTerms>;
+  const proj = s.projections as z.output<typeof ProjectionsOut> & { useOfFundsNormalised: { item: string; pct: number }[] };
+  const pitch = s.pitch as z.output<typeof PitchOut>;
+  const series = (k: 'revenue' | 'expenses' | 'profit') => proj.years.map((y, i) => `Year ${i + 1}: ${gbp(y[k])}`).join(' · ');
+  const section = (h: string, t: string) => (t?.trim() ? `${h}\n${t.trim()}` : '');
+  return {
+    title: plan.title.slice(0, 200),
+    category: plan.category.slice(0, 100),
+    location: intake.country,
+    investmentStage: plan.investmentStage,
+    fundingType: terms.type,
+    currency: 'GBP',
+    shortSummary: plan.shortSummary.slice(0, 1000),
+    fullDescription: [section('The problem', plan.problem), section('Our solution', plan.solution), section('The market', plan.market), section('Customers', plan.customers), section('Business model', plan.businessModel), section('Competition', plan.competition), section('Why we win', plan.advantage), section('Operations', plan.operations), section('Milestones', plan.milestones.map((m) => `• ${m}`).join('\n'))].filter(Boolean).join('\n\n'),
+    founderName: intake.founderName || owner.name,
+    founderProfile: pitch.founderProfile,
+    imageUrl: imageFor(`${plan.category} ${plan.title} ${plan.shortSummary}`),
+    fundingRequestAmount: terms.fundingRequest,
+    minimumFundingThreshold: Math.ceil((terms.fundingTarget * terms.successThresholdPct) / 100),
+    minimumInvestmentAmount: terms.minimumInvestment,
+    maximumInvestmentAmount: terms.maximumInvestment,
+    campaignDurationDays: terms.campaignDays,
+    equityOffered: terms.equityOffered,
+    profitShareOffered: terms.revenueSharePct,
+    royaltyRepaymentCap: terms.repaymentCap,
+    royaltyTermMonths: terms.termMonths,
+    royaltyPayoutFrequency: terms.frequency,
+    royaltyPayoutBasis: 'NET_COLLECTED_REVENUE' as const,
+    useOfFunds: proj.useOfFundsNormalised.map((u) => `${u.item} ${u.pct}%`).join(', '),
+    revenueForecast: series('revenue'),
+    expenseForecast: series('expenses'),
+    profitForecast: series('profit'),
+    cashFlowForecast: proj.cashFlow,
+    breakEvenAnalysis: proj.breakEven,
+    investorReturnSimulation: proj.investorReturns,
+    campaignHeadline: pitch.headline.slice(0, 500),
+    campaignShortPitch: pitch.shortPitch.slice(0, 2000),
+    campaignFullPitch: pitch.fullPitch,
+    investorFaq: pitch.faq.map((f) => `Q: ${f.q}\nA: ${f.a}`).join('\n\n'),
+    campaignRiskNote: pitch.riskNote,
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/* Running the steps                                                           */
+/* -------------------------------------------------------------------------- */
+
+type Session = typeof schema.copilotSessions.$inferSelect;
+
+async function save(id: string, patch: Partial<typeof schema.copilotSessions.$inferInsert>) {
+  const [row] = await getDb().update(schema.copilotSessions).set({ ...patch, updatedAt: new Date() }).where(eq(schema.copilotSessions.id, id)).returning();
+  return row;
+}
+
+function background(task: () => Promise<unknown>) {
+  const safe = () => task().catch((e) => console.error('[copilot] run failed', e));
+  try {
+    after(safe);
+  } catch {
+    void safe(); // Outside a request (scripts, tests).
+  }
+}
+
+function prompt(stage: StageKey, s: Session) {
+  const intake = s.intake as Intake;
+  const about = `Founder: ${intake.founderName || 'not given'}. Background: ${intake.founderBackground || 'not given'}. Skills: ${intake.skills || 'not given'}.
+Location: ${[intake.city, intake.country].filter(Boolean).join(', ')}. Capital they want to raise: about £${intake.amountNeeded.toLocaleString('en-GB')}.`;
+  const idea = s.chosenNiche ? `The business: ${JSON.stringify(s.chosenNiche)}` : '';
+  switch (stage) {
+    case 'niches':
+      return `${about}\nInterests: ${intake.interests || 'open to anything'}.\nFind five fundable business opportunities this founder could realistically start here, ranked best first. Prefer businesses with clear cash revenue that ordinary crowd investors can understand.`;
+    case 'plan':
+      return `${about}\n${idea}\nWrite the business description for the investment page and assess how ready it is to raise, honestly. Readiness: competitiveness and prospect of success 0-10 (0-4 weak, 5-7 fair, 8-10 strong), an overall score 0-100, the main gaps with fixes, and an improvement plan.`;
+    case 'terms':
+      return `${about}\n${idea}\nBusiness plan: ${JSON.stringify(s.plan)}\nFounder's preference: ${intake.preferredDeal === 'AI_DECIDES' ? 'none, recommend the better fit' : intake.preferredDeal}.
+Platform rules: equity raises offer at most 49% so the founder keeps at least 51%; revenue-share raises pay at most 30% of net collected revenue, with a repayment ceiling of 1.1x to 3x and a term of 12 to 120 months. The platform adds a 5% success fee to the target; investors pay 2% on top. Keep the minimum investment low (e.g. £10 to £100).
+Revenue share suits businesses with steady cash sales; equity suits businesses aiming to grow in value or be sold. Recommend terms a fair investor would accept.`;
+    case 'projections':
+      return `${about}\n${idea}\nBusiness plan: ${JSON.stringify(s.plan)}\nTerms: ${JSON.stringify(s.terms)}\nBuild conservative 3-year projections (yearly revenue, expenses, profit), cash flow, break-even, what investors could receive under these terms in a base and a downside case, how the money raised will be used (percentages), and the key assumptions.`;
+    case 'pitch':
+      return `${about}\n${idea}\nBusiness plan: ${JSON.stringify(s.plan)}\nTerms: ${JSON.stringify(s.terms)}\nProjections: ${JSON.stringify(s.projections)}\nWrite the campaign: headline, short pitch (60-120 words), full pitch, 4-6 investor questions with answers, a frank risk statement, and a founder profile written only from what the founder told us.`;
+    default:
+      return '';
+  }
+}
+
+const OUTPUT = { niches: NicheOut, plan: PlanOut, terms: TermsOut, projections: ProjectionsOut, pitch: PitchOut } as const;
+
+/** Runs one AI step. Returns false when the run must pause (credits, choice or failure). */
+async function runStage(s: Session, stage: Exclude<StageKey, 'assemble'>, payer: { id: string; staff: boolean }): Promise<Session | null> {
+  const price = payer.staff ? 0 : priceOf(stage);
+  const db = getDb();
+  const [u] = await db.select({ paid: schema.users.acuPaidBalance, promo: schema.users.acuPromoBalance }).from(schema.users).where(eq(schema.users.id, payer.id));
+  if ((u?.paid ?? 0) + (u?.promo ?? 0) < price) {
+    await save(s.id, { status: 'NEEDS_CREDITS', creditsNeeded: price });
+    await notify(payer.id, 'Top up to continue your raise', `The next step (${STAGES.find((x) => x.key === stage)!.label}) needs ${price} AI credits.`, `/dashboard/copilot?session=${s.id}`);
+    return null;
+  }
+
+  const step = { stage, credits: 0, provider: null as string | null, at: new Date().toISOString() };
+  let output: unknown;
+  try {
+    const r = await runAi({ task: `copilot:${stage}`, system: SYSTEM, user: prompt(stage, s), output: OUTPUT[stage], effort: stage === 'niches' || stage === 'plan' ? 'medium' : 'low', userId: payer.id });
+    output = r.output;
+    step.provider = r.provider;
+    if (stage === 'terms') output = normaliseTerms(r.output as z.output<typeof TermsOut>, s.intake as Intake);
+    if (stage === 'projections') {
+      const p = r.output as z.output<typeof ProjectionsOut>;
+      output = { ...p, useOfFundsNormalised: normaliseUseOfFunds(p.useOfFunds) };
+    }
+  } catch (e) {
+    const message = e instanceof AiNotConfiguredError ? 'AI is not set up on this platform yet.' : e instanceof ProviderRefusalError ? 'The AI declined this request. Try changing your description.' : 'The AI could not finish this step. You have not been charged; try again.';
+    if (!(e instanceof AiNotConfiguredError)) console.error(`[copilot] ${stage} failed`, e);
+    await save(s.id, { status: 'FAILED', error: message, steps: [...s.steps, { ...step, status: 'FAILED', error: message }] });
+    return null;
+  }
+
+  if (price > 0) {
+    try {
+      await adjustAcu({ userId: payer.id, amount: -price, type: 'AI_DEBIT', note: `Launch Copilot: ${STAGES.find((x) => x.key === stage)!.label}`, reference: s.id });
+    } catch {
+      await save(s.id, { status: 'NEEDS_CREDITS', creditsNeeded: price });
+      return null;
+    }
+  }
+  const next = ORDER[ORDER.indexOf(stage) + 1];
+  return save(s.id, {
+    [stage]: stage === 'niches' ? (output as z.output<typeof NicheOut>).niches : output,
+    stage: next,
+    creditsSpent: s.creditsSpent + price,
+    creditsNeeded: 0,
+    error: null,
+    steps: [...s.steps, { ...step, credits: price, status: 'DONE' }],
+  } as Partial<typeof schema.copilotSessions.$inferInsert>);
+}
+
+/** Runs steps until the copilot needs the founder (a choice, credits, or review). */
+export async function runChain(sessionId: string) {
+  const db = getDb();
+  for (let guard = 0; guard < 10; guard++) {
+    const [s] = await db.select().from(schema.copilotSessions).where(eq(schema.copilotSessions.id, sessionId));
+    if (!s || s.status !== 'RUNNING') return;
+    const [owner] = await db.select().from(schema.users).where(eq(schema.users.id, s.ownerId));
+    const payer = { id: owner.id, staff: !['INVESTOR', 'PROJECT_OWNER'].includes(owner.role) };
+
+    if (s.stage === 'niches') {
+      const done = await runStage(s, 'niches', payer);
+      if (done) {
+        await save(s.id, { status: 'CHOOSE_NICHE' });
+        await notify(owner.id, 'Your business ideas are ready', 'Pick one and the Launch Copilot will build the rest of your raise.', `/dashboard/copilot?session=${s.id}`);
+      }
+      return;
+    }
+    if (s.stage === 'assemble') {
+      const fields = draftFields(s, owner);
+      let projectId = s.projectId;
+      if (projectId) {
+        await updateDraft(owner.id, projectId, fields);
+      } else {
+        const row = await createProject(owner, { ...fields, status: 'DRAFT' });
+        projectId = row.id;
+        const readiness = (s.plan as z.output<typeof PlanOut>).readiness;
+        await db.update(schema.projects).set({ aiReadinessScore: Math.round(readiness.score) }).where(eq(schema.projects.id, projectId));
+      }
+      await save(s.id, { projectId, stage: 'done', status: 'READY', steps: [...s.steps, { stage: 'assemble', status: 'DONE', credits: 0, provider: null, at: new Date().toISOString() }] });
+      await notify(owner.id, 'Your raise is ready to review', 'The Launch Copilot has prepared your full raise. Review it and submit when you are happy.', `/dashboard/copilot?session=${s.id}`);
+      await audit({ actorId: owner.id, action: 'copilot.ready', entityType: 'project', entityId: projectId, details: { sessionId: s.id, credits: s.creditsSpent } });
+      return;
+    }
+    if (s.stage === 'done') return;
+    const done = await runStage(s, s.stage as Exclude<StageKey, 'assemble' | 'niches'>, payer);
+    if (!done) return;
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Founder actions                                                             */
+/* -------------------------------------------------------------------------- */
+
+async function ownSession(ownerId: string, id: string) {
+  const [s] = await getDb().select().from(schema.copilotSessions).where(and(eq(schema.copilotSessions.id, id), eq(schema.copilotSessions.ownerId, ownerId)));
+  if (!s) throw new ApiError(404, 'Not found.', 'NOT_FOUND');
+  return s;
+}
+
+/** Claims the session for a new run. A run stuck for 10 minutes (e.g. a restart) can be resumed. */
+async function claim(id: string, patch: Partial<typeof schema.copilotSessions.$inferInsert>) {
+  const stale = new Date(Date.now() - 10 * 60_000);
+  const [row] = await getDb()
+    .update(schema.copilotSessions)
+    .set({ ...patch, status: 'RUNNING', error: null, updatedAt: new Date() })
+    .where(and(eq(schema.copilotSessions.id, id), or(inArray(schema.copilotSessions.status, ['CHOOSE_NICHE', 'NEEDS_CREDITS', 'READY', 'FAILED']), and(eq(schema.copilotSessions.status, 'RUNNING'), lt(schema.copilotSessions.updatedAt, stale)))))
+    .returning();
+  if (!row) throw new ApiError(409, 'The copilot is already working on this, or it has been submitted.', 'BUSY');
+  background(() => runChain(id));
+  return row;
+}
+
+export async function startSession(owner: { id: string }, raw: unknown) {
+  const intake = intakeSchema.parse(raw);
+  const existing = intake.mode === 'existing';
+  const [row] = await getDb()
+    .insert(schema.copilotSessions)
+    .values({
+      ownerId: owner.id,
+      intake,
+      stage: existing ? 'plan' : 'niches',
+      status: 'RUNNING',
+      chosenNiche: existing ? { name: intake.businessName || 'The founder’s business', description: intake.businessDescription } : null,
+    })
+    .returning();
+  await audit({ actorId: owner.id, action: 'copilot.started', entityType: 'copilot_session', entityId: row.id, details: { mode: intake.mode } });
+  background(() => runChain(row.id));
+  return row;
+}
+
+export async function chooseNiche(ownerId: string, id: string, index: number) {
+  const s = await ownSession(ownerId, id);
+  const niche = (s.niches ?? [])[index];
+  if (s.status !== 'CHOOSE_NICHE' || !niche) throw new ApiError(409, 'There is no idea to choose right now.', 'NOT_CHOOSING');
+  return claim(id, { chosenNiche: niche, stage: 'plan', projectId: null });
+}
+
+export async function resume(ownerId: string, id: string) {
+  const s = await ownSession(ownerId, id);
+  if (s.status === 'CHOOSE_NICHE') throw new ApiError(409, 'Pick one of the ideas first.', 'NOT_CHOOSING');
+  if (s.status === 'READY' || s.status === 'SUBMITTED') throw new ApiError(409, 'Nothing to continue.', 'NOTHING_TO_DO');
+  return claim(id, {});
+}
+
+/** Regenerates one step and everything after it (charged again at the same prices). */
+export async function redo(ownerId: string, id: string, stage: StageKey) {
+  const s = await ownSession(ownerId, id);
+  if (s.status === 'SUBMITTED') throw new ApiError(409, 'This raise has been submitted.', 'ALREADY_SUBMITTED');
+  if (stage === 'assemble' || (stage === 'niches' && (s.intake as Intake).mode === 'existing')) throw new ApiError(400, 'This step cannot be redone.');
+  if (ORDER.indexOf(stage) > ORDER.indexOf(s.stage as StageKey) && s.stage !== 'done') throw new ApiError(409, 'That step has not run yet.');
+  return claim(id, { stage, ...(stage === 'niches' ? { chosenNiche: null } : {}) });
+}
+
+export const submitSchema = z.object({
+  founderDeclaration: z.literal(true, { errorMap: () => ({ message: 'Please confirm the founder declaration.' }) }),
+  riskDisclosureAccepted: z.literal(true, { errorMap: () => ({ message: 'Please confirm the risk disclosure.' }) }),
+  termsAccepted: z.literal(true, { errorMap: () => ({ message: 'Please accept the terms.' }) }),
+  edits: z
+    .object({
+      title: z.string().trim().min(3).max(200).optional(),
+      shortSummary: z.string().trim().min(10).max(1000).optional(),
+      campaignHeadline: z.string().trim().max(500).optional(),
+      fundingRequestAmount: z.coerce.number().int().min(500).max(10_000_000).optional(),
+      equityOffered: z.coerce.number().min(0).max(100).optional(),
+      profitShareOffered: z.coerce.number().min(0).max(100).optional(),
+      minimumInvestmentAmount: z.coerce.number().int().min(1).optional(),
+    })
+    .default({}),
+});
+
+/** The founder's one decision: confirm and submit. The AI reviewers then assess and publish it. */
+export async function submitSession(owner: { id: string }, id: string, raw: unknown) {
+  const s = await ownSession(owner.id, id);
+  if (s.status !== 'READY' || !s.projectId) throw new ApiError(409, 'Your raise is not ready to submit yet.', 'NOT_READY');
+  const input = submitSchema.parse(raw);
+  const [p] = await getDb().select().from(schema.projects).where(eq(schema.projects.id, s.projectId));
+  const e = input.edits;
+  const fundingRequest = e.fundingRequestAmount ?? p.fundingRequestAmount;
+  const target = publicTargetFor(fundingRequest);
+  const equity = e.equityOffered ?? p.equityOffered;
+  const share = e.profitShareOffered ?? p.profitShareOffered;
+  const thresholdPct = p.fundingTarget > 0 ? p.minimumFundingThreshold / p.fundingTarget : 1;
+  const row = await updateDraft(owner.id, s.projectId, {
+    ...e,
+    equityOffered: equity,
+    profitShareOffered: share,
+    minimumFundingThreshold: Math.ceil(target * thresholdPct),
+    maximumInvestmentAmount: Math.max(e.minimumInvestmentAmount ?? p.minimumInvestmentAmount, maxInvestmentFor({ type: p.type, fundingTarget: target, equityOffered: equity, profitShareOffered: share })),
+    founderDeclaration: true,
+    riskDisclosureAccepted: true,
+    termsAccepted: true,
+    submit: true,
+  });
+  await save(s.id, { status: 'SUBMITTED' });
+  return row;
+}
+
+/** What the founder sees: the session, prices, and the raise's live status. */
+export async function sessionView(s: Session) {
+  const intake = s.intake as Intake;
+  let project: { id: string; slug: string; status: string; title: string } | null = null;
+  if (s.projectId) {
+    const [p] = await getDb().select({ id: schema.projects.id, slug: schema.projects.slug, status: schema.projects.status, title: schema.projects.title }).from(schema.projects).where(eq(schema.projects.id, s.projectId));
+    project = p ?? null;
+  }
+  return {
+    id: s.id,
+    status: s.status,
+    stage: s.stage,
+    intake,
+    niches: s.niches,
+    chosenNiche: s.chosenNiche,
+    plan: s.plan,
+    terms: s.terms,
+    projections: s.projections,
+    pitch: s.pitch,
+    steps: s.steps,
+    creditsSpent: s.creditsSpent,
+    creditsNeeded: s.creditsNeeded,
+    error: s.error,
+    project,
+    pricing: copilotPricing(intake.mode),
+    createdAt: s.createdAt.toISOString(),
+    updatedAt: s.updatedAt.toISOString(),
+  };
+}
+
+export async function listSessions(ownerId: string) {
+  return getDb().select().from(schema.copilotSessions).where(eq(schema.copilotSessions.ownerId, ownerId)).orderBy(desc(schema.copilotSessions.createdAt)).limit(10);
+}
+
+export { ownSession };

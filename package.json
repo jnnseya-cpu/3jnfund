@@ -13,7 +13,7 @@
     "test:unit": "vitest run --config vitest.unit.config.ts",
     "test:api": "vitest run --config vitest.api.config.ts",
     "test:all": "npm run test:unit && npm test && npm run test:api",
-    "db:generate": "npm run db:generate -w @3jn/backend",
+    "db:generate": "npm run db:generate -w @3jn/backend --",
     "db:migrate": "npm run db:migrate -w @3jn/backend",
     "db:seed": "npm run db:seed -w @3jn/backend",
     "create-admin": "npm run create-admin -w @3jn/backend --"

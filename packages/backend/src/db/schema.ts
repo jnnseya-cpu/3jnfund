@@ -577,3 +577,37 @@ export const royaltyEntitlements = pgTable(
     investorIdx: index('royalty_entitlements_investor_idx').on(t.investorId),
   })
 );
+
+/* -------------------------------------------------------------------------- */
+/* AI Launch Copilot                                                           */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * One founder's journey from idea to submitted raise, run by AI.
+ * stage: niches -> plan -> terms -> projections -> pitch -> assemble -> done
+ * status: RUNNING | CHOOSE_NICHE | NEEDS_CREDITS | READY | FAILED | SUBMITTED
+ */
+export const copilotSessions = pgTable(
+  'copilot_sessions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    ownerId: uuid('owner_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    status: varchar('status', { length: 24 }).notNull().default('RUNNING'),
+    stage: varchar('stage', { length: 24 }).notNull(),
+    intake: jsonb('intake').$type<Record<string, unknown>>().notNull(),
+    niches: jsonb('niches').$type<Record<string, unknown>[]>(),
+    chosenNiche: jsonb('chosen_niche').$type<Record<string, unknown>>(),
+    plan: jsonb('plan').$type<Record<string, unknown>>(),
+    terms: jsonb('terms').$type<Record<string, unknown>>(),
+    projections: jsonb('projections').$type<Record<string, unknown>>(),
+    pitch: jsonb('pitch').$type<Record<string, unknown>>(),
+    /** Every AI step with its cost, provider and timing, shown to the founder. */
+    steps: jsonb('steps').$type<{ stage: string; status: string; credits: number; provider: string | null; at: string; error?: string }[]>().notNull().default([]),
+    projectId: uuid('project_id').references(() => projects.id, { onDelete: 'set null' }),
+    creditsSpent: integer('credits_spent').notNull().default(0),
+    creditsNeeded: integer('credits_needed').notNull().default(0),
+    error: text('error'),
+    ...timestamps,
+  },
+  (t) => ({ ownerIdx: index('copilot_sessions_owner_idx').on(t.ownerId) })
+);
