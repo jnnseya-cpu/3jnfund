@@ -101,7 +101,7 @@ export function rateLimit(key: string, limit: number, windowMs: number) {
  * Returns null when unknown; per-IP limits are then skipped (per-account limits still apply).
  */
 export function clientIp(req: Request): string | null {
-  if (process.env.TRUST_PROXY !== 'true') return null;
+  if (process.env.TRUST_PROXY !== 'true' && process.env.VERCEL !== '1') return null;
   const real = req.headers.get('x-real-ip')?.trim();
   if (real) return real.slice(0, 64);
   // The proxy appends the address it saw; the right-most entry is the one it added.

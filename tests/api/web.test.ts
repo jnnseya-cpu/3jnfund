@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Client, WEB, uniqueEmail, PNG } from './helpers';
+import { Client, WEB, uniqueEmail, PNG, signup, sql } from './helpers';
 
 /**
  * The web app and the backend run as separate services. These tests go
@@ -13,6 +13,12 @@ describe('web app with the separate backend', () => {
       expect((await c.get(p)).status, p).toBe(200);
     }
     expect((await c.get('/projects/no-such-project')).status).toBe(404);
+    // Pages show real data from the backend, not an empty fallback: a live project appears in the sitemap.
+    const { user } = await signup('PROJECT_OWNER');
+    const slug = `sitemap-check-${Date.now()}`;
+    await sql(`insert into projects (owner_id, slug, title, status) values ($1, $2, 'Sitemap check', 'LIVE')`, [user.id, slug]);
+    expect(String((await c.get('/sitemap.xml')).data)).toContain(`/projects/${slug}`);
+    expect((await c.get(`/projects/${slug}`)).status).toBe(200);
   });
 
   it('redirects signed-out visitors away from the dashboard', async () => {

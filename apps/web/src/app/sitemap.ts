@@ -3,7 +3,8 @@ import { siteUrl } from '@3jn/shared/site';
 import { MetadataRoute } from 'next';
 import { backendGet } from '@/lib/backend';
 
-export const revalidate = 3600;
+// Built per request from live data (a cheap query), so new raises appear at once.
+export const dynamic = 'force-dynamic';
 
 async function fetchLiveProjects(): Promise<{ slug: string; updatedAt: Date }[]> {
   try {
@@ -51,7 +52,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: 'yearly',
       priority: 0.5,
     },
-     {
+    {
+      url: `${baseUrl}/how-it-works`,
+      lastModified: new Date(),
+      changeFrequency: 'monthly',
+      priority: 0.8,
+    },
+    {
+      url: `${baseUrl}/fee-policy`,
+      lastModified: new Date(),
+      changeFrequency: 'monthly',
+      priority: 0.6,
+    },
+    {
       url: `${baseUrl}/learn`,
       lastModified: new Date(),
       changeFrequency: 'weekly',

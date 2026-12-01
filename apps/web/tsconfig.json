@@ -6,6 +6,9 @@
       "@3jn/shared/*": [
         "../../packages/shared/src/*"
       ],
+      "@3jn/backend/*": [
+        "../../packages/backend/src/*"
+      ],
       "@/*": [
         "./src/*"
       ]

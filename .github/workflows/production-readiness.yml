@@ -59,3 +59,6 @@ jobs:
 
       - name: Integration tests (backend service + web service)
         run: npm run test:api
+
+      - name: Integration tests (single service, as on Vercel)
+        run: npm run test:api:combined

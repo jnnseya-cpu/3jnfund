@@ -56,7 +56,7 @@ const hashToken = (token: string) => createHash('sha256').update(token).digest('
 async function clientMeta() {
   return {
     userAgent: requestHeader('user-agent')?.slice(0, 500) ?? null,
-    ip: process.env.TRUST_PROXY === 'true' ? (requestHeader('x-real-ip') ?? requestHeader('x-forwarded-for')?.split(',').pop() ?? '').trim().slice(0, 64) || null : null,
+    ip: process.env.TRUST_PROXY === 'true' || process.env.VERCEL === '1' ? (requestHeader('x-real-ip') ?? requestHeader('x-forwarded-for')?.split(',').pop() ?? '').trim().slice(0, 64) || null : null,
   };
 }
 

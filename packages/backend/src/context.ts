@@ -67,7 +67,8 @@ const pending = new Set<Promise<unknown>>();
 
 /**
  * Runs work after the response without blocking it (AI agents, notifications).
- * The standalone server waits for pending work on shutdown.
+ * The standalone server waits for pending work on shutdown; on Vercel the
+ * function is kept alive until the work finishes (up to its time limit).
  */
 export function background(task: () => Promise<unknown>, label = 'background') {
   const p = (async () => {
@@ -78,6 +79,11 @@ export function background(task: () => Promise<unknown>, label = 'background') {
     .catch((e) => console.error(`[${label}] failed`, e))
     .finally(() => pending.delete(p));
   pending.add(p);
+  // On Vercel, keep the function running until the work finishes (as @vercel/functions' waitUntil does).
+  const vercel = (globalThis as Record<symbol, { get?: () => { waitUntil?: (p: Promise<unknown>) => void } | undefined } | undefined>)[
+    Symbol.for('@vercel/request-context')
+  ];
+  vercel?.get?.()?.waitUntil?.(p);
 }
 
 export async function drainBackground(timeoutMs = 30_000) {

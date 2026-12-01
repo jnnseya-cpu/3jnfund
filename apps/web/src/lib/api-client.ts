@@ -1,3 +1,4 @@
+import { hostTooLargeMessage, oversizeError } from "./upload-limit";
 // Client for the app's own API (/api/v1). Authentication uses an httpOnly
 // session cookie that the browser sends automatically.
 
@@ -25,6 +26,8 @@ export async function apiRequest<T = unknown>(
 ): Promise<T> {
   const url = `${API_BASE_URL}${path.startsWith("/") ? path : `/${path}`}`;
   const isForm = typeof FormData !== "undefined" && body instanceof FormData;
+  const oversize = oversizeError(body);
+  if (oversize) throw new ApiRequestError(oversize, 413, "TOO_LARGE");
 
   const res = await fetch(url, {
     method,
@@ -42,6 +45,7 @@ export async function apiRequest<T = unknown>(
       code = err?.code;
     } catch {
       // Non-JSON error body.
+      if (res.status === 413) message = hostTooLargeMessage();
     }
     throw new ApiRequestError(message, res.status, code);
   }

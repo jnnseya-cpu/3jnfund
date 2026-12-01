@@ -12,13 +12,15 @@ declare global {
 }
 
 function createPool() {
-  const connectionString = process.env.DATABASE_URL;
+  // POSTGRES_URL is what Vercel's database integrations set.
+  const connectionString = process.env.DATABASE_URL || process.env.POSTGRES_URL;
   if (!connectionString) {
-    throw new Error('DATABASE_URL is not set. See .env.example.');
+    throw new Error('DATABASE_URL is not set. See .env.example (on Vercel: Storage > connect a Postgres database).');
   }
   return new Pool({
     connectionString,
-    max: Number(process.env.DATABASE_POOL_MAX ?? 10),
+    // Serverless functions run many copies at once, so each keeps few connections.
+    max: Number(process.env.DATABASE_POOL_MAX ?? (process.env.VERCEL ? 3 : 10)),
     ssl: process.env.DATABASE_SSL === 'true' ? { rejectUnauthorized: false } : undefined,
   });
 }

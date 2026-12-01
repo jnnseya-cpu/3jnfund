@@ -2,7 +2,7 @@
 
 The live site is **https://3jncrowdfunding.com** (www.3jncrowdfunding.com redirects there).
 
-The platform runs as two services plus a database and an hourly job:
+The platform is a website, a backend, a database and a scheduled job. On Render and Docker the website and backend run as two services; on Vercel the website runs the backend inside itself:
 
 | Part | What it is | Public? |
 |---|---|---|
@@ -11,11 +11,46 @@ The platform runs as two services plus a database and an hourly job:
 | **database** | PostgreSQL 16. Uploaded files are stored in it too, so no disk is needed. | No |
 | **scheduler** | Calls the backend once an hour: closes raises, pays founders, refunds failed raises, runs royalty periods, refreshes exchange rates. | No |
 
-Two ready-made set-ups are included. Pick one.
+Three ready-made set-ups are included. Pick one.
 
 ---
 
-## Option A: Render (recommended, about 15 minutes)
+## Option A: Vercel (one project, about 10 minutes)
+
+On Vercel the website runs the backend inside itself, so there is a single project. The code is the same; only where it runs differs. Everything is configured in `apps/web/vercel.json`.
+
+1. Sign in at [vercel.com](https://vercel.com) with GitHub.
+2. **Add New › Project**, import the `3jnfund` repository.
+3. On the configuration screen:
+   - **Root Directory:** click **Edit** and choose `apps/web`. This is the only setting to change; the framework (Next.js) and the build commands come from `vercel.json`.
+   - **Environment Variables:** add
+
+     | Name | Value |
+     |---|---|
+     | `CRON_SECRET` | any long random text (protects the daily job) |
+     | `ANTHROPIC_API_KEY` (and/or `OPENAI_API_KEY`, `GEMINI_API_KEY`) | your AI key, for the AI tools and agents |
+     | `PAYMENTS_SIMULATE` | `true` only while trying it out without Stripe; remove for real payments |
+
+     Do **not** add `BACKEND_URL` on Vercel.
+4. Click **Deploy**. The first deployment stops with *"No database is connected"*: that is expected.
+5. Open the project › **Storage › Create Database › Neon (Postgres)** › create it and **connect it to this project** (all environments). This adds `DATABASE_URL` automatically.
+6. **Deployments ›** the latest one **› ⋯ › Redeploy.** The build now creates the database tables and the site goes live at `https://<project>.vercel.app`.
+7. Create your admin account from your computer, using the database address from **Storage › your database › .env.local** (`DATABASE_URL`):
+   ```bash
+   DATABASE_URL="<paste it here>" npm run create-admin -- --email you@example.com --name "Your Name"
+   ```
+   (Run `npm install` in a copy of the repository first.) The password is printed once.
+
+**Your domain:** **Settings › Domains**, add `3jncrowdfunding.com` and `www.3jncrowdfunding.com`, and add the DNS records Vercel shows (usually an A record `@` → `76.76.21.21` and a CNAME `www` → `cname.vercel-dns.com`; use exactly what Vercel displays). Vercel issues HTTPS automatically. The site address is already `https://3jncrowdfunding.com` in the code; to use another, set `NEXT_PUBLIC_BASE_URL` and redeploy.
+
+**What is different on Vercel**
+- **Uploads** are limited to about 4 MB each (a Vercel limit). The site says so before uploading; founders add videos as YouTube or Vimeo links.
+- **The scheduled job** runs once a day (06:07 UTC), the most Vercel's Hobby plan allows. On a Pro plan, change `"7 6 * * *"` in `apps/web/vercel.json` to `"7 * * * *"` for hourly.
+- **Long AI steps** can run up to 5 minutes per request on Hobby. If research steps time out, the Pro plan allows up to 13 minutes: raise `maxDuration` in `apps/web/src/app/api/[...path]/route.ts` to `800`.
+
+---
+
+## Option B: Render (two separate services, about 15 minutes)
 
 `render.yaml` creates all four parts from this repository.
 
@@ -58,7 +93,7 @@ To use a different address later, change `NEXT_PUBLIC_BASE_URL` on both jnfund-w
 
 ---
 
-## Option B: Docker (any server, Railway, Fly.io, or your own computer)
+## Option C: Docker (any server, Railway, Fly.io, or your own computer)
 
 The `Dockerfile` builds two images (`--target backend`, `--target web`). `docker-compose.yml` runs everything on one machine.
 
@@ -97,7 +132,7 @@ Deploy the two images as separate services and set:
 
 ## Payments (Stripe)
 
-1. In the Stripe dashboard, copy the secret key into `STRIPE_SECRET_KEY` on the backend.
+1. In the Stripe dashboard, copy the secret key into `STRIPE_SECRET_KEY` (on Vercel: the project's environment variables; on Render: jnfund-backend). Redeploy after changing environment variables.
 2. **Developers › Webhooks › Add endpoint:** `https://3jncrowdfunding.com/api/v1/stripe/webhook`. Copy its signing secret into `STRIPE_WEBHOOK_SECRET`.
 3. **Settings › Payments › Adaptive Pricing:** turn it on so investors can pay by card in their own currency. Amounts are still recorded in US dollars.
 4. Founders receive payouts through Stripe Connect: enable Connect in the Stripe dashboard.
@@ -109,4 +144,4 @@ Use test keys first. Once Stripe keys are set, `PAYMENTS_SIMULATE` is ignored.
 - **Sample data:** never run `npm run db:seed` on a live site.
 - **Exchange rates** refresh hourly from open.er-api.com. Staff can also set them with `PUT /api/v1/admin/fx`.
 - **Backups:** Render backs up paid databases daily. On your own server, back up the `db-data` volume (for example a nightly `pg_dump`).
-- **Updates:** push to the deployed branch. Render redeploys automatically; with Docker, run `git pull && docker compose up -d --build`. Migrations run on backend start.
+- **Updates:** push to the deployed branch. Vercel and Render redeploy automatically; with Docker, run `git pull && docker compose up -d --build`. Database migrations run on every deployment.

@@ -1,19 +1,33 @@
 import { backendUrl } from '@/lib/backend';
 
 /**
- * Forwards every /api/* request to the backend service (BACKEND_URL).
+ * Every /api/* request goes to the backend, in one of two ways:
  *
- * The browser only ever talks to this web app, so session cookies stay
- * first-party and no CORS is needed. Bodies are streamed both ways, so file
- * uploads, Stripe webhooks (raw body) and long AI requests pass through as-is.
+ * - BACKEND_URL set (local development, Render, Docker): forwarded over HTTP
+ *   to the separate backend service. Bodies are streamed both ways, so file
+ *   uploads, Stripe webhooks (raw body) and long AI requests pass through as-is.
+ * - BACKEND_URL not set (Vercel, one project): the backend's router runs in
+ *   this same function. The backend code is unchanged; only where it runs.
+ *
+ * Either way the browser only talks to this site, so session cookies stay
+ * first-party and no CORS is needed.
  */
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
-// AI research requests can run for several minutes.
-export const maxDuration = 900;
+// AI research requests can run for several minutes. 300 seconds is the most
+// Vercel's Hobby plan allows; on Pro it can be raised to 800.
+export const maxDuration = 300;
 
 // Connection-level headers that must not be forwarded.
 const HOP = ['connection', 'keep-alive', 'transfer-encoding', 'upgrade', 'proxy-connection', 'te', 'trailer', 'host'];
+
+async function handle(req: Request): Promise<Response> {
+  if (!process.env.BACKEND_URL) {
+    const { handleRequest } = await import('@3jn/backend/router');
+    return handleRequest(req);
+  }
+  return proxy(req);
+}
 
 async function proxy(req: Request): Promise<Response> {
   const url = new URL(req.url);
@@ -49,4 +63,4 @@ async function proxy(req: Request): Promise<Response> {
   return new Response(res.body, { status: res.status, statusText: res.statusText, headers: out });
 }
 
-export { proxy as GET, proxy as POST, proxy as PUT, proxy as PATCH, proxy as DELETE, proxy as HEAD, proxy as OPTIONS };
+export { handle as GET, handle as POST, handle as PUT, handle as PATCH, handle as DELETE, handle as HEAD, handle as OPTIONS };

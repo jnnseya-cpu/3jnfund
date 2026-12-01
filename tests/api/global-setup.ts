@@ -17,12 +17,8 @@ export async function setup() {
   await migrate(drizzle(pool), { migrationsFolder: './packages/backend/drizzle' });
   await pool.end();
 
-  // The API tests talk to the standalone backend service directly (built by `npm run test:api`).
-  server = spawn(process.execPath, ['packages/backend/dist/server.mjs'], {
-    env: {
+  const env = {
       ...process.env,
-      PORT: String(TEST_PORT),
-      HOST: '127.0.0.1',
       DATABASE_URL: TEST_DB,
       PAYMENTS_SIMULATE: 'true',
       AI_FAKE_PROVIDER_FILE: new URL('./ai-fixtures.json', import.meta.url).pathname,
@@ -35,7 +31,27 @@ export async function setup() {
       WELCOME_BONUS_ACU: '100',
       NODE_ENV: 'production',
       TRUST_PROXY: 'true',
-    },
+  };
+
+  // Single-service mode (as on Vercel): the website alone, running the backend inside it,
+  // serves the whole API on the test port. `npm run test:api:combined`.
+  if (process.env.API_TEST_TARGET === 'web') {
+    web = spawn('npx', ['next', 'start', '-p', String(TEST_PORT)], {
+      cwd: 'apps/web',
+      env: { ...env, BACKEND_URL: '' },
+      stdio: ['ignore', 'pipe', 'pipe'],
+      detached: true,
+    });
+    let combinedLog = '';
+    web.stdout?.on('data', (d) => (combinedLog += d));
+    web.stderr?.on('data', (d) => (combinedLog += d));
+    await waitFor(`http://localhost:${TEST_PORT}/api/v1/auth/me`, () => `Web app did not start. Did you run "npm run build:web"?\n${combinedLog}`);
+    return;
+  }
+
+  // The API tests talk to the standalone backend service directly (built by `npm run test:api`).
+  server = spawn(process.execPath, ['packages/backend/dist/server.mjs'], {
+    env: { ...env, PORT: String(TEST_PORT), HOST: '127.0.0.1' },
     stdio: ['ignore', 'pipe', 'pipe'],
     detached: true,
   });

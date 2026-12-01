@@ -20,6 +20,15 @@ export class BackendError extends Error {
   }
 }
 
+/** Without BACKEND_URL (single-service hosts such as Vercel) the backend runs in this process. */
+async function call(path: string, headers: Record<string, string>): Promise<Response> {
+  if (!process.env.BACKEND_URL) {
+    const { handleRequest } = await import('@3jn/backend/router');
+    return handleRequest(new Request(`http://localhost/api${path}`, { headers }));
+  }
+  return fetch(`${backendUrl()}/api${path}`, { headers, cache: 'no-store' });
+}
+
 /**
  * GET a backend API path (e.g. `/v1/projects?limit=60`) as the signed-in
  * visitor: their cookies are forwarded so drafts stay visible to owners.
@@ -34,7 +43,7 @@ export async function backendGet<T>(path: string, opts: { asVisitor?: boolean } 
     const ip = h.get('x-forwarded-for');
     if (ip) forward['x-forwarded-for'] = ip;
   }
-  const res = await fetch(`${backendUrl()}/api${path}`, { headers: forward, cache: 'no-store' });
+  const res = await call(path, forward);
   if (res.status === 404) return null;
   if (!res.ok) throw new BackendError(res.status, `Backend ${path} returned ${res.status}`);
   return (await res.json()) as T;

@@ -53,12 +53,13 @@ Optional local sample data (never on a live site): `npm run db:seed`. Demo accou
 | `npm run lint` | Lints all three packages, including the boundary rules |
 | `npm test` | Frontend and repository tests |
 | `npm run test:unit` | Backend and shared unit tests |
+| `npm run test:api:combined` | The same tests against the website alone, running the backend inside it (as on Vercel) |
 | `npm run test:api` | End-to-end tests against both services (needs PostgreSQL and a prior `npm run build:web`; builds the backend itself) |
 | `npm run db:generate` / `db:migrate` / `db:seed` | Database migrations and sample data |
 
 ## Deploying
 
-Ready-made set-ups for [Render](render.yaml) (one-click Blueprint) and [Docker](docker-compose.yml) (any server, or `docker compose up` locally). Step by step: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+Ready-made set-ups for [Vercel](apps/web/vercel.json) (one project; the website runs the backend inside itself), [Render](render.yaml) (one-click Blueprint, two services) and [Docker](docker-compose.yml) (any server, or `docker compose up` locally). Step by step: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Configuration
 

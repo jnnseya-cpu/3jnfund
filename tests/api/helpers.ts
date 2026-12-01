@@ -2,7 +2,7 @@ import { Pool } from 'pg';
 
 export const BASE = 'http://localhost:3100';
 /** The web app, which serves pages and forwards /api/* to the backend at BASE. */
-export const WEB = 'http://localhost:3101';
+export const WEB = process.env.API_TEST_TARGET === 'web' ? BASE : 'http://localhost:3101';
 export const TEST_DB = process.env.TEST_DATABASE_URL ?? 'postgres://jnfund:jnfund_dev@localhost:5432/jnfund_test';
 
 /** Minimal cookie-aware HTTP client acting like one browser. */

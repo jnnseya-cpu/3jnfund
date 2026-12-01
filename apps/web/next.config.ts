@@ -21,6 +21,11 @@ const nextConfig: NextConfig = {
   // The shared package lives outside this app and is compiled with it.
   experimental: { externalDir: true },
   outputFileTracingRoot: repoRoot,
+  // When the backend runs inside this app (Vercel), load this one at runtime
+  // instead of bundling it (its loader hooks are not webpack-compatible).
+  serverExternalPackages: ['handlebars'],
+  // Vercel rejects request bodies over 4.5 MB, so uploads are checked in the browser first.
+  env: { NEXT_PUBLIC_UPLOAD_LIMIT_MB: process.env.VERCEL ? '4' : '' },
   // One address for the site: www.3jncrowdfunding.com sends visitors to 3jncrowdfunding.com.
   async redirects() {
     return [{ source: '/:path*', has: [{ type: 'host', value: `www.${PRODUCTION_DOMAIN}` }], destination: `https://${PRODUCTION_DOMAIN}/:path*`, permanent: true }];

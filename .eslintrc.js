@@ -3,7 +3,8 @@
  * package boundaries:
  *   packages/shared   pure rules and types: no backend, web, React or Next imports
  *   packages/backend  server code: never imports the web app
- *   apps/web          UI: never imports backend code; it calls the backend service over HTTP
+ *   apps/web          UI: never imports backend code; it calls the backend over HTTP
+ *                     (only app/api/[...path] and lib/backend.ts may load the backend router, for single-service hosts)
  */
 module.exports = {
   root: true,
@@ -41,6 +42,13 @@ module.exports = {
       files: ['apps/web/**/*.{ts,tsx}'],
       rules: {
         'no-restricted-imports': ['error', { patterns: [{ group: ['@3jn/backend', '@3jn/backend/*', '**/packages/backend/**'], message: 'The web app must not import backend code. Call the backend API (fetch /api/... or backendGet from @/lib/backend).' }] }],
+      },
+    },
+    {
+      // The /api route may load the backend's router, to run it in-process on single-service hosts (Vercel).
+      files: ['apps/web/src/app/api/*/route.ts', 'apps/web/src/lib/backend.ts'],
+      rules: {
+        'no-restricted-imports': ['error', { patterns: [{ group: ['@3jn/backend', '@3jn/backend/*', '!@3jn/backend/router', '**/packages/backend/**'], message: 'Only @3jn/backend/router may be loaded here.' }] }],
       },
     },
   ],
