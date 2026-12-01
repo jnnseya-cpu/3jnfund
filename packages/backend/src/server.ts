@@ -1,22 +1,13 @@
+import './load-env';
 /**
  * The 3JN Fund backend as a standalone HTTP server. It serves the JSON API under
  * /api (handlers in src/routes) and nothing else. The website (apps/web) talks
  * to it over HTTP. Start with `npm run dev` / `npm start` in this package.
  */
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { Readable } from 'node:stream';
-import { parse } from 'dotenv';
 import { ROUTES } from './routes/manifest';
 import { drainBackground } from './context';
-
-// Local development: read the repository's .env.local. Real environment variables always win.
-for (const file of ['../../.env.local', '../../.env']) {
-  const full = resolve(process.cwd(), file);
-  if (!existsSync(full)) continue;
-  for (const [k, v] of Object.entries(parse(readFileSync(full)))) if (process.env[k] === undefined) process.env[k] = v;
-}
 
 type Handler = (req: Request, ctx: { params: Promise<Record<string, string | string[]>> }) => Promise<Response>;
 type Segment = { kind: 'static'; value: string } | { kind: 'param'; name: string } | { kind: 'rest'; name: string };

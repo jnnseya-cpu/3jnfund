@@ -1,0 +1,81 @@
+# Runs the whole platform on one machine: database, backend, website and the
+# hourly scheduled job.
+#
+#   cp .env.example .env      # add keys if you have them (optional)
+#   docker compose up --build
+#   open http://localhost:3000
+#
+# Then create your admin account:
+#   docker compose exec backend npm run create-admin -- --email you@example.com --name "Your Name"
+#
+# For a server on the internet, put HTTPS in front of port 3000 (e.g. Caddy),
+# set SITE_URL to that address and remove INSECURE_COOKIES.
+
+x-node-env: &node-env
+  NODE_ENV: production
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: jnfund
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-jnfund_local}
+      POSTGRES_DB: jnfund
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jnfund"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  backend:
+    build: { context: ., target: backend }
+    depends_on:
+      db: { condition: service_healthy }
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *node-env
+      DATABASE_URL: postgres://jnfund:${POSTGRES_PASSWORD:-jnfund_local}@db:5432/jnfund
+      NEXT_PUBLIC_BASE_URL: ${SITE_URL:-http://localhost:3000}
+      CRON_SECRET: ${CRON_SECRET:-change-me-local-only}
+      TRUST_PROXY: "true"
+      # Without Stripe keys, payments are confirmed instantly (local trials only).
+      PAYMENTS_SIMULATE: ${PAYMENTS_SIMULATE:-true}
+      # Lets sign-in work over plain http://localhost. Remove behind HTTPS.
+      INSECURE_COOKIES: ${INSECURE_COOKIES:-true}
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      target: web
+      args:
+        NEXT_PUBLIC_BASE_URL: ${SITE_URL:-http://localhost:3000}
+    depends_on:
+      backend: { condition: service_healthy }
+    environment:
+      <<: *node-env
+      BACKEND_URL: http://backend:4000
+    ports:
+      - "3000:3000"
+    restart: unless-stopped
+
+  scheduler:
+    image: node:22-bookworm-slim
+    depends_on:
+      backend: { condition: service_healthy }
+    volumes:
+      - ./scripts/run-scheduler.mjs:/run-scheduler.mjs:ro
+    environment:
+      BACKEND_URL: http://backend:4000
+      CRON_SECRET: ${CRON_SECRET:-change-me-local-only}
+    # Runs the scheduled job every hour; retries after 5 minutes if a run fails.
+    command: ["sh", "-c", "while true; do if node /run-scheduler.mjs; then sleep 3600; else sleep 300; fi; done"]
+    restart: unless-stopped
+
+volumes:
+  db-data:

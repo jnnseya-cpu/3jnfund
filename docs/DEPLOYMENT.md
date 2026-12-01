@@ -1,0 +1,95 @@
+# Deploying 3JN Fund
+
+The platform runs as two services plus a database and an hourly job:
+
+| Part | What it is | Public? |
+|---|---|---|
+| **web** (`apps/web`) | The website. Forwards every `/api/*` request to the backend. | Yes: this is the site address |
+| **backend** (`packages/backend`) | The API: accounts, payments, AI, raises, royalties. | No: only the website and the scheduler talk to it |
+| **database** | PostgreSQL 16. Uploaded files are stored in it too, so no disk is needed. | No |
+| **scheduler** | Calls the backend once an hour: closes raises, pays founders, refunds failed raises, runs royalty periods, refreshes exchange rates. | No |
+
+Two ready-made set-ups are included. Pick one.
+
+---
+
+## Option A: Render (recommended, about 15 minutes)
+
+`render.yaml` creates all four parts from this repository.
+
+1. Sign in at [render.com](https://render.com) and connect your GitHub account.
+2. **New › Blueprint**, choose the `3jnfund` repository and the branch to deploy.
+3. Render asks for these values:
+
+   | Setting | Where | What to enter |
+   |---|---|---|
+   | `NEXT_PUBLIC_BASE_URL` | jnfund-web **and** jnfund-backend | The site address. Use `https://jnfund-web.onrender.com` to start (Render shows the exact address); change it later if you add your own domain. Use the same value in both places. |
+   | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | jnfund-backend | Leave empty for now. Investing then shows "not available yet". |
+   | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` | jnfund-backend | At least one, for the AI tools and agents. Others can stay empty. |
+
+4. **Apply.** The first build takes a few minutes. The backend applies the database migrations every time it starts.
+5. Create your admin account: open **jnfund-backend › Shell** and run
+   ```bash
+   npm run create-admin -- --email you@example.com --name "Your Name"
+   ```
+   The password is printed once. Sign in at the site address.
+
+**Cost:** the Blueprint uses Render's smallest paid plans (Starter services, Basic 256 MB database, Starter cron job). Check Render's pricing page for current prices; plans can be changed per service in `render.yaml` or the dashboard.
+
+### Your own domain
+In **jnfund-web › Settings › Custom Domains**, add the domain and follow the DNS instructions. Then set `NEXT_PUBLIC_BASE_URL` to `https://your-domain` on both jnfund-web and jnfund-backend, and redeploy jnfund-web (the address is built into the pages).
+
+---
+
+## Option B: Docker (any server, Railway, Fly.io, or your own computer)
+
+The `Dockerfile` builds two images (`--target backend`, `--target web`). `docker-compose.yml` runs everything on one machine.
+
+### Try it on your computer
+```bash
+docker compose up --build
+```
+Open http://localhost:3000. Create your admin account:
+```bash
+docker compose exec backend npm run create-admin -- --email you@example.com --name "Your Name"
+```
+This local set-up confirms payments without charging (`PAYMENTS_SIMULATE`) and allows sign-in over plain `http://` (`INSECURE_COOKIES`). Keys can go in a `.env` file next to `docker-compose.yml` (copy `.env.example`); never commit it.
+
+### On a server
+1. Put HTTPS in front of port 3000 (for example [Caddy](https://caddyserver.com): `reverse_proxy localhost:3000`).
+2. Create a `.env` file:
+   ```bash
+   SITE_URL=https://your-domain
+   POSTGRES_PASSWORD=<a long random password>
+   CRON_SECRET=<a long random string>
+   PAYMENTS_SIMULATE=false
+   INSECURE_COOKIES=false
+   STRIPE_SECRET_KEY=...
+   STRIPE_WEBHOOK_SECRET=...
+   ANTHROPIC_API_KEY=...
+   ```
+3. `docker compose up -d --build`
+
+### On another platform
+Deploy the two images as separate services and set:
+- **backend:** `DATABASE_URL`, `CRON_SECRET`, `NEXT_PUBLIC_BASE_URL`, `TRUST_PROXY=true`, plus Stripe and AI keys. Add `DATABASE_SSL=true` if the database requires SSL. Listens on `PORT` (default 4000); health check `GET /healthz`.
+- **web:** `BACKEND_URL` (the backend's private address, e.g. `http://backend:4000`; a bare `host:port` also works). Build with `--build-arg NEXT_PUBLIC_BASE_URL=https://your-domain`.
+- **scheduler:** run `node scripts/run-scheduler.mjs` hourly with `BACKEND_URL` and `CRON_SECRET`.
+
+---
+
+## Payments (Stripe)
+
+1. In the Stripe dashboard, copy the secret key into `STRIPE_SECRET_KEY` on the backend.
+2. **Developers › Webhooks › Add endpoint:** `https://<site address>/api/v1/stripe/webhook`. Copy its signing secret into `STRIPE_WEBHOOK_SECRET`.
+3. **Settings › Payments › Adaptive Pricing:** turn it on so investors can pay by card in their own currency. Amounts are still recorded in US dollars.
+4. Founders receive payouts through Stripe Connect: enable Connect in the Stripe dashboard.
+
+Use test keys first. Once Stripe keys are set, `PAYMENTS_SIMULATE` is ignored.
+
+## After going live
+
+- **Sample data:** never run `npm run db:seed` on a live site.
+- **Exchange rates** refresh hourly from open.er-api.com. Staff can also set them with `PUT /api/v1/admin/fx`.
+- **Backups:** Render backs up paid databases daily. On your own server, back up the `db-data` volume (for example a nightly `pg_dump`).
+- **Updates:** push to the deployed branch. Render redeploys automatically; with Docker, run `git pull && docker compose up -d --build`. Migrations run on backend start.

@@ -8,7 +8,11 @@ import { cookies, headers } from 'next/headers';
  * backend's HTTP API, and the browser reaches the same API through the
  * `/api/*` rewrite in next.config.ts.
  */
-export const backendUrl = () => (process.env.BACKEND_URL || 'http://localhost:4000').replace(/\/+$/, '');
+export const backendUrl = () => {
+  const raw = (process.env.BACKEND_URL || 'http://localhost:4000').trim().replace(/\/+$/, '');
+  // Hosts often give a private address as host:port (e.g. Render's "jnfund-backend:10000").
+  return /^https?:\/\//i.test(raw) ? raw : `http://${raw}`;
+};
 
 export class BackendError extends Error {
   constructor(public status: number, message: string) {

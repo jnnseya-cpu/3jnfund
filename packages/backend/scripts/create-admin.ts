@@ -3,6 +3,7 @@
  *   npm run create-admin -- --email you@company.com --name "Your Name" [--role SUPER_ADMIN]
  * A strong random password is generated and printed once unless ADMIN_PASSWORD is set.
  */
+import '../src/load-env';
 import { randomBytes, scrypt as _scrypt } from 'node:crypto';
 import { promisify } from 'node:util';
 import { Pool } from 'pg';

@@ -1,0 +1,103 @@
+# 3JN Fund on Render (https://render.com/docs/blueprint-spec)
+#
+# One Blueprint creates everything:
+#   jnfund-db         PostgreSQL database
+#   jnfund-backend    API service (private network only; the browser never calls it directly)
+#   jnfund-web        Website; forwards /api/* to the backend
+#   jnfund-scheduler  Hourly job: closes raises, pays founders, refunds, royalties, exchange rates
+#
+# Render: New > Blueprint > pick this repository. You are asked for the values
+# marked `sync: false`. Secrets are entered there, never committed.
+# Full steps: docs/DEPLOYMENT.md
+
+databases:
+  - name: jnfund-db
+    databaseName: jnfund
+    user: jnfund
+    plan: basic-256mb
+    postgresMajorVersion: "16"
+    ipAllowList: [] # Reachable only from your Render services.
+
+services:
+  - type: pserv # Private service: not exposed to the internet.
+    name: jnfund-backend
+    runtime: node
+    plan: starter
+    buildCommand: npm ci --include=dev && npm run build:backend
+    # Migrations run before each start, so a new version never meets an old schema.
+    startCommand: npm run db:migrate && npm run start:backend
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "4000"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: jnfund-db
+          property: connectionString
+      - key: CRON_SECRET
+        generateValue: true
+      # Requests arrive through the website, which forwards the visitor's address.
+      - key: TRUST_PROXY
+        value: "true"
+      # The public site address, used for payment return links (same value as on jnfund-web).
+      - key: NEXT_PUBLIC_BASE_URL
+        sync: false
+      # Payments. Leave empty until ready: investing then shows "not available yet".
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      # AI providers: at least one for the AI tools and agents.
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+
+  - type: web
+    name: jnfund-web
+    runtime: node
+    plan: starter
+    buildCommand: npm ci --include=dev && npm run build:web
+    startCommand: npm run start:web
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      # Private address of the backend (host:port on Render's private network).
+      - key: BACKEND_URL
+        fromService:
+          type: pserv
+          name: jnfund-backend
+          property: hostport
+      # The public site address, e.g. https://jnfund-web.onrender.com or your own domain.
+      # Built into the pages, so redeploy after changing it.
+      - key: NEXT_PUBLIC_BASE_URL
+        sync: false
+
+  - type: cron
+    name: jnfund-scheduler
+    runtime: node
+    plan: starter
+    schedule: "7 * * * *" # Every hour, at 7 minutes past.
+    buildCommand: "true"
+    startCommand: node scripts/run-scheduler.mjs
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: BACKEND_URL
+        fromService:
+          type: pserv
+          name: jnfund-backend
+          property: hostport
+      - key: CRON_SECRET
+        fromService:
+          type: pserv
+          name: jnfund-backend
+          envVarKey: CRON_SECRET

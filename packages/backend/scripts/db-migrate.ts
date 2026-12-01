@@ -1,4 +1,5 @@
 /* Applies pending SQL migrations from ./drizzle. Usage: npm run db:migrate */
+import '../src/load-env';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';

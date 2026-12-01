@@ -1,0 +1,12 @@
+**/node_modules
+**/.next
+packages/backend/dist
+.git
+.github
+.env
+.env.*
+!.env.example
+coverage
+tests
+*.log
+tsconfig.tsbuildinfo

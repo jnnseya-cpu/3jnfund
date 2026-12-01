@@ -7,6 +7,7 @@
  *
  *   npm run db:seed
  */
+import '../src/load-env';
 import { addMonths, allocatePeriod, periodBounds } from '@3jn/shared/royalty-math';
 import { randomBytes, scrypt as _scrypt } from 'node:crypto';
 import { promisify } from 'node:util';

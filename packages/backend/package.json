@@ -9,9 +9,9 @@
     "build": "node scripts/gen-routes.mjs && esbuild src/server.ts --bundle --platform=node --target=node20 --format=esm --outfile=dist/server.mjs --packages=external --alias:server-only=./src/server-only-stub.ts --tsconfig=tsconfig.json --banner:js=\"import { createRequire } from 'module'; const require = createRequire(import.meta.url);\"",
     "start": "node dist/server.mjs",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "tsx --env-file=../../.env.local scripts/db-migrate.ts",
-    "db:seed": "tsx --env-file=../../.env.local scripts/db-seed.ts",
-    "create-admin": "tsx --env-file=../../.env.local scripts/create-admin.ts"
+    "db:migrate": "tsx scripts/db-migrate.ts",
+    "db:seed": "tsx scripts/db-seed.ts",
+    "create-admin": "tsx scripts/create-admin.ts"
   },
   "dependencies": {
     "@3jn/shared": "*"

@@ -57,6 +57,8 @@ Two processes, deployable separately (or on one host):
 
 The browser only ever talks to the web service, so session cookies stay first-party and no CORS setup is needed; the web service forwards `x-forwarded-host` so the backend's cross-site check still compares against the host the browser used. The backend can be kept on a private network. Run migrations (`npm run db:migrate`) before starting a new backend version. `GET /healthz` on the backend is a liveness probe; on shutdown it stops accepting requests and finishes in-flight background work (agents, copilot steps) before exiting.
 
+Ready-made deployment files: `render.yaml` (Render Blueprint) and `Dockerfile` + `docker-compose.yml`; see [DEPLOYMENT.md](DEPLOYMENT.md).
+
 Runtime needs: PostgreSQL, a scheduler calling `/api/v1/agents/cron` with `CRON_SECRET`, Stripe keys for real payments, and at least one AI provider key for the agents. Configuration is read from the environment, or locally from the repository root `.env.local`.
 
 ## Money flows
