@@ -294,9 +294,9 @@ export function LuxClosing() {
 }
 
 const footerCols = [
-  { title: 'Platform', links: [['Opportunities', '/projects'], ['How it works', '/how-it-works'], ['Raise capital', '/signup?role=owner'], ['Pricing', '/pricing']] },
+  { title: 'Platform', links: [['Opportunities', '/projects'], ['How it works', '/how-it-works'], ['Raise capital', '/signup?role=owner'], ['Fees', '/fee-policy']] },
   { title: 'Company', links: [['About', '/about'], ['Learn', '/learn'], ['Journal', '/blog'], ['Contact', '/contact']] },
-  { title: 'Legal', links: [['Terms', '/terms'], ['Privacy', '/privacy'], ['Fee policy', '/fee-policy'], ['Risk warning', '/risks']] },
+  { title: 'Legal', links: [['Terms', '/terms'], ['Privacy', '/privacy'], ['Risk warning', '/risks']] },
 ];
 
 export function LuxFooter() {

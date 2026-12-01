@@ -43,7 +43,7 @@ export default function IncomePage() {
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
         <StatTile label="Received" value={formatMinor(sum('paidMinor'), cur)} note="Cash paid to you" accent="var(--viz-6)" />
         <StatTile label="On its way" value={formatMinor(sum('pendingMinor'), cur)} note="Approved, being sent" accent="var(--viz-1)" />
         <StatTile label="Carried forward" value={formatMinor(sum('carriedMinor'), cur)} note="Under £1, paid with a later payment" accent="var(--viz-7)" />
@@ -71,15 +71,15 @@ export default function IncomePage() {
                   <ProgressBar pct={pct} color="var(--viz-2)" />
                 </div>
               )}
-              <table className="tnum mt-5 w-full text-sm">
+              <table className="stack-sm tnum mt-5 w-full text-sm">
                 <thead className="text-left text-xs text-[hsl(var(--lux-muted))]"><tr className="border-b hairline"><th className="py-2">Period</th><th>Ended</th><th>Status</th><th className="text-right">Amount</th></tr></thead>
                 <tbody>
                   {h.payments.map((p, i) => (
                     <tr key={i} className="border-b hairline last:border-0">
-                      <td className="py-2.5">{p.period}</td>
-                      <td>{fmtDate(p.periodEnd)}</td>
-                      <td className={cn('text-xs font-semibold', PAYMENT_STATUS[p.status]?.cls)}>{PAYMENT_STATUS[p.status]?.label ?? p.status}{p.paidAt && ` · ${fmtDate(p.paidAt)}`}</td>
-                      <td className="text-right font-semibold">{formatMinor(p.amountMinor, h.currency)}</td>
+                      <td data-l="Period" className="py-2.5">{p.period}</td>
+                      <td data-l="Ended">{fmtDate(p.periodEnd)}</td>
+                      <td data-l="Status" className={cn('text-xs font-semibold', PAYMENT_STATUS[p.status]?.cls)}>{PAYMENT_STATUS[p.status]?.label ?? p.status}{p.paidAt && ` · ${fmtDate(p.paidAt)}`}</td>
+                      <td data-l="Amount" className="text-right font-semibold">{formatMinor(p.amountMinor, h.currency)}</td>
                     </tr>
                   ))}
                 </tbody>

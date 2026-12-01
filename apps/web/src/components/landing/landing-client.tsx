@@ -37,7 +37,7 @@ export function LandingClient({
           />
           <div className="mt-10">
             {hasDeals ? (
-              <Marketplace initialProjects={projects} facets={facets} filters={filters} onFiltersChange={setFilters} />
+              <Marketplace initialProjects={projects} facets={facets} filters={filters} onFiltersChange={setFilters} mobileCarousel />
             ) : (
               <div className="panel p-12 text-center">
                 <p className="font-display text-3xl">The first deals are being reviewed.</p>

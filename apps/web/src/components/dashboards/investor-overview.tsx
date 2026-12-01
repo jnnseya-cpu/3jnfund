@@ -8,7 +8,7 @@ import { useAuth } from '@/lib/auth';
 import { AreaLine, BarList, DEAL_COLORS, Donut, Legend, StatTile, formatMoney } from '@/components/charts';
 import { RiskBadge, RISK_META } from '@/components/risk';
 import { ProjectCard } from '@/components/landing/marketplace';
-import { dealTypeLabel } from '@3jn/shared/project-options';
+import { DEAL_TYPES, dealTypeLabel } from '@3jn/shared/project-options';
 import type { Project, ProjectRisk, RiskLevel } from '@3jn/shared/types';
 
 type Data = {
@@ -41,7 +41,7 @@ export function InvestorOverview() {
   if (error) return <p className="text-[#ff8a8a]">{error}</p>;
   if (!d) return <div className="flex h-64 items-center justify-center"><Loader2 className="animate-spin" /></div>;
   const money = (v: number, compact = false) => formatMoney(v, d.currency, compact);
-  const typeData = d.byType.map((t) => ({ key: t.key, label: dealTypeLabel(t.key), value: t.amount, color: DEAL_COLORS[t.key] ?? 'var(--viz-7)' }));
+  const typeData = d.byType.map((t) => ({ key: t.key, label: DEAL_TYPES.find((d) => d.value === t.key)?.short ?? dealTypeLabel(t.key), value: t.amount, color: DEAL_COLORS[t.key] ?? 'var(--viz-7)' }));
 
   return (
     <div className="space-y-6">
@@ -64,7 +64,7 @@ export function InvestorOverview() {
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatTile label="Total invested" value={money(d.totals.invested)} note={`Plus ${money(d.totals.feesPaid)} processing fees`} accent="var(--viz-1)" />
         <StatTile label="Companies backed" value={d.totals.holdings} note={`${d.totals.liveRaises} still raising · ${d.totals.fundedRaises} funded`} accent="var(--viz-3)" />
         <StatTile label="Refunded" value={money(d.totals.refunded)} note="From raises that missed their minimum" accent="var(--viz-7)" />
@@ -128,7 +128,7 @@ export function InvestorOverview() {
           <div className="panel overflow-hidden">
             <h2 className="p-6 pb-3 text-lg font-bold">Your investments</h2>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[720px] text-sm">
+              <table className="stack-sm w-full min-w-[720px] text-sm">
                 <thead className="text-left text-xs text-[hsl(var(--lux-muted))]">
                   <tr className="border-b hairline">
                     <th className="px-6 py-3 font-semibold">Company</th><th className="px-3 py-3 font-semibold">Deal</th><th className="px-3 py-3 font-semibold">Risk</th>
@@ -140,12 +140,12 @@ export function InvestorOverview() {
                     const s = statusText(h);
                     return (
                       <tr key={h.id} className="border-b hairline last:border-0 hover:bg-white/[0.02]">
-                        <td className="px-6 py-3.5"><Link href={`/projects/${h.slug}`} className="font-semibold hover:underline">{h.projectTitle}</Link><p className="text-xs text-[hsl(var(--lux-faint))]">{new Date(h.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</p></td>
-                        <td className="px-3 py-3.5"><span className="inline-flex items-center gap-2"><span className="h-2 w-2 rounded-full" style={{ background: DEAL_COLORS[h.type] }} />{dealTypeLabel(h.type)}</span></td>
-                        <td className="px-3 py-3.5"><RiskBadge risk={h.risk ?? undefined} /></td>
-                        <td className="tnum px-3 py-3.5 text-right font-semibold">{money(h.amount)}</td>
-                        <td className="tnum px-3 py-3.5 text-right text-[hsl(var(--lux-muted))]">{h.equityPct ? `${h.equityPct.toFixed(3)}%` : '—'}</td>
-                        <td className="px-6 py-3.5"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${s.cls}`}>{s.text}</span></td>
+                        <td className="full px-6 py-3.5"><Link href={`/projects/${h.slug}`} className="font-semibold hover:underline">{h.projectTitle}</Link><p className="text-xs text-[hsl(var(--lux-faint))]">{new Date(h.date).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</p></td>
+                        <td data-l="Deal" className="px-3 py-3.5"><span className="inline-flex items-center gap-2"><span className="h-2 w-2 shrink-0 rounded-full" style={{ background: DEAL_COLORS[h.type] }} />{DEAL_TYPES.find((d) => d.value === h.type)?.short ?? dealTypeLabel(h.type)}</span></td>
+                        <td data-l="Risk" className="px-3 py-3.5"><RiskBadge risk={h.risk ?? undefined} /></td>
+                        <td data-l="Invested" className="tnum px-3 py-3.5 text-right font-semibold">{money(h.amount)}</td>
+                        <td data-l="Stake" className="tnum px-3 py-3.5 text-right text-[hsl(var(--lux-muted))]">{h.equityPct ? `${h.equityPct.toFixed(3)}%` : '—'}</td>
+                        <td data-l="Status" className="px-6 py-3.5"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${s.cls}`}>{s.text}</span></td>
                       </tr>
                     );
                   })}

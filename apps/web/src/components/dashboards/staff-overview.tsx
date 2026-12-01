@@ -55,7 +55,7 @@ export function StaffOverview() {
         <Link href="/dashboard/admin/ai" className="btn-gold self-start"><Bot size={16} /> AI Control Centre</Link>
       </header>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatTile label="Invested (all time)" value={formatMoney(t.totalInvestmentVolume, 'GBP', true)} note={`${t.investmentCount.toLocaleString('en-GB')} paid investments`} accent="var(--viz-1)" />
         <StatTile label="Users" value={t.totalUsers.toLocaleString('en-GB')} note={`${t.totalInvestors} investors · ${t.totalProjectOwners} founders`} accent="var(--viz-3)" />
         <StatTile label="Live raises" value={t.liveProjects} note={`${t.fundedProjects} funded · ${t.pendingProjects} in review`} accent="var(--viz-2)" />

@@ -1,81 +1,46 @@
-import Header from "@/components/header";
-import Footer from "@/components/footer";
-import { MissionStatement } from "@/components/mission-statement";
-import { TeamSection } from "@/components/team-section";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Brain, Cpu, Database, Network, ShieldCheck, Zap } from "lucide-react";
+import type { Metadata } from 'next';
+import { Block, CallToAction, ContentPage } from '@/components/landing/content-page';
 
-/**
- * @fileOverview Institutional OS Identity Page V46.
- * Redefined as the Intelligence Infrastructure Operating System.
- */
+export const metadata: Metadata = {
+  title: 'About | 3JN Fund',
+  description: '3JN Fund connects investors with growing businesses across Africa, South Asia, South America and diaspora communities, through equity and revenue-share crowdfunding.',
+};
+
+const PRINCIPLES: [string, string][] = [
+  ['Founders keep control', 'Equity raises leave the founder with at least 51%, and no single investor can own more than 2.5%.'],
+  ['Every fee shown first', 'Investors see the 2% fee before paying. Founders pay 5% only if their raise succeeds.'],
+  ['Checked before listed', 'Identity checks for everyone, and an AI review and risk assessment for every opportunity, with people deciding anything unclear.'],
+  ['Money handled by rules', 'Raises close automatically: successful ones pay out, failed ones refund everyone in full.'],
+];
 
 export default function AboutPage() {
   return (
-    <div className="flex flex-col min-h-screen bg-background">
-      <Header />
-      <main className="flex-grow">
-        <section className="py-24 md:py-40 bg-[#020617] text-white relative overflow-hidden">
-          <div className="scanning-line absolute inset-0 opacity-10 pointer-events-none"></div>
-          <div className="container mx-auto px-6 text-center relative z-10 space-y-6">
-            <h1 className="text-6xl md:text-8xl font-bold font-headline leading-none">
-              The AI <br /><span className="text-primary">for Global Innovation</span>
-            </h1>
-            <p className="text-lg md:text-2xl text-white/60 font-bold max-w-4xl mx-auto leading-relaxed">
-              3JN Fund is the live intelligence infrastructure operating system designed to bridge the gap between capital and visionary projects through agentic AI and predictive diligence.
-            </p>
-          </div>
-        </section>
+    <ContentPage
+      eyebrow="About"
+      title="Capital for real businesses, from people everywhere."
+      intro="3JN Fund lets anyone back growing businesses, especially across Africa, South Asia, South America and diaspora communities, by owning shares or sharing in their revenue."
+    >
+      <Block title="Why we exist">
+        <div className="space-y-4 text-lg leading-relaxed text-[hsl(var(--lux-text)/0.86)]">
+          <p>Good businesses in fast-growing markets often cannot reach the investors who would back them, and many people who want to invest in those markets have no way in.</p>
+          <p>We make both sides possible on one platform, with the checks, clear terms and records that cross-border investing needs.</p>
+        </div>
+      </Block>
 
-        <section className="py-24 md:py-32 bg-card">
-            <div className="container mx-auto px-6">
-                <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
-                    {[
-                        { icon: Brain, title: "Central Brain", desc: "Acting as the live decision engine for every user action and business process." },
-                        { icon: Cpu, title: "Agentic Execution", desc: "Specialized AI agents orchestrating strategy, workflow, and compliance protocols." },
-                        { icon: Database, title: "Stratified Memory", desc: "Maintaining User, Workspace, Process, and AI memory levels." },
-                        { icon: Network, title: "Live Infrastructure", desc: "A connected ecosystem that replaces fragmented tools with unified intelligence OS." }
-                    ].map((item, i) => (
-                        <Card key={i} className="border-primary/10 hover:border-primary/40 shadow-xl transition-all group">
-                            <CardHeader className="bg-secondary/10 border-b">
-                                <item.icon className="h-10 w-10 text-primary mb-2 group-hover:scale-110 transition-transform" />
-                                <CardTitle className="text-base font-bold">{item.title}</CardTitle>
-                            </CardHeader>
-                            <CardContent className="pt-6">
-                                <p className="text-xs font-bold text-muted-foreground leading-relaxed">{item.desc}</p>
-                            </CardContent>
-                        </Card>
-                    ))}
-                </div>
+      <Block title="How we work">
+        <div className="grid gap-3 sm:grid-cols-2">
+          {PRINCIPLES.map(([k, v]) => (
+            <div key={k} className="panel p-5">
+              <p className="font-bold">{k}</p>
+              <p className="mt-1 text-sm leading-relaxed text-[hsl(var(--lux-muted))]">{v}</p>
             </div>
-        </section>
+          ))}
+        </div>
+      </Block>
 
-        <section className="py-24 bg-[#020617] text-white">
-            <div className="container mx-auto px-6 flex flex-col md:flex-row items-center gap-20">
-                <div className="flex-1 space-y-8">
-                    <div className="inline-flex items-center gap-3 px-3 py-1 bg-primary text-primary-foreground font-bold text-xs">Goal: 100% SUCCESS</div>
-                    <h2 className="text-4xl md:text-5xl font-bold leading-tight">Capitalization without displacement.</h2>
-                    <p className="text-base font-medium opacity-60 leading-loose">
-                        We developed the 3JN Smart Founder Protection Model™ to solve the existential threat of crowdfunding: founder dilution. Our OS ensures you raise the capital you need while retaining the 51% control required for execution.
-                    </p>
-                    <div className="grid grid-cols-2 gap-8 pt-8">
-                        <div className="space-y-2"><p className="text-3xl font-bold text-primary">51%</p><p className="text-xs font-bold opacity-40">Founder Guard</p></div>
-                        <div className="space-y-2"><p className="text-3xl font-bold text-primary">49%</p><p className="text-xs font-bold opacity-40">Investor Ceiling</p></div>
-                    </div>
-                </div>
-                <div className="flex-1 relative aspect-square w-full max-w-md bg-primary/10 border-2 border-primary/20 flex items-center justify-center overflow-hidden">
-                    <div className="scanning-line absolute inset-0 opacity-20 pointer-events-none"></div>
-                    <ShieldCheck className="w-48 h-48 text-primary opacity-20" />
-                </div>
-            </div>
-        </section>
+      <Block title="AI, with people in charge" intro="AI agents do much of the day-to-day work: checking identity documents, reviewing listings, assessing risk and checking revenue reports. Each one can be set to recommend only, and they never reject anyone on their own. AI never guarantees success or returns." />
 
-        <MissionStatement />
-        
-        <TeamSection />
-
-      </main>
-      <Footer />
-    </div>
+      <CallToAction />
+    </ContentPage>
   );
 }

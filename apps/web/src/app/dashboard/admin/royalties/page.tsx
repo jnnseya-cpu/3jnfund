@@ -124,16 +124,16 @@ export default function AdminRoyaltiesPage() {
         list.map((r) => <ReviewCard key={r.id} r={r} reload={load} />)
       ) : (
         <div className="panel overflow-x-auto">
-          <table className="w-full min-w-[720px] text-sm">
+          <table className="stack-sm w-full min-w-[720px] text-sm">
             <thead className="text-left text-xs text-[hsl(var(--lux-muted))]"><tr className="border-b hairline"><th className="px-6 py-3">Project</th><th className="px-3">Period</th><th className="px-3">Due</th><th className="px-3">Status</th><th className="px-6 text-right">To investors</th></tr></thead>
             <tbody>
               {list.map((r) => (
                 <tr key={r.id} className="border-b hairline last:border-0">
-                  <td className="px-6 py-3"><Link href={`/projects/${r.slug}`} className="font-semibold hover:underline">{r.projectTitle}</Link><p className="text-xs text-[hsl(var(--lux-faint))]">{r.ownerName}</p></td>
-                  <td className="px-3">{r.index + 1}</td>
-                  <td className="px-3">{fmtDate(r.dueAt)}</td>
-                  <td className="px-3"><PeriodStatus status={r.status} />{r.approvedByAgent && <span className="ml-2 text-xs text-[hsl(var(--lux-faint))]">AI approved</span>}</td>
-                  <td className="tnum px-6 text-right font-semibold">{formatMinor(r.fundingMinor, r.currency)}</td>
+                  <td className="full px-6 py-3"><Link href={`/projects/${r.slug}`} className="font-semibold hover:underline">{r.projectTitle}</Link><p className="text-xs text-[hsl(var(--lux-faint))]">{r.ownerName}</p></td>
+                  <td data-l="Period" className="px-3">{r.index + 1}</td>
+                  <td data-l="Due" className="px-3">{fmtDate(r.dueAt)}</td>
+                  <td data-l="Status" className="px-3"><PeriodStatus status={r.status} />{r.approvedByAgent && <span className="ml-2 text-xs text-[hsl(var(--lux-faint))]">AI approved</span>}</td>
+                  <td data-l="To investors" className="tnum px-6 text-right font-semibold">{formatMinor(r.fundingMinor, r.currency)}</td>
                 </tr>
               ))}
             </tbody>

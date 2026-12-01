@@ -220,7 +220,7 @@ function AiControlCentre() {
         <button onClick={() => load()} className="btn-ghost !h-10 self-start sm:self-auto"><RefreshCw size={15} /> Refresh</button>
       </header>
 
-      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatTile label="Waiting for you" value={awaiting} note="Agent proposals to approve" accent="var(--viz-4)" />
         <StatTile label="AI requests (7 days)" value={totals.requests.toLocaleString()} note={`${totals.failures} failed or fell over to another provider`} accent="var(--viz-1)" />
         <StatTile label="Agent runs (7 days)" value={data.agents.reduce((s, a) => s + a.runs7d, 0)} note={`${data.agents.reduce((s, a) => s + a.applied7d, 0)} actions applied`} accent="var(--viz-3)" />

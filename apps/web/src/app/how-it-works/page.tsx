@@ -1,62 +1,78 @@
-import Header from "@/components/header";
-import Footer from "@/components/footer";
-import { HowItWorks } from "@/components/how-it-works";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Bot, CheckCircle2, Zap, ShieldCheck } from "lucide-react";
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { Block, CallToAction, ContentPage, Steps, Sum } from '@/components/landing/content-page';
 
-/**
- * @fileOverview Agentic Workflow Page V46.
- * Institutional positioning of the high-velocity capital process.
- */
+export const metadata: Metadata = {
+  title: 'How it works | 3JN Fund',
+  description: 'How investing and raising money works on 3JN Fund: equity share and royalty / revenue-share deals, step by step, with every fee shown.',
+};
 
 export default function HowItWorksPage() {
   return (
-    <div className="flex flex-col min-h-screen bg-background">
-      <Header />
-      <main className="flex-grow">
-        <section className="py-24 md:py-40 bg-[#020617] text-white text-center relative overflow-hidden">
-          <div className="scanning-line absolute inset-0 opacity-10 pointer-events-none"></div>
-          <div className="container mx-auto px-6 relative z-10 space-y-6">
-            <h1 className="text-6xl md:text-8xl font-bold font-headline leading-none">Agentic Workflow</h1>
-            <p className="text-lg md:text-xl text-primary font-bold max-w-3xl mx-auto">
-              A high-velocity, intelligence-driven process that automates the transition from capital to operational outcome.
-            </p>
+    <ContentPage
+      eyebrow="How it works"
+      title="Two ways to invest. One clear process."
+      intro="Back real businesses by owning shares, or by earning a share of their revenue. Every company is checked before it can raise, and every fee is shown before you pay."
+    >
+      <Block title="The two kinds of deal">
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="panel p-6">
+            <p className="flex items-center gap-2 text-lg font-extrabold"><span className="h-3 w-3 rounded-full bg-[var(--viz-1)]" />Equity share</p>
+            <p className="mt-2 text-[hsl(var(--lux-muted))]">You buy shares and own part of the company. Returns usually come if the company is sold, lists, or pays dividends.</p>
+            <ul className="mt-4 space-y-2 text-sm">
+              <li>• The founder always keeps at least 51% and control</li>
+              <li>• Investors together hold at most 49%</li>
+              <li>• No one person can own more than 2.5%</li>
+            </ul>
           </div>
-        </section>
+          <div className="panel p-6">
+            <p className="flex items-center gap-2 text-lg font-extrabold"><span className="h-3 w-3 rounded-full bg-[var(--viz-2)]" />Royalty / revenue share</p>
+            <p className="mt-2 text-[hsl(var(--lux-muted))]">You receive an agreed share of the company&apos;s revenue (or profit), paid monthly, quarterly or yearly. You do not own shares.</p>
+            <ul className="mt-4 space-y-2 text-sm">
+              <li>• Payments stop at an agreed ceiling, for example 1.6× your money</li>
+              <li>• Or at the end of the term, whichever comes first</li>
+              <li>• Low revenue means low payments; nothing is guaranteed</li>
+            </ul>
+          </div>
+        </div>
+      </Block>
 
-        <section className="py-24 md:py-32 bg-card">
-            <div className="container mx-auto px-6">
-                <div className="grid md:grid-cols-3 gap-12 mb-20">
-                    {[
-                        { icon: Zap, title: "Faster", desc: "AI-driven drafting and validation reduces funding latency by up to 60%." },
-                        { icon: Bot, title: "Smarter", desc: "Predictive agents identify risks before they reach the compliance queue." },
-                        { icon: CheckCircle2, title: "Automated", desc: "Every successful run triggers automated legal and marketing deployment." }
-                    ].map((item, i) => (
-                        <Card key={i} className="border-primary/10 p-10 flex flex-col items-center text-center shadow-xl hover:translate-y-[-5px] transition-transform">
-                            <div className="bg-primary text-primary-foreground p-5 mb-8 shadow-xl">
-                                <item.icon className="h-8 w-8" />
-                            </div>
-                            <h3 className="font-bold text-2xl mb-4">{item.title}</h3>
-                            <p className="text-sm font-bold text-muted-foreground leading-relaxed">{item.desc}</p>
-                        </Card>
-                    ))}
-                </div>
-            </div>
-        </section>
-        
-        <HowItWorks />
+      <Block id="investors" title="For investors" intro="From sign-up to your first payment.">
+        <Steps
+          items={[
+            { title: 'Create an account', body: 'Free. Takes a minute.' },
+            { title: 'Verify your identity', body: 'A photo ID and a selfie. Our AI compliance checks usually finish within minutes.' },
+            { title: 'Choose an opportunity', body: <>Filter by sector, stage, country and risk. Every listing shows an AI risk assessment. <Link href="/projects" className="text-[#7cc4ff] underline">Browse now</Link>.</> },
+            { title: 'Invest', body: 'Pay by card through Stripe. You see your stake or share of revenue, and the 2% fee, before paying.' },
+            { title: 'Raise closes', body: 'If it reaches its goal, your investment goes ahead. If not, you are refunded in full, including the fee.' },
+            { title: 'Follow it', body: 'Your dashboard shows each holding, and revenue-share payments as they arrive.' },
+          ]}
+        />
+      </Block>
 
-        <section className="py-24 bg-secondary/20 border-y border-primary/10">
-            <div className="container mx-auto px-6 text-center max-w-4xl space-y-8">
-                <ShieldCheck className="h-12 w-12 text-primary mx-auto opacity-40" />
-                <h2 className="text-3xl font-bold">Compliance-First Architecture</h2>
-                <p className="text-base font-bold leading-loose opacity-60">
-                    Every in the 3JN agentic workflow is monitored by the Compliance Agent, ensuring 100% adherence to jurisdictional capital standards before fund disbursement.
-                </p>
-            </div>
-        </section>
-      </main>
-      <Footer />
-    </div>
+      <Block id="founders" title="For founders" intro="Raise from a crowd without giving up control.">
+        <Steps
+          color="var(--viz-2)"
+          items={[
+            { title: 'Verify your identity', body: 'Required before your raise can go live.' },
+            { title: 'Prepare with AI tools', body: 'Niche finder, readiness check, suggested terms, financial projections and a pitch writer.' },
+            { title: 'Choose your deal', body: 'Offer up to 49% equity, or a share of revenue with a ceiling and term you set.' },
+            { title: 'Submit for review', body: 'AI reviewers check your listing and write its risk assessment, usually within minutes. A person reviews anything unclear.' },
+            { title: 'Raise', body: 'Your raise goes live. Investors back you; you track progress on your dashboard.' },
+            { title: 'Get paid', body: 'If you reach your goal, the money is sent to your bank. Revenue-share founders then report each period and pay investors their share.' },
+          ]}
+        />
+      </Block>
+
+      <Block title="What it costs" intro="Two fees, both shown before anyone pays.">
+        <div className="grid gap-4 md:grid-cols-2">
+          <Sum title="Investor: invest £1,000" rows={[['Your investment', '£1,000'], ['Processing fee (2%)', '£20'], ['You pay', '£1,020']]} note="Only the £1,000 counts towards the raise. If the raise fails, you get all £1,020 back." />
+          <Sum title="Founder: need £100,000" rows={[['Amount you need', '£100,000'], ['Success fee (5%), added to the target', '£5,000'], ['Public target', '£105,000']]} note="If the raise reaches its target you receive £100,000. If it fails, you pay nothing." />
+        </div>
+        <p className="mt-4 text-sm text-[hsl(var(--lux-muted))]">Full details, including AI credits, are on the <Link href="/fee-policy" className="text-[#7cc4ff] underline">fees page</Link>.</p>
+      </Block>
+
+      <CallToAction />
+    </ContentPage>
   );
 }

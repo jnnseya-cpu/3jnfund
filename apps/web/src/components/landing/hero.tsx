@@ -1,5 +1,6 @@
 'use client';
 
+import { DEAL_TYPES } from '@3jn/shared/project-options';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -18,7 +19,7 @@ const SLIDE_MS = 7000;
 function MarketPulse({ stats }: { stats: MarketplaceStats }) {
   const pct = stats.totalTarget ? (stats.totalRaised / stats.totalTarget) * 100 : 0;
   const money = (v: number) => formatMoney(v, stats.currency, true);
-  const deal = stats.byType.map((d) => ({ key: d.key, label: d.label, value: d.raised, color: DEAL_COLORS[d.key] }));
+  const deal = stats.byType.map((d) => ({ key: d.key, label: DEAL_TYPES.find((t) => t.value === d.key)?.short ?? d.label, value: d.raised, color: DEAL_COLORS[d.key] }));
   return (
     <div className="glass p-6 shadow-[0_40px_120px_-40px_rgba(124,92,255,0.6)] sm:p-7">
       <div className="flex items-center justify-between">

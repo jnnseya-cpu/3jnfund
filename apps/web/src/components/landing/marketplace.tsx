@@ -122,12 +122,15 @@ export function Marketplace({
   filters,
   onFiltersChange,
   limit = 60,
+  mobileCarousel = false,
 }: {
   initialProjects: Project[];
   facets: { countries: string[]; stages: string[] };
   filters: MarketFilters;
   onFiltersChange: (f: MarketFilters) => void;
   limit?: number;
+  /** On phones, show the cards as a swipeable row (used on the landing page). */
+  mobileCarousel?: boolean;
 }) {
   const [projects, setProjects] = useState(initialProjects);
   const [loading, setLoading] = useState(false);
@@ -266,9 +269,29 @@ export function Marketplace({
           <p className="mt-2 text-[hsl(var(--lux-muted))]">Try the other tab, a different sector, or clear your filters.</p>
         </div>
       ) : (
-        <div className={cn('mt-4 grid gap-5 sm:grid-cols-2 xl:grid-cols-3 transition-opacity', loading && 'opacity-60')}>
-          {projects.map((p) => <ProjectCard key={p.id} project={p} />)}
-        </div>
+        <>
+          <div
+            className={cn(
+              'mt-4 transition-opacity',
+              mobileCarousel
+                ? '-mx-6 flex snap-x snap-mandatory gap-4 overflow-x-auto px-6 pb-3 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 xl:grid-cols-3'
+                : 'grid gap-5 sm:grid-cols-2 xl:grid-cols-3',
+              loading && 'opacity-60'
+            )}
+          >
+            {projects.map((p) => (
+              <div key={p.id} className={mobileCarousel ? 'w-[86%] shrink-0 snap-start sm:w-auto' : undefined}>
+                <ProjectCard project={p} />
+              </div>
+            ))}
+          </div>
+          {mobileCarousel && projects.length > 1 && (
+            <p className="mt-3 flex items-center justify-between text-sm text-[hsl(var(--lux-muted))] sm:hidden">
+              <span>Swipe to see more</span>
+              <Link href={`/projects?type=${filters.type}`} className="font-semibold text-[#7cc4ff]">See all {projects.length} →</Link>
+            </p>
+          )}
+        </>
       )}
     </div>
   );

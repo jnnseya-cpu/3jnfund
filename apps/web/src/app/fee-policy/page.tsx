@@ -1,111 +1,81 @@
-'use client';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { Block, ContentPage, Faq, Sum } from '@/components/landing/content-page';
 
-import Header from "@/components/header";
-import Footer from "@/components/footer";
-import { useEffect, useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ShieldCheck, Zap, Info, Target, Scale } from "lucide-react";
-import { formatCurrency } from "@/lib/utils";
+export const metadata: Metadata = {
+  title: 'Fees | 3JN Fund',
+  description: 'What investors and founders pay on 3JN Fund: a 2% investor processing fee, a 5% founder success fee charged only on success, and optional AI credits.',
+};
 
-/**
- * @fileOverview Intelligence OS Fee Protocol (Integer Core).
- * Enforces the 3JN Smart Founder Protection Model™ whole-number standards.
- */
+const CREDIT_PACKS = [
+  { price: '£10', credits: '1,000', extra: '' },
+  { price: '£20', credits: '2,200', extra: '10% bonus' },
+  { price: '£30', credits: '3,520', extra: '17% bonus' },
+];
+const TOOL_COSTS: [string, string][] = [
+  ['Niche finder', '25'],
+  ['Suggest terms', '15'],
+  ['Readiness check', '50'],
+  ['Pitch writer', '75'],
+  ['Financial projections', '100'],
+];
 
-export default function FeePolicyPage() {
-  const [lastUpdated, setLastUpdated] = useState('');
-
-  useEffect(() => {
-    setLastUpdated(new Date().toLocaleDateString());
-  }, []);
-
+export default function FeesPage() {
   return (
-    <div className="flex flex-col min-h-screen bg-[#F8FAFC]">
-      <Header />
-      <main className="flex-grow container mx-auto px-4 py-20">
-        <div className="max-w-4xl mx-auto space-y-12">
-          <div className="text-center space-y-4">
-            <h1 className="text-5xl font-bold font-headline text-primary">Operational Fee Protocol</h1>
-            <p className="text-muted-foreground font-bold text-xs opacity-60">Integer Sovereignty Standard | Last Sync: {lastUpdated || '...'}</p>
+    <ContentPage
+      eyebrow="Fees"
+      title="Simple fees, shown before you pay."
+      intro="Investors pay 2% on top of what they invest. Founders pay 5%, and only if their raise succeeds. Nothing else is charged on investments."
+    >
+      <Block title="Investors">
+        <div className="grid gap-4 md:grid-cols-2">
+          <Sum title="Investing £500" rows={[['Investment (counts towards the raise)', '£500.00'], ['Processing fee (2%)', '£10.00'], ['Total you pay', '£510.00']]} />
+          <div className="panel p-5 text-sm leading-relaxed text-[hsl(var(--lux-muted))]">
+            <p className="font-bold text-white">When the fee is refunded</p>
+            <p className="mt-2">If a raise closes without reaching its goal, every investor is refunded in full, investment and fee.</p>
+            <p className="mt-3 font-bold text-white">Revenue-share payments</p>
+            <p className="mt-2">No platform fee is taken from the payments founders make to you.</p>
           </div>
-
-          <Card className="border-primary/20 shadow-2xl overflow-hidden bg-card">
-            <CardHeader className="bg-primary/5 border-b py-6 px-10">
-                <CardTitle className="text-sm font-bold flex items-center gap-2">
-                    <ShieldCheck className="w-5 h-5 text-primary" /> Math Standard
-                </CardTitle>
-            </CardHeader>
-            <CardContent className="p-10 prose max-w-none prose-sm font-medium leading-relaxed text-foreground/80">
-                <p className="text-base font-bold text-foreground">
-                    All financial mutations within the 3JN 3JN Fund adhere to the <span className="text-primary text-lg">Integer Policy</span>. 
-                    Calculations are strictly rounded to the <span className="underline decoration-primary decoration-2">nearest whole currency</span> to ensure absolute capital velocity and no-friction reporting.
-                </p>
-                
-                <h2 className="text-xl font-bold mt-12 mb-6 border-b-2 border-primary/10 pb-2">1. Infrastructure Status: Project Owners</h2>
-                <div className="bg-secondary/20 p-6 border-l-4 border-l-primary mb-6">
-                    <h3 className="text-sm font-bold mb-2 flex items-center gap-2">
-                        <Zap className="w-4 h-4 text-primary" /> 5% Strategic Success Fee
-                    </h3>
-                    <p>The OS applies a 5% success fee to all successfully capitalized assets. This is automatically added to the public funding target as a whole integer.</p>
-                    <div className="mt-4 p-4 bg-card border border-primary/10 rounded">
-                        <p className="text-xs font-bold text-muted-foreground mb-2">Deployment Example:</p>
-                        <ul className="list-none pl-0 space-y-1 text-sm font-bold">
-                            <li>Base Capital Request: <span className="text-foreground">£1,000</span></li>
-                            <li>Strategic Fee (5%): <span className="text-primary">+£50</span></li>
-                            <li className="pt-2 border-t mt-2">Public Asset Target: <span className="text-primary text-xl">£1,050</span></li>
-                        </ul>
-                    </div>
-                </div>
-
-                <h2 className="text-xl font-bold mt-12 mb-6 border-b-2 border-primary/10 pb-2">2. Capital Status: Investors</h2>
-                <div className="bg-secondary/20 p-6 border-l-4 border-l-accent mb-6">
-                    <h3 className="text-sm font-bold mb-2 flex items-center gap-2">
-                        <Target className="w-4 h-4 text-accent" /> 2% Transaction Processing Fee
-                    </h3>
-                    <p>A 2% processing fee is applied at the point of capital commitment. This fee is rounded to the nearest integer to ensure clean capital payments.</p>
-                    <div className="mt-4 p-4 bg-card border border-accent/10 rounded">
-                        <p className="text-xs font-bold text-muted-foreground mb-2">Commitment Example:</p>
-                        <ul className="list-none pl-0 space-y-1 text-sm font-bold">
-                            <li>Capital Committed: <span className="text-foreground">£100</span></li>
-                            <li>Processing Fee (2%): <span className="text-accent">+£2</span></li>
-                            <li className="pt-2 border-t mt-2">Total Commitment: <span className="text-accent text-lg">£102</span></li>
-                        </ul>
-                    </div>
-                </div>
-
-                <h2 className="text-xl font-bold mt-12 mb-6 border-b-2 border-primary/10 pb-2">3. Founder Protection Model (51/49)</h2>
-                <div className="p-6 bg-secondary border-2 border-dashed border-primary/20 mb-6">
-                    <div className="flex items-center gap-2 mb-4">
-                        <Scale className="text-primary" />
-                        <h3 className="text-sm font-bold">Founder control</h3>
-                    </div>
-                    <p className="text-xs font-bold leading-relaxed">
-                        The 3JN Smart Founder Protection Model™ enforces a <span className="text-primary">51% minimum founder ownership</span>. Investors collectively fund 100% of capital needs but are capped at a <span className="text-primary">49% collective equity ceiling</span>. No single investor can exceed 15%. All participation percentages are reflected as whole integers.
-                    </p>
-                </div>
-
-                <h2 className="text-xl font-bold mt-12 mb-6 border-b-2 border-primary/10 pb-2">4. Strategic ACU Monetization</h2>
-                <p>Advanced intelligence utilize **AI Credit Units (ACUs)**. Operational packages are whole-integer:</p>
-                <ul className="list-disc pl-5 font-bold text-sm space-y-2 mt-4">
-                    <li><span className="text-primary">Node 1:</span> £10 → 1,000 ACU (Baseline)</li>
-                    <li><span className="text-primary">Node 2:</span> £20 → 2,200 ACU (10% Alpha Bonus)</li>
-                    <li><span className="text-primary">Node 3:</span> £30 → 3,520 ACU (17.3% Institutional Bonus)</li>
-                </ul>
-
-                <div className="mt-12 p-8 bg-[#020617] text-white space-y-4">
-                    <div className="flex items-center gap-3">
-                        <Info className="text-primary" />
-                        <h4 className="text-xs font-bold">Compliance Advisory</h4>
-                    </div>
-                    <p className="text-xs font-medium opacity-60 leading-relaxed">
-                        All financial are strictly integers. Decimal fractions are suppressed at the OS engine level. Manual override is restricted to Root Admin.
-                    </p>
-                </div>
-            </CardContent>
-          </Card>
         </div>
-      </main>
-      <Footer />
-    </div>
+      </Block>
+
+      <Block title="Founders">
+        <div className="grid gap-4 md:grid-cols-2">
+          <Sum title="Needing £100,000" rows={[['Amount you need', '£100,000'], ['Success fee (5%)', '£5,000'], ['Public target investors see', '£105,000']]} />
+          <Sum title="If the raise succeeds" rows={[['Raised from investors', '£105,000'], ['Success fee kept by 3JN Fund', '−£5,000'], ['Paid to you', '£100,000']]} note="If you set a lower minimum and close there, the fee is the same proportion of what was raised. If the raise fails, you pay nothing." />
+        </div>
+      </Block>
+
+      <Block title="AI credits" intro="Founders' AI tools use credits. Every account starts with 100 free credits, and the Ask AI assistant is free.">
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="panel p-5">
+            <p className="font-bold">Credit packs</p>
+            <ul className="tnum mt-3 space-y-2 text-sm">
+              {CREDIT_PACKS.map((p) => (
+                <li key={p.price} className="flex justify-between gap-3"><span>{p.price}</span><span className="text-[hsl(var(--lux-muted))]">{p.credits} credits{p.extra && ` · ${p.extra}`}</span></li>
+              ))}
+            </ul>
+          </div>
+          <div className="panel p-5">
+            <p className="font-bold">Cost per use</p>
+            <ul className="tnum mt-3 space-y-2 text-sm">
+              {TOOL_COSTS.map(([k, v]) => <li key={k} className="flex justify-between gap-3"><span>{k}</span><span className="text-[hsl(var(--lux-muted))]">{v} credits</span></li>)}
+            </ul>
+            <p className="mt-3 text-xs text-[hsl(var(--lux-faint))]">You are never charged for a request that fails.</p>
+          </div>
+        </div>
+      </Block>
+
+      <Block title="Questions">
+        <Faq
+          items={[
+            { q: 'Are there any monthly or account fees?', a: 'No. Creating an account and browsing are free.' },
+            { q: 'How are amounts rounded?', a: 'Investments are in whole pounds. Revenue-share payments are calculated exactly in pence, always rounding down for each investor so nobody is overpaid.' },
+            { q: 'Do card fees come on top?', a: 'No. Card processing costs are paid by 3JN Fund out of the 2% fee.' },
+            { q: 'Can fees change?', a: <>Any change applies only to new raises, never to money already committed. See the <Link href="/terms" className="text-[#7cc4ff] underline">terms</Link>.</> },
+          ]}
+        />
+      </Block>
+    </ContentPage>
   );
 }

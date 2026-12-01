@@ -147,7 +147,7 @@ function ContractCard({ c, reload }: { c: Contract; reload: () => void }) {
 
         {c.ceilingMinor && (
           <div className="mt-5">
-            <div className="mb-1.5 flex justify-between text-sm"><span>Repaid to investors</span><span className="tnum font-bold">{formatMinor(c.allocatedMinor, c.currency)} of {formatMinor(c.ceilingMinor, c.currency)} ceiling</span></div>
+            <div className="mb-1.5 flex flex-wrap justify-between gap-x-3 text-sm"><span>Repaid to investors</span><span className="tnum font-bold">{formatMinor(c.allocatedMinor, c.currency)} of {formatMinor(c.ceilingMinor, c.currency)} ceiling</span></div>
             <ProgressBar pct={repaidPct} color="var(--viz-2)" />
           </div>
         )}
@@ -155,7 +155,7 @@ function ContractCard({ c, reload }: { c: Contract; reload: () => void }) {
         {error && <p role="alert" className="mt-4 text-sm text-[#ff8a8a]">{error}</p>}
 
         <div className="mt-6 overflow-x-auto">
-          <table className="w-full min-w-[760px] text-sm">
+          <table className="stack-sm w-full min-w-[760px] text-sm">
             <thead className="text-left text-xs text-[hsl(var(--lux-muted))]">
               <tr className="border-b hairline"><th className="py-2 pr-3 font-semibold">Period</th><th className="px-3 font-semibold">Due by</th><th className="px-3 font-semibold">Status</th><th className="px-3 text-right font-semibold">Reported</th><th className="px-3 text-right font-semibold">To investors</th><th className="py-2 pl-3 text-right font-semibold">Action</th></tr>
             </thead>
@@ -165,22 +165,22 @@ function ContractCard({ c, reload }: { c: Contract; reload: () => void }) {
                 const canReport = ended && REPORTABLE.includes(p.status);
                 return (
                   <tr key={p.id} className="border-b hairline align-top last:border-0">
-                    <td className="py-3 pr-3"><p className="font-semibold">{p.index + 1}{p.isFinal && ' (final)'}</p><p className="text-xs text-[hsl(var(--lux-faint))]">{fmtDate(p.periodStart)} – {fmtDate(p.periodEnd)}</p></td>
-                    <td className="px-3 py-3">{fmtDate(p.dueAt)}</td>
-                    <td className="px-3 py-3">
+                    <td className="full py-3 pr-3"><p className="font-semibold">Period {p.index + 1}{p.isFinal && ' (final)'}</p><p className="text-xs text-[hsl(var(--lux-faint))]">{fmtDate(p.periodStart)} – {fmtDate(p.periodEnd)}</p></td>
+                    <td data-l="Due by" className="px-3 py-3">{fmtDate(p.dueAt)}</td>
+                    <td data-l="Status" className="px-3 py-3">
                       <PeriodStatus status={ended || p.status !== 'OPEN' ? p.status : 'OPEN'} />
                       {p.disputeReason && p.status === 'DISPUTED' && <p className="mt-1.5 max-w-xs text-xs text-[#f18a59]">{p.disputeReason}</p>}
                       {p.reconciliation?.summary && <p className="mt-1.5 flex max-w-xs gap-1 text-xs text-[hsl(var(--lux-muted))]"><Sparkles size={12} className="mt-0.5 shrink-0" />{p.reconciliation.summary}</p>}
                     </td>
-                    <td className="tnum px-3 py-3 text-right">{p.basisMinor ? formatMinor(p.basisMinor, p.currency) : '—'}</td>
-                    <td className="tnum px-3 py-3 text-right font-semibold">{p.fundingMinor ? formatMinor(p.fundingMinor, p.currency) : '—'}</td>
-                    <td className="py-3 pl-3 text-right">
+                    <td data-l="Reported" className="tnum px-3 py-3 text-right">{p.basisMinor ? formatMinor(p.basisMinor, p.currency) : '—'}</td>
+                    <td data-l="To investors" className="tnum px-3 py-3 text-right font-semibold">{p.fundingMinor ? formatMinor(p.fundingMinor, p.currency) : '—'}</td>
+                    <td className="full py-3 pl-3 text-right">
                       {p.status === 'PAYABLE' ? (
                         <button type="button" onClick={() => pay(p)} disabled={paying === p.id} className="btn-gold !h-9 !px-4 !text-sm">{paying === p.id ? <Loader2 size={14} className="animate-spin" /> : `Pay ${formatMinor(p.fundingMinor, p.currency)}`}</button>
                       ) : canReport ? (
                         <button type="button" onClick={() => setOpen(open === p.id ? null : p.id)} className="btn-ghost !h-9 !px-4 !text-sm">{p.basisMinor ? 'Update report' : 'Report'}</button>
                       ) : p.status === 'SETTLED' ? (
-                        <CheckCircle2 size={18} className="ml-auto text-[#0aac23]" />
+                        <CheckCircle2 size={18} className="text-[#0aac23] sm:ml-auto" aria-label="Settled" />
                       ) : !ended ? (
                         <span className="text-xs text-[hsl(var(--lux-faint))]">Report after {fmtDate(p.periodEnd)}</span>
                       ) : null}
@@ -227,7 +227,7 @@ export default function RoyaltiesPage() {
         </div>
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
             <StatTile label="Payments due" value={due.length} note={due.length ? formatMinor(due.reduce((s, p) => s + BigInt(p.fundingMinor ?? '0'), 0n), cur) : 'Nothing to pay now'} accent="var(--viz-1)" />
             <StatTile label="Reports overdue" value={overdue.length} note={overdue.length ? 'Report these as soon as you can' : 'All up to date'} accent={overdue.length ? '#dc3c3d' : 'var(--viz-6)'} />
             <StatTile label="Repaid to investors" value={formatMinor(data.reduce((s, c) => s + BigInt(c.allocatedMinor), 0n), cur)} accent="var(--viz-2)" />

@@ -16,6 +16,14 @@ export function Concierge() {
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
+  // On phones the button waits until the visitor scrolls, so it never covers a page's main buttons on arrival.
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 160);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -47,7 +55,7 @@ export function Concierge() {
   }
 
   return (
-    <div className="lux-chat fixed bottom-5 right-5 z-[60] font-sans">
+    <div className={`lux-chat fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-[60] font-sans transition-all duration-300 sm:bottom-5 sm:right-5 sm:translate-y-0 sm:opacity-100 ${open || scrolled ? 'translate-y-0 opacity-100' : 'pointer-events-none translate-y-6 opacity-0 sm:pointer-events-auto'}`}>
       {open && (
         <div
           role="dialog"
@@ -140,7 +148,7 @@ export function Concierge() {
       <button
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? 'Close assistant' : 'Open assistant'}
-        className="ml-auto flex h-14 items-center gap-2 rounded-full bg-[linear-gradient(110deg,#b9a6ff,#7cc4ff_50%,#5ee6c8)] px-5 font-bold text-[#0a0f1e] shadow-[0_15px_50px_-10px_rgba(124,196,255,0.8)] transition-transform hover:-translate-y-0.5"
+        className="ml-auto flex h-12 items-center justify-center gap-2 rounded-full bg-[linear-gradient(110deg,#b9a6ff,#7cc4ff_50%,#5ee6c8)] px-3.5 font-bold text-[#0a0f1e] shadow-[0_10px_30px_-10px_rgba(124,196,255,0.7)] sm:h-14 sm:px-5 sm:shadow-[0_15px_50px_-10px_rgba(124,196,255,0.8)] transition-transform hover:-translate-y-0.5"
       >
         {open ? <X size={20} /> : <MessageCircle size={20} />}
         <span className="hidden sm:inline">{open ? 'Close' : 'Ask AI'}</span>

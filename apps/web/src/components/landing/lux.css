@@ -149,3 +149,14 @@
   from { transform: scale(1.12); }
   to { transform: scale(1.0); }
 }
+
+/* Tables become labelled cards on phones: add .stack-sm to the table, data-l="Label" to cells, .full to a cell that spans the row. */
+@media (max-width: 639px) {
+  .lux .stack-sm { min-width: 0 !important; }
+  .lux .stack-sm thead { display: none; }
+  .lux .stack-sm tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 14px; padding: 14px 16px; }
+  .lux .stack-sm td { padding: 0 !important; text-align: left !important; }
+  .lux .stack-sm td[data-l]::before { content: attr(data-l); display: block; margin-bottom: 2px; font-size: 0.7rem; font-weight: 600; color: hsl(var(--lux-faint)); }
+  .lux .stack-sm td.full { grid-column: 1 / -1; }
+  .lux .stack-sm td:empty { display: none; }
+}

@@ -141,7 +141,7 @@ export function FounderOverview() {
         <Link href="/dashboard/create-project" className="btn-gold self-start"><PlusCircle size={16} /> Start a raise</Link>
       </header>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatTile label="Raised so far" value={formatMoney(raised, cur)} note="Across all your raises" accent="var(--viz-1)" />
         <StatTile label="Investors" value={investors.toLocaleString('en-GB')} accent="var(--viz-3)" />
         <StatTile label="Live raises" value={live.length} accent="var(--viz-2)" />

@@ -223,10 +223,10 @@ export function ProgressBar({ pct, color }: { pct: number; color: string }) {
 
 export function StatTile({ label, value, note, accent }: { label: string; value: ReactNode; note?: ReactNode; accent?: string }) {
   return (
-    <div className="relative overflow-hidden rounded-2xl border hairline bg-[hsl(var(--lux-ink-2))] p-5">
+    <div className="relative overflow-hidden rounded-2xl border hairline bg-[hsl(var(--lux-ink-2))] p-4 sm:p-5">
       {accent && <span className="absolute inset-x-0 top-0 h-[3px]" style={{ background: accent }} aria-hidden />}
-      <p className="text-[0.72rem] font-semibold uppercase tracking-[0.14em] text-[hsl(var(--lux-muted))]">{label}</p>
-      <p className="tnum mt-2 text-3xl font-extrabold tracking-tight">{value}</p>
+      <p className="text-[0.68rem] font-semibold uppercase tracking-[0.12em] text-[hsl(var(--lux-muted))] sm:text-[0.72rem] sm:tracking-[0.14em]">{label}</p>
+      <p className="tnum mt-1.5 text-2xl font-extrabold tracking-tight sm:mt-2 sm:text-3xl">{value}</p>
       {note && <p className="mt-1 text-xs text-[hsl(var(--lux-muted))]">{note}</p>}
     </div>
   );
