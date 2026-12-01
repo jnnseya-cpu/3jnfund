@@ -1,17 +1,20 @@
 import { Pool } from 'pg';
 
 export const BASE = 'http://localhost:3100';
+/** The web app, which serves pages and forwards /api/* to the backend at BASE. */
+export const WEB = 'http://localhost:3101';
 export const TEST_DB = process.env.TEST_DATABASE_URL ?? 'postgres://jnfund:jnfund_dev@localhost:5432/jnfund_test';
 
 /** Minimal cookie-aware HTTP client acting like one browser. */
 let ipCounter = 1;
 export class Client {
+  constructor(public base = BASE) {}
   cookie = '';
   /** Each simulated browser gets its own address (the test server trusts x-real-ip). */
   ip = `10.0.${Math.floor(ipCounter / 250)}.${(ipCounter++ % 250) + 1}`;
   async req(method: string, path: string, body?: unknown, headers: Record<string, string> = {}) {
     const isForm = body instanceof FormData;
-    const res = await fetch(`${BASE}${path}`, {
+    const res = await fetch(`${this.base}${path}`, {
       method,
       headers: {
         ...(body !== undefined && !isForm ? { 'Content-Type': 'application/json' } : {}),

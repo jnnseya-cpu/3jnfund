@@ -3,7 +3,7 @@
  * package boundaries:
  *   packages/shared   pure rules and types: no backend, web, React or Next imports
  *   packages/backend  server code: never imports the web app
- *   apps/web          UI: reaches backend API handlers only through app/api routing files
+ *   apps/web          UI: never imports backend code; it calls the backend service over HTTP
  */
 module.exports = {
   root: true,
@@ -38,10 +38,9 @@ module.exports = {
       },
     },
     {
-      files: ['apps/web/src/**/*.{ts,tsx}'],
-      excludedFiles: ['apps/web/src/app/api/**'],
+      files: ['apps/web/**/*.{ts,tsx}'],
       rules: {
-        'no-restricted-imports': ['error', { patterns: [{ group: ['@3jn/backend/routes/*'], message: 'Only app/api routing files may import backend API handlers. Call the API from the browser instead.' }] }],
+        'no-restricted-imports': ['error', { patterns: [{ group: ['@3jn/backend', '@3jn/backend/*', '**/packages/backend/**'], message: 'The web app must not import backend code. Call the backend API (fetch /api/... or backendGet from @/lib/backend).' }] }],
       },
     },
   ],

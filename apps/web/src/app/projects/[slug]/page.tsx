@@ -2,12 +2,8 @@ import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { eq } from 'drizzle-orm';
 import { ArrowLeft, Clock, MapPin, Users } from 'lucide-react';
-import { getDb, schema } from '@3jn/backend/db';
-import { getCurrentUser, isStaff } from '@3jn/backend/auth';
-import { toPublicProject } from '@3jn/backend/projects';
-import { latestRisks } from '@3jn/backend/risk';
+import { backendGet } from '@/lib/backend';
 import { LuxNav } from '@/components/landing/nav';
 import { LuxFooter } from '@/components/landing/sections';
 import { Concierge } from '@/components/concierge';
@@ -26,21 +22,9 @@ export const dynamic = 'force-dynamic';
 
 type Props = { params: Promise<{ slug: string }> };
 
+/** Drafts are returned only to their owner and staff, so the visitor's session is forwarded. */
 async function load(slug: string): Promise<Project | null> {
-  const p = schema.projects;
-  const [row] = await getDb()
-    .select({ project: p, ownerName: schema.users.name })
-    .from(p)
-    .innerJoin(schema.users, eq(p.ownerId, schema.users.id))
-    .where(eq(p.slug, slug))
-    .limit(1);
-  if (!row) return null;
-  if (!['LIVE', 'FUNDED', 'CLOSED'].includes(row.project.status)) {
-    const user = await getCurrentUser();
-    if (!user || (user.id !== row.project.ownerId && !isStaff(user))) return null;
-  }
-  const risk = (await latestRisks([row.project.id], true)).get(row.project.id);
-  return { ...(toPublicProject(row.project, row.ownerName) as unknown as Project), risk };
+  return backendGet<Project>(`/v1/projects/${encodeURIComponent(slug)}`, { asVisitor: true });
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {

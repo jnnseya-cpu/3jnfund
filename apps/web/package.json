@@ -2,15 +2,14 @@
   "name": "@3jn/web",
   "version": "0.1.0",
   "private": true,
-  "description": "3JN Fund frontend: Next.js pages and components. API requests are routed to @3jn/backend.",
+  "description": "3JN Fund frontend: Next.js pages and components. Talks to the @3jn/backend service over HTTP (BACKEND_URL).",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint --dir src --dir ../../packages/backend/src --dir ../../packages/shared/src"
+    "lint": "next lint --dir src"
   },
   "dependencies": {
-    "@3jn/backend": "*",
     "@3jn/shared": "*"
   }
 }

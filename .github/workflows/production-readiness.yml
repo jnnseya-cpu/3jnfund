@@ -48,7 +48,7 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Build
+      - name: Build backend and web services
         run: npm run build
 
       - name: Frontend tests
@@ -57,5 +57,5 @@ jobs:
       - name: Backend and shared unit tests
         run: npm run test:unit
 
-      - name: API integration tests
+      - name: Integration tests (backend service + web service)
         run: npm run test:api

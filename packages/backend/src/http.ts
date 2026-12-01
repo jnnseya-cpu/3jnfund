@@ -1,5 +1,5 @@
 import 'server-only';
-import { NextResponse } from 'next/server';
+import { runInRequest } from './context';
 import { ZodError, type ZodTypeAny, type z } from 'zod';
 
 export class ApiError extends Error {
@@ -14,7 +14,7 @@ export class ApiError extends Error {
 }
 
 export function json<T>(data: T, init?: number | ResponseInit) {
-  return NextResponse.json(data, typeof init === 'number' ? { status: init } : init);
+  return Response.json(data, typeof init === 'number' ? { status: init } : init);
 }
 
 /**
@@ -42,7 +42,8 @@ type Handler<C> = (req: Request, ctx: C) => Promise<Response>;
 
 /** Wraps a route handler with origin checks and consistent error responses. */
 export function route<C = { params: Promise<Record<string, string>> }>(fn: Handler<C>): Handler<C> {
-  return async (req, ctx) => {
+  return (req, ctx) => runInRequest(req, () => handle(req, ctx));
+  async function handle(req: Request, ctx: C): Promise<Response> {
     try {
       checkOrigin(req);
       return await fn(req, ctx);
@@ -58,7 +59,7 @@ export function route<C = { params: Promise<Record<string, string>> }>(fn: Handl
       console.error('[api] unhandled error', err);
       return json({ error: 'Something went wrong. Please try again.', code: 'INTERNAL' }, 500);
     }
-  };
+  }
 }
 
 export async function readJson<S extends ZodTypeAny>(req: Request, schema: S): Promise<z.output<S>> {

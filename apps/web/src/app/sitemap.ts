@@ -1,16 +1,13 @@
 
 import { MetadataRoute } from 'next';
-import { eq } from 'drizzle-orm';
-import { getDb, schema } from '@3jn/backend/db';
+import { backendGet } from '@/lib/backend';
 
 export const revalidate = 3600;
 
 async function fetchLiveProjects(): Promise<{ slug: string; updatedAt: Date }[]> {
   try {
-    return await getDb()
-      .select({ slug: schema.projects.slug, updatedAt: schema.projects.updatedAt })
-      .from(schema.projects)
-      .where(eq(schema.projects.status, 'LIVE'));
+    const data = await backendGet<{ projects: { slug: string; updatedAt: string }[] }>('/v1/sitemap');
+    return (data?.projects ?? []).map((p) => ({ slug: p.slug, updatedAt: new Date(p.updatedAt) }));
   } catch {
     return [];
   }

@@ -4,9 +4,11 @@ import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';
 
 export const TEST_PORT = 3100;
+export const WEB_PORT = 3101;
 const TEST_DB = process.env.TEST_DATABASE_URL ?? 'postgres://jnfund:jnfund_dev@localhost:5432/jnfund_test';
 
 let server: ChildProcess | undefined;
+let web: ChildProcess | undefined;
 
 export async function setup() {
   // Fresh schema for every run.
@@ -15,10 +17,12 @@ export async function setup() {
   await migrate(drizzle(pool), { migrationsFolder: './packages/backend/drizzle' });
   await pool.end();
 
-  server = spawn('npx', ['next', 'start', '-p', String(TEST_PORT)], {
-    cwd: 'apps/web',
+  // The API tests talk to the standalone backend service directly (built by `npm run test:api`).
+  server = spawn(process.execPath, ['packages/backend/dist/server.mjs'], {
     env: {
       ...process.env,
+      PORT: String(TEST_PORT),
+      HOST: '127.0.0.1',
       DATABASE_URL: TEST_DB,
       PAYMENTS_SIMULATE: 'true',
       AI_FAKE_PROVIDER_FILE: new URL('./ai-fixtures.json', import.meta.url).pathname,
@@ -37,26 +41,44 @@ export async function setup() {
   let log = '';
   server.stdout?.on('data', (d) => (log += d));
   server.stderr?.on('data', (d) => (log += d));
+  await waitFor(`http://localhost:${TEST_PORT}/api/v1/auth/me`, () => `Backend did not start. Did you run "npm run build:backend"?\n${log}`);
 
+  // The web app, pointed at the backend, to test pages and the /api proxy end to end.
+  web = spawn('npx', ['next', 'start', '-p', String(WEB_PORT)], {
+    cwd: 'apps/web',
+    env: { ...process.env, BACKEND_URL: `http://127.0.0.1:${TEST_PORT}`, NODE_ENV: 'production', DATABASE_URL: '' },
+    stdio: ['ignore', 'pipe', 'pipe'],
+    detached: true,
+  });
+  let webLog = '';
+  web.stdout?.on('data', (d) => (webLog += d));
+  web.stderr?.on('data', (d) => (webLog += d));
+  await waitFor(`http://localhost:${WEB_PORT}/api/v1/auth/me`, () => `Web app did not start. Did you run "npm run build:web"?\n${webLog}`);
+}
+
+async function waitFor(url: string, fail: () => string) {
   const deadline = Date.now() + 60_000;
   while (Date.now() < deadline) {
     try {
-      const r = await fetch(`http://localhost:${TEST_PORT}/api/v1/auth/me`);
-      if (r.ok) return;
+      if ((await fetch(url)).ok) return;
     } catch {
       // not up yet
     }
     await new Promise((r) => setTimeout(r, 500));
   }
-  throw new Error(`Test server did not start. Did you run "npm run build"?\n${log}`);
+  throw new Error(fail());
+}
+
+function stop(p?: ChildProcess) {
+  if (!p?.pid) return;
+  try {
+    process.kill(-p.pid, 'SIGTERM');
+  } catch {
+    p.kill('SIGTERM');
+  }
 }
 
 export async function teardown() {
-  if (server?.pid) {
-    try {
-      process.kill(-server.pid, 'SIGTERM');
-    } catch {
-      server.kill('SIGTERM');
-    }
-  }
+  stop(web);
+  stop(server);
 }

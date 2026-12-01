@@ -1,5 +1,5 @@
 import 'server-only';
-import { after } from 'next/server';
+import { background as runLater } from './context';
 import { z } from 'zod';
 import { and, desc, eq, inArray, lt, or } from 'drizzle-orm';
 import { getDb, schema } from './db';
@@ -298,14 +298,8 @@ async function save(id: string, patch: Partial<typeof schema.copilotSessions.$in
   return row;
 }
 
-function background(task: () => Promise<unknown>) {
-  const safe = () => task().catch((e) => console.error('[copilot] run failed', e));
-  try {
-    after(safe);
-  } catch {
-    void safe(); // Outside a request (scripts, tests).
-  }
-}
+/** Runs after the response is sent, so users never wait on AI. */
+const background = (task: () => Promise<unknown>) => runLater(task, 'copilot');
 
 function prompt(stage: StageKey, s: Session) {
   const intake = s.intake as Intake;

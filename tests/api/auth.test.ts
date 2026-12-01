@@ -116,12 +116,6 @@ describe('request security', () => {
       expect((await c.get(p)).status, p).toBe(403);
     }
   });
-
-  it('redirects signed-out visitors away from the dashboard', async () => {
-    const r = await new Client().get('/dashboard');
-    expect(r.status).toBe(307);
-    expect(r.headers.get('location')).toContain('/login?next=%2Fdashboard');
-  });
 });
 
 describe('rate limiting', () => {

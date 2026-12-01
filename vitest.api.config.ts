@@ -1,6 +1,6 @@
 import { defineConfig } from 'vitest/config';
 
-/** API integration tests: run against a real `next start` server and a test database. */
+/** Integration tests: run against the built backend service, the web service in front of it, and a test database. */
 export default defineConfig({
   test: {
     environment: 'node',

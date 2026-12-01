@@ -1,5 +1,5 @@
 import 'server-only';
-import { after } from 'next/server';
+import { background as runLater } from '../context';
 import { desc, eq } from 'drizzle-orm';
 import { getDb, schema } from '../db';
 import { runAgent } from './core';
@@ -9,15 +9,8 @@ import { kycComplianceAgent, listingReviewAgent, launchAnnouncerAgent, riskAsses
  * Event hooks. Agents run after the response is sent, so users never wait on AI.
  * Failures are recorded on the agent run and never affect the triggering request.
  */
-function background(task: () => Promise<unknown>) {
-  const safe = () => task().catch((e) => console.error('[agents] background run failed', e));
-  try {
-    after(safe);
-  } catch {
-    // Outside a request (scripts, tests): run without blocking.
-    void safe();
-  }
-}
+/** Runs after the response is sent, so users never wait on AI. */
+const background = (task: () => Promise<unknown>) => runLater(task, 'agents');
 
 export const onKycSubmitted = (applicationId: string) =>
   background(() => runAgent(kycComplianceAgent, { trigger: 'event', subjectId: applicationId }));

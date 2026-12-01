@@ -17,11 +17,11 @@ for (const file of ['.env.local', '.env']) {
 }
 
 const nextConfig: NextConfig = {
-  // The backend and shared packages live outside this app and are compiled with it.
+  // The shared package lives outside this app and is compiled with it.
   experimental: { externalDir: true },
   outputFileTracingRoot: repoRoot,
-  // Loaded by Node at runtime rather than bundled (its loader hooks are not webpack-compatible).
-  serverExternalPackages: ['handlebars'],
+  // /api/* is forwarded to the backend service by src/app/api/[...path]/route.ts,
+  // which reads BACKEND_URL at runtime (rewrites would fix it at build time).
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: 'picsum.photos', port: '', pathname: '/**' },

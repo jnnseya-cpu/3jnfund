@@ -2,8 +2,12 @@
   "name": "@3jn/backend",
   "version": "0.1.0",
   "private": true,
-  "description": "3JN Fund backend: database, auth, payments, AI gateway and agents, royalty engine and API handlers.",
+  "description": "3JN Fund backend: a standalone HTTP API server (database, auth, payments, AI gateway and agents, funding lifecycle, royalty engine). The website talks to it over HTTP.",
   "scripts": {
+    "routes": "node scripts/gen-routes.mjs",
+    "dev": "node scripts/gen-routes.mjs && tsx --conditions=react-server watch src/server.ts",
+    "build": "node scripts/gen-routes.mjs && esbuild src/server.ts --bundle --platform=node --target=node20 --format=esm --outfile=dist/server.mjs --packages=external --alias:server-only=./src/server-only-stub.ts --tsconfig=tsconfig.json --banner:js=\"import { createRequire } from 'module'; const require = createRequire(import.meta.url);\"",
+    "start": "node dist/server.mjs",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file=../../.env.local scripts/db-migrate.ts",
     "db:seed": "tsx --env-file=../../.env.local scripts/db-seed.ts",

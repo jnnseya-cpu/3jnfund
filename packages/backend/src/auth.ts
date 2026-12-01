@@ -1,7 +1,7 @@
 import 'server-only';
 import { createHash, randomBytes, scrypt as _scrypt, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
-import { cookies, headers } from 'next/headers';
+import { deleteCookie, readCookie, requestHeader, setCookie } from './context';
 import { and, eq, gt, lt } from 'drizzle-orm';
 import { getDb, schema } from './db';
 import type { UserRow } from './db/schema';
@@ -53,10 +53,9 @@ export function getDummyHash() {
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
 
 async function clientMeta() {
-  const h = await headers();
   return {
-    userAgent: h.get('user-agent')?.slice(0, 500) ?? null,
-    ip: process.env.TRUST_PROXY === 'true' ? (h.get('x-real-ip') ?? h.get('x-forwarded-for')?.split(',').pop() ?? '').trim().slice(0, 64) || null : null,
+    userAgent: requestHeader('user-agent')?.slice(0, 500) ?? null,
+    ip: process.env.TRUST_PROXY === 'true' ? (requestHeader('x-real-ip') ?? requestHeader('x-forwarded-for')?.split(',').pop() ?? '').trim().slice(0, 64) || null : null,
   };
 }
 
@@ -73,7 +72,7 @@ export async function createSession(userId: string) {
 }
 
 async function setSessionCookie(token: string, expiresAt: Date) {
-  (await cookies()).set(SESSION_COOKIE, token, {
+  setCookie(SESSION_COOKIE, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production' && process.env.INSECURE_COOKIES !== 'true',
     sameSite: 'lax',
@@ -83,12 +82,11 @@ async function setSessionCookie(token: string, expiresAt: Date) {
 }
 
 export async function destroySession() {
-  const jar = await cookies();
-  const token = jar.get(SESSION_COOKIE)?.value;
+  const token = readCookie(SESSION_COOKIE);
   if (token) {
     await getDb().delete(schema.sessions).where(eq(schema.sessions.id, hashToken(token)));
   }
-  jar.delete(SESSION_COOKIE);
+  deleteCookie(SESSION_COOKIE);
 }
 
 export async function destroyAllSessionsForUser(userId: string) {
@@ -97,7 +95,7 @@ export async function destroyAllSessionsForUser(userId: string) {
 
 /** Returns the signed-in user, or null. Never throws for a missing/expired session. */
 export async function getCurrentUser(): Promise<UserRow | null> {
-  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  const token = readCookie(SESSION_COOKIE);
   if (!token) return null;
   const db = getDb();
   const rows = await db

@@ -3,7 +3,7 @@ import { LuxNav } from '@/components/landing/nav';
 import { LuxFooter, SectionHeading } from '@/components/landing/sections';
 import { MarketPageClient } from '@/components/landing/market-page-client';
 import { Concierge } from '@/components/concierge';
-import { listProjects, marketplaceFacets } from '@3jn/backend/marketplace';
+import { backendGet } from '@/lib/backend';
 import type { Project } from '@3jn/shared/types';
 
 export const dynamic = 'force-dynamic';
@@ -20,7 +20,10 @@ export default async function ProjectsPage({ searchParams }: Props) {
   let projects: Project[] = [];
   let facets = { countries: [] as string[], stages: [] as string[] };
   try {
-    [projects, facets] = (await Promise.all([listProjects({ ...Object.fromEntries(Object.entries({ ...initial, type: '' }).filter(([, v]) => v)), limit: 100 }), marketplaceFacets()])) as unknown as [Project[], typeof facets];
+    const query = new URLSearchParams({ ...Object.fromEntries(Object.entries({ ...initial, type: '' }).filter(([, v]) => v)), limit: '100' });
+    const [list, f] = await Promise.all([backendGet<Project[]>(`/v1/projects?${query}`), backendGet<typeof facets>('/v1/projects/facets')]);
+    projects = list ?? [];
+    if (f) facets = f;
   } catch (e) {
     console.error('[projects] could not load', e);
   }

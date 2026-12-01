@@ -2,15 +2,22 @@ import { LuxNav } from '@/components/landing/nav';
 import { LuxFooter } from '@/components/landing/sections';
 import { LandingClient } from '@/components/landing/landing-client';
 import { Concierge } from '@/components/concierge';
-import { listProjects, marketplaceStats, marketplaceFacets } from '@3jn/backend/marketplace';
+import { backendGet } from '@/lib/backend';
 import type { Project } from '@3jn/shared/types';
+
+type Stats = Parameters<typeof LandingClient>[0]['stats'];
+type Facets = { countries: string[]; stages: string[] };
 
 export const dynamic = 'force-dynamic';
 
 async function load() {
   try {
-    const [projects, stats, facets] = await Promise.all([listProjects({ limit: 60 }), marketplaceStats(), marketplaceFacets()]);
-    return { projects: projects as unknown as Project[], stats, facets };
+    const [projects, stats, facets] = await Promise.all([
+      backendGet<Project[]>('/v1/projects?limit=60'),
+      backendGet<NonNullable<Stats>>('/v1/projects/stats'),
+      backendGet<Facets>('/v1/projects/facets'),
+    ]);
+    return { projects: projects ?? [], stats: stats ?? null, facets: facets ?? { countries: [], stages: [] } };
   } catch (e) {
     // The landing page must still render if the database is unavailable.
     console.error('[landing] could not load marketplace data', e);
