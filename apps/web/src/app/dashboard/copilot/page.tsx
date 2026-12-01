@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowRight, Bot, Check, CheckCircle2, Coins, Loader2, PauseCircle, RefreshCw, Sparkles, TriangleAlert, User } from 'lucide-react';
+import { ArrowRight, Bot, Check, CheckCircle2, Coins, ImagePlus, Loader2, PauseCircle, RefreshCw, Sparkles, TriangleAlert, Upload, User, Video, X } from 'lucide-react';
 import { apiRequest } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth';
 import { countries } from '@/lib/countries';
@@ -11,6 +11,9 @@ import { formatMoney } from '@3jn/shared/format';
 import { dealTypeLabel } from '@3jn/shared/project-options';
 import { frequencyLabel } from '@3jn/shared/deal-terms';
 import { cn } from '@/lib/utils';
+import type { ProjectRisk } from '@3jn/shared/types';
+import { RiskBadge, RiskPanel } from '@/components/risk';
+import { ProjectVideo } from '@/components/project/video';
 
 type Stage = { key: string; label: string; does: string; credits: number };
 type Pricing = { stages: Stage[]; total: number };
@@ -23,11 +26,18 @@ type Session = {
   id: string; status: string; stage: string; intake: { mode: string; country: string; amountNeeded: number };
   niches: Niche[] | null; chosenNiche: Partial<Niche> | null; plan: Plan | null; terms: Terms | null; projections: Projections | null; pitch: Pitch | null;
   steps: { stage: string; status: string; credits: number }[]; creditsSpent: number; creditsNeeded: number; error: string | null;
-  project: { id: string; slug: string; status: string; title: string } | null; pricing: Pricing;
+  project: { id: string; slug: string; status: string; title: string; type: string; imageUrl: string | null; videoUrl: string | null; hasOwnImage: boolean } | null; pricing: Pricing;
+  risk: (Omit<ProjectRisk, 'assessedAt' | 'isSample'> & { assessedAt?: string }) | null;
+  funding: Funding | null;
+};
+type Funding = {
+  currency: string; amountNeeded: number; successFee: number; totalTarget: number; minimumToSucceed: number; youReceiveIfFullyFunded: number; youReceiveAtMinimum: number;
+  minimumInvestment: number; maximumPerInvestor: number; investorFeePct: number; campaignDays: number; equityOffered: number; founderKeeps: number;
+  revenueSharePct: number; repaymentCap: number; termMonths: number; frequency: string;
 };
 
-const AI_DOES = ['Finds and ranks business ideas for your area', 'Writes your business plan', 'Scores your readiness and lists fixes', 'Chooses the deal and terms within the rules', 'Builds 3-year projections and use of funds', 'Writes the pitch, investor Q&A and risk statement', 'Assembles your complete raise', 'Assesses risk for investors', 'Reviews and publishes your raise'];
-const YOU_DO = ['Answer a few questions (2 minutes)', 'Pick an idea, or describe your business', 'Review, tick the declarations, submit'];
+const AI_DOES = ['Finds and ranks business ideas for your area', 'Writes your business plan', 'Scores your readiness and lists fixes', 'Chooses the deal and terms within the rules', 'Builds 3-year projections and use of funds', 'Writes the pitch, investor Q&A and risk statement', 'Assembles your complete raise', 'Assesses its risk before you submit', 'Reviews and publishes your raise'];
+const YOU_DO = ['Answer a few questions (2 minutes)', 'Pick an idea, or describe your business', 'Add a picture (and a video if you have one)', 'Review everything, tick the declarations, submit'];
 
 /* -------------------------------------------------------------------------- */
 
@@ -132,7 +142,7 @@ function Timeline({ s }: { s: Session }) {
   const done = new Set(s.steps.filter((x) => x.status === 'DONE').map((x) => x.stage));
   const stages = s.pricing.stages;
   return (
-    <ol className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
+    <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
       {stages.map((st) => {
         const isDone = done.has(st.key) && !(s.status === 'RUNNING' && s.stage === st.key);
         const isNow = s.stage === st.key && s.status === 'RUNNING';
@@ -196,6 +206,144 @@ function ChooseNiche({ s, onChange }: { s: Session; onChange: (s: Session) => vo
   );
 }
 
+/** The idea the founder picked, carried through every step until submission. */
+function ChosenIdea({ s, compact = false }: { s: Session; compact?: boolean }) {
+  const n = s.chosenNiche;
+  if (!n) return null;
+  const name = n.name ?? 'Your business';
+  const line = n.oneLiner ?? (n as { description?: string }).description;
+  return (
+    <section className={cn('panel flex gap-4 border-[#7cc4ff]/40', compact ? 'items-center p-4' : 'p-5 sm:p-6')}>
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#7cc4ff]/15 text-[#7cc4ff]"><Sparkles size={18} /></span>
+      <div className="min-w-0">
+        <p className="text-xs font-semibold uppercase tracking-wider text-[hsl(var(--lux-muted))]">{s.intake.mode === 'idea' ? 'The idea you chose' : 'Your business'}</p>
+        <p className="mt-0.5 font-bold">{name}</p>
+        {line && !compact && <p className="mt-1 text-sm text-[hsl(var(--lux-muted))]">{line}</p>}
+        {!compact && n.whyHere && <p className="mt-1 text-sm text-[hsl(var(--lux-muted))]">{n.whyHere}</p>}
+        {!compact && <p className="mt-2 text-xs text-[hsl(var(--lux-faint))]">Every step below was built from this.</p>}
+      </div>
+    </section>
+  );
+}
+
+async function upload(file: File, purpose: 'project_image' | 'project_video') {
+  const form = new FormData();
+  form.append('purpose', purpose);
+  form.append('file', file);
+  return apiRequest<{ id: string; url: string }>('/files', { method: 'POST', body: form });
+}
+
+/** Picture (required, shown in the marketplace) and an optional video: a link or an upload. */
+function Media({ s, onChange }: { s: Session; onChange: (s: Session) => void }) {
+  const p = s.project!;
+  const [busy, setBusy] = useState<string | null>(null);
+  const [link, setLink] = useState(p.videoUrl && !p.videoUrl.startsWith('/api/') ? p.videoUrl : '');
+  const [error, setError] = useState<string | null>(null);
+
+  async function save(body: Record<string, unknown>, label: string) {
+    setBusy(label);
+    setError(null);
+    try {
+      onChange(await apiRequest<Session>(`/copilot/sessions/${s.id}/media`, { method: 'POST', body }));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not save.');
+    } finally {
+      setBusy(null);
+    }
+  }
+  async function pick(file: File | undefined, purpose: 'project_image' | 'project_video') {
+    if (!file) return;
+    setBusy(purpose);
+    setError(null);
+    try {
+      const f = await upload(file, purpose);
+      await save(purpose === 'project_image' ? { imageFileId: f.id } : { videoFileId: f.id }, purpose);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Upload failed.');
+      setBusy(null);
+    }
+  }
+
+  return (
+    <section className={cn('panel p-5 sm:p-6', !p.hasOwnImage && 'border-[#f2b84b]/60')}>
+      <h3 className="font-bold">Picture and video</h3>
+      <p className="mt-1 text-sm text-[hsl(var(--lux-muted))]">Your picture is what investors see first in the marketplace. A short video helps them trust you.</p>
+      <div className="mt-4 grid gap-5 md:grid-cols-2">
+        <div>
+          <p className="flex items-center gap-2 text-sm font-semibold">Picture <span className={cn('rounded-full px-2 py-0.5 text-xs font-bold', p.hasOwnImage ? 'bg-[#0aac23]/20 text-[#53c556]' : 'bg-[#d28e05]/20 text-[#f2b84b]')}>{p.hasOwnImage ? 'Added' : 'Required'}</span></p>
+          <div className="relative mt-2 aspect-[16/10] overflow-hidden rounded-2xl border hairline bg-[hsl(var(--lux-ink-3))]">
+            {p.imageUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={p.imageUrl} alt="" className={cn('h-full w-full object-cover', !p.hasOwnImage && 'opacity-40 grayscale')} />
+            )}
+            {!p.hasOwnImage && <span className="absolute inset-0 flex items-center justify-center p-4 text-center text-sm font-semibold">Placeholder only. Add a real photo of your business, product or team.</span>}
+          </div>
+          <label className="btn-ghost mt-3 !h-10 cursor-pointer">
+            {busy === 'project_image' ? <Loader2 size={15} className="animate-spin" /> : <ImagePlus size={15} />} {p.hasOwnImage ? 'Change picture' : 'Upload picture'}
+            <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => pick(e.target.files?.[0], 'project_image')} />
+          </label>
+          <p className="mt-1.5 text-xs text-[hsl(var(--lux-faint))]">JPG, PNG or WebP, up to 10 MB. Landscape works best.</p>
+        </div>
+        <div>
+          <p className="flex items-center gap-2 text-sm font-semibold">Video <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-bold text-[hsl(var(--lux-muted))]">Optional</span></p>
+          {p.videoUrl ? (
+            <div className="mt-2">
+              <ProjectVideo url={p.videoUrl} title={p.title} />
+              <button type="button" onClick={() => { setLink(''); save({ removeVideo: true }, 'remove'); }} disabled={!!busy} className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[hsl(var(--lux-muted))] hover:text-white"><X size={12} /> Remove video</button>
+            </div>
+          ) : (
+            <div className="mt-2 space-y-3">
+              <form onSubmit={(e) => { e.preventDefault(); save({ videoUrl: link }, 'link'); }} className="flex gap-2">
+                <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="YouTube or Vimeo link" className="field min-w-0 flex-1 !h-10" />
+                <button type="submit" disabled={!link || !!busy} className="btn-ghost !h-10 shrink-0 disabled:opacity-40">{busy === 'link' ? <Loader2 size={15} className="animate-spin" /> : 'Add'}</button>
+              </form>
+              <label className="btn-ghost !h-10 cursor-pointer">
+                {busy === 'project_video' ? <Loader2 size={15} className="animate-spin" /> : <Upload size={15} />} Or upload a video
+                <input type="file" accept="video/mp4,video/webm,video/quicktime" className="sr-only" onChange={(e) => pick(e.target.files?.[0], 'project_video')} />
+              </label>
+              <p className="flex items-center gap-1.5 text-xs text-[hsl(var(--lux-faint))]"><Video size={12} /> MP4, WebM or MOV, up to 50 MB. One to two minutes is ideal.</p>
+            </div>
+          )}
+        </div>
+      </div>
+      {error && <p role="alert" className="mt-3 text-sm text-[#ff8a8a]">{error}</p>}
+    </section>
+  );
+}
+
+/** Every figure about the money, as the live raise will apply it. */
+function FundingSummary({ f, type }: { f: Funding; type: string }) {
+  const m = (v: number) => formatMoney(v, f.currency);
+  const rows: [string, string, string?][] = [
+    ['You need', m(f.amountNeeded)],
+    ['Platform success fee (5%), only if the raise succeeds', `+ ${m(f.successFee)}`],
+    ['Total to raise from investors', m(f.totalTarget), 'total'],
+    ['Goes ahead if it reaches at least', m(f.minimumToSucceed)],
+    ['You receive if fully funded', m(f.youReceiveIfFullyFunded)],
+    ['You receive at the minimum', m(f.youReceiveAtMinimum)],
+    ['Investors can put in', `${m(f.minimumInvestment)} to ${m(f.maximumPerInvestor)} each, plus a 2% fee they pay`],
+    ['Campaign length', `${f.campaignDays} days`],
+    type === 'Equity'
+      ? ['Ownership', `Investors get ${f.equityOffered}% · you keep ${f.founderKeeps}%`]
+      : ['Revenue share', `${f.revenueSharePct}% of revenue, ${frequencyLabel(f.frequency).toLowerCase()}, until ${f.repaymentCap}× is repaid or ${f.termMonths} months`],
+  ];
+  return (
+    <section className="panel p-5 sm:p-6">
+      <h3 className="font-bold">Total funding required</h3>
+      <p className="tnum font-display mt-2 text-4xl">{m(f.totalTarget)}</p>
+      <dl className="tnum mt-4 divide-y divide-white/10 text-sm">
+        {rows.map(([k, v, cls]) => (
+          <div key={k} className={cn('flex flex-col justify-between gap-0.5 py-2 sm:flex-row sm:gap-4', cls === 'total' && 'font-extrabold')}>
+            <dt className={cls === 'total' ? '' : 'text-[hsl(var(--lux-muted))]'}>{k}</dt>
+            <dd className="sm:text-right">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-3 text-xs text-[hsl(var(--lux-faint))]">If the raise does not reach its minimum, investors are refunded in full and you pay nothing.</p>
+    </section>
+  );
+}
+
 function Review({ s, onChange }: { s: Session; onChange: (s: Session) => void }) {
   const { user, refreshUser } = useAuth();
   const router = useRouter();
@@ -234,14 +382,23 @@ function Review({ s, onChange }: { s: Session; onChange: (s: Session) => void })
   }
   const Redo = ({ stage }: { stage: string }) => (
     <button type="button" onClick={() => redo(stage)} disabled={!!busy} className="inline-flex items-center gap-1 text-xs font-semibold text-[#7cc4ff] hover:underline disabled:opacity-50" title={`Regenerate this and the steps after it: ${redoCost(stage)} credits`}>
-      {busy === stage ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />} Redo · {redoCost(stage)} credits
+      {busy === stage ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />} Redo · {redoCost(stage) ? `${redoCost(stage)} credits` : 'free'}
     </button>
   );
   const kycOk = user?.kycStatus === 'APPROVED';
+  const hasImage = !!s.project?.hasOwnImage;
+  const risk = s.risk ? ({ ...s.risk, assessedAt: s.risk.assessedAt ?? new Date().toISOString(), isSample: false } as ProjectRisk) : undefined;
 
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
       <div className="min-w-0 space-y-5">
+        <ChosenIdea s={s} />
+        <Media s={s} onChange={onChange} />
+        {s.funding && s.project && <FundingSummary f={s.funding} type={s.project.type} />}
+        <section>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">Risk level investors will see</h3><Redo stage="risk" /></div>
+          <RiskPanel risk={risk} />
+        </section>
         <section className="panel p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2"><p className="eyebrow">Your raise</p><Redo stage="plan" /></div>
           <label className="mt-3 block text-xs font-semibold text-[hsl(var(--lux-muted))]">Name
@@ -305,8 +462,18 @@ function Review({ s, onChange }: { s: Session; onChange: (s: Session) => void })
 
       <aside className="space-y-4 lg:sticky lg:top-24 lg:self-start">
         <div className="panel p-5">
-          <p className="font-bold">What&apos;s left for you</p>
+          <p className="font-bold">Before you submit</p>
+          {s.funding && (
+            <dl className="tnum mt-3 grid grid-cols-2 gap-3 rounded-xl bg-white/[0.04] p-3 text-sm">
+              <div><dt className="text-xs text-[hsl(var(--lux-faint))]">Total to raise</dt><dd className="font-extrabold">{formatMoney(s.funding.totalTarget, s.funding.currency)}</dd></div>
+              <div><dt className="text-xs text-[hsl(var(--lux-faint))]">Risk level</dt><dd className="mt-0.5"><RiskBadge risk={risk} /></dd></div>
+            </dl>
+          )}
           <ul className="mt-3 space-y-3 text-sm">
+            <li className="flex items-start gap-2">
+              {hasImage ? <CheckCircle2 size={17} className="mt-0.5 shrink-0 text-[#53c556]" /> : <TriangleAlert size={17} className="mt-0.5 shrink-0 text-[#f2b84b]" />}
+              <span>{hasImage ? 'Picture added' : 'Add a picture of your business (required)'}</span>
+            </li>
             <li className="flex items-start gap-2">
               {kycOk ? <CheckCircle2 size={17} className="mt-0.5 shrink-0 text-[#53c556]" /> : <TriangleAlert size={17} className="mt-0.5 shrink-0 text-[#f2b84b]" />}
               <span>{kycOk ? 'Identity verified' : <>Verify your identity so the raise can go live. <Link href="/kyc" className="text-[#7cc4ff] underline">Verify now</Link></>}</span>
@@ -321,7 +488,7 @@ function Review({ s, onChange }: { s: Session; onChange: (s: Session) => void })
             ))}
           </ul>
           {error && <p role="alert" className="mt-3 text-sm text-[#ff8a8a]">{error}</p>}
-          <button type="button" onClick={submit} disabled={!!busy || !checks.founderDeclaration || !checks.riskDisclosureAccepted || !checks.termsAccepted} className="btn-gold mt-5 w-full justify-center disabled:opacity-40">
+          <button type="button" onClick={submit} disabled={!!busy || !hasImage || !s.risk || !checks.founderDeclaration || !checks.riskDisclosureAccepted || !checks.termsAccepted} className="btn-gold mt-5 w-full justify-center disabled:opacity-40">
             {busy === 'submit' ? <Loader2 size={16} className="animate-spin" /> : <>Submit for review <ArrowRight size={16} /></>}
           </button>
           <p className="mt-3 text-xs text-[hsl(var(--lux-faint))]">AI reviewers then assess the risk and publish your raise, usually within minutes. Anything unclear goes to a person.</p>
@@ -426,6 +593,7 @@ function CopilotInner() {
       ) : current ? (
         <>
           <Timeline s={current} />
+          {current.chosenNiche && current.status !== 'READY' && current.status !== 'SUBMITTED' && <ChosenIdea s={current} compact />}
           {current.status === 'RUNNING' && (
             <div className="panel flex items-center gap-4 p-5">
               <Loader2 className="shrink-0 animate-spin text-[#7cc4ff]" />

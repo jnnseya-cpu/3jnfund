@@ -1,5 +1,14 @@
 import { describe, it, expect } from 'vitest';
-import { Client, signup, approveKyc } from './helpers';
+import { Client, signup, approveKyc, PNG } from './helpers';
+
+async function upload(c: Client, purpose: string, bytes: Buffer, name: string) {
+  const form = new FormData();
+  form.append('purpose', purpose);
+  form.append('file', new Blob([bytes]), name);
+  return c.req('POST', '/api/v1/files', form);
+}
+// The first bytes of an MP4 file: a "ftyp" box with the isom brand.
+const MP4 = Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from('ftypisom'), Buffer.alloc(64, 1)]);
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 async function waitFor(c: Client, id: string, statuses: string[]) {
@@ -32,7 +41,14 @@ describe('AI Launch Copilot', () => {
     const ready = await waitFor(f.c, start.data.id, ['READY']);
     expect(ready.creditsSpent).toBe(265);
     expect(await balance(f.c)).toBe(835);
-    expect(ready.steps.map((s: any) => s.stage)).toEqual(['niches', 'plan', 'terms', 'projections', 'pitch', 'assemble']);
+    expect(ready.steps.map((s: any) => s.stage)).toEqual(['niches', 'plan', 'terms', 'projections', 'pitch', 'assemble', 'risk']);
+    // The chosen idea is carried to the end.
+    expect(ready.chosenNiche.name).toBe('Solar cold storage for fishers');
+    // The risk level is assessed before submission, free of charge.
+    expect(ready.risk.level).toMatch(/^(LOWER|MODERATE|HIGH|VERY_HIGH)$/);
+    expect(ready.risk.dimensions.length).toBeGreaterThan(0);
+    // Every figure about the money.
+    expect(ready.funding).toMatchObject({ amountNeeded: 30000, successFee: 1500, totalTarget: 31500, minimumToSucceed: 25200, youReceiveIfFullyFunded: 30000, youReceiveAtMinimum: 24000, minimumInvestment: 10, maximumPerInvestor: 1607, founderKeeps: 51 });
 
     // The AI's terms were corrected to the platform rules.
     expect(ready.terms.type).toBe('Equity');
@@ -46,6 +62,25 @@ describe('AI Launch Copilot', () => {
     expect(draft.useOfFunds).toBe('Solar cold room 54%, Installation 20%, Working capital 15%, Contingency 11%');
     expect(draft.maximumInvestmentAmount).toBe(1607); // 2.5% of the company: 31,500 x 2.5 / 49
     expect(draft.minimumFundingThreshold).toBe(25200); // 80% of target
+
+    // A real picture is required; the AI's placeholder does not count.
+    expect(ready.project.hasOwnImage).toBe(false);
+    const decl = { founderDeclaration: true, riskDisclosureAccepted: true, termsAccepted: true };
+    expect((await f.c.post(`/api/v1/copilot/sessions/${start.data.id}/submit`, decl)).data.code).toBe('IMAGE_REQUIRED');
+    const pic = await upload(f.c, 'project_image', PNG, 'farm.png');
+    const media = await f.c.post(`/api/v1/copilot/sessions/${start.data.id}/media`, { imageFileId: pic.data.id });
+    expect(media.data.project).toMatchObject({ hasOwnImage: true, imageUrl: pic.data.url });
+
+    // Video: only YouTube or Vimeo links, or an uploaded video file.
+    expect((await f.c.post(`/api/v1/copilot/sessions/${start.data.id}/media`, { videoUrl: 'https://evil.example/v.mp4' })).data.code).toBe('INVALID_VIDEO_LINK');
+    expect((await upload(f.c, 'project_video', PNG, 'not-a-video.mp4')).status).toBe(415);
+    const vid = await upload(f.c, 'project_video', MP4, 'pitch.mp4');
+    expect(vid.status).toBe(201);
+    const ranged = await new Client().get(vid.data.url, { Range: 'bytes=0-9' });
+    expect(ranged.status).toBe(206);
+    expect((await f.c.post(`/api/v1/copilot/sessions/${start.data.id}/media`, { videoFileId: vid.data.id })).data.project.videoUrl).toBe(vid.data.url);
+    const yt = await f.c.post(`/api/v1/copilot/sessions/${start.data.id}/media`, { videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' });
+    expect(yt.data.project.videoUrl).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
 
     // The founder's one decision.
     expect((await f.c.post(`/api/v1/copilot/sessions/${start.data.id}/submit`, {})).status).toBe(400);

@@ -11,6 +11,10 @@ import { audit, notify } from './audit';
 import { createProject, updateDraft } from './project-create';
 import { publicTargetFor } from './projects';
 import { EQUITY_RULES, ROYALTY_RULES, maxInvestmentFor, termsProblem } from '@3jn/shared/deal-terms';
+import { runAgent } from './agents/core';
+import { riskAssessorAgent } from './agents/defs';
+import { payoutSplit } from './lifecycle';
+import { fileUrl } from './files';
 import { INVESTMENT_STAGES } from '@3jn/shared/project-options';
 
 /**
@@ -32,6 +36,7 @@ export const STAGES = [
   { key: 'projections', label: 'Financial projections', feature: 'FINANCIAL_PROJECTIONS', does: 'Builds a 3-year forecast, break-even and use of funds.' },
   { key: 'pitch', label: 'Campaign pitch', feature: 'PITCH_GENERATION', does: 'Writes the headline, pitch, investor questions and risk statement.' },
   { key: 'assemble', label: 'Assemble your raise', feature: null, does: 'Puts everything into a complete draft raise for you to review.' },
+  { key: 'risk', label: 'Risk assessment', feature: null, does: 'Assesses the draft exactly as investors will see it, before you submit.' },
 ] as const;
 type StageKey = (typeof STAGES)[number]['key'];
 const ORDER = STAGES.map((s) => s.key) as StageKey[];
@@ -309,7 +314,7 @@ Revenue share suits businesses with steady cash sales; equity suits businesses a
 const OUTPUT = { niches: NicheOut, plan: PlanOut, terms: TermsOut, projections: ProjectionsOut, pitch: PitchOut } as const;
 
 /** Runs one AI step. Returns false when the run must pause (credits, choice or failure). */
-async function runStage(s: Session, stage: Exclude<StageKey, 'assemble'>, payer: { id: string; staff: boolean }): Promise<Session | null> {
+async function runStage(s: Session, stage: Exclude<StageKey, 'assemble' | 'risk'>, payer: { id: string; staff: boolean }): Promise<Session | null> {
   const price = payer.staff ? 0 : priceOf(stage);
   const db = getDb();
   const [u] = await db.select({ paid: schema.users.acuPaidBalance, promo: schema.users.acuPromoBalance }).from(schema.users).where(eq(schema.users.id, payer.id));
@@ -384,13 +389,25 @@ export async function runChain(sessionId: string) {
         const readiness = (s.plan as z.output<typeof PlanOut>).readiness;
         await db.update(schema.projects).set({ aiReadinessScore: Math.round(readiness.score) }).where(eq(schema.projects.id, projectId));
       }
-      await save(s.id, { projectId, stage: 'done', status: 'READY', steps: [...s.steps, { stage: 'assemble', status: 'DONE', credits: 0, provider: null, at: new Date().toISOString() }] });
-      await notify(owner.id, 'Your raise is ready to review', 'The Launch Copilot has prepared your full raise. Review it and submit when you are happy.', `/dashboard/copilot?session=${s.id}`);
-      await audit({ actorId: owner.id, action: 'copilot.ready', entityType: 'project', entityId: projectId, details: { sessionId: s.id, credits: s.creditsSpent } });
+      await save(s.id, { projectId, stage: 'risk', steps: [...s.steps, { stage: 'assemble', status: 'DONE', credits: 0, provider: null, at: new Date().toISOString() }] });
+      continue;
+    }
+    if (s.stage === 'risk') {
+      // The same independent AI risk assessor investors rely on, run on the draft before submission.
+      const run = await runAgent(riskAssessorAgent, { trigger: 'manual', subjectId: s.projectId!, requestedBy: owner.id });
+      const assessment = run?.output as { level?: string } | null;
+      if (!run || !assessment?.level) {
+        const message = run?.status === 'SKIPPED' ? 'AI is not set up on this platform yet.' : 'The risk assessment did not finish. Try again; it is free.';
+        await save(s.id, { status: 'FAILED', error: message, steps: [...s.steps, { stage: 'risk', status: 'FAILED', credits: 0, provider: run?.provider ?? null, at: new Date().toISOString(), error: message }] });
+        return;
+      }
+      await save(s.id, { risk: { ...assessment, assessedAt: new Date().toISOString() }, stage: 'done', status: 'READY', steps: [...s.steps, { stage: 'risk', status: 'DONE', credits: 0, provider: run.provider, at: new Date().toISOString() }] });
+      await notify(owner.id, 'Your raise is ready to review', 'The Launch Copilot has prepared your full raise and its risk assessment. Add a picture, review it and submit when you are happy.', `/dashboard/copilot?session=${s.id}`);
+      await audit({ actorId: owner.id, action: 'copilot.ready', entityType: 'project', entityId: s.projectId, details: { sessionId: s.id, credits: s.creditsSpent, riskLevel: assessment.level } });
       return;
     }
     if (s.stage === 'done') return;
-    const done = await runStage(s, s.stage as Exclude<StageKey, 'assemble' | 'niches'>, payer);
+    const done = await runStage(s, s.stage as Exclude<StageKey, 'assemble' | 'niches' | 'risk'>, payer);
     if (!done) return;
   }
 }
@@ -454,7 +471,7 @@ export async function resume(ownerId: string, id: string) {
 export async function redo(ownerId: string, id: string, stage: StageKey) {
   const s = await ownSession(ownerId, id);
   if (s.status === 'SUBMITTED') throw new ApiError(409, 'This raise has been submitted.', 'ALREADY_SUBMITTED');
-  if (stage === 'assemble' || (stage === 'niches' && (s.intake as Intake).mode === 'existing')) throw new ApiError(400, 'This step cannot be redone.');
+  if (stage === 'assemble' || (stage === 'risk' && !s.projectId) || (stage === 'niches' && (s.intake as Intake).mode === 'existing')) throw new ApiError(400, 'This step cannot be redone.');
   if (ORDER.indexOf(stage) > ORDER.indexOf(s.stage as StageKey) && s.stage !== 'done') throw new ApiError(409, 'That step has not run yet.');
   return claim(id, { stage, ...(stage === 'niches' ? { chosenNiche: null } : {}) });
 }
@@ -482,6 +499,10 @@ export async function submitSession(owner: { id: string }, id: string, raw: unkn
   if (s.status !== 'READY' || !s.projectId) throw new ApiError(409, 'Your raise is not ready to submit yet.', 'NOT_READY');
   const input = submitSchema.parse(raw);
   const [p] = await getDb().select().from(schema.projects).where(eq(schema.projects.id, s.projectId));
+  if (!s.risk) throw new ApiError(409, 'The risk assessment has not finished yet.', 'RISK_REQUIRED');
+  if (!(await isFoundersImage(owner.id, p.imageUrl))) {
+    throw new ApiError(400, 'Add a picture of your business. It is what investors see in the marketplace.', 'IMAGE_REQUIRED');
+  }
   const e = input.edits;
   const fundingRequest = e.fundingRequestAmount ?? p.fundingRequestAmount;
   const target = publicTargetFor(fundingRequest);
@@ -503,13 +524,97 @@ export async function submitSession(owner: { id: string }, id: string, raw: unkn
   return row;
 }
 
+/* -------------------------------------------------------------------------- */
+/* Picture and video                                                           */
+/* -------------------------------------------------------------------------- */
+
+const FILE_URL = /^\/api\/v1\/files\/([0-9a-f-]{36})$/i;
+const VIDEO_HOSTS = ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be', 'vimeo.com', 'www.vimeo.com', 'player.vimeo.com'];
+
+async function ownFile(ownerId: string, id: string, purpose: string) {
+  const [f] = await getDb().select({ id: schema.files.id, ownerId: schema.files.ownerId, purpose: schema.files.purpose }).from(schema.files).where(eq(schema.files.id, id));
+  return f && f.ownerId === ownerId && f.purpose === purpose ? f : null;
+}
+
+/** True when the raise's picture is one the founder uploaded (not a placeholder). */
+async function isFoundersImage(ownerId: string, imageUrl: string | null) {
+  const m = imageUrl ? FILE_URL.exec(imageUrl) : null;
+  return !!(m && (await ownFile(ownerId, m[1], 'project_image')));
+}
+
+export function videoLinkProblem(url: string) {
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return 'That does not look like a link.';
+  }
+  if (u.protocol !== 'https:') return 'Use a secure (https) link.';
+  if (!VIDEO_HOSTS.includes(u.hostname.toLowerCase())) return 'Use a YouTube or Vimeo link, or upload the video.';
+  return null;
+}
+
+export const mediaSchema = z.object({
+  imageFileId: z.string().uuid().optional(),
+  videoFileId: z.string().uuid().optional(),
+  videoUrl: z.string().trim().max(500).optional(),
+  removeVideo: z.boolean().optional(),
+});
+
+/** The founder adds the marketplace picture and, if they have one, a video. */
+export async function setMedia(ownerId: string, id: string, raw: unknown) {
+  const s = await ownSession(ownerId, id);
+  if (s.status !== 'READY' || !s.projectId) throw new ApiError(409, 'Add media once your raise is ready to review.', 'NOT_READY');
+  const m = mediaSchema.parse(raw);
+  const patch: { imageUrl?: string; videoUrl?: string } = {};
+  if (m.imageFileId) {
+    if (!(await ownFile(ownerId, m.imageFileId, 'project_image'))) throw new ApiError(400, 'That picture was not found. Please upload it again.', 'INVALID_FILE');
+    patch.imageUrl = fileUrl(m.imageFileId);
+  }
+  if (m.videoFileId) {
+    if (!(await ownFile(ownerId, m.videoFileId, 'project_video'))) throw new ApiError(400, 'That video was not found. Please upload it again.', 'INVALID_FILE');
+    patch.videoUrl = fileUrl(m.videoFileId);
+  } else if (m.videoUrl) {
+    const problem = videoLinkProblem(m.videoUrl);
+    if (problem) throw new ApiError(400, problem, 'INVALID_VIDEO_LINK');
+    patch.videoUrl = m.videoUrl;
+  } else if (m.removeVideo) {
+    patch.videoUrl = '';
+  }
+  await updateDraft(ownerId, s.projectId, patch);
+  return s;
+}
+
 /** What the founder sees: the session, prices, and the raise's live status. */
 export async function sessionView(s: Session) {
   const intake = s.intake as Intake;
-  let project: { id: string; slug: string; status: string; title: string } | null = null;
+  let project: { id: string; slug: string; status: string; title: string; type: string; imageUrl: string | null; videoUrl: string | null; hasOwnImage: boolean } | null = null;
+  let funding = null;
   if (s.projectId) {
-    const [p] = await getDb().select({ id: schema.projects.id, slug: schema.projects.slug, status: schema.projects.status, title: schema.projects.title }).from(schema.projects).where(eq(schema.projects.id, s.projectId));
-    project = p ?? null;
+    const [p] = await getDb().select().from(schema.projects).where(eq(schema.projects.id, s.projectId));
+    if (p) {
+      project = { id: p.id, slug: p.slug, status: p.status, title: p.title, type: p.type, imageUrl: p.imageUrl, videoUrl: p.videoUrl, hasOwnImage: await isFoundersImage(s.ownerId, p.imageUrl) };
+      // Everything about the money, worked out by the same rules that will apply to the live raise.
+      funding = {
+        currency: p.currency,
+        amountNeeded: p.fundingRequestAmount,
+        successFee: p.fundingTarget - p.fundingRequestAmount,
+        totalTarget: p.fundingTarget,
+        minimumToSucceed: p.minimumFundingThreshold,
+        youReceiveIfFullyFunded: payoutSplit(p.fundingTarget).net,
+        youReceiveAtMinimum: payoutSplit(p.minimumFundingThreshold).net,
+        minimumInvestment: p.minimumInvestmentAmount,
+        maximumPerInvestor: p.maximumInvestmentAmount,
+        investorFeePct: 2,
+        campaignDays: p.campaignDurationDays,
+        equityOffered: p.equityOffered,
+        founderKeeps: p.type === 'Equity' ? 100 - p.equityOffered : 100,
+        revenueSharePct: p.profitShareOffered,
+        repaymentCap: p.royaltyRepaymentCap,
+        termMonths: p.royaltyTermMonths,
+        frequency: p.royaltyPayoutFrequency,
+      };
+    }
   }
   return {
     id: s.id,
@@ -522,6 +627,8 @@ export async function sessionView(s: Session) {
     terms: s.terms,
     projections: s.projections,
     pitch: s.pitch,
+    risk: s.risk,
+    funding,
     steps: s.steps,
     creditsSpent: s.creditsSpent,
     creditsNeeded: s.creditsNeeded,

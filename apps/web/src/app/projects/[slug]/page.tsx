@@ -12,6 +12,7 @@ import { LuxNav } from '@/components/landing/nav';
 import { LuxFooter } from '@/components/landing/sections';
 import { Concierge } from '@/components/concierge';
 import { InvestPanel } from '@/components/project/invest-panel';
+import { ProjectVideo } from '@/components/project/video';
 import { UseOfFundsChart, ForecastChart, FundingRing } from '@/components/project/project-charts';
 import { RiskBadge, RiskPanel } from '@/components/risk';
 import { ProgressBar } from '@/components/charts';
@@ -169,6 +170,7 @@ export default async function ProjectPage({ params }: Props) {
           </nav>
 
           <Section id="about" title="About the business">
+            {project.videoUrl && <div className="mb-6"><ProjectVideo url={project.videoUrl} title={project.title} /></div>}
             <Prose text={project.fullDescription || project.campaignFullPitch || project.shortSummary} />
           </Section>
 

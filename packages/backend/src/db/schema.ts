@@ -601,6 +601,8 @@ export const copilotSessions = pgTable(
     terms: jsonb('terms').$type<Record<string, unknown>>(),
     projections: jsonb('projections').$type<Record<string, unknown>>(),
     pitch: jsonb('pitch').$type<Record<string, unknown>>(),
+    /** The AI risk assessment of the draft, shown to the founder before they submit. */
+    risk: jsonb('risk').$type<Record<string, unknown>>(),
     /** Every AI step with its cost, provider and timing, shown to the founder. */
     steps: jsonb('steps').$type<{ stage: string; status: string; credits: number; provider: string | null; at: string; error?: string }[]>().notNull().default([]),
     projectId: uuid('project_id').references(() => projects.id, { onDelete: 'set null' }),
