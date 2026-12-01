@@ -14,6 +14,7 @@ import {
   uniqueIndex,
   customType,
 } from 'drizzle-orm/pg-core';
+import { sql } from 'drizzle-orm';
 
 /* -------------------------------------------------------------------------- */
 /* Enums                                                                       */
@@ -151,6 +152,16 @@ export const projects = pgTable(
     /** Royalty deals: the longest period revenue is shared for, in months. */
     royaltyTermMonths: integer('royalty_term_months').notNull().default(60),
     royaltyPayoutFrequency: varchar('royalty_payout_frequency', { length: 20 }).notNull().default('QUARTERLY'),
+    /** NET_COLLECTED_REVENUE | ADJUSTED_PROJECT_PROFIT: what the pool percentage is applied to. */
+    royaltyPayoutBasis: varchar('royalty_payout_basis', { length: 32 }).notNull().default('NET_COLLECTED_REVENUE'),
+    /** Days after a period ends for the founder to report and pay before it is overdue. */
+    royaltyGraceDays: integer('royalty_grace_days').notNull().default(30),
+    /** Months after the raise closes before the first royalty period starts (commencement). */
+    royaltyCommencementMonths: integer('royalty_commencement_months').notNull().default(0),
+    /** NOT_STARTED | ACTIVE | COMPLETED. Rights take effect when a royalty raise closes successfully. */
+    royaltyStatus: varchar('royalty_status', { length: 20 }).notNull().default('NOT_STARTED'),
+    royaltyStartAt: timestamp('royalty_start_at', { withTimezone: true }),
+    royaltyEndAt: timestamp('royalty_end_at', { withTimezone: true }),
     useOfFunds: text('use_of_funds').notNull().default(''),
 
     revenueForecast: text('revenue_forecast').notNull().default(''),
@@ -483,4 +494,86 @@ export const payouts = pgTable(
     ...timestamps,
   },
   (t) => ({ projectIdx: uniqueIndex('payouts_project_idx').on(t.projectId) })
+);
+
+/* -------------------------------------------------------------------------- */
+/* Royalty / revenue share servicing                                           */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * One reporting period of a royalty contract.
+ * OPEN -> EVIDENCE_RECEIVED -> RECONCILED -> PAYABLE -> PAYING -> SETTLED, with
+ * OVERDUE and DISPUTED as exceptions. All money is in minor units (pence).
+ */
+export const royaltyPeriods = pgTable(
+  'royalty_periods',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    projectId: uuid('project_id').notNull().references(() => projects.id, { onDelete: 'restrict' }),
+    index: integer('index').notNull(),
+    periodStart: timestamp('period_start', { withTimezone: true }).notNull(),
+    periodEnd: timestamp('period_end', { withTimezone: true }).notNull(),
+    dueAt: timestamp('due_at', { withTimezone: true }).notNull(),
+    isFinal: boolean('is_final').notNull().default(false),
+    status: varchar('status', { length: 24 }).notNull().default('OPEN'),
+    currency: varchar('currency', { length: 3 }).notNull(),
+    basis: varchar('basis', { length: 32 }).notNull(),
+    rateBps: integer('rate_bps').notNull(),
+    grossReceiptsMinor: bigint('gross_receipts_minor', { mode: 'bigint' }),
+    deductionsMinor: bigint('deductions_minor', { mode: 'bigint' }),
+    basisMinor: bigint('basis_minor', { mode: 'bigint' }),
+    evidence: jsonb('evidence').$type<{ fileId: string; name: string }[]>().notNull().default([]),
+    note: text('note'),
+    submittedBy: uuid('submitted_by').references(() => users.id, { onDelete: 'set null' }),
+    submittedAt: timestamp('submitted_at', { withTimezone: true }),
+    /** The reviewer's findings (AI auditor or staff). */
+    reconciliation: jsonb('reconciliation').$type<Record<string, unknown>>(),
+    reconciledAt: timestamp('reconciled_at', { withTimezone: true }),
+    approvedBy: uuid('approved_by').references(() => users.id, { onDelete: 'set null' }),
+    approvedByAgentRun: uuid('approved_by_agent_run'),
+    approvedAt: timestamp('approved_at', { withTimezone: true }),
+    poolMinor: bigint('pool_minor', { mode: 'bigint' }),
+    fundingMinor: bigint('funding_minor', { mode: 'bigint' }),
+    residualMinor: bigint('residual_minor', { mode: 'bigint' }),
+    paymentReference: varchar('payment_reference', { length: 120 }),
+    fundedAt: timestamp('funded_at', { withTimezone: true }),
+    settledAt: timestamp('settled_at', { withTimezone: true }),
+    disputeReason: text('dispute_reason'),
+    overdueNotifiedAt: timestamp('overdue_notified_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => ({ projectIndex: uniqueIndex('royalty_periods_project_index').on(t.projectId, t.index) })
+);
+
+/**
+ * What one holder is owed for one period. Unique per (period, investor), which
+ * also makes remittance idempotent: a holder is never paid twice for a period.
+ * PENDING | CARRIED_FORWARD | WAITING_FOR_ACCOUNT | PAID | FAILED
+ */
+export const royaltyEntitlements = pgTable(
+  'royalty_entitlements',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    periodId: uuid('period_id').notNull().references(() => royaltyPeriods.id, { onDelete: 'restrict' }),
+    projectId: uuid('project_id').notNull().references(() => projects.id, { onDelete: 'restrict' }),
+    investorId: uuid('investor_id').notNull().references(() => users.id, { onDelete: 'restrict' }),
+    currency: varchar('currency', { length: 3 }).notNull(),
+    creditedMinor: bigint('credited_minor', { mode: 'bigint' }).notNull(),
+    targetMinor: bigint('target_minor', { mode: 'bigint' }).notNull(),
+    grossMinor: bigint('gross_minor', { mode: 'bigint' }).notNull(),
+    allocatedMinor: bigint('allocated_minor', { mode: 'bigint' }).notNull(),
+    carriedInMinor: bigint('carried_in_minor', { mode: 'bigint' }).notNull().default(sql`0`),
+    payableMinor: bigint('payable_minor', { mode: 'bigint' }).notNull(),
+    capReached: boolean('cap_reached').notNull().default(false),
+    status: varchar('status', { length: 24 }).notNull().default('PENDING'),
+    transferReference: varchar('transfer_reference', { length: 120 }),
+    attempts: integer('attempts').notNull().default(0),
+    error: text('error'),
+    paidAt: timestamp('paid_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => ({
+    periodInvestor: uniqueIndex('royalty_entitlements_period_investor').on(t.periodId, t.investorId),
+    investorIdx: index('royalty_entitlements_investor_idx').on(t.investorId),
+  })
 );

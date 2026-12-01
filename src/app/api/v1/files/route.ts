@@ -27,7 +27,7 @@ export const POST = route(async (req) => {
   const data = Buffer.from(await file.arrayBuffer());
   const type = sniffType(data);
   if (!type || !ALLOWED_TYPES[purpose].includes(type)) {
-    throw new ApiError(415, purpose === 'kyc' || purpose === 'project_document'
+    throw new ApiError(415, purpose === 'kyc' || purpose === 'project_document' || purpose === 'royalty_evidence'
       ? 'Please upload a JPG, PNG, WebP or PDF file.'
       : 'Please upload a JPG, PNG or WebP image.', 'UNSUPPORTED_TYPE');
   }

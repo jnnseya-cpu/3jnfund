@@ -5,8 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import {
   Bell, Bot, Briefcase, Calculator, ClipboardCheck, Coins, Compass, FileClock, FilePen, Gauge, LayoutDashboard, Lightbulb, LogOut,
-  Menu, Newspaper, PlusCircle, Receipt, ScrollText, Settings, ShieldCheck, Target, TrendingUp, UserCheck, Users, Wallet, X, Landmark,
-} from 'lucide-react';
+  Menu, Newspaper, PlusCircle, Receipt, ScrollText, Settings, ShieldCheck, Target, TrendingUp, UserCheck, Users, Wallet, X, Landmark, HandCoins } from 'lucide-react';
 import { AuthWrapper, useAuth } from '@/lib/auth';
 import { apiRequest } from '@/lib/api-client';
 import { Concierge } from '@/components/concierge';
@@ -24,9 +23,11 @@ const NAV: NavItem[] = [
   // Investors
   { href: '/projects', icon: Compass, label: 'Opportunities', roles: ['INVESTOR'] },
   { href: '/dashboard/transactions', icon: Receipt, label: 'Transactions', roles: ['INVESTOR'] },
+  { href: '/dashboard/income', icon: HandCoins, label: 'Royalty income', roles: ['INVESTOR'] },
   // Founders
   { href: '/dashboard/create-project', icon: PlusCircle, label: 'Start a raise', roles: ['PROJECT_OWNER'] },
   { href: '/dashboard/portfolio', icon: Briefcase, label: 'My raises', roles: ['PROJECT_OWNER'] },
+  { href: '/dashboard/royalties', icon: HandCoins, label: 'Revenue reporting', roles: ['PROJECT_OWNER'] },
   { href: '/dashboard/niche-finder', icon: Lightbulb, label: 'Niche finder', roles: ['PROJECT_OWNER'], group: 'AI tools' },
   { href: '/dashboard/readiness', icon: Gauge, label: 'Readiness check', roles: ['PROJECT_OWNER'], group: 'AI tools' },
   { href: '/dashboard/suggest-terms', icon: Target, label: 'Suggest terms', roles: ['PROJECT_OWNER'], group: 'AI tools' },
@@ -36,6 +37,7 @@ const NAV: NavItem[] = [
   { href: '/dashboard/admin/ai', icon: Bot, label: 'AI Control Centre', roles: ['ADMIN', 'SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'ACCOUNTING_OPERATOR'], group: 'Operations' },
   { href: '/dashboard/admin/approvals', icon: ClipboardCheck, label: 'Reviews', roles: ['ADMIN', 'SUPER_ADMIN', 'COMPLIANCE_OFFICER'], group: 'Operations' },
   { href: '/dashboard/admin/investments', icon: TrendingUp, label: 'Investments', roles: ['ADMIN', 'SUPER_ADMIN', 'ACCOUNTING_OPERATOR', 'COMPLIANCE_OFFICER'], group: 'Operations' },
+  { href: '/dashboard/admin/royalties', icon: HandCoins, label: 'Royalties', roles: ['ADMIN', 'SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'ACCOUNTING_OPERATOR'], group: 'Operations' },
   { href: '/dashboard/admin/payouts', icon: Landmark, label: 'Payouts', roles: ['ADMIN', 'SUPER_ADMIN', 'ACCOUNTING_OPERATOR'], group: 'Operations' },
   { href: '/dashboard/admin/users', icon: Users, label: 'Users', roles: ADMINS, group: 'Operations' },
   { href: '/dashboard/admin/acu', icon: Coins, label: 'AI credits', roles: ADMINS, group: 'Operations' },

@@ -37,7 +37,7 @@ import { useRouter } from 'next/navigation';
 import { useKycGate } from '@/hooks/useKycGate';
 import { useAutosave } from '@/hooks/use-autosave';
 import { formatCurrency, calculateProjectFundingNode, cn } from '@/lib/utils';
-import { EQUITY_RULES, ROYALTY_RULES, PAYOUT_FREQUENCIES, offerSummary, periodWord, termsProblem } from '@/lib/deal-terms';
+import { EQUITY_RULES, ROYALTY_RULES, PAYOUT_BASES, PAYOUT_FREQUENCIES, offerSummary, periodWord, termsProblem } from '@/lib/deal-terms';
 import { DEAL_TYPES } from '@/lib/project-options';
 import { createProject } from '@/lib/api-frontend-services';
 
@@ -65,6 +65,9 @@ const projectSchema = z.object({
   royaltyRepaymentCap: z.coerce.number().min(ROYALTY_RULES.repaymentCapMin).max(ROYALTY_RULES.repaymentCapMax),
   royaltyTermMonths: z.coerce.number().int().min(ROYALTY_RULES.termMonthsMin).max(ROYALTY_RULES.termMonthsMax),
   royaltyPayoutFrequency: z.enum(['MONTHLY', 'QUARTERLY', 'ANNUALLY']),
+  royaltyPayoutBasis: z.enum(['NET_COLLECTED_REVENUE', 'ADJUSTED_PROJECT_PROFIT']),
+  royaltyCommencementMonths: z.coerce.number().int().min(0).max(24),
+  royaltyGraceDays: z.coerce.number().int().min(7).max(90),
   minimumInvestmentAmount: z.coerce.number().min(1),
   maximumInvestmentAmount: z.coerce.number().min(10),
   revenueForecast: z.string().min(50),
@@ -194,6 +197,18 @@ function StepTerms({ form }: { form: any }) {
                 </div>
             ) : (
                 <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+                    <FormField control={form.control} name="royaltyPayoutBasis" render={({ field }) => (
+                        <FormItem className="md:col-span-2 lg:col-span-4"><FormLabel className="text-xs font-bold">What investors' share is paid from</FormLabel>
+                            <div role="radiogroup" className="grid gap-3 md:grid-cols-2">
+                                {PAYOUT_BASES.map((b) => (
+                                    <button key={b.value} type="button" role="radio" aria-checked={field.value === b.value} onClick={() => field.onChange(b.value)} className={cn('rounded-xl border-2 p-4 text-left text-sm', field.value === b.value ? 'border-primary bg-primary/10' : 'border-border')}>
+                                        <span className="font-bold">{b.label}</span>
+                                        <span className="mt-1 block text-xs text-muted-foreground">{b.value === 'NET_COLLECTED_REVENUE' ? 'Cash actually collected, less tax collected for authorities, refunds and chargebacks. Simple to verify.' : 'Project profit after the allowable costs set out in the agreement. Needs clear accounting rules and is reviewed separately.'}</span>
+                                    </button>
+                                ))}
+                            </div>
+                        </FormItem>
+                    )} />
                     <FormField control={form.control} name="profitShareOffered" render={({ field }) => (
                         <FormItem><FormLabel className="text-xs font-bold">Share of revenue paid to investors (%)</FormLabel><FormControl><Input type="number" step="0.1" {...field} className="h-12 border-2 font-bold" /></FormControl><FormDescription className="text-xs">Up to {ROYALTY_RULES.revenueShareMaxPct}%.</FormDescription><FormMessage /></FormItem>
                     )} />
@@ -211,8 +226,14 @@ function StepTerms({ form }: { form: any }) {
                             </Select>
                         </FormItem>
                     )} />
+                    <FormField control={form.control} name="royaltyCommencementMonths" render={({ field }) => (
+                        <FormItem><FormLabel className="text-xs font-bold">First period starts (months after funding)</FormLabel><FormControl><Input type="number" min={0} max={24} {...field} className="h-12 border-2 font-bold" /></FormControl><FormDescription className="text-xs">0 to start straight away; up to 24.</FormDescription><FormMessage /></FormItem>
+                    )} />
+                    <FormField control={form.control} name="royaltyGraceDays" render={({ field }) => (
+                        <FormItem><FormLabel className="text-xs font-bold">Days to report and pay after each period</FormLabel><FormControl><Input type="number" min={7} max={90} {...field} className="h-12 border-2 font-bold" /></FormControl><FormDescription className="text-xs">After this, the report is overdue.</FormDescription><FormMessage /></FormItem>
+                    )} />
                     <p className="text-sm text-muted-foreground md:col-span-2 lg:col-span-4">
-                        Example: on £100 of revenue you pay investors £{revenue.toFixed(2)} every {periodWord(freq)}. Someone who invests £1,000 is repaid until they have received £{Math.round(1000 * cap).toLocaleString('en-GB')}, or for {term} months, whichever comes first. You keep 100% of your shares.
+                        Example: on £100 of {type === 'Royalty' && form.getValues('royaltyPayoutBasis') === 'ADJUSTED_PROJECT_PROFIT' ? 'profit' : 'revenue'} you pay investors £{revenue.toFixed(2)} every {periodWord(freq)}. Someone who invests £1,000 is repaid until they have received £{Math.round(1000 * cap).toLocaleString('en-GB')}, or for {term} months, whichever comes first. You keep 100% of your shares.
                     </p>
                 </div>
             )}
@@ -405,7 +426,7 @@ export default function CreateProjectPage() {
     defaultValues: { 
         title: '', category: '', location: '', founderName: '', founderProfile: '', shortSummary: '', fullDescription: '',
         fundingRequestAmount: 1000, campaignDurationDays: 30, minimumFundingThreshold: 80, useOfFunds: '',
-        fundingType: 'Equity', equityOffered: 10, profitShareOffered: 5, royaltyRepaymentCap: 1.5, royaltyTermMonths: 60, royaltyPayoutFrequency: 'QUARTERLY', minimumInvestmentAmount: 10, maximumInvestmentAmount: 1000,
+        fundingType: 'Equity', equityOffered: 10, profitShareOffered: 5, royaltyRepaymentCap: 1.5, royaltyTermMonths: 60, royaltyPayoutFrequency: 'QUARTERLY', royaltyPayoutBasis: 'NET_COLLECTED_REVENUE', royaltyCommencementMonths: 0, royaltyGraceDays: 30, minimumInvestmentAmount: 10, maximumInvestmentAmount: 1000,
         revenueForecast: '', expenseForecast: '', profitForecast: '', cashFlowForecast: '', breakEvenAnalysis: '', investorReturnSimulation: '',
         campaignHeadline: '', campaignShortPitch: '', campaignFullPitch: '', investorFaq: '', campaignRiskNote: '',
         founderDeclaration: false, riskDisclosureAccepted: false, termsAccepted: false

@@ -1,0 +1,1 @@
+ALTER TABLE "projects" ADD COLUMN "royalty_commencement_months" integer DEFAULT 0 NOT NULL;

@@ -244,5 +244,33 @@
       ],
       "summary": "A growth-stage profit-share deal with moderate risks."
     }
+  },
+  "agent_royalty-auditor": {
+    "tools": [
+      {
+        "name": "get_previous_periods"
+      },
+      {
+        "name": "get_founder_forecasts"
+      }
+    ],
+    "output": {
+      "verdict": "CONSISTENT",
+      "confidence": 0.92,
+      "checks": [
+        {
+          "check": "Arithmetic",
+          "result": "pass",
+          "detail": "Basis equals gross minus deductions."
+        },
+        {
+          "check": "Evidence",
+          "result": "pass",
+          "detail": "Bank statement attached for the period."
+        }
+      ],
+      "questionsForFounder": [],
+      "summary": "Report is consistent with its evidence and forecasts. File contents could not be opened."
+    }
   }
 }

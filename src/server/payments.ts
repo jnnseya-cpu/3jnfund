@@ -24,7 +24,7 @@ export function appUrl(req: Request) {
 
 export async function createCheckout(opts: {
   req: Request;
-  kind: 'investment' | 'topup';
+  kind: 'investment' | 'topup' | 'royalty';
   refId: string;
   userEmail: string;
   currency: string;

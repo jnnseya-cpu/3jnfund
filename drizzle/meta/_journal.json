@@ -29,6 +29,20 @@
       "when": 1796082035823,
       "tag": "0003_two_offer_types",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796083015819,
+      "tag": "0004_royalty_servicing",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796083235147,
+      "tag": "0005_royalty_commencement",
+      "breakpoints": true
     }
   ]
 }

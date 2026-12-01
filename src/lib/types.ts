@@ -105,6 +105,12 @@ export interface Project {
   royaltyRepaymentCap: number;
   royaltyTermMonths: number;
   royaltyPayoutFrequency: string;
+  royaltyPayoutBasis: string;
+  royaltyGraceDays: number;
+  royaltyCommencementMonths: number;
+  royaltyStatus: string;
+  royaltyStartAt: string | null;
+  royaltyEndAt: string | null;
   endDate: string;
   imageHint?: string;
   trafficStats?: {

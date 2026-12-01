@@ -1,6 +1,6 @@
 import 'server-only';
 
-export const FILE_PURPOSES = ['avatar', 'cover', 'kyc', 'project_image', 'project_document'] as const;
+export const FILE_PURPOSES = ['avatar', 'cover', 'kyc', 'project_image', 'project_document', 'royalty_evidence'] as const;
 export type FilePurpose = (typeof FILE_PURPOSES)[number];
 
 export const PUBLIC_PURPOSES: FilePurpose[] = ['avatar', 'cover', 'project_image', 'project_document'];
@@ -13,6 +13,8 @@ export const ALLOWED_TYPES: Record<FilePurpose, string[]> = {
   project_image: IMAGE_TYPES,
   kyc: [...IMAGE_TYPES, 'application/pdf'],
   project_document: ['application/pdf', ...IMAGE_TYPES],
+  /** Bank statements, invoices and sales reports for royalty periods. Private: owner and staff only. */
+  royalty_evidence: ['application/pdf', ...IMAGE_TYPES],
 };
 
 /** Detects the real file type from its first bytes; never trust the client's label. */

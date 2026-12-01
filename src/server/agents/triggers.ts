@@ -3,7 +3,7 @@ import { after } from 'next/server';
 import { desc, eq } from 'drizzle-orm';
 import { getDb, schema } from '../db';
 import { runAgent } from './core';
-import { kycComplianceAgent, listingReviewAgent, launchAnnouncerAgent, riskAssessorAgent } from './defs';
+import { kycComplianceAgent, listingReviewAgent, launchAnnouncerAgent, riskAssessorAgent, royaltyAuditorAgent } from './defs';
 
 /**
  * Event hooks. Agents run after the response is sent, so users never wait on AI.
@@ -43,3 +43,7 @@ export const onProjectLive = (projectId: string) =>
       await runAgent(riskAssessorAgent, { trigger: 'event', subjectId: projectId });
     }
   });
+
+/** A founder reported a royalty period: the auditor checks it and approves clean reports. */
+export const onRoyaltyEvidence = (periodId: string) =>
+  background(() => runAgent(royaltyAuditorAgent, { trigger: 'event', subjectId: periodId }));

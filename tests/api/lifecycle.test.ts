@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { Client, signup, staff, approveKyc, sql } from './helpers';
 
 const cron = () => new Client().get('/api/v1/agents/cron', { Authorization: 'Bearer test-cron-secret' });
@@ -22,13 +22,24 @@ async function investor(amountsInto?: { projectId: string; amount: number }) {
   return i;
 }
 
+// Projects are taken live by the admin below, so the listing agent only recommends here.
+beforeAll(async () => {
+  const a = await staff('ADMIN');
+  await a.c.req('PUT', '/api/v1/admin/ai', { agents: { 'listing-review': { autonomy: 'recommend' } } });
+});
+afterAll(async () => {
+  const a = await staff('ADMIN');
+  await a.c.req('PUT', '/api/v1/admin/ai', { agents: { 'listing-review': { autonomy: 'auto' } } });
+});
+
 describe('automated funding lifecycle', () => {
   it('pays the founder automatically when a raise is fully funded', async () => {
     const admin = await staff('ADMIN');
     const owner = await signup('PROJECT_OWNER');
     await approveKyc(owner.user.id);
     const p = await liveProject(owner, admin, { fundingRequestAmount: 2000 }); // target 2,100
-    await investor({ projectId: p.id, amount: 2100 });
+    // 2.5% individual limit on a 10% offer: at most 525 each, so four investors fill it.
+    for (let i = 0; i < 4; i++) await investor({ projectId: p.id, amount: 525 });
     expect((await new Client().get(`/api/v1/projects/${p.slug}`)).data.status).toBe('FUNDED');
 
     const r = await cron();

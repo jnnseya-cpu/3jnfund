@@ -15,17 +15,28 @@ export const EQUITY_RULES = {
   founderMinPct: 51,
   /** All investors together can hold at most this much. */
   investorPoolMaxPct: 49,
-  /** No single investor may hold more than this much of the company. */
-  singleInvestorMaxPct: 15,
+  /** No single person may hold more than this much of the company (spec: 2.5%). */
+  singleInvestorMaxPct: 2.5,
+  /** A connected group may hold at most this much (spec: 6%). Needs verified group data before it can be enforced. */
+  groupMaxPct: 6,
 } as const;
 
 export const ROYALTY_RULES = {
+  /** One person may hold at most 2.5/49 of the investor payout pool, mirroring the equity limit. */
+  individualPoolShare: { num: 25, den: 490 },
   revenueShareMaxPct: 30,
   repaymentCapMin: 1.1,
   repaymentCapMax: 3,
   termMonthsMin: 12,
   termMonthsMax: 120,
 } as const;
+
+export const PAYOUT_BASES = [
+  { value: 'NET_COLLECTED_REVENUE', label: 'Net collected revenue', short: 'revenue', grossLabel: 'Eligible cash collected', deductionsLabel: 'Exclusions (tax collected for authorities, verified refunds, chargebacks)' },
+  { value: 'ADJUSTED_PROJECT_PROFIT', label: 'Adjusted project profit', short: 'profit', grossLabel: 'Project revenue', deductionsLabel: 'Allowable project costs under the agreement' },
+] as const;
+export type PayoutBasis = (typeof PAYOUT_BASES)[number]['value'];
+export const basisMeta = (b: string) => PAYOUT_BASES.find((x) => x.value === b) ?? PAYOUT_BASES[0];
 
 export const PAYOUT_FREQUENCIES = [
   { value: 'MONTHLY', label: 'Monthly' },
@@ -46,6 +57,7 @@ type Terms = {
   royaltyRepaymentCap?: number;
   royaltyTermMonths?: number;
   royaltyPayoutFrequency?: string;
+  royaltyPayoutBasis?: string;
 };
 
 /** Share of the company an equity investment buys, in percent. */
@@ -58,16 +70,27 @@ export function revenueShareFor(amount: number, t: Pick<Terms, 'fundingTarget' |
   return t.fundingTarget > 0 ? (amount / t.fundingTarget) * t.profitShareOffered : 0;
 }
 
-/** The most an equity investor may put in without passing the single-investor cap. */
+/** The most an equity investor may put in without passing the individual cap. */
 export function equityMaxInvestment(t: Pick<Terms, 'fundingTarget' | 'equityOffered'>) {
   if (t.equityOffered <= 0) return t.fundingTarget;
-  return Math.floor((EQUITY_RULES.singleInvestorMaxPct / t.equityOffered) * t.fundingTarget);
+  // Exact: floor(target x 2.5 / offered), computed on integers.
+  return Math.floor((t.fundingTarget * EQUITY_RULES.singleInvestorMaxPct * 1000) / Math.round(t.equityOffered * 1000));
+}
+
+/** The most one person may put into a royalty raise: 2.5/49 of the payout pool. */
+export function royaltyMaxInvestment(t: Pick<Terms, 'fundingTarget'>) {
+  return Math.floor((t.fundingTarget * ROYALTY_RULES.individualPoolShare.num) / ROYALTY_RULES.individualPoolShare.den);
+}
+
+/** The most one investor may put in under the platform's concentration limits. */
+export function maxInvestmentFor(t: Terms) {
+  return t.type === 'Royalty' ? royaltyMaxInvestment(t) : equityMaxInvestment(t);
 }
 
 /** One-line summary of what an offer gives investors. */
 export function offerSummary(t: Terms) {
   if (t.type === 'Royalty') {
-    return `${t.profitShareOffered}% of revenue · up to ${t.royaltyRepaymentCap ?? 1.5}× back`;
+    return `${t.profitShareOffered}% of ${basisMeta(t.royaltyPayoutBasis ?? '').short} · up to ${t.royaltyRepaymentCap ?? 1.5}× back`;
   }
   return `${t.equityOffered}% equity`;
 }

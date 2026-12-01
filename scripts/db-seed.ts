@@ -7,6 +7,7 @@
  *
  *   npm run db:seed
  */
+import { addMonths, allocatePeriod, periodBounds } from '../src/lib/royalty-math';
 import { randomBytes, scrypt as _scrypt } from 'node:crypto';
 import { promisify } from 'node:util';
 import { drizzle } from 'drizzle-orm/node-postgres';
@@ -81,6 +82,8 @@ async function main() {
     if (projIds.length) await db.delete(schema.investments).where(inArray(schema.investments.projectId, projIds));
     if (projIds.length) await db.delete(schema.riskAssessments).where(inArray(schema.riskAssessments.projectId, projIds));
     if (projIds.length) await db.delete(schema.payouts).where(inArray(schema.payouts.projectId, projIds));
+    if (projIds.length) await db.delete(schema.royaltyEntitlements).where(inArray(schema.royaltyEntitlements.projectId, projIds));
+    if (projIds.length) await db.delete(schema.royaltyPeriods).where(inArray(schema.royaltyPeriods.projectId, projIds));
     await db.delete(schema.investments).where(inArray(schema.investments.investorId, ids));
     if (projIds.length) await db.delete(schema.projects).where(inArray(schema.projects.id, projIds));
     await db.delete(schema.users).where(inArray(schema.users.id, ids));
@@ -208,6 +211,63 @@ async function main() {
   }
 
   await db.update(schema.users).set({ acuPromoBalance: 100 }).where(eq(schema.users.id, investor.id));
+
+  // A funded revenue-share contract for the demo founder, part-way through servicing:
+  // quarter 1 settled and paid, quarter 2 reported and waiting for review, quarter 3 running.
+  {
+    const backer = await mkUser('backer', 'Demo Backer', 'INVESTOR', 'Kenya');
+    const start = new Date(now - 7 * 30 * 86400_000);
+    const end = addMonths(start, 36);
+    const [rp] = await db
+      .insert(schema.projects)
+      .values({
+        ownerId: founderUser.id, status: 'FUNDED', outcome: 'SUCCESS', closedAt: start, slug: 'kivu-valley-honey', title: 'Kivu Valley Honey Co-operative',
+        category: 'Agriculture & AgriTech', location: 'Congo, Democratic Republic of the', investmentStage: 'Operational', type: 'Royalty', currency: 'GBP',
+        shortSummary: 'Processing and export of raw honey from 400 beekeepers around Lake Kivu.',
+        fullDescription: 'Sample revenue-share contract created for local development. It is not a real investment offer.',
+        founderName: 'Amani Mbuyi', imageUrl: '/images/projects/coffee.jpg', fundingRequestAmount: 95238, fundingTarget: 100000, minimumInvestmentAmount: 10,
+        raisedAmount: 100000, investorCount: 212, profitShareOffered: 5, royaltyRepaymentCap: 1.8, royaltyTermMonths: 36, royaltyPayoutFrequency: 'QUARTERLY',
+        royaltyPayoutBasis: 'NET_COLLECTED_REVENUE', royaltyStatus: 'ACTIVE', royaltyStartAt: start, royaltyEndAt: end, endDate: start, launchedAt: new Date(start.getTime() - 50 * 86400_000),
+        revenueForecast: 'Year 1: £180k · Year 2: £260k · Year 3: £340k', founderDeclaration: true, riskDisclosureAccepted: true, termsAccepted: true,
+      })
+      .returning();
+    for (const [who, amount] of [[investor, 500], [backer, 2000]] as const) {
+      await db.insert(schema.investments).values({ investorId: who.id, projectId: rp.id, amount, processingFee: Math.round(amount * 0.02), status: 'PAID', paymentReference: `SEED-HONEY-${who.id.slice(0, 6)}`, createdAt: new Date(start.getTime() - 20 * 86400_000) });
+    }
+    const holders = [
+      { investorId: investor.id, creditedMinor: 50000n, receivedMinor: 0n, carriedInMinor: 0n },
+      { investorId: backer.id, creditedMinor: 200000n, receivedMinor: 0n, carriedInMinor: 0n },
+    ];
+    for (let index = 0; index < 3; index++) {
+      const b = periodBounds(start, end, 'QUARTERLY', index);
+      const reported = index < 2;
+      const gross = [52_400_00n, 47_150_00n][index] ?? null;
+      const deductions = [2_400_00n, 1_150_00n][index] ?? null;
+      const basis = gross !== null && deductions !== null ? gross - deductions : null;
+      const settled = index === 0;
+      const alloc = settled && basis !== null ? allocatePeriod({ basisMinor: basis, rateBps: 500n, targetMinor: 10_000_000n, capHundredths: 180n, holders, isFinal: false }) : null;
+      const [period] = await db
+        .insert(schema.royaltyPeriods)
+        .values({
+          projectId: rp.id, index, periodStart: b.start, periodEnd: b.end, dueAt: new Date(b.end.getTime() + 30 * 86400_000), isFinal: b.isFinal,
+          status: settled ? 'SETTLED' : reported ? 'EVIDENCE_RECEIVED' : 'OPEN', currency: 'GBP', basis: 'NET_COLLECTED_REVENUE', rateBps: 500,
+          grossReceiptsMinor: reported ? gross : null, deductionsMinor: reported ? deductions : null, basisMinor: reported ? basis : null,
+          evidence: [], note: reported ? 'Sample period for local development.' : null, submittedBy: reported ? founderUser.id : null, submittedAt: reported ? new Date(b.end.getTime() + 5 * 86400_000) : null,
+          approvedAt: settled ? new Date(b.end.getTime() + 8 * 86400_000) : null, poolMinor: alloc?.poolMinor ?? null, fundingMinor: alloc?.fundingMinor ?? null, residualMinor: alloc?.residualMinor ?? null,
+          fundedAt: settled ? new Date(b.end.getTime() + 10 * 86400_000) : null, settledAt: settled ? new Date(b.end.getTime() + 10 * 86400_000) : null, paymentReference: settled ? 'SEED' : null,
+        })
+        .returning();
+      if (alloc) {
+        for (const r of alloc.results) {
+          const h = holders.find((x) => x.investorId === r.investorId)!;
+          await db.insert(schema.royaltyEntitlements).values({
+            periodId: period.id, projectId: rp.id, investorId: r.investorId, currency: 'GBP', creditedMinor: h.creditedMinor, targetMinor: 10_000_000n,
+            grossMinor: r.grossMinor, allocatedMinor: r.allocatedMinor, payableMinor: r.payableMinor, status: 'PAID', transferReference: 'SEED', paidAt: period.settledAt,
+          });
+        }
+      }
+    }
+  }
   await pool.end();
 
   console.log(`Seeded ${created.length} sample projects and demo accounts (password: ${DEMO_PASSWORD}):`);

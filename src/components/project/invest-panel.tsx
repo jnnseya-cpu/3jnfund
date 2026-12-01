@@ -19,7 +19,8 @@ export function InvestPanel({ project }: { project: Project }) {
   const router = useRouter();
   const cur = project.currency;
   const remaining = Math.max(0, project.fundingTarget - project.raisedAmount);
-  const min = project.minimumInvestmentAmount || 1;
+  // When less than the minimum is left, the exact remainder can still be invested.
+  const min = Math.min(project.minimumInvestmentAmount || 1, Math.max(1, remaining));
   const capByRule = project.type === 'Equity' ? equityMaxInvestment(project) : Infinity;
   const max = Math.min(project.maximumInvestmentAmount || remaining, remaining, capByRule);
   const [amount, setAmount] = useState<number>(Math.min(Math.max(min, 500), max || min));

@@ -38,7 +38,7 @@ describe('AI control centre', () => {
     const r = await admin.c.get('/api/v1/admin/ai');
     expect(r.status).toBe(200);
     expect(r.data.providers.map((p: any) => p.id)).toEqual(['anthropic', 'openai', 'gemini']);
-    expect(r.data.agents.map((a: any) => a.key)).toEqual(['kyc-compliance', 'listing-review', 'risk-assessor', 'launch-announcer', 'ops-monitor']);
+    expect(r.data.agents.map((a: any) => a.key)).toEqual(['kyc-compliance', 'listing-review', 'risk-assessor', 'launch-announcer', 'royalty-auditor', 'ops-monitor']);
     // Everything is automated by default.
     expect(r.data.agents.every((a: any) => a.autonomy === 'auto' || a.autonomy === 'recommend' || a.autonomy === 'off')).toBe(true);
     const user = await signup();

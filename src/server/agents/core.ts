@@ -19,7 +19,8 @@ export type AgentAction =
   | { type: 'project.decision'; projectId: string; decision: 'LIVE' | 'REJECTED' | 'REVISION_REQUESTED'; notes: string }
   | { type: 'notify.users'; userIds: string[]; title: string; description: string; link: string }
   | { type: 'notify.staff'; title: string; description: string; link: string }
-  | { type: 'risk.publish'; projectId: string; assessment: RiskPublish };
+  | { type: 'risk.publish'; projectId: string; assessment: RiskPublish }
+  | { type: 'royalty.approve'; periodId: string; notes: string };
 
 export type RiskPublish = {
   level: string;
@@ -108,6 +109,11 @@ export async function applyAction(action: AgentAction, deciderId: string | null,
         .values({ projectId: action.projectId, ...action.assessment, agentRunId: runId })
         .returning();
       return row;
+    }
+    case 'royalty.approve': {
+      const { approvePeriod } = await import('../royalty');
+      // Auto-applied: the agent run is the approver. Approved by staff from the control centre: that person is.
+      return approvePeriod({ periodId: action.periodId, approverId: deciderId, agentRunId: deciderId ? null : runId });
     }
     case 'notify.users':
       for (const id of action.userIds) await notify(id, action.title, action.description, action.link);

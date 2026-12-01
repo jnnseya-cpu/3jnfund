@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { and, eq, inArray, sql } from 'drizzle-orm';
-import { EQUITY_RULES, equityStakeFor } from '@/lib/deal-terms';
+import { EQUITY_RULES, equityStakeFor, maxInvestmentFor } from '@/lib/deal-terms';
 import { getDb, schema } from '@/server/db';
 import { route, json, readJson, rateLimit, ApiError } from '@/server/http';
 import { requireUser, isStaff } from '@/server/auth';
@@ -31,36 +31,42 @@ export const POST = route(async (req) => {
   if (project.endDate && project.endDate < new Date()) throw new ApiError(400, 'This raise has closed.', 'CLOSED');
 
   const remaining = Math.max(0, project.fundingTarget - project.raisedAmount);
-  if (project.minimumInvestmentAmount && input.amount < project.minimumInvestmentAmount) {
+  if (input.amount > remaining) {
+    throw new ApiError(400, `Only ${remaining.toLocaleString()} ${project.currency} is left in this raise.`, 'OVER_TARGET');
+  }
+  // The last few pounds of a raise can always be taken, even below the usual minimum, so a raise can complete.
+  if (project.minimumInvestmentAmount && input.amount < project.minimumInvestmentAmount && input.amount !== remaining) {
     throw new ApiError(400, `The minimum investment is ${project.minimumInvestmentAmount.toLocaleString()} ${project.currency}.`, 'BELOW_MIN');
   }
   if (project.maximumInvestmentAmount && input.amount > project.maximumInvestmentAmount) {
     throw new ApiError(400, `The maximum investment is ${project.maximumInvestmentAmount.toLocaleString()} ${project.currency}.`, 'ABOVE_MAX');
   }
-  if (input.amount > remaining) {
-    throw new ApiError(400, `Only ${remaining.toLocaleString()} ${project.currency} is left in this raise.`, 'OVER_TARGET');
-  }
 
   const mode = paymentMode(); // Throws a clear 503 if payments are not set up.
   const fee = investorFeeFor(input.amount);
-  // Equity raises: no single investor may end up with more than 15% of the company.
-  let equityPercentage = 0;
-  if (project.type === 'Equity') {
-    equityPercentage = equityStakeFor(input.amount, project);
-    const [held] = await db
-      .select({ pct: sql<number>`coalesce(sum(${schema.investments.equityPercentage}), 0)::float` })
-      .from(schema.investments)
-      .where(and(eq(schema.investments.investorId, user.id), eq(schema.investments.projectId, project.id), inArray(schema.investments.status, ['PAID', 'PAYMENT_PENDING'])));
-    const already = Number(held?.pct ?? 0);
-    if (already + equityPercentage > EQUITY_RULES.singleInvestorMaxPct + 1e-9) {
-      const room = Math.max(0, Math.floor(((EQUITY_RULES.singleInvestorMaxPct - already) / project.equityOffered) * project.fundingTarget));
-      throw new ApiError(
-        400,
-        `No single investor can own more than ${EQUITY_RULES.singleInvestorMaxPct}% of a company. ${room > 0 ? `You can invest up to ${room.toLocaleString()} ${project.currency} more here.` : 'You have reached that limit for this company.'}`,
-        'INVESTOR_CAP'
-      );
-    }
+  // Concentration limits (spec): one person may hold at most 2.5% of an equity issuer,
+  // or 2.5/49 of a royalty payout pool. Counts paid and in-flight investments.
+  const [held] = await db
+    .select({
+      amount: sql<number>`coalesce(sum(${schema.investments.amount}), 0)::float`,
+      pct: sql<number>`coalesce(sum(${schema.investments.equityPercentage}), 0)::float`,
+    })
+    .from(schema.investments)
+    .where(and(eq(schema.investments.investorId, user.id), eq(schema.investments.projectId, project.id), inArray(schema.investments.status, ['PAID', 'PAYMENT_PENDING'])));
+  const already = Number(held?.amount ?? 0);
+  const limit = maxInvestmentFor(project);
+  if (already + input.amount > limit) {
+    const room = Math.max(0, limit - already);
+    const rule = project.type === 'Royalty' ? `${EQUITY_RULES.singleInvestorMaxPct}/49 of the investor payout pool` : `${EQUITY_RULES.singleInvestorMaxPct}% of a company`;
+    throw new ApiError(
+      400,
+      `No single investor can hold more than ${rule}. ${room > 0 ? `You can invest up to ${room.toLocaleString('en-GB')} ${project.currency} more here.` : 'You have reached that limit for this opportunity.'}`,
+      'INDIVIDUAL_CAP',
+      { available: room }
+    );
   }
+  // Royalty settlements never create shares or votes.
+  const equityPercentage = project.type === 'Equity' ? equityStakeFor(input.amount, project) : 0;
 
   const [inv] = await db
     .insert(schema.investments)

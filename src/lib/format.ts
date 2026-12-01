@@ -29,3 +29,15 @@ export function formatMoney(amount: number, currency = 'GBP', compact = false) {
   const whole = Math.round(a).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   return `${sign}${sym}${whole}`;
 }
+
+/** Exact money from minor units (pence), always with two decimals. Accepts the decimal strings the API returns. */
+export function formatMinor(minor: string | number | bigint | null | undefined, currency = 'GBP') {
+  if (minor === null || minor === undefined) return '—';
+  const v = BigInt(minor);
+  const neg = v < 0n;
+  const a = neg ? -v : v;
+  const whole = (a / 100n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const pence = (a % 100n).toString().padStart(2, '0');
+  const sym = SYMBOLS[currency] ?? `${currency} `;
+  return `${neg ? '-' : ''}${sym}${whole}.${pence}`;
+}

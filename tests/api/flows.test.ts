@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { Client, signup, staff, approveKyc, sql, PNG } from './helpers';
 
 async function upload(c: Client, purpose: string, bytes: Buffer = PNG, name = 'doc.png') {
@@ -7,6 +7,17 @@ async function upload(c: Client, purpose: string, bytes: Buffer = PNG, name = 'd
   form.append('file', new Blob([bytes]), name);
   return c.req('POST', '/api/v1/files', form);
 }
+
+// These tests cover the human review path, so the listing agent only recommends here
+// (otherwise it can take a verified founder's project live before the admin's decision).
+beforeAll(async () => {
+  const a = await staff('ADMIN');
+  await a.c.req('PUT', '/api/v1/admin/ai', { agents: { 'listing-review': { autonomy: 'recommend' } } });
+});
+afterAll(async () => {
+  const a = await staff('ADMIN');
+  await a.c.req('PUT', '/api/v1/admin/ai', { agents: { 'listing-review': { autonomy: 'auto' } } });
+});
 
 describe('files', () => {
   it('accepts real images, rejects disguised files, and keeps KYC files private', async () => {
@@ -180,27 +191,29 @@ describe('projects, review and investing', () => {
     const a = await inv.c.post('/api/v1/investments', { projectId, amount: 1000, acceptRisk: true });
     expect(a.status).toBe(201);
     expect(a.data.status).toBe('PAID');
-    const b = await inv.c.post('/api/v1/investments', { projectId, amount: 500, acceptRisk: true });
+    const b = await inv.c.post('/api/v1/investments', { projectId, amount: 300, acceptRisk: true });
     expect(b.status).toBe(201);
 
     const p = (await new Client().get(`/api/v1/projects/${slug}`)).data;
-    expect(p.raisedAmount).toBe(1500);
+    expect(p.raisedAmount).toBe(1300);
     expect(p.investorCount).toBe(1);
 
     const mine = await inv.c.get('/api/v1/user/investments');
     expect(mine.data.investments).toHaveLength(2);
-    expect(mine.data.investments[0].investorProcessingFeeAmount).toBe(10); // 2% of 500
+    expect(mine.data.investments[0].investorProcessingFeeAmount).toBe(6); // 2% of 300
     expect(mine.data.investments.every((i: any) => i.project.slug === slug)).toBe(true);
   });
 
   it('does not allow investing beyond the target and marks the project funded', async () => {
-    const big = await signup('INVESTOR');
-    await approveKyc(big.user.id);
-    const over = await big.c.post('/api/v1/investments', { projectId, amount: 5000, acceptRisk: true });
-    expect(over.status).toBe(201);
+    // No one may own more than 2.5% of the company: 2.5/20 of the 10,500 target = 1,312 each.
+    for (let i = 0; i < 7; i++) {
+      const big = await signup('INVESTOR');
+      await approveKyc(big.user.id);
+      expect((await big.c.post('/api/v1/investments', { projectId, amount: 1312, acceptRisk: true })).status).toBe(201);
+    }
     const p1 = (await new Client().get(`/api/v1/projects/${slug}`)).data;
-    const remaining = p1.fundingTarget - p1.raisedAmount; // 10500 - 6500 = 4000
-    expect(remaining).toBe(4000);
+    const remaining = p1.fundingTarget - p1.raisedAmount; // 10500 - 1300 - 9184 = 16
+    expect(remaining).toBe(16);
 
     const c2 = await signup('INVESTOR');
     await approveKyc(c2.user.id);
@@ -271,22 +284,22 @@ describe('offer types: equity share and royalty / revenue share', () => {
 
     const inv = await signup('INVESTOR');
     await approveKyc(inv.user.id);
-    const r = await inv.c.post('/api/v1/investments', { projectId: ok.data.id, amount: 5000, acceptRisk: true });
+    const r = await inv.c.post('/api/v1/investments', { projectId: ok.data.id, amount: 1000, acceptRisk: true });
     expect(r.status).toBe(201);
   });
 
-  it('stops any single investor owning more than 15% of a company', async () => {
-    // 40% on offer: 15% of the company is 15/40 of the 21,000 target = 7,875.
+  it('stops any single investor owning more than 2.5% of a company', async () => {
+    // 40% on offer: 2.5% of the company is 2.5/40 of the 21,000 target = 1,312.
     const p = await owner.c.post('/api/v1/projects', { ...base, title: 'Cap Table Co', fundingType: 'Equity', equityOffered: 40, status: 'PENDING_REVIEW' });
     expect((await admin.c.post(`/api/v1/admin/projects/${p.data.id}/decision`, { decision: 'LIVE' })).status).toBe(200);
     const inv = await signup('INVESTOR');
     await approveKyc(inv.user.id);
-    expect((await inv.c.post('/api/v1/investments', { projectId: p.data.id, amount: 7000, acceptRisk: true })).status).toBe(201);
-    const over = await inv.c.post('/api/v1/investments', { projectId: p.data.id, amount: 1000, acceptRisk: true });
+    expect((await inv.c.post('/api/v1/investments', { projectId: p.data.id, amount: 1200, acceptRisk: true })).status).toBe(201);
+    const over = await inv.c.post('/api/v1/investments', { projectId: p.data.id, amount: 200, acceptRisk: true });
     expect(over.status).toBe(400);
-    expect(over.data.code).toBe('INVESTOR_CAP');
-    expect(over.data.error).toContain('875');
-    expect((await inv.c.post('/api/v1/investments', { projectId: p.data.id, amount: 875, acceptRisk: true })).status).toBe(201);
+    expect(over.data.code).toBe('INDIVIDUAL_CAP');
+    expect(over.data.details.available).toBe(112);
+    expect((await inv.c.post('/api/v1/investments', { projectId: p.data.id, amount: 112, acceptRisk: true })).status).toBe(201);
   });
 });
 

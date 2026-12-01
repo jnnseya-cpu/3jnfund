@@ -491,5 +491,91 @@ export const riskAssessorAgent: AgentDef = {
   },
 };
 
-export const AGENTS: AgentDef[] = [kycComplianceAgent, listingReviewAgent, riskAssessorAgent, launchAnnouncerAgent, opsMonitorAgent];
+
+const ROYALTY_SYSTEM = `You are the independent royalty auditor for 3JN Fund, a crowdfunding platform.
+A founder has reported one period of a revenue-share (royalty) contract. Investors are paid a fixed percentage of the
+contract's payout basis (net collected revenue, or adjusted project profit, as stated). Your job is to check the report
+before money is calculated, the way an independent reviewer would.
+
+Check, using the tools:
+- The arithmetic: basis = gross receipts - deductions, and deductions are plausible for the stated basis.
+- Evidence: at least one evidence file is attached; its file names fit the period (bank statements, invoices, sales reports).
+- Consistency with earlier periods and the founder's own forecasts. Large unexplained drops, round-number reports,
+  zero revenue for an operating business, or deductions out of line with earlier periods need human review.
+- The period dates: the report covers the period stated.
+
+You cannot open the files' contents, only their names, so you cannot confirm the figures themselves. Say so.
+Return CONSISTENT only when nothing needs a person's attention. Otherwise return NEEDS_REVIEW and list what a reviewer
+should ask for. Never accuse the founder of wrongdoing; describe what is missing or inconsistent. Plain English.`;
+
+const RoyaltyAuditOutput = z.object({
+  verdict: z.enum(['CONSISTENT', 'NEEDS_REVIEW']),
+  confidence: z.number().min(0).max(1),
+  checks: z.array(z.object({ check: z.string(), result: z.enum(['pass', 'warn', 'fail']), detail: z.string() })).max(10),
+  questionsForFounder: z.array(z.string()).max(5),
+  summary: z.string(),
+});
+
+export const royaltyAuditorAgent: AgentDef = {
+  key: 'royalty-auditor',
+  name: 'Royalty Auditor',
+  job: 'Checks every revenue-share report against its evidence, history and forecasts, then approves clean ones so investors get paid.',
+  triggers: 'A founder reports a royalty period',
+  defaultAutonomy: 'auto',
+  autoPolicy: 'Approves a period only when the arithmetic is right, evidence is attached and nothing looks inconsistent (confidence 0.8+). Anything else waits for a person. It never disputes a report on its own.',
+  subjectType: 'royalty_period',
+  async run(ctx) {
+    const db = getDb();
+    const [row] = await db
+      .select({ period: schema.royaltyPeriods, project: schema.projects })
+      .from(schema.royaltyPeriods)
+      .innerJoin(schema.projects, eq(schema.royaltyPeriods.projectId, schema.projects.id))
+      .where(eq(schema.royaltyPeriods.id, ctx.subjectId!));
+    if (!row) throw new Error('Period not found');
+    const { period, project } = row;
+    if (!['EVIDENCE_RECEIVED', 'RECONCILED'].includes(period.status)) return { output: { skipped: `Period is ${period.status}` }, ai: null };
+    const pounds = (v: bigint | null) => (v === null ? null : Number(v) / 100);
+
+    const tools: Tool[] = [
+      {
+        name: 'get_previous_periods',
+        description: 'Earlier reported periods of this contract with gross, deductions, basis and status.',
+        parameters: obj(),
+        run: async () =>
+          (await db.select().from(schema.royaltyPeriods).where(and(eq(schema.royaltyPeriods.projectId, project.id), ne(schema.royaltyPeriods.id, period.id))))
+            .filter((p) => p.basisMinor !== null)
+            .map((p) => ({ period: p.index + 1, end: p.periodEnd.toISOString().slice(0, 10), gross: pounds(p.grossReceiptsMinor), deductions: pounds(p.deductionsMinor), basis: pounds(p.basisMinor), status: p.status })),
+      },
+      {
+        name: 'get_founder_forecasts',
+        description: "The founder's own revenue, profit and cash-flow forecasts from the campaign.",
+        parameters: obj(),
+        run: async () => ({ revenue: project.revenueForecast, profit: project.profitForecast, cashFlow: project.cashFlowForecast, breakEven: project.breakEvenAnalysis }),
+      },
+    ];
+
+    const report = {
+      project: project.title, category: project.category, currency: period.currency,
+      payoutBasis: period.basis, poolRatePct: period.rateBps / 100,
+      period: { number: period.index + 1, start: period.periodStart.toISOString().slice(0, 10), end: period.periodEnd.toISOString().slice(0, 10), isFinal: period.isFinal },
+      grossReceipts: pounds(period.grossReceiptsMinor), deductions: pounds(period.deductionsMinor), basis: pounds(period.basisMinor),
+      arithmeticOk: period.grossReceiptsMinor !== null && period.deductionsMinor !== null && period.basisMinor === period.grossReceiptsMinor - period.deductionsMinor,
+      evidenceFiles: period.evidence.map((e) => e.name),
+      founderNote: period.note,
+    };
+    const ai = await agentAi(ctx, this, { system: ROYALTY_SYSTEM, user: `Royalty report to audit:\n${JSON.stringify(report, null, 2)}`, tools, output: RoyaltyAuditOutput, effort: 'medium' });
+    const v = ai.output;
+    const clean = v.verdict === 'CONSISTENT' && v.confidence >= 0.8 && report.arithmeticOk && period.evidence.length > 0;
+    const { recordReconciliation } = await import('../royalty');
+    await recordReconciliation(period.id, { ...v, reviewer: 'AI Royalty Auditor', provider: ai.provider, model: ai.model, at: new Date().toISOString() }, clean);
+    return {
+      output: v,
+      ai,
+      action: { type: 'royalty.approve' as const, periodId: period.id, notes: v.summary },
+      safeToAutoApply: clean,
+    };
+  },
+};
+
+export const AGENTS: AgentDef[] = [kycComplianceAgent, listingReviewAgent, riskAssessorAgent, launchAnnouncerAgent, royaltyAuditorAgent, opsMonitorAgent];
 export const agentByKey = (key: string) => AGENTS.find((a) => a.key === key);

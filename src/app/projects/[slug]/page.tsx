@@ -16,7 +16,7 @@ import { UseOfFundsChart, ForecastChart, FundingRing } from '@/components/projec
 import { RiskBadge, RiskPanel } from '@/components/risk';
 import { ProgressBar } from '@/components/charts';
 import { DEAL_COLORS, formatMoney } from '@/lib/format';
-import { EQUITY_RULES, frequencyLabel, periodWord } from '@/lib/deal-terms';
+import { EQUITY_RULES, basisMeta, frequencyLabel, periodWord } from '@/lib/deal-terms';
 import { dealTypeLabel } from '@/lib/project-options';
 import { parseShares, parseYearSeries } from '@/lib/parse-figures';
 import type { Project } from '@/lib/types';
@@ -90,7 +90,9 @@ export default async function ProjectPage({ params }: Props) {
     ['Type of offer', dealTypeLabel(project.type)],
     ...(royalty
       ? ([
-          ['Share of revenue paid to investors', `${project.profitShareOffered}%`],
+          ['Paid from', basisMeta(project.royaltyPayoutBasis).label],
+          [`Share of ${basisMeta(project.royaltyPayoutBasis).short} paid to investors`, `${project.profitShareOffered}%`],
+          ...(project.royaltyCommencementMonths ? ([['Payments start', `${project.royaltyCommencementMonths} months after funding`]] as [string, string][]) : []),
           ['Repaid until investors receive', `${project.royaltyRepaymentCap}× what they put in`],
           ['Longest term', `${project.royaltyTermMonths} months`],
           ['Payments', frequencyLabel(project.royaltyPayoutFrequency)],
@@ -181,7 +183,7 @@ export default async function ProjectPage({ params }: Props) {
             </dl>
             <p className="mt-4 rounded-2xl bg-white/[0.03] p-4 text-sm leading-relaxed text-[hsl(var(--lux-text)/0.85)]">
               {royalty
-                ? `How it works: each ${periodWord(project.royaltyPayoutFrequency)}, ${project.profitShareOffered}% of the company's revenue is shared between investors in proportion to what they put in. Payments stop once investors have received ${project.royaltyRepaymentCap}× their investment, or after ${project.royaltyTermMonths} months, whichever comes first. You do not own shares. If revenue is low, payments are low.`
+                ? `How it works: each ${periodWord(project.royaltyPayoutFrequency)}, ${project.profitShareOffered}% of the company's ${basisMeta(project.royaltyPayoutBasis).label.toLowerCase()} is shared between investors in proportion to what they put in. Payments stop once investors have received ${project.royaltyRepaymentCap}× their investment, or after ${project.royaltyTermMonths} months, whichever comes first. The founder reports each period with evidence, an independent reviewer checks it, and only then are payments calculated. You do not own shares. If revenue is low, payments are low, and repayment is not guaranteed.`
                 : `How it works: you buy shares and own part of the company. The founder always keeps at least ${EQUITY_RULES.founderMinPct}% and control, and no single investor can own more than ${EQUITY_RULES.singleInvestorMaxPct}%. Returns usually come only if the company is sold, lists, or pays dividends.`}
             </p>
             <p className="mt-4 text-xs text-[hsl(var(--lux-faint))]">Investors pay a 2% processing fee on top of their investment. The 5% founder success fee is already included in the target.</p>

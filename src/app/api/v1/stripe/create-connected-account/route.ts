@@ -5,9 +5,9 @@ import { requireRole } from '@/server/auth';
 import { getStripe, isStripeConfigured } from '@/lib/stripe';
 import { appUrl } from '@/server/payments';
 
-/** Starts (or resumes) Stripe Connect onboarding so founders can receive funds. */
+/** Starts (or resumes) Stripe Connect onboarding so founders receive raises and investors receive revenue-share payments. */
 export const POST = route(async (req) => {
-  const user = await requireRole('PROJECT_OWNER');
+  const user = await requireRole('PROJECT_OWNER', 'INVESTOR');
   if (!isStripeConfigured()) throw new ApiError(503, 'Payouts are not available yet.', 'PAYMENTS_NOT_CONFIGURED');
   const stripe = getStripe();
   let accountId = user.stripeAccountId;

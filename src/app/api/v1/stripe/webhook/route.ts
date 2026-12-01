@@ -1,6 +1,7 @@
 import type Stripe from 'stripe';
 import { getStripe, isStripeConfigured } from '@/lib/stripe';
 import { confirmInvestment, cancelInvestment, confirmTopup } from '@/server/payments';
+import { confirmRoyaltyFunding } from '@/server/royalty';
 import { eq } from 'drizzle-orm';
 import { getDb, schema } from '@/server/db';
 
@@ -28,6 +29,8 @@ export async function POST(req: Request) {
         const ref = String(s.payment_intent ?? s.id);
         if (s.metadata?.kind === 'investment' && s.metadata.refId) {
           await confirmInvestment(s.metadata.refId, ref);
+        } else if (s.metadata?.kind === 'royalty' && s.metadata.refId) {
+          await confirmRoyaltyFunding(s.metadata.refId, ref);
         } else if (s.metadata?.kind === 'topup' && s.metadata.refId) {
           const [userId, acu] = s.metadata.refId.split(':');
           await confirmTopup(userId, Number(acu), ref);

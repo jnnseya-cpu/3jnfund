@@ -6,6 +6,7 @@ import { runAgent } from '@/server/agents/core';
 import { opsMonitorAgent, kycComplianceAgent, listingReviewAgent, riskAssessorAgent } from '@/server/agents/defs';
 import { staleLiveProjects } from '@/server/risk';
 import { runLifecycle } from '@/server/lifecycle';
+import { runRoyalties } from '@/server/royalty';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -31,6 +32,8 @@ export const GET = route(async (req) => {
 
   // Money first: close raises, pay founders, refund failed raises.
   const lifecycle = await runLifecycle();
+  // Revenue-share servicing: new periods, overdue reports and payments, remittance retries.
+  const royalties = await runRoyalties();
 
   const kycMissed = await db
     .select({ id: schema.kycApplications.id })
@@ -50,5 +53,5 @@ export const GET = route(async (req) => {
   for (const p of stale.rows) await runAgent(riskAssessorAgent, { trigger: 'schedule', subjectId: p.id });
   const briefing = await runAgent(opsMonitorAgent, { trigger: 'schedule' });
 
-  return json({ lifecycle, kycReviewed: kycMissed.length, projectsReviewed: projectsMissed.length, risksRefreshed: stale.rows.length, briefing: briefing?.status ?? 'skipped' });
+  return json({ lifecycle, royalties, kycReviewed: kycMissed.length, projectsReviewed: projectsMissed.length, risksRefreshed: stale.rows.length, briefing: briefing?.status ?? 'skipped' });
 });

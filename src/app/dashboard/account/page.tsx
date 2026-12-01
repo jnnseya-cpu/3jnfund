@@ -260,7 +260,7 @@ function AccountSettingsPageContent() {
         <TabsList className="bg-secondary/50 h-14 p-1 border-b border-primary/10 w-full justify-start overflow-x-auto gap-4">
           <TabsTrigger value="profile" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-bold text-xs h-full px-8">Operational Parameters</TabsTrigger>
           <TabsTrigger value="verification" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-bold text-xs h-full px-8">Compliance</TabsTrigger>
-          <TabsTrigger value="payouts" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-bold text-xs h-full px-8">Capital Payments</TabsTrigger>
+          <TabsTrigger value="payouts" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-bold text-xs h-full px-8">Payouts</TabsTrigger>
         </TabsList>
         
         <TabsContent value="profile" className="mt-10">
@@ -296,7 +296,7 @@ function AccountSettingsPageContent() {
         </TabsContent>
         
         <TabsContent value="payouts" className="mt-10">
-            {role === 'PROJECT_OWNER' ? (
+            {role === 'PROJECT_OWNER' || role === 'INVESTOR' ? (
                 <StripeOnboard user={appUser} />
             ) : (
                 <Card className="border-primary/5 shadow-xl bg-card">

@@ -1,4 +1,5 @@
 import { and, desc, eq, inArray, notInArray, sql } from 'drizzle-orm';
+import { investorRoyaltySummary } from '@/server/royalty';
 import { getDb, schema } from '@/server/db';
 import { route, json } from '@/server/http';
 import { requireUser } from '@/server/auth';
@@ -55,7 +56,9 @@ export const GET = route(async () => {
     .limit(3);
   const suggRisk = await latestRisks(sugg.map((s) => s.project.id));
 
+  const royalties = await investorRoyaltySummary(user.id);
   return json({
+    royalties,
     currency: rows[0]?.project.currency ?? 'GBP',
     totals: {
       invested: sum(active, (r) => r.inv.amount),

@@ -4,6 +4,7 @@ import { getDb, schema } from './db';
 import { getStripe, isStripeConfigured } from '@/lib/stripe';
 import { audit, notify } from './audit';
 import { SUCCESS_FEE_RATE } from './projects';
+import { royaltyActivation } from './royalty';
 
 /**
  * Automated funding lifecycle (run from the scheduled cron endpoint):
@@ -101,7 +102,9 @@ export async function runLifecycle(now = new Date()) {
     if (raiseSucceeded(project)) {
       const split = payoutSplit(project.raisedAmount);
       await db.transaction(async (tx) => {
-        await tx.update(p).set({ status: 'FUNDED', outcome: 'SUCCESS', closedAt: now, updatedAt: now }).where(eq(p.id, project.id));
+        // Royalty raises: the revenue-share contract takes effect at close and periods start running.
+        const royalty = project.type === 'Royalty' ? royaltyActivation(project, now) : {};
+        await tx.update(p).set({ status: 'FUNDED', outcome: 'SUCCESS', closedAt: now, updatedAt: now, ...royalty }).where(eq(p.id, project.id));
         await tx
           .insert(schema.payouts)
           .values({ projectId: project.id, ownerId: project.ownerId, currency: project.currency, grossAmount: split.gross, successFee: split.successFee, netAmount: split.net })
