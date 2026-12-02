@@ -5,13 +5,15 @@ import { getDb, schema } from '@3jn/backend/db';
 import { route, json, readJson, rateLimit, ApiError } from '@3jn/backend/http';
 import { requireUser, isStaff } from '@3jn/backend/auth';
 import { investorFeeFor } from '@3jn/backend/projects';
-import { paymentMode, createCheckout, confirmInvestment } from '@3jn/backend/payments';
+import { resolveMethod, createCheckout, confirmInvestment } from '@3jn/backend/payments';
 import { audit } from '@3jn/backend/audit';
 
 const body = z.object({
   projectId: z.string().uuid(),
   amount: z.coerce.number().int('Enter a whole amount.').positive('Enter an amount greater than zero.').max(1e10),
   acceptRisk: z.literal(true, { errorMap: () => ({ message: 'Please confirm you have read the risk warning.' }) }),
+  /** card (Stripe), bitripay or koda; defaults to the first available. */
+  method: z.enum(['card', 'bitripay', 'koda']).optional(),
 });
 
 export const POST = route(async (req) => {
@@ -42,7 +44,7 @@ export const POST = route(async (req) => {
     throw new ApiError(400, `The maximum investment is ${project.maximumInvestmentAmount.toLocaleString()} ${project.currency}.`, 'ABOVE_MAX');
   }
 
-  const mode = paymentMode(); // Throws a clear 503 if payments are not set up.
+  const mode = resolveMethod(input.method); // Throws a clear 503 if payments are not set up.
   const fee = investorFeeFor(input.amount);
   // Concentration limits (spec): one person may hold at most 2.5% of an equity issuer,
   // or 2.5/49 of a royalty payout pool. Counts paid and in-flight investments.
@@ -98,6 +100,8 @@ export const POST = route(async (req) => {
     ],
     successPath: `/dashboard/portfolio?investment=${inv.id}`,
     cancelPath: `/projects/${project.slug}?cancelled=1`,
+    method: mode,
+    userId: user.id,
   });
   await db.update(schema.investments).set({ paymentReference: session.id }).where(eq(schema.investments.id, inv.id));
   return json({ investmentId: inv.id, status: 'PAYMENT_PENDING', checkoutUrl: session.url }, 201);

@@ -1,9 +1,10 @@
 'use client';
 
+import { ProviderReturn } from '@/components/provider-return';
 import { CurrencyPicker } from '@/lib/currency';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import {
   Bell, Bot, Briefcase, Calculator, ClipboardCheck, Coins, Compass, FileClock, FilePen, Gauge, LayoutDashboard, Lightbulb, LogOut,
   Menu, Newspaper, PlusCircle, Receipt, ScrollText, Settings, ShieldCheck, Target, TrendingUp, UserCheck, Users, Wallet, X, Landmark, HandCoins, Rocket, Megaphone, BellRing } from 'lucide-react';
@@ -200,7 +201,7 @@ function Shell({ children }: { children: React.ReactNode }) {
             </span>
           </Link>
         </header>
-        <main className="w-full min-w-0 max-w-[1500px] flex-1 px-4 py-8 sm:px-6 lg:px-10">{children}</main>
+        <main className="w-full min-w-0 max-w-[1500px] flex-1 px-4 py-8 sm:px-6 lg:px-10"><Suspense><ProviderReturn /></Suspense>{children}</main>
       </div>
       <Concierge />
     </div>

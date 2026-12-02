@@ -3,7 +3,8 @@ import { and, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import { getDb, schema } from './db';
 import { getStripe, isStripeConfigured } from '@3jn/backend/stripe';
 import { audit } from './audit';
-import { emit } from './comms';
+import { emit, emitToStaff } from './comms';
+import { isMobileProvider, refund as refundMobile } from './mobile-money';
 import { SUCCESS_FEE_RATE } from './projects';
 import { royaltyActivation } from './royalty';
 
@@ -76,9 +77,30 @@ async function attemptPayout(payoutId: string) {
 async function refundInvestment(inv: typeof schema.investments.$inferSelect, title: string) {
   const db = getDb();
   const total = inv.amount + inv.processingFee;
-  if (!simulated()) {
+  const ref = inv.paymentReference ?? '';
+  const [providerName, intentId] = ref.split(':');
+  if (isMobileProvider(providerName) && intentId) {
+    // Mobile money: BitriPay refunds the payer; KODA payments are refunded by a person.
+    const pp = schema.providerPayments;
+    const [row] = await db.select().from(pp).where(and(eq(pp.provider, providerName), eq(pp.intentId, intentId)));
+    if (!row) throw new Error(`No mobile-money payment for investment ${inv.id}`);
+    const r = await refundMobile(providerName, intentId, row.id, `${title} did not reach its minimum`);
+    if (!r.automatic) {
+      await db.update(pp).set({ status: 'REFUND_MANUAL', updatedAt: new Date() }).where(eq(pp.id, row.id));
+      // HELD: money to be returned by hand; staff mark it refunded (and the investor is told) once done.
+      await db.update(schema.investments).set({ status: 'HELD', updatedAt: new Date() }).where(eq(schema.investments.id, inv.id));
+      await emitToStaff(
+        'payments.manual_refund_needed',
+        'Refund an investor by mobile money',
+        `${title} did not reach its minimum. Refund $${total.toLocaleString('en-US')} to the investor's mobile-money account (KODA payment ${intentId}), then mark it refunded.`,
+        '/dashboard/admin/payouts',
+        ['ADMIN', 'SUPER_ADMIN', 'ACCOUNTING_OPERATOR']
+      );
+      return;
+    }
+    await db.update(pp).set({ status: 'REFUNDED', refundReference: r.reference ?? null, updatedAt: new Date() }).where(eq(pp.id, row.id));
+  } else if (!simulated()) {
     if (!isStripeConfigured()) throw new Error('Payments are not configured.');
-    const ref = inv.paymentReference ?? '';
     // The webhook stores the PaymentIntent id; older rows may hold the Checkout Session id.
     const paymentIntent = ref.startsWith('pi_') ? ref : ref.startsWith('cs_') ? String((await getStripe().checkout.sessions.retrieve(ref)).payment_intent) : null;
     if (!paymentIntent) throw new Error(`No payment reference for investment ${inv.id}`);

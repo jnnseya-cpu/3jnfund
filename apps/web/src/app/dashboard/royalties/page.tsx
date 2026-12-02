@@ -1,5 +1,6 @@
 'use client';
 
+import { PayMethodPicker, usePayMethods } from '@/components/pay-method';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, FileUp, Loader2, Paperclip, Sparkles, X } from 'lucide-react';
@@ -115,11 +116,13 @@ function ContractCard({ c, reload }: { c: Contract; reload: () => void }) {
   const now = Date.now();
   const repaidPct = c.ceilingMinor ? (Number(c.allocatedMinor) / Number(c.ceilingMinor)) * 100 : 0;
 
+  const methods = usePayMethods();
+
   async function pay(p: Period) {
     setPaying(p.id);
     setError(null);
     try {
-      const r = await apiRequest<{ checkoutUrl?: string }>(`/royalty/periods/${p.id}/pay`, { method: 'POST', body: {} });
+      const r = await apiRequest<{ checkoutUrl?: string }>(`/royalty/periods/${p.id}/pay`, { method: 'POST', body: { method: methods.method } });
       if (r.checkoutUrl) {
         window.location.href = r.checkoutUrl;
         return;
@@ -155,6 +158,7 @@ function ContractCard({ c, reload }: { c: Contract; reload: () => void }) {
         {error && <p role="alert" className="mt-4 text-sm text-[#ff8a8a]">{error}</p>}
 
         <div className="mt-6 overflow-x-auto">
+          {c.periods.some((p) => p.status === 'PAYABLE') && <PayMethodPicker methods={methods.methods} value={methods.method} onChange={methods.setMethod} className="mb-4 max-w-md" />}
           <table className="stack-sm w-full min-w-[760px] text-sm">
             <thead className="text-left text-xs text-[hsl(var(--lux-muted))]">
               <tr className="border-b hairline"><th className="py-2 pr-3 font-semibold">Period</th><th className="px-3 font-semibold">Due by</th><th className="px-3 font-semibold">Status</th><th className="px-3 text-right font-semibold">Reported</th><th className="px-3 text-right font-semibold">To investors</th><th className="py-2 pl-3 text-right font-semibold">Action</th></tr>

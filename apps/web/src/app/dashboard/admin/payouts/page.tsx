@@ -1,5 +1,6 @@
 'use client';
 
+import { ManualRefunds } from '@/components/manual-refunds';
 import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -66,6 +67,7 @@ export default function PayoutsAdminPage() {
 
   return (
     <div className="space-y-6">
+       <ManualRefunds />
        <Card>
             <CardHeader className="flex-row items-center justify-between">
                 <div>

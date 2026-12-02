@@ -1,5 +1,6 @@
 'use client';
 
+import { PayMethodPicker, usePayMethods } from '@/components/pay-method';
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/lib/auth';
 import type { User as AppUser, WalletLedgerEntry } from '@3jn/shared/types';
@@ -54,10 +55,12 @@ export default function WalletPage() {
     if (user) loadLedger();
   }, [user]);
 
+  const pay = usePayMethods();
+
   const handleTopup = async (package_usd: number) => {
     setLoadingTopup(package_usd);
     try {
-      const result = await apiRequest<{ checkoutUrl?: string; simulated?: boolean }>('/wallet/topup', { method: 'POST', body: { package_usd } });
+      const result = await apiRequest<{ checkoutUrl?: string; simulated?: boolean }>('/wallet/topup', { method: 'POST', body: { package_usd, method: pay.method } });
       if (result.checkoutUrl) {
         window.location.href = result.checkoutUrl;
         return;
@@ -111,6 +114,7 @@ export default function WalletPage() {
                     <CardDescription className="text-xs font-bold">100 credits = $1. Bigger packs include bonus credits.</CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-wrap gap-4">
+                    <PayMethodPicker methods={pay.methods} value={pay.method} onChange={pay.setMethod} className="lux w-full rounded-xl bg-transparent" />
                     {PACKAGES.map(pkg => (
                         <Button 
                             key={pkg.usd} 

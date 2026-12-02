@@ -1,0 +1,41 @@
+import { z } from 'zod';
+import { and, eq } from 'drizzle-orm';
+import { getDb, schema } from '@3jn/backend/db';
+import { route, json, readJson, ApiError } from '@3jn/backend/http';
+import { requireRole } from '@3jn/backend/auth';
+import { audit } from '@3jn/backend/audit';
+import { emit } from '@3jn/backend/comms';
+
+type Ctx = { params: Promise<{ id: string }> };
+const body = z.object({ reference: z.string().trim().min(3, 'Enter the mobile-money transaction reference of the refund.').max(120) });
+
+/** Records that staff refunded a mobile-money payment by hand, and tells the investor. */
+export const POST = route<Ctx>(async (req, { params }) => {
+  const staff = await requireRole('ADMIN', 'SUPER_ADMIN', 'ACCOUNTING_OPERATOR');
+  const { id } = await params;
+  const { reference } = await readJson(req, body);
+  const db = getDb();
+  const pp = schema.providerPayments;
+  const [row] = await db
+    .update(pp)
+    .set({ status: 'REFUNDED', refundReference: reference, updatedAt: new Date() })
+    .where(and(eq(pp.id, id), eq(pp.status, 'REFUND_MANUAL')))
+    .returning();
+  if (!row) throw new ApiError(404, 'No manual refund is waiting for this payment.');
+  if (row.kind === 'investment') {
+    const [inv] = await db.update(schema.investments).set({ status: 'REFUNDED', updatedAt: new Date() }).where(eq(schema.investments.id, row.refId)).returning();
+    if (inv) {
+      const [p] = await db.select({ title: schema.projects.title }).from(schema.projects).where(eq(schema.projects.id, inv.projectId));
+      const total = inv.amount + inv.processingFee;
+      await emit(
+        'investment.refunded',
+        inv.investorId,
+        'Investment refunded',
+        `${p?.title ?? 'The raise'} did not reach its minimum, so your $${total.toLocaleString('en-US')} payment (including fees) has been refunded in full to your mobile-money account (reference ${reference}).`,
+        '/dashboard/portfolio'
+      );
+    }
+  }
+  await audit({ actorId: staff.id, action: 'payment.manual_refund', entityType: 'provider_payment', entityId: row.id, details: { reference, provider: row.provider, intentId: row.intentId } });
+  return json({ ok: true });
+});

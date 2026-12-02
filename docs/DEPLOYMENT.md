@@ -36,6 +36,8 @@ All settings are in [`docs/vercel.env`](vercel.env), ready to fill in and paste 
 | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` | AI tools and agents; any or all (the platform fails over between them) | console.anthropic.com, platform.openai.com, aistudio.google.com |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Real payments and payouts | Stripe dashboard (see *Payments* below) |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`, `TWILIO_WHATSAPP_FROM` | Optional SMS and WhatsApp for important notices. Without them, those channels are only logged (sandbox). | console.twilio.com |
+| `BITRIPAY_SECRET_KEY`, `BITRIPAY_WEBHOOK_SECRET` | Optional mobile money through BitriPay (Orange Money, M-Pesa, Airtel Money, Africell…), refunds included | BitriPay developer portal |
+| `KODA_SECRET_KEY`, `KODA_WEBHOOK_SECRET` | Optional mobile money verified by KODA (payers pay your own mobile-money number; refunds are made by hand) | KODA › Developers |
 | `PLAID_CLIENT_ID`, `PLAID_SECRET`, `PLAID_ENV` | Optional bank linking: users confirm they own a bank account; compliance sees the result. Off unless both keys are set. | dashboard.plaid.com › Developers › Keys (`sandbox` to test, `production` when approved by Plaid) |
 | `PAYMENTS_SIMULATE=true` | Lets people try investing without being charged, until Stripe is set up | Remove before taking real money |
 | `DATABASE_URL` | The database | Added automatically by the Neon connection |
@@ -164,6 +166,15 @@ Deploy the two images as separate services and set:
 4. Founders receive payouts through Stripe Connect: enable Connect in the Stripe dashboard.
 
 Use test keys first. Once Stripe keys are set, `PAYMENTS_SIMULATE` is ignored.
+
+## Mobile money (BitriPay and KODA)
+
+Optional, and each is on only when its secret key is set. Investors then choose **card** or **mobile money** when they invest, top up AI credits or (founders) pay revenue share. Amounts stay in US dollars.
+
+- **BitriPay** is a payment gateway. Create a key in the developer portal, then a webhook endpoint for `https://3jncrowdfunding.com/api/v1/payments/bitripay/webhook` and put its `whsec_` secret in `BITRIPAY_WEBHOOK_SECRET`. If a raise fails, BitriPay payments are refunded automatically.
+- **KODA** verifies payments that investors send to **your own** mobile-money number; it never holds money. Create a key under Developers and set the webhook to `https://3jncrowdfunding.com/api/v1/payments/koda/webhook`. If a raise fails, KODA payments must be refunded by a person: **Admin › Payouts** lists them, and staff get an alert; enter the refund's transaction reference there and the investor is told.
+- A webhook only says *which* payment changed: the platform always asks BitriPay or KODA for the payment's real status before confirming anything, and the scheduled job catches up on any webhook that never arrived.
+- Test first with test keys and the providers' sandbox numbers (BitriPay: +243000000501 succeeds; KODA: reference TEST-OK-25000).
 
 ## After going live
 

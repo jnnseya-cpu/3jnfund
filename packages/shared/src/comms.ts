@@ -84,6 +84,8 @@ export const EVENTS: CommsEvent[] = [
   e('payout.connect_account', 'Funding outcome & payouts', 'Connect a payout account', 'warning', ['inapp', 'email', 'sms', 'whatsapp'], 'founder', { title: 'Connect your payout account', body: 'Kivu Highlands Coffee was funded. Connect your bank account to receive your funds.', link: '/dashboard/account?tab=payouts' }, true),
   e('payout.sent', 'Funding outcome & payouts', 'Funds sent', 'success', ['inapp', 'email', 'sms', 'whatsapp'], 'founder', { title: 'Funds sent', body: 'Your payout for Kivu Highlands Coffee is on its way to your bank account.', link: '/dashboard' }, true),
 
+  e('payments.manual_refund_needed', 'Funding outcome & payouts', 'Investor needs a manual refund', 'critical', ['inapp', 'email'], 'staff', { title: 'Refund an investor by mobile money', body: 'Kivu Highlands Coffee did not reach its minimum. Refund $1,020 to the investor\'s mobile-money account (KODA payment int_123), then mark it refunded.', link: '/dashboard/admin/payouts' }, true),
+
   // Revenue share
   e('royalty.payment_due', 'Revenue share', 'Royalty payment due', 'warning', ['inapp', 'email', 'sms', 'whatsapp'], 'founder', { title: 'Royalty payment due', body: 'Period 3 of Harvest Valley Vineyards is approved. Please pay $2,000.00 USD to your investors by 2027-01-15.', link: '/dashboard/royalties' }, true),
   e('royalty.period_settled', 'Revenue share', 'Period settled with nothing to pay', 'info', ['inapp', 'email'], 'founder', { title: 'Royalty period settled', body: 'Period 3 of Harvest Valley Vineyards is approved with nothing to pay this time.', link: '/dashboard/royalties' }),

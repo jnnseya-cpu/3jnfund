@@ -1,8 +1,9 @@
 import { and, eq } from 'drizzle-orm';
 import { getDb, schema } from '@3jn/backend/db';
-import { route, json, ApiError, rateLimit } from '@3jn/backend/http';
+import { route, json, readJson, ApiError, rateLimit } from '@3jn/backend/http';
 import { requireRole } from '@3jn/backend/auth';
-import { paymentMode, createCheckout } from '@3jn/backend/payments';
+import { z } from 'zod';
+import { resolveMethod, createCheckout } from '@3jn/backend/payments';
 import { confirmRoyaltyFunding, periodView } from '@3jn/backend/royalty';
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -22,7 +23,11 @@ export const POST = route<Ctx>(async (req, { params }) => {
   const { period, project } = row;
   if (period.status !== 'PAYABLE') throw new ApiError(409, period.status === 'PAYING' || period.status === 'SETTLED' ? 'This period is already paid.' : 'This period is not approved for payment yet.', 'NOT_PAYABLE');
 
-  const mode = paymentMode();
+  // The body is optional: { method } chooses card or mobile money.
+  const method = req.headers.get('content-length') === '0' || !req.headers.get('content-type')?.includes('json')
+    ? undefined
+    : (await readJson(req, z.object({ method: z.enum(['card', 'bitripay', 'koda']).optional() }).passthrough())).method;
+  const mode = resolveMethod(method);
   if (mode === 'simulated') {
     await confirmRoyaltyFunding(period.id, `SIMULATED-ROYALTY-${period.id}`);
     const [updated] = await db.select().from(schema.royaltyPeriods).where(eq(schema.royaltyPeriods.id, period.id));
@@ -37,6 +42,8 @@ export const POST = route<Ctx>(async (req, { params }) => {
     lines: [{ name: `${project.title}: revenue-share payment, period ${period.index + 1}`, amount: Number(period.fundingMinor) / 100 }],
     successPath: '/dashboard/royalties?paid=1',
     cancelPath: '/dashboard/royalties',
+    method: mode,
+    userId: owner.id,
   });
   await db.update(schema.royaltyPeriods).set({ paymentReference: session.id }).where(eq(schema.royaltyPeriods.id, period.id));
   return json({ checkoutUrl: session.url });

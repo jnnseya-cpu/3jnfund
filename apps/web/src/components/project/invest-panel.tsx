@@ -1,5 +1,6 @@
 'use client';
 
+import { PayMethodPicker, usePayMethods } from '@/components/pay-method';
 import { Approx, useCurrency } from '@/lib/currency';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
@@ -41,16 +42,18 @@ export function InvestPanel({ project }: { project: Project }) {
   const open = project.status === 'LIVE' && remaining > 0;
   const isOwner = user?.id === project.ownerId;
 
+  const pay = usePayMethods();
+
   async function invest() {
     setBusy(true);
     setError(null);
     try {
       const res = await apiRequest<{ checkoutUrl?: string; status: string }>('/investments', {
         method: 'POST',
-        body: { projectId: project.id, amount, acceptRisk: true },
+        body: { projectId: project.id, amount, acceptRisk: true, method: pay.method },
       });
       if (res.checkoutUrl) {
-        window.location.href = res.checkoutUrl; // Stripe Checkout
+        window.location.href = res.checkoutUrl; // Card or mobile-money checkout
         return;
       }
       setDone(true);
@@ -118,7 +121,7 @@ export function InvestPanel({ project }: { project: Project }) {
               </>
             )}
           </dl>
-          <PayNote />
+          <PayNote method={pay.method} />
 
           {loading ? (
             <div className="mt-6 flex justify-center"><Loader2 className="animate-spin" /></div>
@@ -134,6 +137,7 @@ export function InvestPanel({ project }: { project: Project }) {
             </div>
           ) : (
             <>
+              <PayMethodPicker methods={pay.methods} value={pay.method} onChange={pay.setMethod} className="mt-6" />
               <label className="mt-6 flex items-start gap-3 text-xs leading-relaxed text-[hsl(var(--lux-muted))]">
                 <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[#7cc4ff]" />
                 <span>I understand this investment is high risk and illiquid, I could lose all of it, and I have read the <Link href="/risks" className="text-[#7cc4ff] underline">risk warning</Link> and the risk assessment on this page.</span>
@@ -142,7 +146,7 @@ export function InvestPanel({ project }: { project: Project }) {
               <button onClick={invest} disabled={busy || !accepted || tooLow || tooHigh || !amount} className="btn-gold mt-4 w-full justify-center disabled:opacity-40">
                 {busy ? <Loader2 size={16} className="animate-spin" /> : <>Invest {formatMoney((amount || 0) + fee, cur)} <ArrowRight size={16} /></>}
               </button>
-              <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-[hsl(var(--lux-faint))]"><ShieldCheck size={13} /> Secure payment by Stripe</p>
+              <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-[hsl(var(--lux-faint))]"><ShieldCheck size={13} /> {pay.method === 'bitripay' ? 'Secure payment by BitriPay' : pay.method === 'koda' ? 'Mobile-money payment verified by KODA' : 'Secure payment by Stripe'}</p>
             </>
           )}
         </>
@@ -152,8 +156,11 @@ export function InvestPanel({ project }: { project: Project }) {
 }
 
 /** Explains that USD is what counts, and how a card in another currency is charged. */
-function PayNote() {
+function PayNote({ method }: { method?: string }) {
   const { currency } = useCurrency();
+  if (method && method !== 'card') {
+    return <p className="mt-3 text-xs leading-relaxed text-[hsl(var(--lux-faint))]">All investments are in US dollars. You pay the USD total from your mobile-money account; your operator may show its own conversion if your wallet is in another currency.</p>;
+  }
   return (
     <p className="mt-3 text-xs leading-relaxed text-[hsl(var(--lux-faint))]">
       All investments are in US dollars.

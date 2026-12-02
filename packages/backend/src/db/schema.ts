@@ -99,6 +99,33 @@ export const users = pgTable(
   })
 );
 
+/**
+ * Mobile-money payments through BitriPay or KODA. One row per provider intent;
+ * the provider's own status (re-fetched, never taken from the browser) decides.
+ */
+export const providerPayments = pgTable(
+  'provider_payments',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    provider: varchar('provider', { length: 20 }).notNull(),
+    intentId: varchar('intent_id', { length: 120 }).notNull(),
+    /** investment | topup | royalty, with the same refId convention as Stripe metadata. */
+    kind: varchar('kind', { length: 20 }).notNull(),
+    refId: varchar('ref_id', { length: 120 }).notNull(),
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+    amountMinor: bigint('amount_minor', { mode: 'number' }).notNull(),
+    currency: varchar('currency', { length: 3 }).notNull(),
+    checkoutUrl: text('checkout_url'),
+    /** PENDING | SUCCEEDED | FAILED | REFUNDED | REFUND_MANUAL */
+    status: varchar('status', { length: 20 }).notNull().default('PENDING'),
+    providerStatus: varchar('provider_status', { length: 40 }),
+    refundReference: varchar('refund_reference', { length: 120 }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ intentIdx: uniqueIndex('provider_payments_intent_idx').on(t.provider, t.intentId), statusIdx: index('provider_payments_status_idx').on(t.status) })
+);
+
 /** Every communication attempt: one row per event x channel x recipient. */
 export const commDeliveries = pgTable(
   'comm_deliveries',

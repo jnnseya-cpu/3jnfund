@@ -8,6 +8,7 @@ import { staleLiveProjects } from '@3jn/backend/risk';
 import { runLifecycle } from '@3jn/backend/lifecycle';
 import { runRoyalties } from '@3jn/backend/royalty';
 import { refreshRatesIfStale } from '@3jn/backend/fx';
+import { reconcileProviderPayments } from '@3jn/backend/payments';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -31,6 +32,8 @@ export const GET = route(async (req) => {
   const db = getDb();
   const r = schema.agentRuns;
 
+  // Mobile-money payments whose webhook never arrived: confirm or release them before closing raises.
+  const mobileMoney = await reconcileProviderPayments().catch((e) => ({ error: e instanceof Error ? e.message : String(e) }));
   // Money first: close raises, pay founders, refund failed raises.
   const lifecycle = await runLifecycle();
   // Revenue-share servicing: new periods, overdue reports and payments, remittance retries.
@@ -56,5 +59,5 @@ export const GET = route(async (req) => {
   for (const p of stale.rows) await runAgent(riskAssessorAgent, { trigger: 'schedule', subjectId: p.id });
   const briefing = await runAgent(opsMonitorAgent, { trigger: 'schedule' });
 
-  return json({ lifecycle, royalties, kycReviewed: kycMissed.length, projectsReviewed: projectsMissed.length, risksRefreshed: stale.rows.length, briefing: briefing?.status ?? 'skipped', fxRefreshed });
+  return json({ lifecycle, royalties, kycReviewed: kycMissed.length, projectsReviewed: projectsMissed.length, risksRefreshed: stale.rows.length, briefing: briefing?.status ?? 'skipped', fxRefreshed, mobileMoney });
 });

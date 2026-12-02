@@ -1,24 +1,41 @@
 import { siteUrl } from '@3jn/shared/site';
 import 'server-only';
-import { and, eq, sql } from 'drizzle-orm';
+import { randomUUID } from 'node:crypto';
+import { and, eq, gt, lt, sql } from 'drizzle-orm';
 import { getDb, schema } from './db';
 import { getStripe, isStripeConfigured } from '@3jn/backend/stripe';
 import { ApiError } from './http';
 import { adjustAcu } from './wallet';
 import { audit } from './audit';
 import { emit } from './comms';
+import { createIntent, fetchStatus, isMobileProvider, providerEnabled, MOBILE_PROVIDERS, type MobileProvider } from './mobile-money';
 
-export type PaymentMode = 'stripe' | 'simulated';
+/** How someone pays: card (Stripe) or mobile money (BitriPay, KODA). */
+export type PayMethod = 'card' | MobileProvider;
+
+/** Payment methods switched on for this site, card first. */
+export function availableMethods(): PayMethod[] {
+  return [...(isStripeConfigured() ? (['card'] as PayMethod[]) : []), ...MOBILE_PROVIDERS.filter(providerEnabled)];
+}
 
 /**
- * Stripe when configured. `PAYMENTS_SIMULATE=true` confirms payments instantly
- * for local development and tests; it is ignored whenever Stripe keys exist.
+ * The method to use for a payment. `PAYMENTS_SIMULATE=true` confirms payments
+ * instantly for local development and tests; it is ignored whenever any real
+ * payment method is set up.
  */
-export function paymentMode(): PaymentMode {
-  if (isStripeConfigured()) return 'stripe';
-  if (process.env.PAYMENTS_SIMULATE === 'true') return 'simulated';
-  throw new ApiError(503, 'Payments are not available yet. Please try again later.', 'PAYMENTS_NOT_CONFIGURED');
+export function resolveMethod(requested?: string | null): PayMethod | 'simulated' {
+  const methods = availableMethods();
+  if (!methods.length) {
+    if (process.env.PAYMENTS_SIMULATE === 'true') return 'simulated';
+    throw new ApiError(503, 'Payments are not available yet. Please try again later.', 'PAYMENTS_NOT_CONFIGURED');
+  }
+  if (!requested) return methods[0];
+  if (!methods.includes(requested as PayMethod)) throw new ApiError(400, 'That payment method is not available.', 'METHOD_UNAVAILABLE');
+  return requested as PayMethod;
 }
+
+/** @deprecated use resolveMethod */
+export const paymentMode = () => resolveMethod();
 
 export function appUrl(req: Request) {
   // The backend sits behind the website, so its own request address is not the site's.
@@ -34,8 +51,11 @@ export async function createCheckout(opts: {
   lines: { name: string; amount: number }[];
   successPath: string;
   cancelPath: string;
-}) {
+  method?: PayMethod;
+  userId?: string;
+}): Promise<{ id: string; url: string | null }> {
   const base = appUrl(opts.req);
+  if (opts.method && opts.method !== 'card') return createMobileCheckout({ ...opts, provider: opts.method, base });
   const session = await getStripe().checkout.sessions.create({
     mode: 'payment',
     customer_email: opts.userEmail,
@@ -54,7 +74,112 @@ export async function createCheckout(opts: {
     success_url: `${base}${opts.successPath}`,
     cancel_url: `${base}${opts.cancelPath}`,
   });
-  return session;
+  return { id: session.id, url: session.url };
+}
+
+/** Mobile money: one provider intent per checkout, recorded so the provider's status can be checked later. */
+async function createMobileCheckout(o: {
+  provider: MobileProvider;
+  base: string;
+  kind: 'investment' | 'topup' | 'royalty';
+  refId: string;
+  currency: string;
+  lines: { name: string; amount: number }[];
+  successPath: string;
+  cancelPath: string;
+  userId?: string;
+}) {
+  const rowId = randomUUID();
+  const amountMinor = o.lines.reduce((a, l) => a + Math.round(l.amount * 100), 0);
+  const back = (path: string) => `${o.base}${path}${path.includes('?') ? '&' : '?'}pp=${rowId}`;
+  const intent = await createIntent(o.provider, {
+    rowId,
+    amountMinor,
+    currency: o.currency,
+    description: o.lines.map((l) => l.name).join(' + '),
+    metadata: { kind: o.kind, ref_id: o.refId },
+    successUrl: back(o.successPath),
+    cancelUrl: back(o.cancelPath),
+  });
+  await getDb().insert(schema.providerPayments).values({
+    id: rowId,
+    provider: o.provider,
+    intentId: intent.intentId,
+    kind: o.kind,
+    refId: o.refId,
+    userId: o.userId ?? null,
+    amountMinor,
+    currency: o.currency,
+    checkoutUrl: intent.checkoutUrl,
+  });
+  return { id: `${o.provider}:${intent.intentId}`, url: intent.checkoutUrl };
+}
+
+type ProviderRow = typeof schema.providerPayments.$inferSelect;
+
+/**
+ * Re-reads a mobile-money payment from its provider and applies the result:
+ * confirms the investment, top-up or royalty payment once, or releases it if
+ * the payment failed. Safe to call any number of times.
+ */
+export async function syncProviderPayment(row: ProviderRow): Promise<ProviderRow['status']> {
+  if (row.status !== 'PENDING' || !isMobileProvider(row.provider)) return row.status;
+  const { status, raw } = await fetchStatus(row.provider, row.intentId);
+  const db = getDb();
+  const pp = schema.providerPayments;
+  if (status === 'pending') {
+    await db.update(pp).set({ providerStatus: raw.slice(0, 40), updatedAt: new Date() }).where(eq(pp.id, row.id));
+    return 'PENDING';
+  }
+  // Claim the row so concurrent webhooks and checks apply the outcome once.
+  const [claimed] = await db
+    .update(pp)
+    .set({ status: status === 'succeeded' ? 'SUCCEEDED' : 'FAILED', providerStatus: raw.slice(0, 40), updatedAt: new Date() })
+    .where(and(eq(pp.id, row.id), eq(pp.status, 'PENDING')))
+    .returning();
+  if (!claimed) return (await db.select().from(pp).where(eq(pp.id, row.id)))[0]?.status ?? row.status;
+  const ref = `${row.provider}:${row.intentId}`;
+  try {
+    if (status === 'succeeded') {
+      if (row.kind === 'investment') await confirmInvestment(row.refId, ref);
+      else if (row.kind === 'topup') {
+        const [userId, acu] = row.refId.split(':');
+        await confirmTopup(userId, Number(acu), ref);
+      } else if (row.kind === 'royalty') {
+        const { confirmRoyaltyFunding } = await import('./royalty');
+        await confirmRoyaltyFunding(row.refId, ref);
+      }
+    } else if (row.kind === 'investment') {
+      await cancelInvestment(row.refId);
+    }
+  } catch (e) {
+    // Put it back so the next check retries.
+    await db.update(pp).set({ status: 'PENDING', updatedAt: new Date() }).where(eq(pp.id, row.id));
+    throw e;
+  }
+  return claimed.status;
+}
+
+/** Scheduled catch-up for payments whose webhook never arrived. */
+export async function reconcileProviderPayments(now = new Date()) {
+  const pp = schema.providerPayments;
+  const rows = await getDb()
+    .select()
+    .from(pp)
+    .where(and(eq(pp.status, 'PENDING'), lt(pp.createdAt, new Date(now.getTime() - 60_000)), gt(pp.createdAt, new Date(now.getTime() - 7 * 86400_000))))
+    .limit(200);
+  let confirmed = 0;
+  let failed = 0;
+  for (const r of rows) {
+    try {
+      const s = await syncProviderPayment(r);
+      if (s === 'SUCCEEDED') confirmed++;
+      if (s === 'FAILED') failed++;
+    } catch (e) {
+      console.error('[payments] could not check', r.provider, r.intentId, e instanceof Error ? e.message : e);
+    }
+  }
+  return { checked: rows.length, confirmed, failed };
 }
 
 /** Marks an investment paid and updates the project totals. Safe to call more than once. */
@@ -130,6 +255,6 @@ export async function confirmTopup(userId: string, acu: number, paymentReference
   });
 }
 
-if (process.env.PAYMENTS_SIMULATE === 'true' && !isStripeConfigured()) {
+if (process.env.PAYMENTS_SIMULATE === 'true' && !isStripeConfigured() && !MOBILE_PROVIDERS.some(providerEnabled)) {
   console.warn('[payments] PAYMENTS_SIMULATE is on: payments are confirmed without charging. Never enable this in production.');
 }
