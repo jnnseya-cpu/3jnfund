@@ -427,4 +427,7 @@ export const ar_founderAi: Record<string, string> = {
   "Write the basics and a short summary; the AI can then draft the rest for you to check.": "اكتب الأساسيات وملخصًا قصيرًا؛ ثم يمكن للذكاء الاصطناعي صياغة الباقي لتراجعه.",
   "The AI drafted {n} fields of your raise. Check each step, change anything you want, then sign the declarations and submit.": "صاغ الذكاء الاصطناعي {n} حقلًا من حملتك. راجع كل خطوة وعدّل ما تشاء، ثم وقّع الإقرارات وأرسل.",
   "Everything was already filled in, so the AI changed nothing.": "كان كل شيء معبأً مسبقًا، لذلك لم يغيّر الذكاء الاصطناعي شيئًا.",
+  "Saved to your account: your next raise starts with it filled in.": "حُفظ في حسابك: ستبدأ حملتك القادمة وهذا النص معبأ مسبقًا.",
+  "Saved to your account, so you only write it once. You can change it in Account settings.": "يُحفظ في حسابك، فتكتبه مرة واحدة فقط. يمكنك تغييره من إعدادات الحساب.",
+  "Founders: this is your founder profile. It fills in automatically when you start a raise.": "للمؤسسين: هذا ملفك التعريفي كمؤسس، ويُملأ تلقائيًا عند بدء حملة.",
 };

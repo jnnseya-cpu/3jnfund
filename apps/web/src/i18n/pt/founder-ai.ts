@@ -427,4 +427,7 @@ export const pt_founderAi: Record<string, string> = {
   "Write the basics and a short summary; the AI can then draft the rest for you to check.": "Escreva o essencial e um resumo curto; a IA pode depois redigir o resto para você verificar.",
   "The AI drafted {n} fields of your raise. Check each step, change anything you want, then sign the declarations and submit.": "A IA redigiu {n} campos da sua angariação. Verifique cada passo, altere o que quiser e depois assine as declarações e submeta.",
   "Everything was already filled in, so the AI changed nothing.": "Tudo já estava preenchido, por isso a IA não alterou nada.",
+  "Saved to your account: your next raise starts with it filled in.": "Guardado na sua conta: a sua próxima angariação já começa com isto preenchido.",
+  "Saved to your account, so you only write it once. You can change it in Account settings.": "Fica guardado na sua conta, por isso só o escreve uma vez. Pode alterá-lo nas definições da conta.",
+  "Founders: this is your founder profile. It fills in automatically when you start a raise.": "Fundadores: este é o seu perfil de fundador. É preenchido automaticamente quando inicia uma angariação.",
 };

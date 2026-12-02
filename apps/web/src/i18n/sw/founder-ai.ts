@@ -427,4 +427,7 @@ export const sw_founderAi: Record<string, string> = {
   "Write the basics and a short summary; the AI can then draft the rest for you to check.": "Andika mambo ya msingi na muhtasari mfupi; kisha AI inaweza kuandaa yaliyobaki ili uyakague.",
   "The AI drafted {n} fields of your raise. Check each step, change anything you want, then sign the declarations and submit.": "AI imeandaa sehemu {n} za uchangishaji wako. Kagua kila hatua, badilisha chochote unachotaka, kisha saini matamko na uwasilishe.",
   "Everything was already filled in, so the AI changed nothing.": "Kila kitu kilikuwa tayari kimejazwa, kwa hiyo AI haikubadilisha chochote.",
+  "Saved to your account: your next raise starts with it filled in.": "Imehifadhiwa kwenye akaunti yako: uchangishaji wako ujao utaanza ukiwa umejazwa tayari.",
+  "Saved to your account, so you only write it once. You can change it in Account settings.": "Huhifadhiwa kwenye akaunti yako, kwa hiyo unaandika mara moja tu. Unaweza kuubadilisha kwenye mipangilio ya akaunti.",
+  "Founders: this is your founder profile. It fills in automatically when you start a raise.": "Waanzilishi: huu ni wasifu wako wa mwanzilishi. Hujazwa wenyewe unapoanzisha uchangishaji.",
 };

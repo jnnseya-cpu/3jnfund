@@ -58,7 +58,7 @@ import { useT } from '@/lib/i18n';
 
 const profileFormSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters."),
-  bio: z.string().max(160).optional(),
+  bio: z.string().max(2000).optional(),
   country: z.string().optional(),
 });
 
@@ -295,7 +295,7 @@ function AccountSettingsPageContent() {
                       <CurrencyPicker className="mt-2" />
                       <p className="mt-2 text-xs opacity-60">{t('All investments are shown and recorded in US dollars. Your currency is shown alongside as an approximate equivalent, and card payments can be charged in it where supported.')}</p>
                     </div>
-                    <FormField control={profileForm.control} name="bio" render={({ field }) => (<FormItem><FormLabel className="text-xs font-bold opacity-60">{t('Professional Brief')}</FormLabel><FormControl><Textarea className="border-2 min-h-[120px]" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={profileForm.control} name="bio" render={({ field }) => (<FormItem><FormLabel className="text-xs font-bold opacity-60">{t('Professional Brief')}</FormLabel><FormControl><Textarea maxLength={2000} className="border-2 min-h-[120px]" {...field} /></FormControl><p className="text-xs text-muted-foreground">{t('Founders: this is your founder profile. It fills in automatically when you start a raise.')}</p><FormMessage /></FormItem>)} />
                     <Button type="submit" className="font-bold text-xs h-12 px-10 shadow-xl shadow-primary/20">{t('Sync Memory')}</Button>
                     </form>
                 </Form>

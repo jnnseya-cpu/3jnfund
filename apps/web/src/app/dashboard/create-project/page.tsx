@@ -44,7 +44,7 @@ import { useAutosave } from '@/hooks/use-autosave';
 import { formatCurrency, calculateProjectFundingNode, cn } from '@/lib/utils';
 import { CAMPAIGN_RULES, EQUITY_RULES, ROYALTY_RULES, PAYOUT_BASES, PAYOUT_FREQUENCIES, clampCampaignDays, offerSummary, periodWord, termsProblem } from '@3jn/shared/deal-terms';
 import { DEAL_TYPES } from '@3jn/shared/project-options';
-import { createProject, runAiFeature } from '@/lib/api-frontend-services';
+import { createProject, runAiFeature, updateUserProfile } from '@/lib/api-frontend-services';
 import { useI18n, useT } from '@/lib/i18n';
 import { localeOf } from '@3jn/shared/i18n';
 import { PersistenceEngine } from '@/lib/persistence/autosave';
@@ -250,13 +250,28 @@ function StartChooser({ onManual }: { onManual: () => void }) {
 function StepBasic({ form, onAutopilot }: { form: any; onAutopilot: (filled: number) => void }) {
     const { nextStep } = useStepper();
     const t = useT();
-    const { refreshUser } = useAuth();
+    const { user, refreshUser } = useAuth();
     const { toast } = useToast();
     const [drafting, setDrafting] = useState(false);
+    const [profileSaved, setProfileSaved] = useState(false);
+
+    /** Keeps the founder profile on the account, so every future raise starts with it filled in. */
+    const saveProfile = async () => {
+        const profile = String(form.getValues('founderProfile') ?? '').trim();
+        if (profile.length < 50 || profile.length > 2000 || profile === (user?.bio ?? '').trim()) return;
+        try {
+            await updateUserProfile({ bio: profile });
+            setProfileSaved(true);
+            refreshUser().catch(() => undefined);
+        } catch {
+            // Saving to the account must never block the raise; the draft keeps the text anyway.
+        }
+    };
     const summary = String(useWatch({ control: form.control, name: 'shortSummary' }) ?? '');
 
     const autopilot = async () => {
         if (!(await form.trigger(BASIC_FIELDS))) return;
+        void saveProfile();
         setDrafting(true);
         try {
             const filled = await runAutopilot(form);
@@ -289,7 +304,7 @@ function StepBasic({ form, onAutopilot }: { form: any; onAutopilot: (filled: num
                 )} />
             </div>
             <FormField control={form.control} name="founderProfile" render={({ field }) => (
-                <FormItem><FormLabel className="text-xs font-bold">{t('Founder profile')}</FormLabel><FormControl><Textarea rows={4} {...field} className="border-2" /></FormControl><FormMessage /></FormItem>
+                <FormItem><FormLabel className="text-xs font-bold">{t('Founder profile')}</FormLabel><FormControl><Textarea rows={4} maxLength={2000} {...field} onBlur={() => { field.onBlur(); void saveProfile(); }} className="border-2" /></FormControl><FormDescription className="text-xs">{profileSaved ? t('Saved to your account: your next raise starts with it filled in.') : t('Saved to your account, so you only write it once. You can change it in Account settings.')}</FormDescription><FormMessage /></FormItem>
             )} />
             <FormField control={form.control} name="shortSummary" render={({ field }) => (
                 <FormItem><FormLabel className="text-xs font-bold">{t('Short summary (up to 300 characters)')}</FormLabel><FormControl><Textarea maxLength={300} {...field} className="border-2" /></FormControl><p className="text-xs text-muted-foreground tnum">{summary.length}/300</p><FormMessage /></FormItem>
@@ -299,14 +314,14 @@ function StepBasic({ form, onAutopilot }: { form: any; onAutopilot: (filled: num
                     <p className="flex items-center gap-2 text-sm font-bold"><Bot className="h-4 w-4 text-primary" /> {t('Let the AI do the rest')}</p>
                     <p className="text-xs text-muted-foreground">{t('From what you wrote, the AI drafts the funding, offer terms, financials and pitch, within the platform rules. You check and change anything before you sign the declarations and submit.')}</p>
                     <div className="flex flex-wrap items-center justify-end gap-4">
-                        <button type="button" onClick={nextStep} disabled={drafting} className="text-xs font-bold text-muted-foreground underline-offset-4 hover:underline">{t('I will fill it in myself')}</button>
+                        <button type="button" onClick={() => { void saveProfile(); nextStep(); }} disabled={drafting} className="text-xs font-bold text-muted-foreground underline-offset-4 hover:underline">{t('I will fill it in myself')}</button>
                         <Button type="button" onClick={autopilot} disabled={drafting} className="h-12 px-8 font-bold text-xs">
                             {drafting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> {t('The AI is drafting your raise… this takes about a minute')}</> : <>{t('Continue: the AI fills in the rest ({n} credits)', { n: AUTOPILOT_ACU })} <ArrowRight className="ml-2 h-4 w-4"/></>}
                         </Button>
                     </div>
                 </div>
             ) : (
-                <div className="flex justify-end"><Button onClick={nextStep} className="h-12 px-8 font-bold text-xs">{t('Continue')} <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
+                <div className="flex justify-end"><Button onClick={() => { void saveProfile(); nextStep(); }} className="h-12 px-8 font-bold text-xs">{t('Continue')} <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
             )}
         </div>
     );
@@ -646,6 +661,7 @@ export default function CreateProjectPage() {
   // The saved draft and the founder's plan (from the AI tools) fill the form once both have loaded.
   // The draft always wins: the plan only fills what the draft leaves empty.
   const { journey, loaded: journeyLoaded } = useFounderJourney();
+  const { user: account } = useAuth();
   const [draft, setDraft] = useState<Partial<ProjectFormValues> | null | undefined>(undefined);
   const [filledFromPlan, setFilledFromPlan] = useState(false);
   const [showChooser, setShowChooser] = useState(false);
@@ -661,7 +677,7 @@ export default function CreateProjectPage() {
   }, []);
 
   useEffect(() => {
-    if (draft === undefined || !journeyLoaded || prefilled.current) return;
+    if (draft === undefined || !journeyLoaded || !account || prefilled.current) return;
     prefilled.current = true;
     const current = form.getValues();
     const hasDraft = hasDraftContent(draft);
@@ -673,15 +689,21 @@ export default function CreateProjectPage() {
       );
       next = { ...current, ...saved } as ProjectFormValues;
     }
-    const fromPlan = raiseFromPlan(journey);
+    const fromPlan: Partial<ProjectFormValues> = {
+      ...raiseFromPlan(journey),
+      // The founder profile saved on the account (written once, reused for every raise).
+      ...(account?.name ? { founderName: account.name } : {}),
+      ...((account?.bio ?? '').trim().length >= 50 ? { founderProfile: (account?.bio ?? '').trim() } : {}),
+    };
     const filled = hasDraft ? fillEmpty(next, fromPlan) : ({ ...next, ...fromPlan } as ProjectFormValues);
-    const usedPlan = Object.keys(fromPlan).some((k) => filled[k as keyof ProjectFormValues] !== next[k as keyof ProjectFormValues]);
-    if (hasDraft || usedPlan) form.reset(filled);
+    const usedPlan = Object.keys(fromPlan).some((k) => !['founderName', 'founderProfile'].includes(k) && filled[k as keyof ProjectFormValues] !== next[k as keyof ProjectFormValues]);
+    const usedAccount = (['founderName', 'founderProfile'] as const).some((k) => k in fromPlan && filled[k] !== next[k]);
+    if (hasDraft || usedPlan || usedAccount) form.reset(filled);
     setFilledFromPlan(usedPlan);
     let choseManual = false;
     try { choseManual = sessionStorage.getItem(START_CHOICE_KEY) === 'manual'; } catch { /* storage unavailable */ }
     setShowChooser(!hasDraft && isJourneyEmpty(journey) && !choseManual);
-  }, [draft, journeyLoaded, journey, form]);
+  }, [draft, journeyLoaded, journey, form, account]);
 
   const ready = draft !== undefined && journeyLoaded;
   const chooseManual = () => {

@@ -243,7 +243,7 @@ function evidence(...parts: { sources?: { title: string; url: string }[] }[]) {
     .join('\n');
 }
 
-function draftFields(s: typeof schema.copilotSessions.$inferSelect, owner: { name: string }) {
+function draftFields(s: typeof schema.copilotSessions.$inferSelect, owner: { name: string; bio?: string | null }) {
   const intake = s.intake as Intake;
   const plan = s.plan as z.output<typeof PlanOut>;
   const terms = s.terms as ReturnType<typeof normaliseTerms>;
@@ -261,7 +261,8 @@ function draftFields(s: typeof schema.copilotSessions.$inferSelect, owner: { nam
     shortSummary: plan.shortSummary.slice(0, 1000),
     fullDescription: [section('The problem', plan.problem), section('Our solution', plan.solution), section('The market', plan.market), section('Customers', plan.customers), section('Business model', plan.businessModel), section('Competition', plan.competition), section('Why we win', plan.advantage), section('Operations', plan.operations), section('Milestones', plan.milestones.map((m) => `• ${m}`).join('\n')), section('Evidence', evidence(plan, proj))].filter(Boolean).join('\n\n'),
     founderName: intake.founderName || owner.name,
-    founderProfile: pitch.founderProfile,
+    // The founder's own profile, saved on the account, wins over one the AI wrote.
+    founderProfile: (owner.bio ?? '').trim().length >= 50 ? (owner.bio ?? '').trim() : pitch.founderProfile,
     imageUrl: imageFor(`${plan.category} ${plan.title} ${plan.shortSummary}`),
     fundingRequestAmount: terms.fundingRequest,
     minimumFundingThreshold: Math.ceil((terms.fundingTarget * terms.successThresholdPct) / 100),
