@@ -514,5 +514,41 @@
       "breakEvenAnalysis": "",
       "useOfFunds": ""
     }
+  },
+  "raise-revise": {
+    "output": {
+      "fullDescription": "Harbour Cold Store rents cold rooms to fishers at Tema harbour, Ghana.",
+      "fundingType": "Equity",
+      "fundingRequestAmount": 40000,
+      "minimumInvestmentAmount": 50,
+      "successThresholdPct": 80,
+      "campaignDurationDays": 60,
+      "equityOffered": 10,
+      "profitShareOffered": 0,
+      "royaltyRepaymentCap": 1.5,
+      "royaltyTermMonths": 48,
+      "royaltyPayoutFrequency": "QUARTERLY",
+      "royaltyPayoutBasis": "NET_COLLECTED_REVENUE",
+      "royaltyCommencementMonths": 0,
+      "useOfFunds": "Cold rooms 60%, solar 30%, working capital 10%.",
+      "revenueForecast": "Year 1: $60,000 (estimate).",
+      "expenseForecast": "Year 1: $45,000.",
+      "profitForecast": "Year 1: $15,000.",
+      "cashFlowForecast": "Positive from month 9.",
+      "breakEvenAnalysis": "Break-even at 70% occupancy.",
+      "investorReturnSimulation": "Investors together hold 10% for $42,000; an investor of $1,000 holds about 0.24%.",
+      "campaignHeadline": "Cold storage for Tema fishers",
+      "campaignShortPitch": "Investors together get 10% of Harbour Cold Store for $42,000.",
+      "campaignFullPitch": "Full pitch. Legal entity: [Founder to confirm: the company that will issue the shares].",
+      "investorFaq": "Q: What do I own? A: 10% shared by all investors.",
+      "campaignRiskNote": "Capital at risk.",
+      "shortSummary": "Cold rooms for fishers at Tema harbour, Ghana. Investors together get 10%.",
+      "changes": [
+        "Made the offer 10% everywhere."
+      ],
+      "founderToDo": [
+        "The company that will issue the shares."
+      ]
+    }
   }
 }

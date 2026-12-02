@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowRight, Bot, Check, CheckCircle2, Coins, ImagePlus, Loader2, PauseCircle, RefreshCw, Search, Sparkles, TriangleAlert, Upload, User, Video, X } from 'lucide-react';
+import { ArrowRight, Bot, Check, CheckCircle2, Coins, ImagePlus, Loader2, PauseCircle, RefreshCw, Search, Sparkles, TriangleAlert, Upload, User, Video, X, Eye } from 'lucide-react';
 import { apiRequest } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth';
 import { countries } from '@/lib/countries';
@@ -426,6 +426,15 @@ function Review({ s, onChange }: { s: Session; onChange: (s: Session) => void })
       <div className="min-w-0 space-y-5">
         <ChosenIdea s={s} />
         <Media s={s} onChange={onChange} />
+        {s.project && (
+          <section className="panel flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6">
+            <div className="min-w-0">
+              <h3 className="font-bold">{t('See your raise exactly as investors will')}</h3>
+              <p className="mt-1 text-sm text-[hsl(var(--lux-muted))]">{t('Your raise page opens in a new tab, with your picture, video, pitch, terms and risk assessment. Only you can see it until it is approved.')}</p>
+            </div>
+            <a href={`/projects/${s.project.slug}?preview=1`} target="_blank" rel="noopener" className="btn-gold shrink-0"><Eye size={16} /> {t('Preview your raise page')}</a>
+          </section>
+        )}
         {s.funding && s.project && <FundingSummary f={s.funding} type={s.project.type} />}
         <section>
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">{t('Risk level investors will see')}</h3><Redo stage="risk" /></div>

@@ -288,7 +288,30 @@ describe('risk assessed before submission (Start a raise)', () => {
     expect((await other.c.get(`/api/v1/projects/risk-check?projectId=${id}`)).status).toBe(404);
     expect((await other.c.post(`/api/v1/projects/drafts/${id}/submit`, raise)).status).toBe(404);
 
-    const sub = await owner.c.post(`/api/v1/projects/drafts/${id}/submit`, raise);
+    // A picture is required to submit, and only the founder's own uploads are accepted.
+    expect((await owner.c.post(`/api/v1/projects/drafts/${id}/submit`, raise)).data.code).toBe('IMAGE_REQUIRED');
+    const picture = async (who: Client) => {
+      const form = new FormData();
+      form.append('purpose', 'project_image');
+      form.append('file', new Blob([PNG], { type: 'image/png' }), 'shop.png');
+      return (await who.req('POST', '/api/v1/files', form)).data.url as string;
+    };
+    const othersPicture = await picture((await signup('PROJECT_OWNER')).c);
+    expect((await owner.c.post(`/api/v1/projects/drafts/${id}/submit`, { ...raise, imageUrl: othersPicture })).data.code).toBe('INVALID_FILE');
+    expect((await owner.c.post('/api/v1/projects/risk-check', { ...raise, status: 'DRAFT', projectId: id, videoUrl: 'https://evil.example.com/v' })).data.code).toBe('INVALID_VIDEO_LINK');
+
+    // Adding the picture and a video link keeps the assessment (no new AI run), and the preview shows them.
+    const imageUrl = await picture(owner.c);
+    const withMedia = { ...raise, imageUrl, videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' };
+    const again2 = await owner.c.post('/api/v1/projects/risk-check', { ...withMedia, status: 'DRAFT', projectId: id });
+    expect(again2.data.status).toBe('DONE');
+    expect(await runs()).toBe(1);
+    const preview = await owner.c.get(`/api/v1/projects/${id}`);
+    expect(preview.data).toMatchObject({ status: 'DRAFT', imageUrl, videoUrl: withMedia.videoUrl });
+    // Nobody else can see the preview.
+    expect((await new Client().get(`/api/v1/projects/${id}`)).status).toBe(404);
+
+    const sub = await owner.c.post(`/api/v1/projects/drafts/${id}/submit`, withMedia);
     expect(sub.status).toBe(200);
     expect(sub.data.status).toBe('PENDING_REVIEW');
 

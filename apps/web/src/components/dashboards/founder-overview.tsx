@@ -148,6 +148,56 @@ function NextStepsNicheFinder({ r }: { r: Raise }) {
   );
 }
 
+/** Credits for "Fix it with AI" (RAISE_REVISE_ACU on the server). */
+const REVISE_ACU = 150;
+
+/**
+ * A raise sent back for changes: fix it with AI or by hand, then the founder goes through the full raise again
+ * (risk check, preview) and decides to resubmit. A rejected raise can be started again as a new raise.
+ */
+function ReviseActions({ r }: { r: Raise }) {
+  const { t } = useI18n();
+  const { refreshUser } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const edit = `/dashboard/create-project?project=${r.id}`;
+
+  async function fixWithAi() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await apiRequest<{ changes: string[]; founderToDo: string[] }>(`/projects/${r.id}/revise`, { method: 'POST' });
+      try { sessionStorage.setItem(`3jn.raise.revision.${r.id}`, JSON.stringify(res)); } catch { /* storage unavailable */ }
+      refreshUser().catch(() => undefined);
+      window.location.href = edit;
+    } catch (e) {
+      setError(e instanceof Error ? t(e.message) : t('Please try again.'));
+      setBusy(false);
+    }
+  }
+
+  if (r.status === 'REJECTED') {
+    return (
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <Link href={`${edit}&copy=1`} className="btn-ghost !h-10 !px-4 !text-sm">{t('Start a new raise from this one')}</Link>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-4 space-y-2 rounded-2xl border border-[#f2b84b]/40 bg-[#f2b84b]/[0.06] p-4">
+      <p className="text-sm font-bold">{t('Fix your raise and resubmit')}</p>
+      <p className="text-xs text-[hsl(var(--lux-muted))]">{t('The AI can revise your raise to answer every point above; anything only you know is marked for you to fill in. Either way you check every step, preview it and decide when to resubmit.')}</p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={fixWithAi} disabled={busy} className="btn-gold !h-10 !px-4 !text-sm disabled:opacity-50">
+          {busy ? <><Loader2 size={14} className="animate-spin" /> {t('The AI is revising your raise… this takes a few minutes')}</> : <><Sparkles size={14} /> {t('Fix it with AI ({n} credits)', { n: REVISE_ACU })}</>}
+        </button>
+        <Link href={edit} className="btn-ghost !h-10 !px-4 !text-sm">{t('Edit it myself')}</Link>
+      </div>
+      {error && <p role="alert" className="text-sm text-[#ff8a8a]">{error}</p>}
+    </div>
+  );
+}
+
 function RaiseCard({ r }: { r: Raise }) {
   const { t, lang } = useI18n();
   const loc = localeOf(lang);
@@ -215,7 +265,7 @@ function RaiseCard({ r }: { r: Raise }) {
           </div>
           <div className="rounded-2xl bg-white/[0.03] p-4 text-sm">
             <p className="flex items-center gap-2 font-bold"><Sparkles size={15} /> {t('AI review')}{r.aiReview?.readinessScore != null ? ` · ${t('readiness')} ${r.aiReview.readinessScore}/100` : ''}</p>
-            {r.reviewNotes ? <p className="mt-2 text-[hsl(var(--lux-text)/0.85)]">{r.reviewNotes}</p> : r.aiReview?.summary ? <p className="mt-2 text-[hsl(var(--lux-text)/0.85)]">{r.aiReview.summary}</p> : <p className="mt-2 text-[hsl(var(--lux-muted))]">{r.status === 'DRAFT' ? t('Submit your project to get an AI review and risk assessment.') : t('Approved. No changes were requested.')}</p>}
+            {r.reviewNotes ? <p className="mt-2 whitespace-pre-line text-[hsl(var(--lux-text)/0.85)]">{r.reviewNotes}</p> : r.aiReview?.summary ? <p className="mt-2 text-[hsl(var(--lux-text)/0.85)]">{r.aiReview.summary}</p> : <p className="mt-2 text-[hsl(var(--lux-muted))]">{r.status === 'DRAFT' ? t('Submit your project to get an AI review and risk assessment.') : t('Approved. No changes were requested.')}</p>}
             {r.aiReview?.issues?.slice(0, 3).map((i, k) => <p key={k} className="mt-1.5 text-xs text-[hsl(var(--lux-muted))]">• <strong className="text-white/80">{i.field}:</strong> {i.fix}</p>)}
           </div>
         </div>
@@ -237,6 +287,7 @@ function RaiseCard({ r }: { r: Raise }) {
           <p className="mt-4 flex items-center gap-2 text-sm text-[hsl(var(--lux-muted))]"><ShieldAlert size={15} /> {t('The AI risk assessment of your raise is being prepared. It appears here when ready.')}</p>
         ) : null}
         {(r.status === 'FUNDED' || r.outcome === 'SUCCESS') && <NextStepsNicheFinder r={r} />}
+        {(r.status === 'REVISION_REQUESTED' || r.status === 'REJECTED') && <ReviseActions r={r} />}
       </div>
     </div>
   );

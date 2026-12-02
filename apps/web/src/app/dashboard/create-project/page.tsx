@@ -1,7 +1,7 @@
 
 'use client';
 
-import { Target } from 'lucide-react';
+import { Target, ImagePlus, Video, Eye } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useForm, useWatch } from 'react-hook-form';
@@ -47,6 +47,7 @@ import { DEAL_TYPES } from '@3jn/shared/project-options';
 import { runAiFeature, updateUserProfile } from '@/lib/api-frontend-services';
 import { apiRequest } from '@/lib/api-client';
 import { RiskBadge, RiskPanel } from '@/components/risk';
+import { ProjectVideo } from '@/components/project/video';
 import { useI18n, useT } from '@/lib/i18n';
 import { localeOf } from '@3jn/shared/i18n';
 import { PersistenceEngine } from '@/lib/persistence/autosave';
@@ -93,6 +94,9 @@ const projectSchema = z.object({
   campaignFullPitch: z.string().min(100),
   investorFaq: z.string().min(50),
   campaignRiskNote: z.string().min(50),
+  /** The marketplace picture (required to submit) and an optional video: the founder's own uploads or a YouTube / Vimeo link. */
+  imageUrl: z.string().max(2000).default(''),
+  videoUrl: z.string().max(2000).default(''),
   founderDeclaration: z.boolean().refine(v => v === true, "Mandatory declaration."),
   riskDisclosureAccepted: z.boolean().refine(v => v === true, "Mandatory disclosure."),
   termsAccepted: z.boolean().refine(v => v === true, "Mandatory terms agreement."),
@@ -106,6 +110,7 @@ const FORM_DEFAULTS: ProjectFormValues = {
     fundingType: 'Equity', equityOffered: 10, profitShareOffered: 5, royaltyRepaymentCap: 1.5, royaltyTermMonths: 60, royaltyPayoutFrequency: 'QUARTERLY', royaltyPayoutBasis: 'NET_COLLECTED_REVENUE', royaltyCommencementMonths: 0, royaltyGraceDays: 30, minimumInvestmentAmount: 10, maximumInvestmentAmount: 1000,
     revenueForecast: '', expenseForecast: '', profitForecast: '', cashFlowForecast: '', breakEvenAnalysis: '', investorReturnSimulation: '',
     campaignHeadline: '', campaignShortPitch: '', campaignFullPitch: '', investorFaq: '', campaignRiskNote: '',
+    imageUrl: '', videoUrl: '',
     founderDeclaration: false, riskDisclosureAccepted: false, termsAccepted: false,
 };
 
@@ -576,11 +581,100 @@ function StepFinancials({ form }: { form: any }) {
     );
 }
 
+/** Uploads a picture or video for the raise; returns its address on 3JN Fund. */
+async function uploadRaiseFile(file: File, purpose: 'project_image' | 'project_video') {
+    const f = new FormData();
+    f.append('purpose', purpose);
+    f.append('file', file);
+    return apiRequest<{ id: string; url: string }>('/files', { method: 'POST', body: f });
+}
+
+const isVideoLink = (u: string) => {
+    try {
+        const url = new URL(u);
+        return url.protocol === 'https:' && /(^|\.)((youtube\.com)|(youtu\.be)|(vimeo\.com))$/i.test(url.hostname);
+    } catch {
+        return false;
+    }
+};
+
+/** The picture investors see first in the marketplace (required), and an optional short video. */
+function RaiseMedia({ form }: { form: any }) {
+    const t = useT();
+    const image = useWatch({ control: form.control, name: 'imageUrl' }) as string;
+    const video = useWatch({ control: form.control, name: 'videoUrl' }) as string;
+    const [busy, setBusy] = useState<'image' | 'video' | null>(null);
+    const [error, setError] = useState<string | null>(null);
+    const [link, setLink] = useState(video && !video.startsWith('/api/') ? video : '');
+
+    async function pick(file: File | undefined, kind: 'image' | 'video') {
+        if (!file) return;
+        setBusy(kind);
+        setError(null);
+        try {
+            const f = await uploadRaiseFile(file, kind === 'image' ? 'project_image' : 'project_video');
+            form.setValue(kind === 'image' ? 'imageUrl' : 'videoUrl', f.url, { shouldDirty: true });
+            if (kind === 'video') setLink('');
+        } catch (e: any) {
+            setError(t(e?.message || 'Upload failed.'));
+        } finally {
+            setBusy(null);
+        }
+    }
+
+    return (
+        <div className={cn('space-y-4 rounded-2xl border-2 p-6', image ? 'border-border' : 'border-[#f2b84b]/60')}>
+            <div>
+                <p className="text-sm font-bold">{t('Picture and video')}</p>
+                <p className="mt-1 text-xs text-muted-foreground">{t('Your picture is what investors see first in the marketplace. A short video helps them trust you.')}</p>
+            </div>
+            <div className="grid gap-4 md:grid-cols-2">
+                <div className="space-y-2">
+                    {image ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={image} alt={t('Your raise picture')} className="aspect-video w-full rounded-xl object-cover" />
+                    ) : (
+                        <div className="flex aspect-video w-full items-center justify-center rounded-xl border-2 border-dashed text-xs text-muted-foreground">{t('No picture yet (required)')}</div>
+                    )}
+                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-xs font-bold hover:bg-white/5">
+                        {busy === 'image' ? <Loader2 className="h-4 w-4 animate-spin" /> : <ImagePlus className="h-4 w-4" />} {image ? t('Change picture') : t('Upload picture')}
+                        <input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => { void pick(e.target.files?.[0], 'image'); e.target.value = ''; }} />
+                    </label>
+                </div>
+                <div className="space-y-2">
+                    {video ? (
+                        <ProjectVideo url={video} title={t('Your raise video')} />
+                    ) : (
+                        <div className="flex aspect-video w-full items-center justify-center rounded-xl border-2 border-dashed text-xs text-muted-foreground">{t('No video (optional)')}</div>
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                        <label className="inline-flex cursor-pointer items-center gap-2 rounded-full border px-4 py-2 text-xs font-bold hover:bg-white/5">
+                            {busy === 'video' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Video className="h-4 w-4" />} {t('Upload a video')}
+                            <input type="file" accept="video/mp4,video/webm,video/quicktime" className="sr-only" onChange={(e) => { void pick(e.target.files?.[0], 'video'); e.target.value = ''; }} />
+                        </label>
+                        {video && <button type="button" className="text-xs underline" onClick={() => { form.setValue('videoUrl', '', { shouldDirty: true }); setLink(''); }}>{t('Remove video')}</button>}
+                    </div>
+                    <div className="flex gap-2">
+                        <Input value={link} onChange={(e) => setLink(e.target.value)} placeholder={t('or paste a YouTube or Vimeo link')} className="h-10 border-2 text-xs" />
+                        <Button type="button" variant="outline" className="h-10 text-xs" disabled={!link.trim()} onClick={() => {
+                            if (!isVideoLink(link.trim())) { setError(t('Use a YouTube or Vimeo link, or upload the video.')); return; }
+                            setError(null);
+                            form.setValue('videoUrl', link.trim(), { shouldDirty: true });
+                        }}>{t('Use link')}</Button>
+                    </div>
+                </div>
+            </div>
+            {error && <p role="alert" className="text-xs font-bold text-destructive">{error}</p>}
+        </div>
+    );
+}
+
 function StepPitch({ form }: { form: any }) {
     const { nextStep } = useStepper();
     const t = useT();
     return (
         <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2">
+            <RaiseMedia form={form} />
             <FormField control={form.control} name="campaignHeadline" render={({ field }) => (
                 <FormItem><FormLabel className="text-xs font-bold">{t('Campaign headline')}</FormLabel><FormControl><Input placeholder={t('Compelling discovery hook...')} {...field} className="h-14 border-2 font-bold text-lg" /></FormControl><FormMessage /></FormItem>
             )} />
@@ -671,7 +765,9 @@ function StepFinal({ form }: { form: any }) {
     const values = form.getValues() as ProjectFormValues;
     const { publicTarget } = calculateProjectFundingNode(values.fundingRequestAmount);
     const payload = raisePayload(values, user?.id ?? '');
-    const { endDate: _end, ownerId: _owner, ...content } = payload;
+    // Texts where the AI left something only the founder can answer.
+    const placeholders = Object.entries(values).filter(([, v]) => typeof v === 'string' && v.includes('[Founder to confirm')).map(([k]) => k);
+    const { endDate: _end, ownerId: _owner, imageUrl: _img, videoUrl: _vid, ...content } = payload;
     const key = JSON.stringify(content);
     const cached = lastRiskCheck?.key === key ? lastRiskCheck : null;
 
@@ -730,8 +826,10 @@ function StepFinal({ form }: { form: any }) {
         }
     };
 
+    // Always sync with the server when this step opens: it reuses an assessment of the same raise at once
+    // (no AI cost) and saves a new picture or video for the preview; it assesses again only when the raise changed.
     useEffect(() => {
-        if (started.current || cached) return;
+        if (started.current) return;
         started.current = true;
         void runCheck();
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -792,6 +890,19 @@ function StepFinal({ form }: { form: any }) {
                     <Button type="button" variant="outline" onClick={runCheck}>{t('Try the risk assessment again')}</Button>
                 </div>
             )}
+            {placeholders.length > 0 && (
+                <Alert variant="destructive"><AlertDescription className="text-xs font-bold">{t('Replace every [Founder to confirm: …] with your own answer before you submit. Still open in: {fields}', { fields: placeholders.join(', ') })}</AlertDescription></Alert>
+            )}
+            {!values.imageUrl && (
+                <Alert variant="destructive"><AlertDescription className="text-xs font-bold">{t('Add a picture of your business in the Pitch step before you submit. It is what investors see first.')}</AlertDescription></Alert>
+            )}
+            {check.state === 'done' && check.projectId && (
+                <div className="flex flex-col items-start gap-2 rounded-2xl border-2 border-primary/20 p-6">
+                    <p className="text-sm font-bold">{t('See your raise exactly as investors will')}</p>
+                    <p className="text-xs text-muted-foreground">{t('Your raise page opens in a new tab. Only you can see it until it is approved. Go back to any step to change something; the preview updates when you return here.')}</p>
+                    <a href={`/projects/${check.projectId}?preview=1`} target="_blank" rel="noopener" className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-6 text-xs font-bold text-primary-foreground"><Eye className="h-4 w-4" /> {t('Preview your raise page')}</a>
+                </div>
+            )}
             {check.state === 'done' && check.risk && (
                 <div className="space-y-3">
                     <RiskPanel risk={check.risk} />
@@ -801,7 +912,7 @@ function StepFinal({ form }: { form: any }) {
 
             <div className="flex justify-between pt-10 border-t">
                 <StepperPrevious className="">{t('Back')}</StepperPrevious>
-                <Button onClick={handleSubmit} disabled={submitting || check.state !== 'done'} className="h-16 px-16 bg-primary text-primary-foreground font-bold text-sm shadow-2xl shadow-primary/30">
+                <Button onClick={handleSubmit} disabled={submitting || check.state !== 'done' || !values.imageUrl || placeholders.length > 0} className="h-16 px-16 bg-primary text-primary-foreground font-bold text-sm shadow-2xl shadow-primary/30">
                     {submitting ? <Loader2 className="mr-2 animate-spin h-5 w-5" /> : t('Submit for review')}
                 </Button>
             </div>
@@ -834,6 +945,9 @@ export default function CreateProjectPage() {
   const [filledFromPlan, setFilledFromPlan] = useState(false);
   const [showChooser, setShowChooser] = useState(false);
   const [autopiloted, setAutopiloted] = useState<number | null>(null);
+  const [revision, setRevision] = useState<{ note: string; changes: string[]; founderToDo: string[]; copy: boolean } | null>(null);
+  const [loadedExisting, setLoadedExisting] = useState(false);
+  const { toast } = useToast();
   const prefilled = useRef(false);
 
   useEffect(() => {
@@ -846,6 +960,13 @@ export default function CreateProjectPage() {
 
   useEffect(() => {
     if (draft === undefined || !journeyLoaded || !account || prefilled.current) return;
+    const q = new URLSearchParams(window.location.search);
+    const existing = q.get('project');
+    if (existing && /^[0-9a-f-]{36}$/i.test(existing)) {
+      prefilled.current = true;
+      void loadExisting(existing, q.get('copy') === '1');
+      return;
+    }
     prefilled.current = true;
     const current = form.getValues();
     const hasDraft = hasDraftContent(draft);
@@ -873,7 +994,43 @@ export default function CreateProjectPage() {
     setShowChooser(!hasDraft && isJourneyEmpty(journey) && !choseManual);
   }, [draft, journeyLoaded, journey, form, account]);
 
-  const ready = draft !== undefined && journeyLoaded;
+  /** Opens a raise the founder already has (sent back for changes, or rejected and copied into a new one). */
+  async function loadExisting(id: string, copy: boolean) {
+    try {
+      const p = await apiRequest<any>(`/projects/${id}`);
+      const pct = p.fundingTarget ? Math.round((Number(p.minimumFundingThreshold) / Number(p.fundingTarget)) * 100) : 80;
+      const current = form.getValues();
+      const values = Object.fromEntries(Object.keys(current).map((k) => [k, p[k] ?? (current as any)[k]])) as ProjectFormValues;
+      form.reset({
+        ...values,
+        fundingType: p.type === 'Royalty' ? 'Royalty' : 'Equity',
+        minimumFundingThreshold: Math.min(100, Math.max(1, pct || 80)),
+        campaignDurationDays: clampCampaignDays(Number(p.campaignDurationDays) || CAMPAIGN_RULES.defaultDays),
+        imageUrl: p.imageUrl ?? '',
+        videoUrl: p.videoUrl ?? '',
+        founderDeclaration: false,
+        riskDisclosureAccepted: false,
+        termsAccepted: false,
+      });
+      lastRiskCheck = null;
+      // Continue the same raise (the risk check and submission update it), or start a new one from the copy.
+      try {
+        if (copy) localStorage.removeItem(RISK_DRAFT_KEY);
+        else localStorage.setItem(RISK_DRAFT_KEY, id);
+      } catch { /* storage unavailable */ }
+      let ai: { changes?: string[]; founderToDo?: string[] } = {};
+      try { ai = JSON.parse(sessionStorage.getItem(`3jn.raise.revision.${id}`) ?? '{}'); } catch { /* none */ }
+      setRevision({ note: p.reviewNotes ?? '', changes: ai.changes ?? [], founderToDo: ai.founderToDo ?? [], copy });
+      setShowChooser(false);
+      setFilledFromPlan(false);
+    } catch {
+      toast({ variant: 'destructive', title: t('Could not open this raise'), description: t('Please try again from your dashboard.') });
+    } finally {
+      setLoadedExisting(true);
+    }
+  }
+
+  const ready = (draft !== undefined && journeyLoaded) && (!new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search).get('project') || loadedExisting);
   const chooseManual = () => {
     try { sessionStorage.setItem(START_CHOICE_KEY, 'manual'); } catch { /* storage unavailable */ }
     setShowChooser(false);
@@ -903,6 +1060,27 @@ export default function CreateProjectPage() {
         <StartChooser onManual={chooseManual} />
       ) : (
       <>
+      {revision && (
+        <Alert className="border-[#f2b84b]/50">
+          <Info className="h-4 w-4 text-[#f2b84b]" />
+          <AlertDescription className="space-y-3 text-xs">
+            <p className="font-bold">{revision.copy ? t('You are starting a new raise from one that was not approved. Change what the reviewer raised, then submit it.') : t('Your raise was sent back for changes. Fix what the reviewer asked, check every step, preview it, then resubmit.')}</p>
+            {revision.note && <p className="whitespace-pre-line rounded-lg bg-white/5 p-3">{revision.note}</p>}
+            {revision.changes.length > 0 && (
+              <div>
+                <p className="font-bold">{t('What the AI changed:')}</p>
+                <ul className="mt-1 list-disc space-y-0.5 pl-5">{revision.changes.map((c, i) => <li key={i}>{c}</li>)}</ul>
+              </div>
+            )}
+            {revision.founderToDo.length > 0 && (
+              <div>
+                <p className="font-bold">{t('Only you can answer these (replace each [Founder to confirm: …] in the texts):')}</p>
+                <ul className="mt-1 list-disc space-y-0.5 pl-5">{revision.founderToDo.map((c, i) => <li key={i}>{c}</li>)}</ul>
+              </div>
+            )}
+          </AlertDescription>
+        </Alert>
+      )}
       {filledFromPlan && (
         <Alert className="border-primary/20">
           <Info className="h-4 w-4 text-primary" />

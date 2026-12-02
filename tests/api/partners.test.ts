@@ -104,3 +104,35 @@ describe('Niche Finder hand-off after a successful raise', () => {
     expect((await owner.c.get('/api/v1/partners/nichefinder/handoff')).data.raises[0].connected).toBe(false);
   });
 });
+
+describe('changes requested: fix it with AI, then resubmit', () => {
+  it('revises the raise to answer the feedback, charges only the founder, and keeps it for the founder to resubmit', async () => {
+    const { owner, id } = await fundedRaise();
+    // Not sent back for changes: nothing to revise.
+    expect((await owner.c.post(`/api/v1/projects/${id}/revise`, {})).status).toBe(409);
+    await sql(`update projects set status = 'REVISION_REQUESTED', review_notes = 'Investors cannot tell if they get 5% or 30%.' where id = $1`, [id]);
+
+    // Someone else cannot revise it.
+    const other = await signup('PROJECT_OWNER');
+    expect((await other.c.post(`/api/v1/projects/${id}/revise`, {})).status).toBe(404);
+
+    // 150 credits; the welcome 100 are not enough.
+    expect((await owner.c.post(`/api/v1/projects/${id}/revise`, {})).data.code).toBe('INSUFFICIENT_CREDITS');
+    await sql(`update users set acu_promo_balance = 200 where id = $1`, [owner.user.id]);
+
+    const r = await owner.c.post(`/api/v1/projects/${id}/revise`, {});
+    expect(r.status).toBe(200);
+    expect(r.data.creditsCharged).toBe(150);
+    expect(r.data.founderToDo).toEqual(['The company that will issue the shares.']);
+    expect((await owner.c.get('/api/v1/wallet')).data.balance.total).toBe(50);
+
+    // Saved as the founder's draft (not submitted), with one consistent offer and the founder's to-do marked.
+    const p = (await owner.c.get(`/api/v1/projects/${id}`)).data;
+    expect(p.status).toBe('REVISION_REQUESTED');
+    expect(p.equityOffered).toBe(10);
+    expect(p.campaignShortPitch).toContain('10%');
+    expect(p.campaignFullPitch).toContain('[Founder to confirm');
+    expect(p.minimumFundingThreshold).toBe(Math.ceil(p.fundingTarget * 0.8));
+  });
+});
+

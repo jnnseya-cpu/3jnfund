@@ -74,12 +74,14 @@ export async function raiseAutopilot(raw: unknown) {
     effort: 'high',
     research: { maxSearches: 6, focus: 'this business in this location: local prices, volumes, costs, wages, rents, taxes, named competitors, comparable raises and regulation' },
   });
-  const d = r.output;
+  return normaliseDraft(r.output, { fundingType: input.fundingType, fundingRequestAmount: input.fundingRequestAmount });
+}
 
-  // Hold every term to the platform rules, whatever the AI suggested.
-  const type = input.fundingType ?? d.fundingType;
+/** Holds every term of an AI-drafted raise to the platform rules, whatever the AI suggested. */
+function normaliseDraft(d: z.output<typeof Draft>, fixed: { fundingType?: 'Equity' | 'Royalty'; fundingRequestAmount?: number }) {
+  const type = fixed.fundingType ?? d.fundingType;
   const fundingRequestAmount = Math.round(
-    input.fundingRequestAmount ? clamp(d.fundingRequestAmount, input.fundingRequestAmount * 0.75, input.fundingRequestAmount * 1.25) : clamp(d.fundingRequestAmount, 1_000, 10_000_000)
+    fixed.fundingRequestAmount ? clamp(d.fundingRequestAmount, fixed.fundingRequestAmount * 0.75, fixed.fundingRequestAmount * 1.25) : clamp(d.fundingRequestAmount, 1_000, 10_000_000)
   );
   const equityOffered = type === 'Equity' ? round1(clamp(d.equityOffered, 1, EQUITY_RULES.investorPoolMaxPct)) : 0;
   const profitShareOffered = type === 'Royalty' ? round1(clamp(d.profitShareOffered, 1, ROYALTY_RULES.revenueShareMaxPct)) : 0;
@@ -88,7 +90,7 @@ export async function raiseAutopilot(raw: unknown) {
   const minimumInvestmentAmount = Math.round(clamp(d.minimumInvestmentAmount, 10, 1_000));
   const terms = { type, fundingTarget: fundingRequestAmount, equityOffered, profitShareOffered, royaltyRepaymentCap, royaltyTermMonths };
   const problem = termsProblem(terms);
-  if (problem) throw new Error(`Autopilot terms break a rule: ${problem}`);
+  if (problem) throw new Error(`AI terms break a rule: ${problem}`);
   const maximumInvestmentAmount = Math.max(minimumInvestmentAmount, Math.floor(maxInvestmentFor(terms)));
 
   return {
@@ -106,6 +108,57 @@ export async function raiseAutopilot(raw: unknown) {
     royaltyCommencementMonths: Math.round(clamp(d.royaltyCommencementMonths, 0, 24)),
     royaltyGraceDays: 30,
     campaignHeadline: d.campaignHeadline.slice(0, 120),
+  };
+}
+
+/**
+ * Fix it with AI: after a reviewer requested changes, the AI revises the raise to answer every point (the
+ * reviewer's note, the AI listing review and the risk assessment's key risks and questions). It never invents
+ * facts: anything only the founder can supply is written as "[Founder to confirm: ...]" and listed, and the
+ * raise cannot be resubmitted until those are replaced. The deal type stays the founder's.
+ */
+export const ReviseInput = z.object({
+  project: z.record(z.unknown()),
+  feedback: z.object({
+    reviewerNote: z.string().max(10_000).default(''),
+    reviewIssues: z.array(z.object({ field: z.string(), severity: z.string(), problem: z.string(), fix: z.string() })).max(30).default([]),
+    keyRisks: z.array(z.object({ title: z.string(), severity: z.string(), detail: z.string(), mitigation: z.string() })).max(10).default([]),
+    questions: z.array(z.string()).max(10).default([]),
+  }),
+});
+
+const Revision = Draft.extend({
+  shortSummary: z.string().describe('The short summary, at most 300 characters, specific and free of unsupported claims.'),
+  changes: z.array(z.string()).describe('What you changed and why, one plain line per change, in the order of the feedback.'),
+  founderToDo: z.array(z.string()).describe('Facts only the founder can supply (e.g. the legal entity, letters of intent, a written funding commitment), one per line, matching the [Founder to confirm: ...] markers you left in the texts.'),
+});
+
+const REVISE_SYSTEM = `${SYSTEM}
+
+You are now revising a raise that a reviewer sent back for changes. Answer every point of the feedback in the listing itself:
+make the offer one consistent set of figures across every text (one equity or revenue-share percentage, the valuation it
+implies, the minimum investment), remove or qualify claims the evidence does not support, close funding gaps honestly, and
+answer each reviewer question in the pitch, FAQ or risk note. Where only the founder can supply a fact, write
+"[Founder to confirm: <what is needed>]" at that place in the text and list it in founderToDo. Keep what was already good.`;
+
+export async function reviseRaise(raw: unknown) {
+  const input = ReviseInput.parse(raw);
+  const p = input.project as Record<string, unknown>;
+  const type = p.type === 'Royalty' ? 'Royalty' : 'Equity';
+  const r = await runAi({
+    task: 'raise-revise',
+    system: REVISE_SYSTEM,
+    user: `The raise as it stands:\n${JSON.stringify(p, null, 2)}\n\nThe feedback to answer:\n${JSON.stringify(input.feedback, null, 2)}\n\nKeep the ${type === 'Equity' ? 'equity' : 'revenue-share (royalty)'} deal type. The founder needs about $${Number(p.fundingRequestAmount) || 0}: stay within 25% of it unless the feedback requires otherwise.`,
+    output: Revision,
+    effort: 'high',
+    research: { maxSearches: 4, focus: 'facts needed to answer the reviewer: competitors, prices, regulation and costs for this business in this country' },
+  });
+  const { changes, founderToDo, shortSummary, ...draft } = r.output;
+  return {
+    ...normaliseDraft(draft, { fundingType: type, fundingRequestAmount: Number(p.fundingRequestAmount) || undefined }),
+    shortSummary: shortSummary.trim().slice(0, 300),
+    changes: changes.filter(Boolean).slice(0, 20),
+    founderToDo: founderToDo.filter(Boolean).slice(0, 15),
   };
 }
 

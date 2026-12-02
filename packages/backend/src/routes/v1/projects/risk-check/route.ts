@@ -8,6 +8,7 @@ import { contentOf, createProject, projectInput, projectValues, updateDraft } fr
 import { runAgent } from '@3jn/backend/agents/core';
 import { riskAssessorAgent } from '@3jn/backend/agents/defs';
 import { latestRisks } from '@3jn/backend/risk';
+import { checkRaiseMedia } from '@3jn/backend/project-media';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -59,6 +60,7 @@ export const POST = route(async (req) => {
   const owner = await requireRole('PROJECT_OWNER', 'ADMIN');
   rateLimit(`risk-check:${owner.id}`, 15, 60 * 60_000);
   const { projectId: wanted, ...input } = await readJson(req, body);
+  await checkRaiseMedia(owner.id, input as { imageUrl?: string; videoUrl?: string });
 
   // Reuse the founder's own draft when it can still be changed; otherwise start a new one.
   let projectId: string | null = null;
@@ -67,7 +69,17 @@ export const POST = route(async (req) => {
     if (own && ['DRAFT', 'REVISION_REQUESTED'].includes(own.status)) {
       // Saved again only when something changed, so an assessment of the same raise stays valid.
       const same = contentOf(own) === contentOf(projectValues(projectInput.parse({ ...input, status: 'DRAFT' })));
-      projectId = same ? own.id : (await updateDraft(owner.id, own.id, { ...input, submit: false } as never)).id;
+      if (same) {
+        // Only the picture or video may have changed: save them without making the assessment out of date.
+        const media = input as { imageUrl?: string; videoUrl?: string };
+        await getDb()
+          .update(schema.projects)
+          .set({ imageUrl: media.imageUrl || null, videoUrl: media.videoUrl || null })
+          .where(eq(schema.projects.id, own.id));
+        projectId = own.id;
+      } else {
+        projectId = (await updateDraft(owner.id, own.id, { ...input, submit: false } as never)).id;
+      }
     }
   }
   if (!projectId) projectId = (await createProject(owner, { ...input, status: 'DRAFT' })).id;

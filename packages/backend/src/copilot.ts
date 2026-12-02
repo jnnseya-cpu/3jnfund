@@ -1,3 +1,4 @@
+import { isFoundersImage, ownFile, videoLinkProblem } from './project-media';
 import { BASE_CURRENCY } from '@3jn/shared/currency';
 import 'server-only';
 import { background as runLater } from './context';
@@ -405,7 +406,33 @@ export async function runChain(sessionId: string) {
       return;
     }
     if (s.stage === 'assemble') {
-      const fields = draftFields(s, owner);
+      const fields: ReturnType<typeof draftFields> = draftFields(s, owner);
+      // Each AI step wrote its own texts; make sure every one of them describes the same final offer (amount,
+      // equity or revenue share, minimum investment) before the founder and the risk analyst see the raise.
+      try {
+        const { syncTextsToOffer, SYNC_FIELDS } = await import('./flows/sync-offer');
+        const f = fields as Record<string, unknown>;
+        const texts = Object.fromEntries(SYNC_FIELDS.map((k) => [k, String(f[k] ?? '')])) as Record<(typeof SYNC_FIELDS)[number], string>;
+        const equity = Number(f.equityOffered ?? 0);
+        const synced = await syncTextsToOffer(
+          {
+            dealType: f.fundingType === 'Equity' ? 'equity' : 'revenue share',
+            amountNeededUsd: f.fundingRequestAmount,
+            publicTargetUsd: publicTargetFor(Number(f.fundingRequestAmount)),
+            equityOfferedPct: f.fundingType === 'Equity' ? equity : null,
+            founderKeepsPct: f.fundingType === 'Equity' ? 100 - equity : null,
+            revenueSharePct: f.fundingType === 'Royalty' ? f.profitShareOffered : null,
+            repaymentCap: f.fundingType === 'Royalty' ? f.royaltyRepaymentCap : null,
+            termMonths: f.fundingType === 'Royalty' ? f.royaltyTermMonths : null,
+            minimumInvestmentUsd: f.minimumInvestmentAmount,
+            maximumInvestmentUsd: f.maximumInvestmentAmount,
+          },
+          texts
+        );
+        Object.assign(fields, synced);
+      } catch (err) {
+        console.error('[copilot] could not align texts with the offer', err instanceof Error ? err.message : err);
+      }
       let projectId = s.projectId;
       if (projectId) {
         await updateDraft(owner.id, projectId, fields);
@@ -584,32 +611,6 @@ export async function submitSession(owner: { id: string }, id: string, raw: unkn
 /* -------------------------------------------------------------------------- */
 /* Picture and video                                                           */
 /* -------------------------------------------------------------------------- */
-
-const FILE_URL = /^\/api\/v1\/files\/([0-9a-f-]{36})$/i;
-const VIDEO_HOSTS = ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be', 'vimeo.com', 'www.vimeo.com', 'player.vimeo.com'];
-
-async function ownFile(ownerId: string, id: string, purpose: string) {
-  const [f] = await getDb().select({ id: schema.files.id, ownerId: schema.files.ownerId, purpose: schema.files.purpose }).from(schema.files).where(eq(schema.files.id, id));
-  return f && f.ownerId === ownerId && f.purpose === purpose ? f : null;
-}
-
-/** True when the raise's picture is one the founder uploaded (not a placeholder). */
-async function isFoundersImage(ownerId: string, imageUrl: string | null) {
-  const m = imageUrl ? FILE_URL.exec(imageUrl) : null;
-  return !!(m && (await ownFile(ownerId, m[1], 'project_image')));
-}
-
-export function videoLinkProblem(url: string) {
-  let u: URL;
-  try {
-    u = new URL(url);
-  } catch {
-    return 'That does not look like a link.';
-  }
-  if (u.protocol !== 'https:') return 'Use a secure (https) link.';
-  if (!VIDEO_HOSTS.includes(u.hostname.toLowerCase())) return 'Use a YouTube or Vimeo link, or upload the video.';
-  return null;
-}
 
 export const mediaSchema = z.object({
   imageFileId: z.string().uuid().optional(),

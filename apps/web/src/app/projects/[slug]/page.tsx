@@ -44,9 +44,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     : t('{title}: equity investment opportunity | 3JN Fund', { title: project.title }));
   const description = seo?.description || (project.shortSummary || t('Invest in {title} on 3JN Fund.', { title: project.title })).slice(0, 160);
   const url = `${siteUrl()}/projects/${project.slug}`;
+  const isPublic = ['LIVE', 'FUNDED', 'CLOSED'].includes(project.status);
   return {
     title,
     description,
+    // A raise not yet approved is only visible to its founder (and staff), as a preview: never indexed.
+    ...(isPublic ? {} : { robots: { index: false, follow: false } }),
     ...(seo?.keywords?.length ? { keywords: seo.keywords } : {}),
     alternates: { canonical: url },
     openGraph: { title: seo?.ogTitle || title, description: seo?.ogDescription || description, url, type: 'article', siteName: '3JN Fund' },
@@ -123,6 +126,14 @@ export default async function ProjectPage({ params }: Props) {
     <div className="lux min-h-screen">
       <JsonLd data={[jsonLd, breadcrumbLd([{ name: t('Opportunities'), path: '/projects' }, { name: project.title, path: `/projects/${project.slug}` }])]} />
       <LuxNav />
+      {!['LIVE', 'FUNDED', 'CLOSED'].includes(project.status) && (
+        <div role="status" className="fixed inset-x-0 top-16 z-40 border-b border-[#d9c99f]/40 bg-[#d9c99f] px-4 py-2.5 text-center text-sm font-semibold text-[#0a0f1e]">
+          {t('Preview: this is how investors will see your raise. Only you can see it until it is approved.')}
+          {project.status === 'DRAFT' || project.status === 'REVISION_REQUESTED' ? ` ${t('Close this tab to keep editing.')}` : ` ${t('It is waiting for review.')}`}
+        </div>
+      )}
+      {/* Room for the preview banner, so it never covers the top of the page. */}
+      {!['LIVE', 'FUNDED', 'CLOSED'].includes(project.status) && <div aria-hidden className="h-20 sm:h-12" />}
 
       <header className="relative isolate overflow-hidden grain">
         {project.imageUrl && <Image src={project.imageUrl} alt="" fill priority sizes="100vw" className="-z-20 object-cover" />}
