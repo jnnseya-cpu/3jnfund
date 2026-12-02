@@ -492,4 +492,13 @@ export const ar_adminOps: Record<string, string> = {
   "The AI review failed": "فشلت مراجعة الذكاء الاصطناعي",
   "Run the AI review again": "إعادة تشغيل مراجعة الذكاء الاصطناعي",
   "Run AI review now": "تشغيل مراجعة الذكاء الاصطناعي الآن",
+  "Checking your payment…": "جارٍ التحقق من الدفع…",
+  "New balance: {n} ACU": "الرصيد الجديد: {n} ACU",
+  "Pay out now": "ادفع الآن",
+  "Payout not sent yet": "لم يُرسل الدفع بعد",
+  "Payout sent": "تم إرسال الدفع",
+  "Your card payment is still being confirmed. It usually takes a minute; we will notify you as soon as it is done.": "لا يزال الدفع بالبطاقة قيد التأكيد. يستغرق ذلك عادةً دقيقة؛ سنُعلمك فور اكتماله.",
+  "Your card {what} is confirmed.": "تم تأكيد {what} بالبطاقة.",
+  "the founder has not connected a payout account": "لم يربط المؤسس حسابًا لاستلام الأموال",
+  "the founder has not signed the issuer agreement": "لم يوقّع المؤسس اتفاقية المُصدِر",
 };

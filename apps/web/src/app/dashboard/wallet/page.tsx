@@ -45,10 +45,18 @@ export default function WalletPage() {
   const [ledger, setLedger] = useState<WalletLedgerEntry[]>([]);
   const [loadingLedger, setLoadingLedger] = useState(true);
   const [loadingTopup, setLoadingTopup] = useState<number | null>(null);
+  const [serverBalance, setServerBalance] = useState<number | null>(null);
+  /**
+   * Always shows the balance the server has now (not the copy saved at sign-in), after first
+   * applying any recent paid card checkout that was never credited (e.g. a missed Stripe webhook).
+   */
   const loadLedger = async () => {
     try {
-      const res = await apiRequest<{ ledger: WalletLedgerEntry[] }>('/wallet');
+      await apiRequest('/wallet/reconcile', { method: 'POST', body: {} }).catch(() => undefined);
+      const res = await apiRequest<{ ledger: WalletLedgerEntry[]; balance?: { total: number } }>('/wallet');
       setLedger(res.ledger);
+      if (res.balance) setServerBalance(res.balance.total);
+      void refreshUser();
     } catch (error) {
       console.error('Failed to fetch wallet ledger:', error);
     } finally {
@@ -57,8 +65,10 @@ export default function WalletPage() {
   };
 
   useEffect(() => {
-    if (user) loadLedger();
-  }, [user]);
+    if (user?.id) loadLedger();
+    // Reload when the person changes, not on every refresh of their profile.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
 
   const pay = usePayMethods();
 
@@ -83,7 +93,7 @@ export default function WalletPage() {
   }
 
   const appUser = user as AppUser;
-  const balanceAcu = appUser?.wallet?.totalAcuBalance || 0;
+  const balanceAcu = serverBalance ?? appUser?.wallet?.totalAcuBalance ?? 0;
   const balanceUsd = Math.round(balanceAcu * 0.01);
 
   return (

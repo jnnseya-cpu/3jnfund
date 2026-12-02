@@ -14,6 +14,7 @@ import { suggestProjects } from '@3jn/backend/flows/suggest-projects';
 import { generateShareAssets } from '@3jn/backend/flows/generate-share-assets';
 import { generateBlogPost } from '@3jn/backend/flows/generate-blog-post';
 import { suggestPlatformFees } from '@3jn/backend/flows/suggest-platform-fees';
+import { raiseAutopilot } from '@3jn/backend/flows/raise-autopilot';
 
 type Feature = {
   flow: (input: any) => Promise<unknown>;
@@ -33,6 +34,8 @@ export const FEATURES: Record<string, Feature> = {
   SUGGEST_TERMS: { flow: suggestFundingTerms, acu: 15, roles: ALL },
   FINANCIAL_PROJECTIONS: { flow: generateFinancialProjections, acu: 100, roles: ALL },
   PITCH_GENERATION: { flow: generateCampaignPitch, acu: 75, roles: ALL },
+  /** Drafts funding, terms, financials and pitch of a raise from the founder's step 1 (Start a raise). */
+  RAISE_AUTOPILOT: { flow: raiseAutopilot, acu: 150, roles: ['PROJECT_OWNER', ...STAFF] },
   CHAT_ASSISTANT: { flow: chatAssistant, acu: 5, roles: ALL },
   SUGGEST_PROJECTS: { flow: suggestProjects, acu: 10, roles: ['INVESTOR', ...STAFF] },
   SHARE_ASSETS: { flow: generateShareAssets, acu: 20, roles: ['PROJECT_OWNER', ...STAFF] },

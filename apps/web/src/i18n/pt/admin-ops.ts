@@ -492,4 +492,13 @@ export const pt_adminOps: Record<string, string> = {
   "The AI review failed": "A revisão da IA falhou",
   "Run the AI review again": "Executar novamente a revisão da IA",
   "Run AI review now": "Executar a revisão da IA agora",
+  "Checking your payment…": "A verificar o seu pagamento…",
+  "New balance: {n} ACU": "Novo saldo: {n} ACU",
+  "Pay out now": "Pagar agora",
+  "Payout not sent yet": "Pagamento ainda não enviado",
+  "Payout sent": "Pagamento enviado",
+  "Your card payment is still being confirmed. It usually takes a minute; we will notify you as soon as it is done.": "O seu pagamento com cartão ainda está a ser confirmado. Normalmente demora um minuto; avisaremos assim que terminar.",
+  "Your card {what} is confirmed.": "O seu {what} com cartão está confirmado.",
+  "the founder has not connected a payout account": "o fundador ainda não ligou uma conta de pagamento",
+  "the founder has not signed the issuer agreement": "o fundador ainda não assinou o acordo de emitente",
 };

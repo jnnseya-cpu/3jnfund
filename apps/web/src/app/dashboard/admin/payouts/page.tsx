@@ -49,24 +49,20 @@ export default function PayoutsAdminPage() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function doAction(id: string, action: 'release' | 'refund') {
-    const question = action === 'release'
-      ? t('Are you sure you want to release campaign {id}? This is a stubbed action.', { id })
-      : t('Are you sure you want to refund campaign {id}? This is a stubbed action.', { id });
-    if (!confirm(question)) return;
-    setActionLoading(id + ':' + action);
+  /** Tries the founder payout now (the daily run does the same); shows what still blocks it, if anything. */
+  async function payNow(id: string) {
+    setActionLoading(id + ':release');
     try {
-      // Stub the action
-      await new Promise(resolve => setTimeout(resolve, 1000));
-      toast({
-          title: action === 'release' ? t('Release Succeeded') : t('Refund Succeeded'),
-          description: action === 'release'
-            ? t('Release for campaign {id} was successful.', { id })
-            : t('Refund for campaign {id} was successful.', { id })
-      });
+      const r = await apiRequest<{ status: string; error?: string | null; blockers: { documents: string[]; signature: boolean } | null }>(`/admin/payouts/${id}/retry`, { method: 'POST', body: {} });
+      if (r.status === 'PAID') {
+        toast({ title: t('Payout sent') });
+      } else {
+        const why = [r.blockers?.signature ? t('the founder has not signed the issuer agreement') : '', ...(r.blockers?.documents ?? []).map((d) => t(d)), r.error ? t(r.error) : '', r.status === 'WAITING_FOR_ACCOUNT' ? t('the founder has not connected a payout account') : ''].filter(Boolean).join(' · ');
+        toast({ title: t('Payout not sent yet'), description: why || t(r.status.replaceAll('_', ' ').toLowerCase()), variant: 'destructive' });
+      }
       fetchPending();
     } catch (err: any) {
-      toast({ title: t('Action failed: {error}', { error: err?.message ? t(err.message) : String(err) }), variant: 'destructive'});
+      toast({ title: t('Action failed: {error}', { error: err?.message ? t(err.message) : String(err) }), variant: 'destructive' });
     } finally {
       setActionLoading(null);
     }
@@ -121,18 +117,10 @@ export default function PayoutsAdminPage() {
                                 <Button
                                 size="sm"
                                 variant="outline"
-                                onClick={() => doAction(r.id, 'release')}
+                                onClick={() => payNow(r.id)}
                                 disabled={actionLoading !== null || r.owner?.stripe_onboard_status !== 'completed'}
                                 >
-                                {actionLoading === r.id + ':release' ? <Loader2 className="animate-spin" /> : t('Release')}
-                                </Button>
-                                <Button
-                                size="sm"
-                                variant="destructive"
-                                onClick={() => doAction(r.id, 'refund')}
-                                disabled={actionLoading !== null}
-                                >
-                                {actionLoading === r.id + ':refund' ? <Loader2 className="animate-spin" /> : t('Refund')}
+                                {actionLoading === r.id + ':release' ? <Loader2 className="animate-spin" /> : t('Pay out now')}
                                 </Button>
                             </TableCell>
                             </TableRow>

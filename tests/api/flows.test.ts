@@ -334,6 +334,12 @@ describe('wallet, AI credits and drafts', () => {
     const w = await c.get('/api/v1/wallet');
     expect(w.data.balance.total).toBe(1100);
     expect(w.data.ledger.map((l: any) => l.type)).toEqual(['PAYMENT_CREDIT', 'WELCOME_BONUS']);
+    // The buyer is told (in-app, and by email when it is set up).
+    const notes = await c.get('/api/v1/notifications');
+    expect(notes.data.some((n: any) => n.title === 'AI credits added' && n.description.includes('1,000'))).toBe(true);
+    // Catch-up for missed card payments is open to the signed-in user, and is harmless without Stripe.
+    expect((await c.post('/api/v1/wallet/reconcile')).status).toBe(200);
+    expect((await new Client().post('/api/v1/wallet/reconcile')).status).toBe(401);
 
     // Invalid input is rejected without charging.
     const bad = await c.post('/api/v1/ai-gateway', { feature: 'NICHE_FINDER', context: {} });

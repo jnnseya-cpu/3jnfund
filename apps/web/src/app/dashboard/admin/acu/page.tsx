@@ -17,6 +17,7 @@ import { apiRequest } from '@/lib/api-client';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import { useT } from '@/lib/i18n';
+import { useAuth } from '@/lib/auth';
 
 const grantAcuSchema = z.object({
   target_uid: z.string().min(1, 'User ID is required.'),
@@ -29,6 +30,7 @@ type GrantAcuFormValues = z.infer<typeof grantAcuSchema>;
 export default function AdminAcuPage() {
   const { toast } = useToast();
   const t = useT();
+  const { user: me, refreshUser } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [searchEmail, setSearchEmail] = useState('');
   const [foundUser, setFoundUser] = useState<any>(null);
@@ -59,13 +61,19 @@ export default function AdminAcuPage() {
   async function onSubmit(data: GrantAcuFormValues) {
     setIsLoading(true);
     try {
-      // In a real implementation, this would call a Cloud Function
-      await new Promise(r => setTimeout(r, 1000));
+      // Grants the credits on the server (ledger entry, balance, notice and email to the user, audit log).
+      const r = await apiRequest<{ ok: boolean; balanceAfter: number }>('/admin/acu/grant', {
+        method: 'POST',
+        body: { userId: data.target_uid, amount_acu: data.amount_acu, reason: data.reason },
+      });
       toast({
         title: t('Success!'),
-        description: t('Successfully granted {n} ACU to user.', { n: data.amount_acu }),
+        description: t('Successfully granted {n} ACU to user.', { n: data.amount_acu }) + ' ' + t('New balance: {n} ACU', { n: r.balanceAfter }),
       });
-      form.reset();
+      setFoundUser((u: any) => (u ? { ...u, wallet: { ...(u.wallet ?? {}), totalAcuBalance: r.balanceAfter } } : u));
+      // Granted to yourself: show your new balance straight away.
+      if (data.target_uid === me?.id) void refreshUser();
+      form.reset({ target_uid: data.target_uid, amount_acu: undefined as unknown as number, reason: '' });
     } catch (error: any) {
       toast({
         title: t('Error Granting ACU'),
@@ -101,6 +109,7 @@ export default function AdminAcuPage() {
                     <p className="text-sm font-bold">{foundUser.name}</p>
                     <p className="text-xs text-muted-foreground font-mono">{foundUser.id}</p>
                     <Badge className="mt-2">{foundUser.role}</Badge>
+                    <p className="mt-2 text-sm">{t('Balance')}: <strong>{(foundUser.wallet?.totalAcuBalance ?? 0).toLocaleString()} ACU</strong></p>
                 </div>
             )}
           </CardContent>

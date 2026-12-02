@@ -71,7 +71,7 @@ export async function createCheckout(opts: {
     // the platform still receives, records and refunds USD.
     metadata: { kind: opts.kind, refId: opts.refId },
     payment_intent_data: { metadata: { kind: opts.kind, refId: opts.refId } },
-    success_url: `${base}${opts.successPath}`,
+    success_url: `${base}${opts.successPath}${opts.successPath.includes('?') ? '&' : '?'}cs={CHECKOUT_SESSION_ID}`,
     cancel_url: `${base}${opts.cancelPath}`,
   });
   return { id: session.id, url: session.url };
@@ -242,7 +242,7 @@ export async function cancelInvestment(investmentId: string) {
 /** Credits a wallet top-up once per payment reference. */
 export async function confirmTopup(userId: string, acu: number, paymentReference: string) {
   const db = getDb();
-  return db.transaction(async (tx) => {
+  const credited = await db.transaction(async (tx) => {
     // Serialise on the user row, then check for an existing credit with this reference.
     await tx.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.id, userId)).for('update');
     const existing = await tx
@@ -253,6 +253,74 @@ export async function confirmTopup(userId: string, acu: number, paymentReference
     if (existing.length) return null;
     return adjustAcu({ userId, amount: acu, type: 'PAYMENT_CREDIT', note: `Top-up of ${acu} credits`, reference: paymentReference }, tx);
   });
+  if (credited) {
+    // Only for a new credit: a repeated confirmation of the same payment sends nothing.
+    await audit({ actorId: userId, action: 'wallet.topup', entityType: 'user', entityId: userId, details: { acu, paymentReference } });
+    await emit(
+      'wallet.credits_added',
+      userId,
+      L('AI credits added', 'Crédits IA ajoutés', { es: 'Créditos de IA añadidos', pt: 'Créditos de IA adicionados', sw: 'Krediti za AI zimeongezwa', ar: 'تمت إضافة أرصدة الذكاء الاصطناعي' }),
+      L(
+        `Thank you for your payment. ${acu.toLocaleString('en-US')} AI credits were added to your wallet (reference ${paymentReference}).`,
+        `Merci pour votre paiement. ${acu.toLocaleString('fr-FR')} crédits IA ont été ajoutés à votre portefeuille (référence ${paymentReference}).`,
+        {
+          es: `Gracias por su pago. Se han añadido ${acu.toLocaleString('es-ES')} créditos de IA a su monedero (referencia ${paymentReference}).`,
+          pt: `Obrigado pelo seu pagamento. Foram adicionados ${acu.toLocaleString('pt-PT')} créditos de IA à sua carteira (referência ${paymentReference}).`,
+          sw: `Asante kwa malipo yako. Krediti za AI ${acu.toLocaleString('sw-KE')} zimeongezwa kwenye pochi yako (kumbukumbu ${paymentReference}).`,
+          ar: `شكرًا على الدفع. تمت إضافة ${acu.toLocaleString('en-US')} من أرصدة الذكاء الاصطناعي إلى محفظتك (المرجع ${paymentReference}).`,
+        }
+      ),
+      '/dashboard/wallet'
+    );
+  }
+  return credited;
+}
+
+/**
+ * Applies a paid Stripe Checkout session: credits a top-up, confirms an investment or a
+ * royalty payment. Used by the webhook, by the return from Stripe and by reconciliation,
+ * so a missed or failed webhook never leaves a paid customer without what they bought.
+ * Safe to repeat: each confirmation ignores a payment it has already recorded.
+ */
+export async function applyStripeCheckout(s: { id: string; payment_status: string | null; status?: string | null; payment_intent?: string | { id: string } | null; metadata?: Record<string, string> | null }) {
+  if (s.payment_status !== 'paid') return 'unpaid' as const;
+  const ref = typeof s.payment_intent === 'string' ? s.payment_intent : s.payment_intent?.id ?? s.id;
+  const kind = s.metadata?.kind;
+  const refId = s.metadata?.refId;
+  if (!kind || !refId) return 'ignored' as const;
+  if (kind === 'investment') {
+    await confirmInvestment(refId, ref);
+  } else if (kind === 'royalty') {
+    const { confirmRoyaltyFunding } = await import('./royalty');
+    await confirmRoyaltyFunding(refId, ref);
+  } else if (kind === 'topup') {
+    const [userId, acu] = refId.split(':');
+    if (!userId || !(Number(acu) > 0)) return 'ignored' as const;
+    await confirmTopup(userId, Number(acu), ref);
+  } else {
+    return 'ignored' as const;
+  }
+  return 'applied' as const;
+}
+
+/**
+ * Looks up Stripe Checkout sessions from the last `sinceHours` hours and applies every paid one.
+ * Already-applied payments are skipped by the confirmations themselves.
+ */
+export async function reconcileStripeCheckouts(sinceHours = 72) {
+  if (!isStripeConfigured()) return { checked: 0, applied: 0 };
+  const created = { gte: Math.floor(Date.now() / 1000) - sinceHours * 3600 };
+  let checked = 0;
+  let applied = 0;
+  for await (const s of getStripe().checkout.sessions.list({ created, limit: 100, status: 'complete' })) {
+    if (++checked > 500) break;
+    try {
+      if ((await applyStripeCheckout(s as never)) === 'applied') applied++;
+    } catch (e) {
+      console.error('[payments] could not apply checkout', s.id, e instanceof Error ? e.message : e);
+    }
+  }
+  return { checked, applied };
 }
 
 if (process.env.PAYMENTS_SIMULATE === 'true' && !isStripeConfigured() && !MOBILE_PROVIDERS.some(providerEnabled)) {

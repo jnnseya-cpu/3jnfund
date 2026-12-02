@@ -33,7 +33,8 @@ export function raiseSucceeded(p: { raisedAmount: number; fundingTarget: number;
 
 const simulated = () => !isStripeConfigured() && process.env.PAYMENTS_SIMULATE === 'true';
 
-async function attemptPayout(payoutId: string) {
+/** Tries one founder payout now (staff can trigger it; the daily job does the same). Signature and document checks still apply. */
+export async function attemptPayout(payoutId: string) {
   const db = getDb();
   const [row] = await db
     .select({ payout: schema.payouts, owner: schema.users, title: schema.projects.title, slug: schema.projects.slug })

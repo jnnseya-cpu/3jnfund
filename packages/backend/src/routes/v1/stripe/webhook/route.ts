@@ -1,7 +1,6 @@
 import type Stripe from 'stripe';
 import { getStripe, isStripeConfigured } from '@3jn/backend/stripe';
-import { confirmInvestment, cancelInvestment, confirmTopup } from '@3jn/backend/payments';
-import { confirmRoyaltyFunding } from '@3jn/backend/royalty';
+import { cancelInvestment, applyStripeCheckout } from '@3jn/backend/payments';
 import { eq } from 'drizzle-orm';
 import { getDb, schema } from '@3jn/backend/db';
 
@@ -30,19 +29,8 @@ export async function POST(req: Request) {
   if (!event) return new Response('Invalid signature', { status: 400 });
 
   try {
-    if (event.type === 'checkout.session.completed') {
-      const s = event.data.object as Stripe.Checkout.Session;
-      if (s.payment_status === 'paid') {
-        const ref = String(s.payment_intent ?? s.id);
-        if (s.metadata?.kind === 'investment' && s.metadata.refId) {
-          await confirmInvestment(s.metadata.refId, ref);
-        } else if (s.metadata?.kind === 'royalty' && s.metadata.refId) {
-          await confirmRoyaltyFunding(s.metadata.refId, ref);
-        } else if (s.metadata?.kind === 'topup' && s.metadata.refId) {
-          const [userId, acu] = s.metadata.refId.split(':');
-          await confirmTopup(userId, Number(acu), ref);
-        }
-      }
+    if (event.type === 'checkout.session.completed' || event.type === 'checkout.session.async_payment_succeeded') {
+      await applyStripeCheckout(event.data.object as Stripe.Checkout.Session as never);
     } else if (event.type === 'checkout.session.expired') {
       const s = event.data.object as Stripe.Checkout.Session;
       if (s.metadata?.kind === 'investment' && s.metadata.refId) await cancelInvestment(s.metadata.refId);

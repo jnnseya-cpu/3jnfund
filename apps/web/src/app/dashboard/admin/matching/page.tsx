@@ -92,9 +92,12 @@ export default function MatchDashboard() {
 
   const reNotifyInvestor = async (investorId: string, projectId: string | null) => {
     if (!projectId) return;
-    toast({ title: t("Resending Notification..."), description: t("Sending a new notification to investor {id}.", { id: investorId }) });
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    toast({ title: t("Notification Sent"), description: t("The investor has been re-notified."), variant: 'default' });
+    try {
+      await apiRequest('/admin/matching/notify', { method: 'POST', body: { investorId, projectId } });
+      toast({ title: t("Notification Sent"), description: t("The investor has been re-notified."), variant: 'default' });
+    } catch (err: any) {
+      toast({ title: t("Error"), description: err?.message ? t(err.message) : String(err), variant: 'destructive' });
+    }
   };
 
   if (loading) {

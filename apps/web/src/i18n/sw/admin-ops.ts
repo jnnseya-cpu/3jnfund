@@ -492,4 +492,13 @@ export const sw_adminOps: Record<string, string> = {
   "The AI review failed": "Ukaguzi wa AI umeshindwa",
   "Run the AI review again": "Endesha ukaguzi wa AI tena",
   "Run AI review now": "Endesha ukaguzi wa AI sasa",
+  "Checking your payment…": "Tunakagua malipo yako…",
+  "New balance: {n} ACU": "Salio jipya: {n} ACU",
+  "Pay out now": "Lipa sasa",
+  "Payout not sent yet": "Malipo bado hayajatumwa",
+  "Payout sent": "Malipo yametumwa",
+  "Your card payment is still being confirmed. It usually takes a minute; we will notify you as soon as it is done.": "Malipo yako ya kadi bado yanathibitishwa. Kwa kawaida huchukua dakika moja; tutakujulisha mara yatakapokamilika.",
+  "Your card {what} is confirmed.": "{what} yako kwa kadi imethibitishwa.",
+  "the founder has not connected a payout account": "mwanzilishi hajaunganisha akaunti ya kupokea malipo",
+  "the founder has not signed the issuer agreement": "mwanzilishi hajasaini mkataba wa mtoaji hisa",
 };
