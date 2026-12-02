@@ -15,31 +15,17 @@ Three ready-made set-ups are included. Pick one.
 
 ---
 
-## Option A: Vercel (one project, about 10 minutes)
+## Option A: Vercel (one project, about 5 minutes)
 
-On Vercel the website runs the backend inside itself, so there is a single project. The code is the same; only where it runs differs. Everything is configured in `apps/web/vercel.json`.
+On Vercel the website runs the backend inside itself, so there is a single project. Everything is configured in the root `vercel.json`; nothing needs changing on the import screen.
 
-1. Sign in at [vercel.com](https://vercel.com) with GitHub.
-2. **Add New › Project**, import the `3jnfund` repository.
-3. On the configuration screen:
-   - **Root Directory:** click **Edit** and choose `apps/web`. This is the only setting to change; the framework (Next.js) and the build commands come from `vercel.json`.
-   - **Environment Variables:** add
-
-     | Name | Value |
-     |---|---|
-     | `CRON_SECRET` | any long random text (protects the daily job) |
-     | `ANTHROPIC_API_KEY` (and/or `OPENAI_API_KEY`, `GEMINI_API_KEY`) | your AI key, for the AI tools and agents |
-     | `PAYMENTS_SIMULATE` | `true` only while trying it out without Stripe; remove for real payments |
-
-     Do **not** add `BACKEND_URL` on Vercel.
-4. Click **Deploy**. The first deployment stops with *"No database is connected"*: that is expected.
-5. Open the project › **Storage › Create Database › Neon (Postgres)** › create it and **connect it to this project** (all environments). This adds `DATABASE_URL` automatically.
-6. **Deployments ›** the latest one **› ⋯ › Redeploy.** The build now creates the database tables and the site goes live at `https://<project>.vercel.app`.
-7. Create your admin account from your computer, using the database address from **Storage › your database › .env.local** (`DATABASE_URL`):
+1. **Add New › Project**, import `3jnfund`, keep Root Directory `./`, click **Deploy**. (Optionally add `CRON_SECRET`, an AI key such as `ANTHROPIC_API_KEY`, and `PAYMENTS_SIMULATE=true` first, or later under Settings › Environment Variables.)
+2. The site goes live. Until a database is connected, pages load but sign-up and data do not work.
+3. **Storage › Create Database › Neon**, connect it to the project, then **Deployments › ⋯ › Redeploy**. The redeploy creates the database tables.
+4. Create your admin account from your computer, using `DATABASE_URL` from **Storage › your database › .env.local**:
    ```bash
    DATABASE_URL="<paste it here>" npm run create-admin -- --email you@example.com --name "Your Name"
    ```
-   (Run `npm install` in a copy of the repository first.) The password is printed once.
 
 **Your domain:** **Settings › Domains**, add `3jncrowdfunding.com` and `www.3jncrowdfunding.com`, and add the DNS records Vercel shows (usually an A record `@` → `76.76.21.21` and a CNAME `www` → `cname.vercel-dns.com`; use exactly what Vercel displays). Vercel issues HTTPS automatically. The site address is already `https://3jncrowdfunding.com` in the code; to use another, set `NEXT_PUBLIC_BASE_URL` and redeploy.
 
