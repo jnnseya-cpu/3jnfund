@@ -62,6 +62,8 @@ export async function staleLiveProjects(days = 7, limit = 20) {
   return getDb().execute<{ id: string }>(sql`
     select p.id from projects p
     left join lateral (select created_at from risk_assessments r where r.project_id = p.id order by created_at desc limit 1) ra on true
-    where p.status = 'LIVE' and (ra.created_at is null or ra.created_at < now() - (${days} || ' days')::interval)
+    where (p.status = 'LIVE' and (ra.created_at is null or ra.created_at < now() - (${days} || ' days')::interval))
+       -- Raises waiting for review whose assessment never finished (e.g. cut off by a time limit).
+       or (p.status in ('PENDING_REVIEW', 'SUBMITTED') and ra.created_at is null)
     limit ${limit}`);
 }

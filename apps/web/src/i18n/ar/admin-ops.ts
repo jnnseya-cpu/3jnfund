@@ -534,4 +534,10 @@ export const ar_adminOps: Record<string, string> = {
   "They will see it and can change their raise.": "سيراها ويمكنه تعديل حملته.",
   "Write a note for the founder": "اكتب ملاحظة للمؤسس",
   "Payout accounts cannot be opened yet: Stripe Connect is not fully set up on the platform. The 3JN team has been told; please try again later.": "لا يمكن فتح حسابات الدفع بعد: لم يُعدّ Stripe Connect بالكامل على المنصة. أُبلغ فريق 3JN؛ يرجى المحاولة لاحقًا.",
+  "Risk check started": "بدأ تقييم المخاطر",
+  "It takes a few minutes; this page updates by itself.": "يستغرق ذلك بضع دقائق، وتتحدث هذه الصفحة تلقائيًا.",
+  "The risk check did not start": "لم يبدأ تقييم المخاطر",
+  "The last risk check took longer than the server allows. Its research was kept, so running it again is quicker.": "استغرق آخر تقييم وقتًا أطول مما يسمح به الخادم. حُفظ بحثه، لذا ستكون إعادة تشغيله أسرع.",
+  "The assessment took longer than the server allows. Its research was kept, so the next try is quicker.": "استغرق التقييم وقتًا أطول مما يسمح به الخادم. حُفظ بحثه، لذا ستكون المحاولة التالية أسرع.",
+  "The risk assessment did not finish.": "لم يكتمل تقييم المخاطر.",
 };

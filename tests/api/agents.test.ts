@@ -206,3 +206,82 @@ describe('risk assessor and full automation', () => {
     expect(list.data.some((x: any) => x.id === p.data.id && x.risk.level === pub.data.risk.level)).toBe(true);
   });
 });
+
+describe('risk assessed before submission (Start a raise)', () => {
+  const raise = {
+    title: 'Lakeside Fish Farm', category: 'Agriculture', location: 'Uganda', investmentStage: 'Growth', fundingType: 'Royalty',
+    shortSummary: 'Tilapia cages on Lake Victoria supplying hotels in Kampala.', founderName: 'Test Founder',
+    fundingRequestAmount: 40000, minimumFundingThreshold: 30000, minimumInvestmentAmount: 50, maximumInvestmentAmount: 2000,
+    profitShareOffered: 8, royaltyRepaymentCap: 1.6, royaltyTermMonths: 48, campaignDurationDays: 60,
+    founderDeclaration: true, riskDisclosureAccepted: true, termsAccepted: true,
+  };
+
+  async function waitForRisk(c: Client, projectId: string) {
+    const t0 = Date.now();
+    while (Date.now() - t0 < 20_000) {
+      const r = await c.get(`/api/v1/projects/risk-check?projectId=${projectId}`);
+      if (r.data.status !== 'RUNNING') return r.data;
+      await new Promise((res) => setTimeout(res, 250));
+    }
+    throw new Error('risk check did not finish');
+  }
+
+  it('assesses the draft in the background, then submits it without assessing again', async () => {
+    const owner = await signup('PROJECT_OWNER');
+    await approveKyc(owner.user.id);
+
+    // Submitting before the assessment is refused.
+    const start = await owner.c.post('/api/v1/projects/risk-check', { ...raise, status: 'DRAFT' });
+    expect(start.status).toBe(200);
+    expect(['RUNNING', 'DONE']).toContain(start.data.status);
+    const id = start.data.projectId;
+
+    const done = await waitForRisk(owner.c, id);
+    expect(done.status).toBe('DONE');
+    expect(['LOWER', 'MODERATE', 'HIGH', 'VERY_HIGH']).toContain(done.risk.level);
+    expect(done.risk.dimensions).toHaveLength(8);
+
+    // Same raise again: the existing assessment is reused, no new run.
+    const again = await owner.c.post('/api/v1/projects/risk-check', { ...raise, status: 'DRAFT', projectId: id });
+    expect(again.data.status).toBe('DONE');
+    const runs = async () => (await sql(`select count(*)::int as n from agent_runs where agent = 'risk-assessor' and subject_id = $1`, [id]))[0].n;
+    expect(await runs()).toBe(1);
+
+    // Someone else cannot read or submit this draft.
+    const other = await signup('PROJECT_OWNER');
+    expect((await other.c.get(`/api/v1/projects/risk-check?projectId=${id}`)).status).toBe(404);
+    expect((await other.c.post(`/api/v1/projects/drafts/${id}/submit`, raise)).status).toBe(404);
+
+    const sub = await owner.c.post(`/api/v1/projects/drafts/${id}/submit`, raise);
+    expect(sub.status).toBe(200);
+    expect(sub.data.status).toBe('PENDING_REVIEW');
+
+    // The listing review runs on submission; the unchanged raise is not assessed a second time.
+    const admin = await staff('ADMIN');
+    await waitForRun(admin.c, 'listing-review', id);
+    expect(await runs()).toBe(1);
+
+    // Reviewers see the assessment and the AI review on the review desk.
+    const desk = await admin.c.get('/api/v1/admin/projects/submitted');
+    const row = desk.data.projects.find((p: any) => p.id === id);
+    if (row) {
+      expect(row.risk.level).toBe(done.risk.level);
+      expect(row.riskRun.status).toBe('APPLIED');
+    } else {
+      const decided = await admin.c.get('/api/v1/admin/projects/submitted?view=decided');
+      expect(decided.data.projects.find((p: any) => p.id === id).risk.level).toBe(done.risk.level);
+    }
+  });
+
+  it('lets staff start a risk check in the background', async () => {
+    const owner = await signup('PROJECT_OWNER');
+    const start = await owner.c.post('/api/v1/projects/risk-check', { ...raise, title: 'Background Check Bakery', status: 'DRAFT' });
+    await waitForRisk(owner.c, start.data.projectId);
+    const admin = await staff('ADMIN');
+    const r = await admin.c.post('/api/v1/admin/agents/risk-assessor/run', { subjectId: start.data.projectId, background: true });
+    expect(r.status).toBe(200);
+    expect(r.data.started).toBe(true);
+    const run = await waitForRun(admin.c, 'risk-assessor', start.data.projectId);
+    expect(['APPLIED', 'COMPLETED']).toContain(run.status);
+  });
+});

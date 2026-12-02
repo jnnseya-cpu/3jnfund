@@ -177,7 +177,7 @@ export async function createProject(owner: Owner, raw: unknown) {
 }
 
 /** The parts of a raise that investors and the AI reviewers judge (everything but the declarations). */
-function contentOf(v: ReturnType<typeof projectValues> | typeof schema.projects.$inferSelect) {
+export function contentOf(v: ReturnType<typeof projectValues> | typeof schema.projects.$inferSelect) {
   const { founderDeclaration: _a, riskDisclosureAccepted: _b, termsAccepted: _c, ...rest } = projectValues(projectInput.parse({ ...v, fundingType: (v as { type?: string }).type, imageUrl: v.imageUrl ?? undefined, videoUrl: v.videoUrl ?? undefined, status: 'DRAFT' }));
   return JSON.stringify(rest);
 }

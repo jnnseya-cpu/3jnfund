@@ -534,4 +534,10 @@ export const pt_adminOps: Record<string, string> = {
   "They will see it and can change their raise.": "Vai vê-la e poderá alterar a angariação.",
   "Write a note for the founder": "Escreva uma nota para o fundador",
   "Payout accounts cannot be opened yet: Stripe Connect is not fully set up on the platform. The 3JN team has been told; please try again later.": "Ainda não é possível abrir contas de pagamento: o Stripe Connect não está totalmente configurado na plataforma. A equipa 3JN foi avisada; tente mais tarde.",
+  "Risk check started": "Avaliação de risco iniciada",
+  "It takes a few minutes; this page updates by itself.": "Demora alguns minutos; esta página atualiza-se sozinha.",
+  "The risk check did not start": "A avaliação de risco não começou",
+  "The last risk check took longer than the server allows. Its research was kept, so running it again is quicker.": "A última avaliação demorou mais do que o servidor permite. A pesquisa foi guardada, por isso repeti-la é mais rápido.",
+  "The assessment took longer than the server allows. Its research was kept, so the next try is quicker.": "A avaliação demorou mais do que o servidor permite. A pesquisa foi guardada, por isso a próxima tentativa é mais rápida.",
+  "The risk assessment did not finish.": "A avaliação de risco não terminou.",
 };

@@ -1,5 +1,6 @@
 import 'server-only';
-import { eq } from 'drizzle-orm';
+import { createHash } from 'node:crypto';
+import { and, eq, gt } from 'drizzle-orm';
 import { z, type ZodTypeAny } from 'zod';
 import { zodToJsonSchema } from 'zod-to-json-schema';
 import { getDb, schema } from '../db';
@@ -221,6 +222,37 @@ async function researchOnProvider(adapter: ProviderAdapter, model: string, opts:
   return { brief: res.text.trim(), sources, usage: res.usage };
 }
 
+/** Research briefs are reused for this long for the exact same task and input. */
+const BRIEF_TTL_MS = 24 * 3600_000;
+
+/** Identifies one research task: the task, its instructions, its input and its focus. Images are included by content. */
+function briefKey(opts: RunOptions<ZodTypeAny | undefined>) {
+  const user = typeof opts.user === 'string' ? opts.user : JSON.stringify(opts.user);
+  return createHash('sha256').update(JSON.stringify([opts.task, opts.system, user, opts.research?.focus ?? '', opts.research?.maxSearches ?? 8])).digest('hex');
+}
+
+async function cachedBrief(key: string) {
+  try {
+    const [row] = await getDb()
+      .select()
+      .from(schema.aiResearchBriefs)
+      .where(and(eq(schema.aiResearchBriefs.cacheKey, key), gt(schema.aiResearchBriefs.createdAt, new Date(Date.now() - BRIEF_TTL_MS))));
+    return row ?? null;
+  } catch {
+    return null; // A missing cache never stops the AI.
+  }
+}
+
+async function saveBrief(key: string, task: string, brief: string, sources: WebSource[], provider: string, model: string) {
+  if (!brief) return;
+  try {
+    const values = { cacheKey: key, task: task.slice(0, 80), brief, sources, provider, model: model.slice(0, 80), createdAt: new Date() };
+    await getDb().insert(schema.aiResearchBriefs).values(values).onConflictDoUpdate({ target: schema.aiResearchBriefs.cacheKey, set: values });
+  } catch (e) {
+    console.error('[ai] could not keep the research brief', e instanceof Error ? e.message : e);
+  }
+}
+
 /** Keeps only cited sources that the research actually retrieved (no invented links). */
 function keepRetrievedSources(output: unknown, retrieved: WebSource[]): unknown {
   if (!retrieved.length || !output || typeof output !== 'object') return output;
@@ -342,10 +374,20 @@ export async function runAi<T extends ZodTypeAny | undefined = undefined>(
       const extra = { inputTokens: 0, outputTokens: 0 };
       if (opts.research) {
         // Phase 1: deep research with live web search. Phase 2 (below): a fresh call that answers from the brief.
-        const r1 = await researchOnProvider(adapter, model, opts as RunOptions<ZodTypeAny | undefined>);
+        // The brief is kept, so an answer cut off by the server's time limit resumes from it next time.
+        const key = briefKey(opts as RunOptions<ZodTypeAny | undefined>);
+        const kept = await cachedBrief(key);
+        let r1: { brief: string; sources: WebSource[] };
+        if (kept) {
+          r1 = { brief: kept.brief, sources: kept.sources as WebSource[] };
+        } else {
+          const fresh = await researchOnProvider(adapter, model, opts as RunOptions<ZodTypeAny | undefined>);
+          extra.inputTokens += fresh.usage.inputTokens;
+          extra.outputTokens += fresh.usage.outputTokens;
+          r1 = fresh;
+          await saveBrief(key, opts.task, fresh.brief, fresh.sources, adapter.id, model);
+        }
         sources = r1.sources;
-        extra.inputTokens += r1.usage.inputTokens;
-        extra.outputTokens += r1.usage.outputTokens;
         const list = sources.map((s, i) => `${i + 1}. ${s.title ? `${s.title} — ` : ''}${s.url}`).join('\n');
         const brief = `## Research brief (live web research, ${new Date().toISOString().slice(0, 10)})\n${r1.brief || 'No findings were returned.'}\n\n## Sources retrieved\n${list || 'None.'}\n\n${GROUNDED_RULES}`;
         const user = typeof opts.user === 'string' ? [{ type: 'text' as const, text: opts.user }] : opts.user;

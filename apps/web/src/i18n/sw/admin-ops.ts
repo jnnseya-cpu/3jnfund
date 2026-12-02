@@ -534,4 +534,10 @@ export const sw_adminOps: Record<string, string> = {
   "They will see it and can change their raise.": "Ataiona na anaweza kubadilisha uchangishaji wake.",
   "Write a note for the founder": "Andika dokezo kwa mwanzilishi",
   "Payout accounts cannot be opened yet: Stripe Connect is not fully set up on the platform. The 3JN team has been told; please try again later.": "Akaunti za malipo haziwezi kufunguliwa bado: Stripe Connect haijawekwa kikamilifu kwenye jukwaa. Timu ya 3JN imearifiwa; tafadhali jaribu tena baadaye.",
+  "Risk check started": "Tathmini ya hatari imeanza",
+  "It takes a few minutes; this page updates by itself.": "Inachukua dakika chache; ukurasa huu utajisasisha wenyewe.",
+  "The risk check did not start": "Tathmini ya hatari haikuanza",
+  "The last risk check took longer than the server allows. Its research was kept, so running it again is quicker.": "Tathmini ya mwisho ilichukua muda zaidi ya unaoruhusiwa na seva. Utafiti wake umehifadhiwa, kwa hiyo kuiendesha tena ni haraka zaidi.",
+  "The assessment took longer than the server allows. Its research was kept, so the next try is quicker.": "Tathmini ilichukua muda zaidi ya unaoruhusiwa na seva. Utafiti wake umehifadhiwa, kwa hiyo jaribio lijalo ni la haraka zaidi.",
+  "The risk assessment did not finish.": "Tathmini ya hatari haikukamilika.",
 };

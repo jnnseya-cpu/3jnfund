@@ -11,7 +11,7 @@ import { ProviderRefusalError, ProviderUnavailableError } from '../types';
  * - Effort controls depth; thinking is adaptive on this model.
  */
 let client: Anthropic | null = null;
-const getClient = () => (client ??= new Anthropic({ maxRetries: 2, timeout: 120_000 }));
+const getClient = () => (client ??= new Anthropic({ maxRetries: 1, timeout: 240_000 }));
 
 function mapError(e: unknown): never {
   if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) {

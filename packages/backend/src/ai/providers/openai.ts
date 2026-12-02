@@ -10,7 +10,7 @@ import { ProviderRefusalError, ProviderUnavailableError } from '../types';
  *   later retrieval; encrypted reasoning is carried between turns instead.
  */
 let client: OpenAI | null = null;
-const getClient = () => (client ??= new OpenAI({ maxRetries: 2, timeout: 120_000 }));
+const getClient = () => (client ??= new OpenAI({ maxRetries: 1, timeout: 240_000 }));
 
 const isReasoningModel = (m: string) => /^(gpt-5|o\d)/i.test(m);
 

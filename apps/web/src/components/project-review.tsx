@@ -46,43 +46,54 @@ type Item = {
   aiReview: Review | null;
 };
 
-/** A run still "running" after this long was cut off (e.g. by a server time limit). */
-const STUCK_MS = 10 * 60_000;
+/** No server request runs longer than 300 seconds, so a run still "running" after this was cut off. */
+const STUCK_MS = 330_000;
+/** Finished runs (the agent produced its result). */
+const FINISHED = ['COMPLETED', 'APPLIED', 'AWAITING_APPROVAL', 'DISMISSED'];
 const isStuck = (r: Run | null) => !!r && r.status === 'RUNNING' && Date.now() - new Date(r.at).getTime() > STUCK_MS;
 
 /** What the risk check is doing when there is no assessment yet, and a button to run it now. */
 function RiskState({ item, onDone }: { item: Item; onDone: () => void }) {
   const { t } = useI18n();
   const { toast } = useToast();
-  const [running, setRunning] = useState(false);
+  const [starting, setStarting] = useState(false);
   const run = item.riskRun;
   const failed = run && (run.status === 'FAILED' || run.status === 'SKIPPED' || isStuck(run));
+  const inProgress = !!run && run.status === 'RUNNING' && !isStuck(run);
+
+  // While the analyst works (in the background, a few minutes), check back every 15 seconds.
+  useEffect(() => {
+    if (!inProgress) return;
+    const timer = setInterval(onDone, 15_000);
+    return () => clearInterval(timer);
+  }, [inProgress, onDone]);
 
   async function runNow() {
-    setRunning(true);
+    setStarting(true);
     try {
-      const r = await apiRequest<{ run: { status: string; error?: string | null } | null }>('/admin/agents/risk-assessor/run', { method: 'POST', body: { subjectId: item.id } });
-      if (r.run?.status === 'FAILED' || r.run?.status === 'SKIPPED') {
-        toast({ title: t('The risk check did not finish'), description: r.run.error ? t(r.run.error) : undefined, variant: 'destructive' });
-      } else {
-        toast({ title: t('Risk assessment updated') });
-      }
-      onDone();
+      await apiRequest('/admin/agents/risk-assessor/run', { method: 'POST', body: { subjectId: item.id, background: true } });
+      toast({ title: t('Risk check started'), description: t('It takes a few minutes; this page updates by itself.') });
+      setTimeout(onDone, 2_000);
     } catch (e) {
-      toast({ title: t('The risk check did not finish'), description: e instanceof Error ? t(e.message) : String(e), variant: 'destructive' });
+      toast({ title: t('The risk check did not start'), description: e instanceof Error ? t(e.message) : String(e), variant: 'destructive' });
     } finally {
-      setRunning(false);
+      setStarting(false);
     }
   }
+  const running = starting || inProgress;
 
   return (
     <div className="panel space-y-3 p-5">
-      {!item.risk && (
+      {(!item.risk || inProgress) && (
         <p className="flex items-start gap-2 text-sm">
           {failed ? <AlertTriangle size={16} className="mt-0.5 shrink-0 text-[#f2b84b]" /> : <Loader2 size={16} className="mt-0.5 shrink-0 animate-spin" />}
           <span>
             {!run
               ? t('The AI risk analyst has not assessed this project yet.')
+              : inProgress
+                ? t('The AI risk analyst is assessing this project. This usually takes a few minutes.')
+              : failed && isStuck(run)
+                ? t('The last risk check took longer than the server allows. Its research was kept, so running it again is quicker.')
               : failed
                 ? t('The AI risk check did not finish{reason}.', { reason: run.error ? `: ${t(run.error)}` : '' })
                 : t('The AI risk analyst is assessing this project. This usually takes a few minutes.')}
@@ -100,7 +111,7 @@ function RiskState({ item, onDone }: { item: Item; onDone: () => void }) {
 function AiReviewCard({ review }: { review: Review | null }) {
   const { t } = useI18n();
   if (!review) return <p className="panel p-5 text-sm text-[hsl(var(--lux-muted))]">{t('The AI listing review has not run yet.')}</p>;
-  if (review.status !== 'SUCCESS' || !review.recommendation) {
+  if (!FINISHED.includes(review.status) || !review.recommendation) {
     return (
       <p className="panel flex items-start gap-2 p-5 text-sm">
         <AlertTriangle size={16} className="mt-0.5 shrink-0 text-[#f2b84b]" />
@@ -156,16 +167,19 @@ export function ProjectReview() {
   const [busy, setBusy] = useState<string | null>(null);
   const fmt = (d?: string | null) => (d ? new Date(d).toLocaleString(localeOf(lang), { dateStyle: 'medium', timeStyle: 'short' }) : '—');
 
-  const load = useCallback(() => {
-    setItems(null);
+  const load = useCallback((quiet = false) => {
+    if (!quiet) setItems(null);
     apiRequest<{ projects: Item[] }>(`/admin/projects/submitted?view=${view}`)
       .then((r) => setItems(r.projects))
       .catch((e) => {
+        if (quiet) return; // A failed background refresh keeps what is on screen.
         setItems([]);
         toast({ title: t('Could not load'), description: e instanceof Error ? t(e.message) : String(e), variant: 'destructive' });
       });
   }, [view, t, toast]);
   useEffect(() => load(), [load]);
+  /** Refresh without the loading spinner (used while a risk check runs). */
+  const refresh = useCallback(() => load(true), [load]);
 
   async function decide(p: Item, decision: 'LIVE' | 'REJECTED' | 'REVISION_REQUESTED') {
     const note = (notes[p.id] ?? '').trim();
@@ -193,7 +207,7 @@ export function ProjectReview() {
           <button type="button" className="chip" aria-pressed={view === 'waiting'} onClick={() => setView('waiting')}>{t('Waiting for a decision')}</button>
           <button type="button" className="chip" aria-pressed={view === 'decided'} onClick={() => setView('decided')}>{t('Decided')}</button>
         </div>
-        <button type="button" onClick={load} className="btn-ghost !h-9 !px-4 !text-sm"><RefreshCw size={14} /> {t('Refresh')}</button>
+        <button type="button" onClick={() => load()} className="btn-ghost !h-9 !px-4 !text-sm"><RefreshCw size={14} /> {t('Refresh')}</button>
       </div>
       <p className="text-sm text-[hsl(var(--lux-muted))]">
         {view === 'waiting'
@@ -242,7 +256,7 @@ export function ProjectReview() {
                     </Link>
 
                     {p.risk && <RiskPanel risk={p.risk} />}
-                    <RiskState item={p} onDone={load} />
+                    <RiskState item={p} onDone={refresh} />
                     <AiReviewCard review={p.aiReview} />
 
                     {waiting ? (

@@ -681,23 +681,52 @@ function StepFinal({ form }: { form: any }) {
     const [submitting, setSubmitting] = useState(false);
     const started = useRef(false);
 
+    const alive = useRef(true);
+    useEffect(() => () => { alive.current = false; }, []);
+
+    type Status = { status: 'RUNNING' | 'DONE' | 'STOPPED' | 'NONE'; projectId: string; risk?: any; error?: string };
+    const start = async (): Promise<Status> => {
+        let saved: string | undefined;
+        try { saved = localStorage.getItem(RISK_DRAFT_KEY) ?? undefined; } catch { /* storage unavailable */ }
+        const r = await apiRequest<Status>('/projects/risk-check', { method: 'POST', body: { ...payload, status: 'DRAFT', projectId: saved } });
+        try { localStorage.setItem(RISK_DRAFT_KEY, r.projectId); } catch { /* storage unavailable */ }
+        return r;
+    };
+
+    /**
+     * Starts the assessment (it runs on the server in the background) and checks every 5 seconds until it is
+     * ready. If the server's time limit cuts it off, it is started once more: its research was kept, so the
+     * second try only has to write the assessment.
+     */
     const runCheck = async () => {
         if (!(await form.trigger())) {
             setCheck({ state: 'invalid' });
             return;
         }
         setCheck({ state: 'checking' });
-        let saved: string | undefined;
-        try { saved = localStorage.getItem(RISK_DRAFT_KEY) ?? undefined; } catch { /* storage unavailable */ }
         try {
-            const r = await apiRequest<{ projectId: string; risk: any }>('/projects/risk-check', { method: 'POST', body: { ...payload, status: 'DRAFT', projectId: saved } });
-            try { localStorage.setItem(RISK_DRAFT_KEY, r.projectId); } catch { /* storage unavailable */ }
-            lastRiskCheck = { key, projectId: r.projectId, risk: r.risk };
-            setCheck({ state: 'done', projectId: r.projectId, risk: r.risk });
+            let r = await start();
+            let retried = false;
+            while (alive.current) {
+                if (r.status === 'DONE') {
+                    lastRiskCheck = { key, projectId: r.projectId, risk: r.risk };
+                    setCheck({ state: 'done', projectId: r.projectId, risk: r.risk });
+                    return;
+                }
+                if (r.status === 'STOPPED' || r.status === 'NONE') {
+                    if (retried) {
+                        setCheck({ state: 'error', error: r.error });
+                        return;
+                    }
+                    retried = true;
+                    r = await start();
+                    continue;
+                }
+                await new Promise((res) => setTimeout(res, 5_000));
+                r = await apiRequest<Status>(`/projects/risk-check?projectId=${r.projectId}`);
+            }
         } catch (e: any) {
-            const id = e?.details?.projectId;
-            if (id) { try { localStorage.setItem(RISK_DRAFT_KEY, id); } catch { /* storage unavailable */ } }
-            setCheck({ state: 'error', error: e?.message });
+            if (alive.current) setCheck({ state: 'error', error: e?.message });
         }
     };
 

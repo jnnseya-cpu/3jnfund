@@ -575,6 +575,21 @@ export const riskAssessments = pgTable(
 );
 export type RiskAssessmentRow = typeof riskAssessments.$inferSelect;
 
+/**
+ * Live web research briefs kept for 24 hours, keyed by the exact task and input. Deep research can take
+ * most of a server request's time; when the answer that follows is cut off, the next attempt reuses the
+ * brief instead of researching again, so it finishes.
+ */
+export const aiResearchBriefs = pgTable('ai_research_briefs', {
+  cacheKey: varchar('cache_key', { length: 64 }).primaryKey(),
+  task: varchar('task', { length: 80 }).notNull(),
+  brief: text('brief').notNull(),
+  sources: jsonb('sources').$type<{ url: string; title?: string }[]>().notNull().default([]),
+  provider: varchar('provider', { length: 20 }),
+  model: varchar('model', { length: 80 }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const payouts = pgTable(
   'payouts',
   {
