@@ -35,6 +35,7 @@ All settings are in [`docs/vercel.env`](vercel.env), ready to fill in and paste 
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM` | Sends email from your own mail server: password resets, and every notification (raise funded, payment received, verification result…) | Your email provider's SMTP settings |
 | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` | AI tools and agents; any or all (the platform fails over between them) | console.anthropic.com, platform.openai.com, aistudio.google.com |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Real payments and payouts | Stripe dashboard (see *Payments* below) |
+| `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_FROM`, `TWILIO_WHATSAPP_FROM` | Optional SMS and WhatsApp for important notices. Without them, those channels are only logged (sandbox). | console.twilio.com |
 | `PLAID_CLIENT_ID`, `PLAID_SECRET`, `PLAID_ENV` | Optional bank linking: users confirm they own a bank account; compliance sees the result. Off unless both keys are set. | dashboard.plaid.com › Developers › Keys (`sandbox` to test, `production` when approved by Plaid) |
 | `PAYMENTS_SIMULATE=true` | Lets people try investing without being charged, until Stripe is set up | Remove before taking real money |
 | `DATABASE_URL` | The database | Added automatically by the Neon connection |
@@ -57,6 +58,10 @@ All settings are in [`docs/vercel.env`](vercel.env), ready to fill in and paste 
    | partners@3jncrowdfunding.com | Partners and press |
 
    To rename one, edit `CONTACTS` in `packages/shared/src/site.ts`.
+
+### Communications
+
+**Dashboard › Communications** (admins) shows every event the platform sends (34, in 10 categories), which channels each uses (in-app, email, SMS, WhatsApp, push), recent deliveries with their status, a preview of each branded email, and **Send test to me**. Channels without a provider record attempts as *sandbox*, so every flow can be tested first. Users choose their channels per topic under **Account › Notifications**; security, money and compliance notices marked mandatory are sent regardless, and WhatsApp is opt-in. Push notifications are logged only for now.
 
 ### Admin login
 

@@ -4,6 +4,7 @@ import { getDb, schema } from '@3jn/backend/db';
 import { route, json, readJson, rateLimit, ApiError } from '@3jn/backend/http';
 import { requireUser, verifyPassword, hashPassword, destroyAllSessionsForUser, createSession } from '@3jn/backend/auth';
 import { audit } from '@3jn/backend/audit';
+import { emit } from '@3jn/backend/comms';
 import { passwordSchema } from '@3jn/backend/validation';
 
 const body = z.object({ currentPassword: z.string().min(1), newPassword: passwordSchema });
@@ -20,5 +21,6 @@ export const POST = route(async (req) => {
   await destroyAllSessionsForUser(user.id);
   await createSession(user.id);
   await audit({ actorId: user.id, action: 'auth.password_changed', entityType: 'user', entityId: user.id });
+  await emit('security.password_changed', user.id, 'Your password was changed', 'Your password was changed and other devices were signed out. If this was not you, reset your password now.', '/forgot-password');
   return json({ ok: true });
 });

@@ -2,7 +2,8 @@ import 'server-only';
 import { eq } from 'drizzle-orm';
 import { getDb, schema } from './db';
 import { ApiError } from './http';
-import { audit, notify } from './audit';
+import { audit } from './audit';
+import { emit } from './comms';
 
 /**
  * Decisions shared by staff endpoints and AI agents, so both follow exactly
@@ -26,7 +27,8 @@ export async function reviewKyc(opts: { applicationId: string; status: 'APPROVED
     await tx.update(schema.users).set({ kycStatus: status, updatedAt: new Date() }).where(eq(schema.users.id, k.userId));
     return u;
   });
-  await notify(
+  await emit(
+    status === 'APPROVED' ? 'kyc.approved' : 'kyc.rejected',
     updated.userId,
     status === 'APPROVED' ? 'Identity verified' : 'Verification needs attention',
     status === 'APPROVED' ? 'You can now invest and raise on 3JN Fund.' : notes ?? '',
@@ -80,7 +82,8 @@ export async function decideProject(opts: {
     REJECTED: ['Your project was not approved', notes ?? ''],
     REVISION_REQUESTED: ['Changes requested on your project', notes ?? ''],
   }[decision];
-  await notify(updated.ownerId, msg[0], msg[1], `/projects/${updated.slug}`);
+  const event = { LIVE: 'raise.live', REJECTED: 'raise.rejected', REVISION_REQUESTED: 'raise.changes_requested' }[decision];
+  await emit(event, updated.ownerId, msg[0], msg[1], `/projects/${updated.slug}`);
   await audit({
     actorId: reviewerId,
     action: `project.${decision.toLowerCase()}`,

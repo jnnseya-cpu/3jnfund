@@ -9,12 +9,14 @@ export const WEB = process.env.API_TEST_TARGET === 'web' ? BASE : 'http://localh
 export const TEST_DB = process.env.TEST_DATABASE_URL ?? 'postgres://jnfund:jnfund_dev@localhost:5432/jnfund_test';
 
 /** Minimal cookie-aware HTTP client acting like one browser. */
-let ipCounter = 1;
+// Each test file starts at a random point, so files never share simulated addresses
+// (per-address limits such as sign-ups per hour apply across files on the same server).
+let ipCounter = Math.floor(Math.random() * 4_000_000);
 export class Client {
   constructor(public base = BASE) {}
   cookie = '';
   /** Each simulated browser gets its own address (the test server trusts x-real-ip). */
-  ip = `10.0.${Math.floor(ipCounter / 250)}.${(ipCounter++ % 250) + 1}`;
+  ip = ((n) => `10.${(n >> 16) & 255}.${(n >> 8) & 255}.${n & 255}`)(ipCounter++);
   async req(method: string, path: string, body?: unknown, headers: Record<string, string> = {}) {
     const isForm = body instanceof FormData;
     const res = await fetch(`${this.base}${path}`, {

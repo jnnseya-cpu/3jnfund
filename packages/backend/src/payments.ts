@@ -5,7 +5,8 @@ import { getDb, schema } from './db';
 import { getStripe, isStripeConfigured } from '@3jn/backend/stripe';
 import { ApiError } from './http';
 import { adjustAcu } from './wallet';
-import { audit, notify } from './audit';
+import { audit } from './audit';
+import { emit } from './comms';
 
 export type PaymentMode = 'stripe' | 'simulated';
 
@@ -99,8 +100,8 @@ export async function confirmInvestment(investmentId: string, paymentReference: 
 
   if (result) {
     const { inv, project } = result;
-    await notify(inv.investorId, 'Investment confirmed', `Your investment in ${project.title} is confirmed.`, '/dashboard/portfolio');
-    await notify(project.ownerId, 'New investment received', `${project.title} received a new investment.`, '/dashboard');
+    await emit('investment.confirmed', inv.investorId, 'Investment confirmed', `Your investment in ${project.title} is confirmed.`, '/dashboard/portfolio');
+    await emit('raise.investment_received', project.ownerId, 'New investment received', `${project.title} received a new investment.`, '/dashboard');
     await audit({ actorId: inv.investorId, action: 'investment.paid', entityType: 'investment', entityId: inv.id, details: { amount: inv.amount, projectId: project.id, paymentReference } });
   }
   return result;

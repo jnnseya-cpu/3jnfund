@@ -4,7 +4,8 @@ import { getDb, schema } from '@3jn/backend/db';
 import { route, json, readJson, rateLimitIp, clientIp, ApiError } from '@3jn/backend/http';
 import { createSession, hashPassword, toPublicUser } from '@3jn/backend/auth';
 import { adjustAcu, WELCOME_BONUS_ACU } from '@3jn/backend/wallet';
-import { audit, notify } from '@3jn/backend/audit';
+import { audit } from '@3jn/backend/audit';
+import { emit } from '@3jn/backend/comms';
 import { emailSchema, passwordSchema, countrySchema } from '@3jn/backend/validation';
 
 const body = z.object({
@@ -52,7 +53,7 @@ export const POST = route(async (req) => {
 
   await createSession(user.id);
   await audit({ actorId: user.id, action: 'user.signup', entityType: 'user', entityId: user.id, details: { role: user.role }, ip: clientIp(req) });
-  await notify(user.id, 'Welcome to 3JN Fund', 'Complete identity verification to start investing or raising.', '/kyc');
+  await emit('account.welcome', user.id, 'Welcome to 3JN Fund', 'Complete identity verification to start investing or raising.', '/kyc');
 
   const [fresh] = await db.select().from(schema.users).where(eq(schema.users.id, user.id));
   return json({ user: toPublicUser(fresh) }, 201);

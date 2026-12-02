@@ -2,6 +2,7 @@
 // src/app/dashboard/account/page.tsx
 'use client';
 
+import { NotificationPreferences } from '@/components/notification-preferences';
 import { BankLinkCard } from '@/components/bank-link';
 import { CurrencyPicker } from '@/lib/currency';
 import { Suspense } from 'react';
@@ -263,6 +264,7 @@ function AccountSettingsPageContent() {
           <TabsTrigger value="profile" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-bold text-xs h-full px-8">Operational Parameters</TabsTrigger>
           <TabsTrigger value="verification" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-bold text-xs h-full px-8">Compliance</TabsTrigger>
           <TabsTrigger value="payouts" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-bold text-xs h-full px-8">Payouts</TabsTrigger>
+          <TabsTrigger value="notifications" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-bold text-xs h-full px-8">Notifications</TabsTrigger>
         </TabsList>
         
         <TabsContent value="profile" className="mt-10">
@@ -302,6 +304,12 @@ function AccountSettingsPageContent() {
             <VerificationTab />
         </TabsContent>
         
+        <TabsContent value="notifications" className="mt-10">
+            <div className="lux panel p-6">
+                <NotificationPreferences />
+            </div>
+        </TabsContent>
+
         <TabsContent value="payouts" className="mt-10">
             {role === 'PROJECT_OWNER' || role === 'INVESTOR' ? (
                 <div className="lux space-y-6 bg-transparent">

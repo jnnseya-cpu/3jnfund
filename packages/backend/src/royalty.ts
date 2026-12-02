@@ -3,7 +3,8 @@ import { and, asc, eq, inArray, isNull, lt, ne, sql } from 'drizzle-orm';
 import { getDb, schema } from './db';
 import { getStripe, isStripeConfigured } from '@3jn/backend/stripe';
 import { ApiError } from './http';
-import { audit, notify } from './audit';
+import { audit } from './audit';
+import { emit, emitToStaff } from './comms';
 import { addMonths, allocatePeriod, majorToMinor, multipleToHundredths, pctToBps, periodBounds } from '@3jn/shared/royalty-math';
 
 /**
@@ -32,8 +33,7 @@ type Project = typeof schema.projects.$inferSelect;
 type Period = typeof schema.royaltyPeriods.$inferSelect;
 
 async function notifyStaff(title: string, description: string, link: string) {
-  const staff = await getDb().select({ id: schema.users.id }).from(schema.users).where(inArray(schema.users.role, [...STAFF_ALERT_ROLES]));
-  for (const s of staff) await notify(s.id, title, description, link);
+  await emitToStaff('royalty.staff_review', title, description, link, [...STAFF_ALERT_ROLES]);
 }
 
 const money = (minor: bigint | number, currency: string) => `${(Number(minor) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${currency}`;
@@ -271,11 +271,11 @@ export async function approvePeriod(opts: { periodId: string; approverId: string
     details: { basisMinor: String(p.basisMinor), poolMinor: String(result.alloc.poolMinor), fundingMinor: String(result.alloc.fundingMinor), agentRunId: opts.agentRunId ?? null },
   });
   if (p.status === 'PAYABLE') {
-    await notify(project.ownerId, 'Royalty payment due', `Period ${p.index + 1} of ${project.title} is approved. Please pay ${money(p.fundingMinor!, p.currency)} to your investors by ${p.dueAt.toISOString().slice(0, 10)}.`, '/dashboard/royalties');
+    await emit('royalty.payment_due', project.ownerId, 'Royalty payment due', `Period ${p.index + 1} of ${project.title} is approved. Please pay ${money(p.fundingMinor!, p.currency)} to your investors by ${p.dueAt.toISOString().slice(0, 10)}.`, '/dashboard/royalties');
   } else if (p.status === 'PAYING') {
     await remitPeriod(p.id);
   } else {
-    await notify(project.ownerId, 'Royalty period settled', `Period ${p.index + 1} of ${project.title} is approved with nothing to pay this time.`, '/dashboard/royalties');
+    await emit('royalty.period_settled', project.ownerId, 'Royalty period settled', `Period ${p.index + 1} of ${project.title} is approved with nothing to pay this time.`, '/dashboard/royalties');
   }
   await checkCompletion(project.id);
   return p;
@@ -286,7 +286,7 @@ export async function disputePeriod(opts: { periodId: string; staffId: string; r
   const { period, project } = await loadPeriod(opts.periodId);
   if (!['EVIDENCE_RECEIVED', 'RECONCILED'].includes(period.status)) throw new ApiError(409, 'Only a reported period that is not yet approved can be disputed.', 'NOT_DISPUTABLE');
   await db.update(schema.royaltyPeriods).set({ status: 'DISPUTED', disputeReason: opts.reason, updatedAt: new Date() }).where(eq(schema.royaltyPeriods.id, period.id));
-  await notify(project.ownerId, 'Royalty report needs attention', `Period ${period.index + 1} of ${project.title}: ${opts.reason} Please update your report and evidence.`, '/dashboard/royalties');
+  await emit('royalty.report_attention', project.ownerId, 'Royalty report needs attention', `Period ${period.index + 1} of ${project.title}: ${opts.reason} Please update your report and evidence.`, '/dashboard/royalties');
   await audit({ actorId: opts.staffId, action: 'royalty.period_disputed', entityType: 'royalty_period', entityId: period.id, details: { reason: opts.reason } });
 }
 
@@ -330,7 +330,7 @@ async function payEntitlement(entitlementId: string) {
   } else if (!investor.stripeAccountId || investor.stripeConnectStatus !== 'COMPLETED') {
     if (e.status !== 'WAITING_FOR_ACCOUNT') {
       await set({ status: 'WAITING_FOR_ACCOUNT' });
-      await notify(investor.id, 'Connect a bank account to receive payments', `You have ${money(e.payableMinor, e.currency)} from ${row.title} waiting. Connect your bank account to receive it.`, '/dashboard/account?tab=payouts');
+      await emit('royalty.connect_bank', investor.id, 'Connect a bank account to receive payments', `You have ${money(e.payableMinor, e.currency)} from ${row.title} waiting. Connect your bank account to receive it.`, '/dashboard/account?tab=payouts');
     }
     return;
   } else {
@@ -347,7 +347,7 @@ async function payEntitlement(entitlementId: string) {
       return;
     }
   }
-  await notify(investor.id, 'Revenue-share payment received', `You received ${money(e.payableMinor, e.currency)} from ${row.title} for period ${row.period.index + 1}.`, '/dashboard');
+  await emit('royalty.payment_received', investor.id, 'Revenue-share payment received', `You received ${money(e.payableMinor, e.currency)} from ${row.title} for period ${row.period.index + 1}.`, '/dashboard');
 }
 
 /** Pays every outstanding entitlement of a funded period, then settles it if all are done. */
@@ -406,7 +406,7 @@ async function checkCompletion(projectId: string) {
     .set({ status: 'NOT_REQUIRED', updatedAt: new Date() })
     .where(and(eq(schema.royaltyPeriods.projectId, projectId), inArray(schema.royaltyPeriods.status, ['OPEN', 'OVERDUE'])));
   for (const h of holders) {
-    await notify(h.investorId, 'Revenue-share contract complete', `${project.title} has ${allCapped ? 'repaid every investor up to the agreed cap' : 'reached the end of its term'}. Your payment history stays in your portfolio.`, '/dashboard');
+    await emit('royalty.contract_complete', h.investorId, 'Revenue-share contract complete', `${project.title} has ${allCapped ? 'repaid every investor up to the agreed cap' : 'reached the end of its term'}. Your payment history stays in your portfolio.`, '/dashboard');
   }
   await audit({ action: 'royalty.contract_completed', entityType: 'project', entityId: projectId, details: { reason: allCapped ? 'cap_reached' : 'term_ended' } });
 }
@@ -430,7 +430,7 @@ export async function runRoyalties(now = new Date()) {
     .returning();
   for (const period of late) {
     const [p] = await db.select({ title: schema.projects.title, ownerId: schema.projects.ownerId }).from(schema.projects).where(eq(schema.projects.id, period.projectId));
-    await notify(p.ownerId, 'Royalty report overdue', `Period ${period.index + 1} of ${p.title} has not been reported. Please report it with evidence now.`, '/dashboard/royalties');
+    await emit('royalty.report_overdue', p.ownerId, 'Royalty report overdue', `Period ${period.index + 1} of ${p.title} has not been reported. Please report it with evidence now.`, '/dashboard/royalties');
     await notifyStaff('Royalty report overdue', `${p.title}: period ${period.index + 1} was due ${period.dueAt.toISOString().slice(0, 10)}.`, '/dashboard/admin/royalties');
     await audit({ action: 'royalty.incident.overdue_report', entityType: 'royalty_period', entityId: period.id, details: { dueAt: period.dueAt.toISOString() } });
     summary.overdue++;
@@ -444,7 +444,7 @@ export async function runRoyalties(now = new Date()) {
     .returning();
   for (const period of unpaid) {
     const [p] = await db.select({ title: schema.projects.title, ownerId: schema.projects.ownerId }).from(schema.projects).where(eq(schema.projects.id, period.projectId));
-    await notify(p.ownerId, 'Royalty payment overdue', `Your payment of ${money(period.fundingMinor ?? 0n, period.currency)} for period ${period.index + 1} of ${p.title} is overdue.`, '/dashboard/royalties');
+    await emit('royalty.payment_overdue', p.ownerId, 'Royalty payment overdue', `Your payment of ${money(period.fundingMinor ?? 0n, period.currency)} for period ${period.index + 1} of ${p.title} is overdue.`, '/dashboard/royalties');
     await notifyStaff('Royalty payment overdue', `${p.title}: period ${period.index + 1} is approved but unpaid.`, '/dashboard/admin/royalties');
     await audit({ action: 'royalty.incident.overdue_payment', entityType: 'royalty_period', entityId: period.id, details: {} });
     summary.unpaidReminders++;

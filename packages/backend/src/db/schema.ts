@@ -79,6 +79,8 @@ export const users = pgTable(
     country: varchar('country', { length: 80 }),
     /** Currency the user prefers to see equivalents and pay in. Amounts themselves are always USD. */
     preferredCurrency: varchar('preferred_currency', { length: 3 }),
+    /** Notification channel opt-outs: { [category]: { email?: false, sms?: false, push?: false, whatsapp?: true } }. */
+    notificationPrefs: jsonb('notification_prefs').notNull().default({}),
     phone: varchar('phone', { length: 40 }),
     bio: text('bio'),
     avatarUrl: text('avatar_url'),
@@ -95,6 +97,27 @@ export const users = pgTable(
     emailIdx: uniqueIndex('users_email_idx').on(t.email),
     roleIdx: index('users_role_idx').on(t.role),
   })
+);
+
+/** Every communication attempt: one row per event x channel x recipient. */
+export const commDeliveries = pgTable(
+  'comm_deliveries',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    eventKey: varchar('event_key', { length: 80 }).notNull(),
+    channel: varchar('channel', { length: 20 }).notNull(),
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+    /** Masked address, e.g. j***@gmail.com or +44 ••• 6101. */
+    recipient: varchar('recipient', { length: 200 }),
+    /** sent | delivered | sandbox | opted_out | skipped | failed */
+    status: varchar('status', { length: 20 }).notNull(),
+    provider: varchar('provider', { length: 30 }),
+    subject: varchar('subject', { length: 300 }),
+    error: varchar('error', { length: 500 }),
+    isTest: boolean('is_test').notNull().default(false),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ createdIdx: index('comm_deliveries_created_idx').on(t.createdAt), userIdx: index('comm_deliveries_user_idx').on(t.userId) })
 );
 
 /**

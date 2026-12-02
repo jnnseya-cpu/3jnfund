@@ -4,7 +4,8 @@ import { getDb, schema } from '../db';
 import type { RunResult, Tool, UserPart } from '../ai/gateway';
 import { runAi, AiNotConfiguredError } from '../ai/gateway';
 import { reviewKyc, decideProject } from '../decisions';
-import { audit, notify } from '../audit';
+import { audit } from '../audit';
+import { emit } from '../comms';
 import type { ZodTypeAny } from 'zod';
 
 /* -------------------------------------------------------------------------- */
@@ -117,7 +118,7 @@ export async function applyAction(action: AgentAction, deciderId: string | null,
       return approvePeriod({ periodId: action.periodId, approverId: deciderId, agentRunId: deciderId ? null : runId });
     }
     case 'notify.users':
-      for (const id of action.userIds) await notify(id, action.title, action.description, action.link);
+      for (const id of action.userIds) await emit('agent.user_notice', id, action.title, action.description, action.link);
       return { notified: action.userIds.length };
     case 'notify.staff': {
       const { inArray } = await import('drizzle-orm');
@@ -125,7 +126,7 @@ export async function applyAction(action: AgentAction, deciderId: string | null,
         .select({ id: schema.users.id })
         .from(schema.users)
         .where(inArray(schema.users.role, ['ADMIN', 'SUPER_ADMIN', 'COMPLIANCE_OFFICER']));
-      for (const s of staff) await notify(s.id, action.title, action.description, action.link);
+      for (const s of staff) await emit('agent.staff_alert', s.id, action.title, action.description, action.link);
       return { notified: staff.length };
     }
   }

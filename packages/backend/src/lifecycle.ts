@@ -2,7 +2,8 @@ import 'server-only';
 import { and, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import { getDb, schema } from './db';
 import { getStripe, isStripeConfigured } from '@3jn/backend/stripe';
-import { audit, notify } from './audit';
+import { audit } from './audit';
+import { emit } from './comms';
 import { SUCCESS_FEE_RATE } from './projects';
 import { royaltyActivation } from './royalty';
 
@@ -52,7 +53,7 @@ async function attemptPayout(payoutId: string) {
   } else if (!owner.stripeAccountId || owner.stripeConnectStatus !== 'COMPLETED') {
     if (payout.status !== 'WAITING_FOR_ACCOUNT') {
       await db.update(schema.payouts).set({ status: 'WAITING_FOR_ACCOUNT', updatedAt: new Date() }).where(eq(schema.payouts.id, payout.id));
-      await notify(owner.id, 'Connect your payout account', `${row.title} was funded. Connect your bank account to receive your funds.`, '/dashboard/account?tab=payouts');
+      await emit('payout.connect_account', owner.id, 'Connect your payout account', `${row.title} was funded. Connect your bank account to receive your funds.`, '/dashboard/account?tab=payouts');
     }
     return;
   } else {
@@ -68,7 +69,7 @@ async function attemptPayout(payoutId: string) {
       return;
     }
   }
-  await notify(owner.id, 'Funds sent', `Your payout for ${row.title} is on its way to your bank account.`, '/dashboard');
+  await emit('payout.sent', owner.id, 'Funds sent', `Your payout for ${row.title} is on its way to your bank account.`, '/dashboard');
   await audit({ action: 'payout.paid', entityType: 'payout', entityId: payout.id, details: { net: payout.netAmount, fee: payout.successFee } });
 }
 
@@ -84,7 +85,7 @@ async function refundInvestment(inv: typeof schema.investments.$inferSelect, tit
     await getStripe().refunds.create({ payment_intent: paymentIntent, metadata: { investmentId: inv.id } }, { idempotencyKey: `refund-${inv.id}` });
   }
   await db.update(schema.investments).set({ status: 'REFUNDED', updatedAt: new Date() }).where(eq(schema.investments.id, inv.id));
-  await notify(inv.investorId, 'Investment refunded', `${title} did not reach its minimum, so your ${total.toLocaleString('en-GB')} payment (including fees) has been refunded in full.`, '/dashboard/portfolio');
+  await emit('investment.refunded', inv.investorId, 'Investment refunded', `${title} did not reach its minimum, so your ${total.toLocaleString('en-GB')} payment (including fees) has been refunded in full.`, '/dashboard/portfolio');
 }
 
 export async function runLifecycle(now = new Date()) {
@@ -111,12 +112,12 @@ export async function runLifecycle(now = new Date()) {
           .onConflictDoNothing();
       });
       summary.closedSuccess++;
-      await notify(project.ownerId, 'Your raise succeeded', `${project.title} raised ${project.raisedAmount.toLocaleString('en-GB')} ${project.currency}. We are sending you ${split.net.toLocaleString('en-GB')} ${project.currency} after the ${split.successFee.toLocaleString('en-GB')} success fee.`, '/dashboard');
+      await emit('raise.succeeded', project.ownerId, 'Your raise succeeded', `${project.title} raised ${project.raisedAmount.toLocaleString('en-GB')} ${project.currency}. We are sending you ${split.net.toLocaleString('en-GB')} ${project.currency} after the ${split.successFee.toLocaleString('en-GB')} success fee.`, '/dashboard');
       await audit({ action: 'raise.succeeded', entityType: 'project', entityId: project.id, details: { ...split } });
     } else {
       await db.update(p).set({ status: 'CLOSED', outcome: 'FAILED', closedAt: now, updatedAt: now }).where(eq(p.id, project.id));
       summary.closedFailed++;
-      await notify(project.ownerId, 'Your raise has closed', `${project.title} did not reach its minimum, so all investors are being refunded. You can relaunch with new terms.`, '/dashboard');
+      await emit('raise.failed', project.ownerId, 'Your raise has closed', `${project.title} did not reach its minimum, so all investors are being refunded. You can relaunch with new terms.`, '/dashboard');
       await audit({ action: 'raise.failed', entityType: 'project', entityId: project.id, details: { raised: project.raisedAmount } });
     }
   }

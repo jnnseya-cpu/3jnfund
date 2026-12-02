@@ -2,7 +2,8 @@ import { z } from 'zod';
 import { route, json, readJson } from '@3jn/backend/http';
 import { requireRole } from '@3jn/backend/auth';
 import { adjustAcu } from '@3jn/backend/wallet';
-import { audit, notify } from '@3jn/backend/audit';
+import { audit } from '@3jn/backend/audit';
+import { emit } from '@3jn/backend/comms';
 
 const body = z.object({
   userId: z.string().uuid(),
@@ -14,7 +15,7 @@ export const POST = route(async (req) => {
   const admin = await requireRole('ADMIN');
   const input = await readJson(req, body);
   const entry = await adjustAcu({ userId: input.userId, amount: input.amount_acu, type: 'ADMIN_CREDIT', note: input.reason, createdBy: admin.id });
-  await notify(input.userId, 'AI credits added', `${input.amount_acu.toLocaleString()} credits were added to your wallet.`, '/dashboard/wallet');
+  await emit('wallet.credits_added', input.userId, 'AI credits added', `${input.amount_acu.toLocaleString()} credits were added to your wallet.`, '/dashboard/wallet');
   await audit({ actorId: admin.id, action: 'acu.granted', entityType: 'user', entityId: input.userId, details: input });
   return json({ ok: true, balanceAfter: entry.balanceAfter });
 });

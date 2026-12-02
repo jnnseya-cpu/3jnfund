@@ -4,7 +4,8 @@ import { getDb, schema } from '@3jn/backend/db';
 import { route, json, readJson, rateLimit, ApiError } from '@3jn/backend/http';
 import { requireUser } from '@3jn/backend/auth';
 import { toPublicKyc } from '@3jn/backend/kyc';
-import { audit, notify } from '@3jn/backend/audit';
+import { audit } from '@3jn/backend/audit';
+import { emit } from '@3jn/backend/comms';
 import { onKycSubmitted } from '@3jn/backend/agents/triggers';
 
 const fileId = z.string().uuid();
@@ -51,7 +52,7 @@ export const POST = route(async (req) => {
   });
 
   await audit({ actorId: user.id, action: 'kyc.submitted', entityType: 'kyc', entityId: app.id });
-  await notify(user.id, 'Verification submitted', 'We are reviewing your documents. This usually takes one to two working days.', '/kyc');
+  await emit('kyc.submitted', user.id, 'Verification submitted', 'We are reviewing your documents. This usually takes one to two working days.', '/kyc');
   onKycSubmitted(app.id);
   return json(toPublicKyc(app, user), 201);
 });

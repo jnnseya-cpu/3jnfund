@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import {
   Bell, Bot, Briefcase, Calculator, ClipboardCheck, Coins, Compass, FileClock, FilePen, Gauge, LayoutDashboard, Lightbulb, LogOut,
-  Menu, Newspaper, PlusCircle, Receipt, ScrollText, Settings, ShieldCheck, Target, TrendingUp, UserCheck, Users, Wallet, X, Landmark, HandCoins, Rocket } from 'lucide-react';
+  Menu, Newspaper, PlusCircle, Receipt, ScrollText, Settings, ShieldCheck, Target, TrendingUp, UserCheck, Users, Wallet, X, Landmark, HandCoins, Rocket, Megaphone, BellRing } from 'lucide-react';
 import { AuthWrapper, useAuth } from '@/lib/auth';
 import { apiRequest } from '@/lib/api-client';
 import { Concierge } from '@/components/concierge';
@@ -45,6 +45,7 @@ const NAV: NavItem[] = [
   { href: '/dashboard/admin/acu', icon: Coins, label: 'AI credits', roles: ADMINS, group: 'Operations' },
   { href: '/dashboard/admin/audit', icon: ScrollText, label: 'Audit log', roles: ['ADMIN', 'SUPER_ADMIN', 'COMPLIANCE_OFFICER'], group: 'Operations' },
   { href: '/dashboard/admin/ai-costs', icon: FileClock, label: 'AI usage', roles: ['ADMIN', 'SUPER_ADMIN', 'ACCOUNTING_OPERATOR'], group: 'Operations' },
+  { href: '/dashboard/admin/communications', icon: Megaphone, label: 'Communications', roles: ADMINS, group: 'Operations' },
   { href: '/dashboard/admin/newsletter', icon: Newspaper, label: 'Newsletter', roles: ADMINS, group: 'Operations' },
   { href: '/dashboard/admin/settings', icon: Settings, label: 'Platform settings', roles: ['SUPER_ADMIN'], group: 'Operations' },
   // Everyone
