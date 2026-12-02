@@ -618,8 +618,8 @@ export const blogPosts = pgTable(
 export type BlogPostRow = typeof blogPosts.$inferSelect;
 
 /**
- * One-time links that carry a funded raise over to a partner platform (Niche Finder). Only the token's
- * hash is stored; the partner's server fetches the raise with its API key while the link is valid.
+ * Connections that carry a funded raise over to a partner platform (Niche Finder). Only the token's hash
+ * is stored; the partner's server reads the raise with its API key until the founder disconnects.
  */
 export const partnerHandoffs = pgTable(
   'partner_handoffs',
@@ -632,6 +632,9 @@ export const partnerHandoffs = pgTable(
     expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
     firstReadAt: timestamp('first_read_at', { withTimezone: true }),
     readCount: integer('read_count').notNull().default(0),
+    lastReadAt: timestamp('last_read_at', { withTimezone: true }),
+    /** Set when the founder disconnects (or connects again, which replaces the old link). */
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => ({ tokenIdx: uniqueIndex('partner_handoffs_token_idx').on(t.tokenHash) })

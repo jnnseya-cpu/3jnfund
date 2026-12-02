@@ -1,69 +1,34 @@
-# 3JN Fund → Niche Finder hand-off
+# 3JN Fund ↔ Niche Finder connection
 
-After a raise succeeds on 3JN Fund, the founder is recommended to continue on Niche Finder
-(https://nichefinderhq.com), which turns the funded plan into action. The founder can carry the
-raise over in one click. This page describes what 3JN Fund sends and what Niche Finder needs to
-add to receive it.
+Niche Finder (https://nichefinderhq.com) is offered to founders whose raise reached its goal on 3JN Fund. The founder
+opens a Niche Finder account (its tools use Niche Finder credits; 3JN Fund charges nothing) and connects the raise, so
+Niche Finder can take over go-to-market and setting up the business.
 
-## What the founder sees on 3JN Fund
+## On 3JN Fund
 
-- A notification and email when the raise succeeds ("Turn your raise into results").
-- On the founder dashboard, on every successful raise: **Continue on Niche Finder** and
-  **Download your raise pack** (the same data as a JSON file).
+- When a raise reaches its goal, the founder gets a notification and email recommending Niche Finder.
+- The founder dashboard shows, on each raise that reached its goal: the two steps (open a Niche Finder account,
+  connect), **Connect to Niche Finder**, the connection status, **Disconnect**, and **Download your raise pack**.
+- Niche Finder can start the connection itself by sending the founder to
+  `/connect/nichefinder?return_to=<Niche Finder callback>&state=<random>` (not indexed by search engines).
 
-## How the hand-off works
+## API (for Niche Finder's server)
 
-1. The founder clicks **Continue on Niche Finder**. 3JN Fund creates a one-time link, valid for
-   30 days, and opens:
+| Method and path | Who | What |
+|---|---|---|
+| `GET /api/v1/partners/nichefinder/handoff/{token}` | Niche Finder, `Authorization: Bearer NICHEFINDER_API_KEY` | The raise pack; 410 once disconnected |
+| `GET /api/v1/partners/nichefinder/handoff` | Signed-in founder | Their raises that reached their goal, with connection status |
+| `POST /api/v1/partners/nichefinder/handoff` | Signed-in founder | Connect a raise (`projectId`, optional `returnTo`, `state`); replaces any earlier link |
+| `DELETE /api/v1/partners/nichefinder/handoff?projectId=` | Signed-in founder | Disconnect |
+| `GET /api/v1/partners/nichefinder/pack?projectId=` | Signed-in founder | Download the raise pack |
 
-   ```
-   https://nichefinderhq.com/?from=3jnfund&handoff=<token>&utm_source=3jnfund&utm_medium=referral&utm_campaign=funded_raise
-   ```
+Rules: only raises that reached their goal; only the founder; `returnTo` must be https on nichefinderhq.com or a
+subdomain; only the token's hash is stored; a connection lasts until disconnected (one-year safety limit).
 
-   (`NICHEFINDER_URL` on 3JN Fund changes the address, for example to a dedicated import page.)
+## Settings (Vercel)
 
-2. Niche Finder's **server** fetches the raise with the token and the shared key:
+- `NICHEFINDER_API_KEY`: the same long random secret on both projects (admin Platform settings shows whether it is set).
+- `NICHEFINDER_URL` (optional): where "Connect to Niche Finder" sends the founder; defaults to https://nichefinderhq.com.
 
-   ```
-   GET https://www.3jncrowdfunding.com/api/v1/partners/nichefinder/handoff/<token>
-   Authorization: Bearer <NICHEFINDER_API_KEY>
-   ```
-
-   - `200`: the raise pack (below).
-   - `401`: missing or wrong key. `404`: unknown token. `410`: the link expired (the founder can
-     make a new one). `503`: the key is not set on 3JN Fund yet.
-   - The key must never reach the browser: call this from Niche Finder's server only.
-
-3. Niche Finder signs the founder in (or up), matching on `founder.email`, and creates their
-   venture from the pack.
-
-## Setting it up
-
-Generate one long random secret and set it as `NICHEFINDER_API_KEY` in **both** projects' Vercel
-environment variables. 3JN Fund's admin **Platform settings** page shows whether it is set.
-
-## The raise pack (version 1)
-
-```json
-{
-  "source": "3jnfund",
-  "version": 1,
-  "generatedAt": "2026-12-02T18:00:00.000Z",
-  "founder": { "name": "…", "email": "…", "country": "…", "profile": "…" },
-  "business": { "name": "…", "sector": "…", "country": "…", "stage": "…", "summary": "…", "description": "…", "raisePage": "https://www.3jncrowdfunding.com/projects/…" },
-  "raise": {
-    "currency": "USD", "dealType": "equity | revenue_share", "offer": "…",
-    "amountRequested": 40000, "target": 42000, "raised": 42000, "investors": 37, "closedAt": "…",
-    "equityOffered": 10, "revenueShare": null
-  },
-  "plan": {
-    "useOfFunds": "…", "revenueForecast": "…", "expenseForecast": "…", "profitForecast": "…",
-    "cashFlowForecast": "…", "breakEven": "…", "investorReturns": "…",
-    "pitch": { "headline": "…", "short": "…", "full": "…", "faq": "…", "riskNote": "…" }
-  },
-  "risk": { "level": "MODERATE", "score": 48, "summary": "…", "keyRisks": [], "questionsForFounder": [] }
-}
-```
-
-The founder is told, before they click, that their business details, plan, forecasts, terms,
-results and risk assessment, with their name and email, are shared with Niche Finder.
+The full brief for the Niche Finder side, ready to paste into a session on that repository, is in
+`docs/nichefinder-import-prompt.md`.

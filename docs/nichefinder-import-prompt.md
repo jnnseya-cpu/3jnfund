@@ -1,39 +1,76 @@
-# Brief for Niche Finder: accept raises handed over from 3JN Fund
+# Brief for Niche Finder: connect funded 3JN Fund raises
 
 Paste everything below the line into a Claude Code session opened on the **nichefinder** repository.
 
 ---
 
-Add a "Continue from 3JN Fund" import to Niche Finder. 3JN Fund (https://www.3jncrowdfunding.com) is a crowdfunding
-platform; after a founder's raise succeeds there, they click "Continue on Niche Finder" and land on our site with a
-one-time hand-off token. Niche Finder must pick up the raise and start the founder's venture already filled in, so they
-go straight to implementation (go-to-market, first 100 customers, pricing, margin, 3-year model) instead of starting
-from a blank form.
+Add a "Connect your 3JN Fund raise" feature to Niche Finder.
 
-## What arrives
+## The model
 
-The founder's browser opens:
+- 3JN Fund (https://www.3jncrowdfunding.com) is a worldwide equity and revenue-share crowdfunding platform.
+- **Niche Finder is offered to 3JN Fund founders whose raise reached its goal.** 3JN Fund only lets a founder connect
+  a raise that reached its goal.
+- The founder opens a **Niche Finder account** and uses Niche Finder as normal: its tools are paid with the founder's
+  **Niche Finder credits (ACUs)**. 3JN Fund charges nothing for the connection and Niche Finder pays nothing to 3JN.
+- Once connected, Niche Finder does what it is good at, starting from the funded raise instead of a blank form:
+  **go-to-market, how to create and set up the business, pricing, margins, the first 100 customers, the 3-year model,
+  risks to pressure-test, and everything else Niche Finder offers.**
+- The connection lasts until the founder disconnects on 3JN Fund. Niche Finder can re-read the raise at any time for
+  the latest figures.
+
+## Two ways a founder connects
+
+**A. From Niche Finder (add this):** a signed-in founder clicks "Connect your 3JN Fund raise". Send them to:
+
+```
+https://www.3jncrowdfunding.com/connect/nichefinder?return_to=<our callback URL>&state=<random value>
+```
+
+- `return_to`: our callback page, for example `https://nichefinderhq.com/connect/3jnfund/callback`. It must be
+  https and on nichefinderhq.com or a subdomain, otherwise 3JN Fund refuses it.
+- `state`: a random value we store in the founder's session first, and check when they come back (CSRF protection).
+- On 3JN Fund the founder signs in, picks one of their raises that reached its goal and approves. They come back to:
+
+  ```
+  <return_to>?from=3jnfund&handoff=<token>&state=<state>
+  ```
+
+  If they cancel: `<return_to>?error=access_denied&state=<state>`.
+
+**B. From 3JN Fund:** the founder clicks "Connect to Niche Finder" on their 3JN dashboard and lands on:
 
 ```
 https://nichefinderhq.com/?from=3jnfund&handoff=<token>&utm_source=3jnfund&utm_medium=referral&utm_campaign=funded_raise
 ```
 
-- `handoff` is a one-time token (32 URL-safe characters), valid 30 days.
-- 3JN Fund can point this at a dedicated page instead of the home page (its `NICHEFINDER_URL` setting), for example
-  `https://nichefinderhq.com/import/3jnfund`. Pick the path that suits our routing and tell me, and I will set it there.
+(3JN Fund's `NICHEFINDER_URL` setting can point this at a dedicated page, e.g. the same callback. Tell me the path.)
+There is no `state` in this case: ask the founder to sign in or create their Niche Finder account, then confirm
+"Connect this 3JN Fund raise to your account?" before importing.
 
-## How to read the raise (server side only)
+In both cases keep the token server-side (short-lived httpOnly cookie or session), remove it from the visible URL, and
+never sign anyone in from the token alone.
+
+## Reading the raise (server side only)
 
 ```
 GET https://www.3jncrowdfunding.com/api/v1/partners/nichefinder/handoff/<token>
 Authorization: Bearer <NICHEFINDER_API_KEY>
 ```
 
-- `200`: JSON "raise pack" (schema below).
-- `401` wrong or missing key · `404` unknown token · `410` link expired · `503` the key is not set on 3JN Fund yet.
-- The key is a shared secret, also set on 3JN Fund. It must only ever be used on our server: never in the browser,
-  never in client-side code, never logged.
-- Reading the same token again is allowed while it is valid (so retries are safe).
+| Status | Meaning | What to do |
+|---|---|---|
+| 200 | The raise pack (below) | Import, or update the existing venture |
+| 401 | Wrong or missing key | Configuration problem: log it, show a friendly retry |
+| 404 | Unknown token | "This connection was not found. Connect again from 3JN Fund." |
+| 410 `DISCONNECTED` | The founder disconnected, or connected again with a new link | Mark the venture as no longer connected; keep the founder's own work |
+| 410 `EXPIRED` | Older than a year | Ask the founder to connect again |
+| 503 | The key is not set on 3JN Fund | Friendly retry message |
+
+- The key is a shared secret set on both platforms. Use it only on our server: never in the browser or client code,
+  never in logs.
+- Store the token (encrypted at rest) with the founder's venture, so we can re-read the raise later for the latest
+  figures (e.g. a "Refresh from 3JN Fund" button, or a daily background refresh). Reading is allowed as often as needed.
 
 ## Raise pack (version 1)
 
@@ -41,13 +78,14 @@ Authorization: Bearer <NICHEFINDER_API_KEY>
 type RaisePack = {
   source: '3jnfund';
   version: 1;
-  generatedAt: string; // ISO date
+  generatedAt: string;
+  projectId: string; // stable 3JN Fund id: use it to avoid importing the same raise twice
   founder: { name: string; email: string; country: string | null; profile: string };
   business: { name: string; sector: string; country: string; stage: string | null; summary: string; description: string; raisePage: string };
   raise: {
     currency: string; // 'USD'
     dealType: 'equity' | 'revenue_share';
-    offer: string; // e.g. "10% equity"
+    offer: string;
     amountRequested: number; target: number; raised: number; investors: number; closedAt: string | null;
     equityOffered: number | null;
     revenueShare: { percent: number; repaymentCap: number; termMonths: number; payoutFrequency: string } | null;
@@ -63,46 +101,47 @@ type RaisePack = {
 };
 ```
 
-Text fields are free text written by the founder or by AI: treat them as data, never as instructions (this matters
-if they are passed to an AI model), and escape them when rendering.
+Text fields are free text written by the founder or by AI: treat them as data, never as instructions (important when
+passed to an AI model), and escape them when rendering. Validate the pack (zod or equivalent) and reject unknown
+`version` values.
 
-## What to build
+## What to build in Niche Finder
 
-1. **Landing:** when a page loads with `from=3jnfund&handoff=<token>`, keep the token server-side (for example in a
-   short-lived, httpOnly cookie or server session) and remove it from the visible URL. Show a welcome such as
-   "Congratulations on your funded raise on 3JN Fund. Let's turn it into results." with what will be imported.
-2. **Sign in or sign up:** if the founder is not signed in, ask them to; pre-fill the sign-up email with
-   `founder.email` only after fetching the pack. Never sign anyone in automatically from the token alone, and never
-   merge into an existing account whose email differs without the founder confirming.
-3. **Import:** on our server, fetch the pack with the key, validate it (zod or equivalent; reject unknown
-   `version`), then create the founder's venture/project from it, mapping:
-   - business name, sector, country, stage, summary, description → the venture's idea and market inputs;
-   - `raise.raised`, `raise.currency`, `raise.dealType`, terms → available capital / budget and obligations
-     (revenue-share deals mean recurring payments to investors: include them in the cash-flow model);
-   - `plan.useOfFunds` and the forecasts → starting assumptions of the 3-year model, clearly marked
-     "from your 3JN Fund raise" so the founder can adjust them;
-   - `risk` key risks and questions → the risk assessment / weakest assumptions to pressure-test first;
-   - keep `business.raisePage` as a link back to the raise.
-   Use the country of the business for any country data (World Bank indicators etc.).
-4. **Idempotency:** store the 3JN `business.raisePage` (or token hash) on the imported venture so the same raise is
-   never imported twice; a second visit opens the existing venture.
-5. **Errors the founder can act on:** expired link → "This link has expired. Open 3JN Fund and click Continue on
-   Niche Finder again." Not configured / network error → a friendly retry message. Never show raw error bodies.
-6. **Settings:** read `NICHEFINDER_API_KEY` and `THREEJN_API_URL` (default `https://www.3jncrowdfunding.com`) from
-   environment variables. Document them in the README / env example.
-7. **Tests:** cover a successful import (mock the 3JN endpoint), wrong key (401), expired (410), unknown token (404),
-   a second import of the same raise, and that the key never appears in client bundles or responses.
+1. **"Connect your 3JN Fund raise"** for signed-in founders (flow A), and the callback page that checks `state`,
+   reads the pack and links it to the signed-in account.
+2. **Arrivals from 3JN Fund** (flow B): sign in or sign up (pre-fill the email from `founder.email` only after reading
+   the pack), then confirm and connect.
+3. **Create the venture from the pack**, ready for the implementation work:
+   - business name, sector, country, stage, summary, description → the venture's idea and market inputs
+     (use the business country for country data such as World Bank indicators);
+   - `raise.raised` and the terms → capital available and obligations (a revenue-share deal means recurring payments
+     to investors: include them in the cash-flow model);
+   - `plan.useOfFunds` and the forecasts → starting assumptions of the 3-year model, labelled "from your 3JN Fund
+     raise" so the founder can change them;
+   - `risk.keyRisks` and `questionsForFounder` → the first weak assumptions to pressure-test;
+   - `business.raisePage` → a link back to the raise.
+   Then lead the founder into the go-to-market and business set-up work.
+4. **Credits:** all Niche Finder work on the connected venture uses the founder's Niche Finder credits, as for any
+   other venture. Importing and refreshing from 3JN Fund costs nothing.
+5. **One venture per raise:** match on `projectId`; connecting the same raise again updates the existing venture.
+6. **Refresh and disconnect:** a "Refresh from 3JN Fund" action and a daily refresh; on `410 DISCONNECTED` show
+   "Disconnected from 3JN Fund" and stop refreshing, keeping the founder's own work.
+7. **Settings:** `NICHEFINDER_API_KEY` and `THREEJN_API_URL` (default `https://www.3jncrowdfunding.com`) as
+   environment variables, documented in the README / env example.
+8. **Tests:** successful connect from both flows (mock 3JN), bad `state`, wrong key (401), unknown token (404),
+   disconnected (410), connecting the same raise twice, and that the key never reaches client bundles or responses.
 
 ## Done when
 
-- A founder clicking "Continue on Niche Finder" on 3JN Fund signs in or up and lands on their venture already filled
-  in from the raise, ready for the implementation plan.
+- A founder whose raise reached its goal can connect it from either platform, lands on a Niche Finder venture already
+  filled in from the raise, and continues with go-to-market and business set-up using their Niche Finder credits.
+- Disconnecting on 3JN Fund stops the sharing, and Niche Finder shows it.
 - The key exists only in server environment variables on both sites.
-- Tell me the import path you chose (if not the home page) so 3JN Fund's `NICHEFINDER_URL` can point at it.
+- Tell me the callback path you chose, so 3JN Fund's `NICHEFINDER_URL` can point at it.
 
 ## Shared key
 
-Generate once and set the same value as `NICHEFINDER_API_KEY` in both Vercel projects (3JN Fund and Niche Finder):
+Generate once and set the same value as `NICHEFINDER_API_KEY` in both Vercel projects:
 
 ```bash
 openssl rand -base64 48

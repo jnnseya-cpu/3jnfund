@@ -58,4 +58,49 @@ describe('Niche Finder hand-off after a successful raise', () => {
     expect((await read(KEY)).status).toBe(410);
     expect((await new Client().get(`/api/v1/partners/nichefinder/handoff/not-a-real-token-value-xx`)).status).toBe(401);
   });
+
+  it('connects from Niche Finder, shows the connection, and stops sharing when the founder disconnects', async () => {
+    const { owner, id } = await fundedRaise();
+    // No raise has reached its goal yet: nothing to connect.
+    expect((await owner.c.get('/api/v1/partners/nichefinder/handoff')).data.raises).toEqual([]);
+    await sql(`update projects set status = 'FUNDED', outcome = 'SUCCESS', raised_amount = 42000 where id = $1`, [id]);
+
+    // Niche Finder's return address is checked: only its own https site.
+    const good = 'https://app.nichefinderhq.com/connect/3jnfund/callback';
+    const check = await owner.c.get(`/api/v1/partners/nichefinder/handoff?returnTo=${encodeURIComponent(good)}`);
+    expect(check.data.returnToValid).toBe(true);
+    expect(check.data.raises).toMatchObject([{ projectId: id, connected: false }]);
+    for (const bad of ['https://evil.example.com/cb', 'http://nichefinderhq.com/cb', 'https://nichefinderhq.com.evil.io/cb', 'javascript:alert(1)']) {
+      expect((await owner.c.post('/api/v1/partners/nichefinder/handoff', { projectId: id, returnTo: bad, state: 'x' })).status).toBe(400);
+    }
+
+    // Started from Niche Finder: the founder goes back there with the token and Niche Finder's state.
+    const first = await owner.c.post('/api/v1/partners/nichefinder/handoff', { projectId: id, returnTo: good, state: 'nf-state-123' });
+    expect(first.status).toBe(200);
+    const back = new URL(first.data.url);
+    expect(`${back.origin}${back.pathname}`).toBe(good);
+    expect(back.searchParams.get('state')).toBe('nf-state-123');
+    const token1 = back.searchParams.get('handoff')!;
+    const read = (token: string) => fetch(`${BASE}/api/v1/partners/nichefinder/handoff/${token}`, { headers: { Authorization: `Bearer ${KEY}` } });
+    expect((await read(token1)).status).toBe(200);
+    // Later reads get the latest data (a connection, not a one-off copy).
+    expect((await read(token1)).status).toBe(200);
+    const status = (await owner.c.get('/api/v1/partners/nichefinder/handoff')).data.raises[0];
+    expect(status).toMatchObject({ connected: true, linkedByNicheFinder: true });
+    expect(status.lastSyncedAt).toBeTruthy();
+
+    // Connecting again replaces the old link.
+    const second = await owner.c.post('/api/v1/partners/nichefinder/handoff', { projectId: id });
+    const token2 = new URL(second.data.url).searchParams.get('handoff')!;
+    expect((await read(token1)).status).toBe(410);
+    expect((await read(token2)).status).toBe(200);
+
+    // Disconnect: Niche Finder can no longer read the raise.
+    const off = await owner.c.req('DELETE', `/api/v1/partners/nichefinder/handoff?projectId=${id}`);
+    expect(off.data.disconnected).toBe(1);
+    const gone = await read(token2);
+    expect(gone.status).toBe(410);
+    expect((await gone.json()).code).toBe('DISCONNECTED');
+    expect((await owner.c.get('/api/v1/partners/nichefinder/handoff')).data.raises[0].connected).toBe(false);
+  });
 });

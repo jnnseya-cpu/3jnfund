@@ -45,41 +45,102 @@ function Step({ done, label, href, cta }: { done: boolean; label: string; href: 
   );
 }
 
+/** Niche Finder's site, where the founder opens their account. */
+const NICHEFINDER = 'https://nichefinderhq.com';
+type Connection = { projectId: string; connected: boolean; linkedByNicheFinder: boolean; lastSyncedAt: string | null };
+
 /**
- * After a successful raise: continue on Niche Finder (nichefinderhq.com), which turns the funded plan into action.
- * The founder chooses to carry the raise over; we open Niche Finder with a one-time link it can read the raise from.
+ * After a raise reaches its goal, Niche Finder (nichefinderhq.com) takes over: go-to-market, setting up and running
+ * the business. The founder opens a Niche Finder account (its tools use Niche Finder's own credits) and connects
+ * this raise, from here or from Niche Finder. They can disconnect at any time.
  */
 function NextStepsNicheFinder({ r }: { r: Raise }) {
-  const { t } = useI18n();
-  const [busy, setBusy] = useState(false);
+  const { t, lang } = useI18n();
+  const [conn, setConn] = useState<Connection | null>(null);
+  const [busy, setBusy] = useState<'connect' | 'disconnect' | null>(null);
   const [error, setError] = useState<string | null>(null);
-  async function go() {
-    setBusy(true);
+
+  const load = () =>
+    apiRequest<{ raises: Connection[] }>('/partners/nichefinder/handoff')
+      .then((d) => setConn(d.raises.find((x) => x.projectId === r.id) ?? null))
+      .catch(() => undefined);
+  useEffect(() => {
+    void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [r.id]);
+
+  async function connect() {
+    setBusy('connect');
     setError(null);
-    // Opened straight away so the browser does not block it; pointed at the link once it is ready.
+    // Opened straight away so the browser does not block it; pointed at Niche Finder once the link is ready.
     const win = window.open('about:blank', '_blank');
     try {
       const { url } = await apiRequest<{ url: string }>('/partners/nichefinder/handoff', { method: 'POST', body: { projectId: r.id } });
       if (win) win.location.href = url;
       else window.location.href = url;
+      void load();
     } catch (e) {
       win?.close();
       setError(e instanceof Error ? t(e.message) : t('Please try again.'));
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   }
+
+  async function disconnect() {
+    if (!window.confirm(t('Disconnect this raise from Niche Finder? Niche Finder will no longer be able to read it.'))) return;
+    setBusy('disconnect');
+    setError(null);
+    try {
+      await apiRequest(`/partners/nichefinder/handoff?projectId=${r.id}`, { method: 'DELETE' });
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? t(e.message) : t('Please try again.'));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const connected = conn?.connected;
   return (
     <div className="mt-4 rounded-2xl border border-[#d9c99f]/30 bg-[#d9c99f]/[0.06] p-5">
-      <p className="flex items-center gap-2 font-bold"><Rocket size={16} className="text-[#d9c99f]" /> {t('Next: turn your raise into results')}</p>
-      <p className="mt-2 text-sm text-[hsl(var(--lux-text)/0.85)]">
-        {t('Niche Finder helps you put the funded plan into action: who to win first, what to charge, where the margin is and how to reach your first 100 customers, with every figure grounded in your country\'s data.')}
+      <p className="flex flex-wrap items-center gap-2 font-bold">
+        <Rocket size={16} className="text-[#d9c99f]" /> {t('Next: turn your raise into results')}
+        {connected && <span className="rounded-full bg-[#0aac23]/20 px-2.5 py-0.5 text-xs font-bold text-[#53c556]">{t('Connected to Niche Finder')}</span>}
       </p>
-      <p className="mt-2 text-xs text-[hsl(var(--lux-muted))]">{t('Carrying your raise over shares your business details, plan, forecasts, terms, results and risk assessment, with your name and email, with Niche Finder.')}</p>
+      <p className="mt-2 text-sm text-[hsl(var(--lux-text)/0.85)]">
+        {t('You reached your goal, so you can now use Niche Finder: go-to-market, setting up and running your business, pricing, margins and your first 100 customers, with every figure grounded in your country\'s data.')}
+      </p>
+      {connected ? (
+        <p className="mt-2 text-xs text-[hsl(var(--lux-muted))]">
+          {conn?.lastSyncedAt
+            ? t('Niche Finder last read this raise on {date}.', { date: new Date(conn.lastSyncedAt).toLocaleDateString(localeOf(lang), { day: 'numeric', month: 'long', year: 'numeric' }) })
+            : t('Connected. Finish setting up on Niche Finder; it reads this raise from there.')}
+        </p>
+      ) : (
+        <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm text-[hsl(var(--lux-text)/0.85)]">
+          <li>
+            {t('Open your Niche Finder account (its tools use Niche Finder credits).')}{' '}
+            <a href={`${NICHEFINDER}/?utm_source=3jnfund&utm_medium=referral&utm_campaign=funded_raise`} target="_blank" rel="noopener" className="font-semibold text-[#d9c99f] underline">nichefinderhq.com</a>
+          </li>
+          <li>{t('Connect this raise, here or from your Niche Finder account.')}</li>
+        </ol>
+      )}
+      <p className="mt-2 text-xs text-[hsl(var(--lux-muted))]">{t('Connecting shares your business details, plan, forecasts, terms, results and risk assessment, with your name and email, with Niche Finder. You can disconnect at any time.')}</p>
       <div className="mt-4 flex flex-wrap gap-2">
-        <button type="button" onClick={go} disabled={busy} className="btn-gold !h-10 !px-4 !text-sm disabled:opacity-50">
-          {busy ? <Loader2 size={14} className="animate-spin" /> : <ExternalLink size={14} />} {t('Continue on Niche Finder')}
-        </button>
+        {connected ? (
+          // Already connected: just open Niche Finder (a new link would cut off the one it keeps).
+          <a href={NICHEFINDER} target="_blank" rel="noopener" className="btn-gold !h-10 !px-4 !text-sm"><ExternalLink size={14} /> {t('Open Niche Finder')}</a>
+        ) : (
+          <button type="button" onClick={connect} disabled={!!busy} className="btn-gold !h-10 !px-4 !text-sm disabled:opacity-50">
+            {busy === 'connect' ? <Loader2 size={14} className="animate-spin" /> : <ExternalLink size={14} />} {t('Connect to Niche Finder')}
+          </button>
+        )}
+        {connected && (
+          <button type="button" onClick={disconnect} disabled={!!busy} className="btn-ghost !h-10 !px-4 !text-sm disabled:opacity-50">
+            {busy === 'disconnect' ? <Loader2 size={14} className="animate-spin" /> : null} {t('Disconnect')}
+          </button>
+        )}
         <a href={`/api/v1/partners/nichefinder/pack?projectId=${r.id}`} className="btn-ghost !h-10 !px-4 !text-sm"><Download size={14} /> {t('Download your raise pack')}</a>
       </div>
       {error && <p role="alert" className="mt-2 text-sm text-[#ff8a8a]">{error}</p>}

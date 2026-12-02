@@ -141,6 +141,13 @@
       "when": 1796238843823,
       "tag": "0019_partner_handoffs",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796239593323,
+      "tag": "0020_partner_connections",
+      "breakpoints": true
     }
   ]
 }
