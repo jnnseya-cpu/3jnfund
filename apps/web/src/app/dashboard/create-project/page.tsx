@@ -44,7 +44,7 @@ import { useAutosave } from '@/hooks/use-autosave';
 import { formatCurrency, calculateProjectFundingNode, cn } from '@/lib/utils';
 import { CAMPAIGN_RULES, EQUITY_RULES, ROYALTY_RULES, PAYOUT_BASES, PAYOUT_FREQUENCIES, clampCampaignDays, offerSummary, periodWord, termsProblem } from '@3jn/shared/deal-terms';
 import { DEAL_TYPES } from '@3jn/shared/project-options';
-import { createProject } from '@/lib/api-frontend-services';
+import { createProject, runAiFeature } from '@/lib/api-frontend-services';
 import { useI18n, useT } from '@/lib/i18n';
 import { localeOf } from '@3jn/shared/i18n';
 import { PersistenceEngine } from '@/lib/persistence/autosave';
@@ -62,7 +62,7 @@ const projectSchema = z.object({
   location: z.string().min(2, 'Choose a country.'),
   founderName: z.string().min(2, "Enter the founder's name."),
   founderProfile: z.string().min(50, 'Tell investors a little more about the founder (at least 50 characters).'),
-  shortSummary: z.string().min(20).max(200),
+  shortSummary: z.string().min(20).max(300),
   fullDescription: z.string().min(100),
   fundingRequestAmount: z.coerce.number().min(10),
   campaignDurationDays: z.coerce.number().int().min(CAMPAIGN_RULES.minDays, 'A raise must stay open for at least 1 month (30 days).').max(CAMPAIGN_RULES.maxDays, 'A raise can stay open for at most 3 months (90 days).'),
@@ -98,6 +98,64 @@ const projectSchema = z.object({
 
 type ProjectFormValues = z.infer<typeof projectSchema>;
 
+const FORM_DEFAULTS: ProjectFormValues = {
+    title: '', category: '', location: '', founderName: '', founderProfile: '', shortSummary: '', fullDescription: '',
+    fundingRequestAmount: 1000, campaignDurationDays: 30, minimumFundingThreshold: 80, useOfFunds: '',
+    fundingType: 'Equity', equityOffered: 10, profitShareOffered: 5, royaltyRepaymentCap: 1.5, royaltyTermMonths: 60, royaltyPayoutFrequency: 'QUARTERLY', royaltyPayoutBasis: 'NET_COLLECTED_REVENUE', royaltyCommencementMonths: 0, royaltyGraceDays: 30, minimumInvestmentAmount: 10, maximumInvestmentAmount: 1000,
+    revenueForecast: '', expenseForecast: '', profitForecast: '', cashFlowForecast: '', breakEvenAnalysis: '', investorReturnSimulation: '',
+    campaignHeadline: '', campaignShortPitch: '', campaignFullPitch: '', investorFaq: '', campaignRiskNote: '',
+    founderDeclaration: false, riskDisclosureAccepted: false, termsAccepted: false,
+};
+
+/** Credits the raise autopilot costs (RAISE_AUTOPILOT in the AI gateway). */
+const AUTOPILOT_ACU = 150;
+/** Step 1 fields the autopilot needs before it can draft the rest. */
+const BASIC_FIELDS = ['title', 'category', 'location', 'founderName', 'founderProfile', 'shortSummary'] as const;
+/** Fields of steps 2 to 5 that the autopilot drafts. Declarations and submission stay with the founder. */
+const AUTOPILOT_FIELDS = [
+    'fullDescription', 'fundingRequestAmount', 'campaignDurationDays', 'minimumFundingThreshold', 'useOfFunds',
+    'fundingType', 'equityOffered', 'profitShareOffered', 'royaltyRepaymentCap', 'royaltyTermMonths', 'royaltyPayoutFrequency',
+    'royaltyPayoutBasis', 'royaltyCommencementMonths', 'royaltyGraceDays', 'minimumInvestmentAmount', 'maximumInvestmentAmount',
+    'revenueForecast', 'expenseForecast', 'profitForecast', 'cashFlowForecast', 'breakEvenAnalysis', 'investorReturnSimulation',
+    'campaignHeadline', 'campaignShortPitch', 'campaignFullPitch', 'investorFaq', 'campaignRiskNote',
+] as const satisfies readonly (keyof ProjectFormValues)[];
+
+/** A field the founder has not filled in yet: empty, or still the form's default. */
+const untouched = (form: { getValues: (k: keyof ProjectFormValues) => unknown }, k: keyof ProjectFormValues) => {
+    const v = form.getValues(k);
+    return v === undefined || v === null || v === '' || v === FORM_DEFAULTS[k] || (typeof FORM_DEFAULTS[k] === 'number' && Number(v) === FORM_DEFAULTS[k]);
+};
+
+/**
+ * Once step 1 is written, the AI drafts steps 2 to 5. Only fields the founder has not filled in are
+ * replaced, so their own figures and texts are kept.
+ */
+async function runAutopilot(form: any) {
+    const v = form.getValues() as ProjectFormValues;
+    // A deal type the founder clicked counts as chosen, even when it is the default (Equity).
+    const ownType = form.getFieldState('fundingType').isDirty || !untouched(form, 'fundingType');
+    const ownAmount = !untouched(form, 'fundingRequestAmount');
+    const draft = await runAiFeature<Partial<ProjectFormValues>>('RAISE_AUTOPILOT', {
+        title: v.title,
+        category: v.category,
+        location: v.location,
+        shortSummary: v.shortSummary.trim(),
+        founderName: v.founderName || undefined,
+        founderProfile: v.founderProfile || undefined,
+        ...(ownType ? { fundingType: v.fundingType } : {}),
+        ...(ownAmount ? { fundingRequestAmount: Number(v.fundingRequestAmount) } : {}),
+    });
+    let filled = 0;
+    for (const k of AUTOPILOT_FIELDS) {
+        const value = draft[k];
+        if (value === undefined || value === null || value === '') continue;
+        if (!untouched(form, k) || (k === 'fundingType' && ownType)) continue;
+        form.setValue(k, value, { shouldDirty: true });
+        filled++;
+    }
+    return filled;
+}
+
 const DRAFT_COLLECTION = 'projectDrafts';
 const DRAFT_DOC = 'latest_deployment_node';
 /** Remembers, for this browser session, that the founder chose to fill in the raise themselves. */
@@ -132,7 +190,7 @@ function raiseFromPlan(j: FounderJourney | null): Partial<ProjectFormValues> {
         title: b.title || j.idea?.name,
         category: oneOf(b.sector, projectCategories),
         location: oneOf(b.location, countries),
-        shortSummary: cutText(pitch?.shortPitch || b.description || j.idea?.summary, 200) || undefined,
+        shortSummary: cutText(pitch?.shortPitch || b.description || j.idea?.summary, 300) || undefined,
         fullDescription: pitch?.fullPitch || b.description,
         fundingRequestAmount: terms?.targetAmount ?? b.targetAmount,
         fundingType: terms?.fundingType ?? b.fundingType,
@@ -170,6 +228,7 @@ function StartChooser({ onManual }: { onManual: () => void }) {
             <CardContent className="grid gap-6 p-8 md:grid-cols-2">
                 <div className="flex flex-col gap-4 rounded-2xl border-2 p-6">
                     <p className="flex items-center gap-2 text-lg font-bold"><PenLine className="h-5 w-5 text-primary" /> {t('I already have my business')}</p>
+                    <p className="text-sm text-muted-foreground">{t('Write the basics and a short summary; the AI can then draft the rest for you to check.')}</p>
                     <Button type="button" onClick={onManual} className="mt-auto h-12 font-bold text-xs">{t('Fill in the raise yourself')} <ArrowRight className="ml-2 h-4 w-4" /></Button>
                 </div>
                 <div className="flex flex-col gap-4 rounded-2xl border-2 p-6">
@@ -188,9 +247,29 @@ function StartChooser({ onManual }: { onManual: () => void }) {
     );
 }
 
-function StepBasic({ form }: { form: any }) {
+function StepBasic({ form, onAutopilot }: { form: any; onAutopilot: (filled: number) => void }) {
     const { nextStep } = useStepper();
     const t = useT();
+    const { refreshUser } = useAuth();
+    const { toast } = useToast();
+    const [drafting, setDrafting] = useState(false);
+    const summary = String(useWatch({ control: form.control, name: 'shortSummary' }) ?? '');
+
+    const autopilot = async () => {
+        if (!(await form.trigger(BASIC_FIELDS))) return;
+        setDrafting(true);
+        try {
+            const filled = await runAutopilot(form);
+            onAutopilot(filled);
+            nextStep();
+        } catch (e: any) {
+            toast({ variant: 'destructive', title: t('The AI could not draft your raise'), description: t(e?.message || 'Please try again.') });
+        } finally {
+            setDrafting(false);
+            refreshUser().catch(() => undefined);
+        }
+    };
+
     return (
         <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2">
             <div className="grid md:grid-cols-2 gap-8">
@@ -213,9 +292,22 @@ function StepBasic({ form }: { form: any }) {
                 <FormItem><FormLabel className="text-xs font-bold">{t('Founder profile')}</FormLabel><FormControl><Textarea rows={4} {...field} className="border-2" /></FormControl><FormMessage /></FormItem>
             )} />
             <FormField control={form.control} name="shortSummary" render={({ field }) => (
-                <FormItem><FormLabel className="text-xs font-bold">{t('Short summary (up to 200 characters)')}</FormLabel><FormControl><Textarea {...field} className="border-2" /></FormControl><FormMessage /></FormItem>
+                <FormItem><FormLabel className="text-xs font-bold">{t('Short summary (up to 300 characters)')}</FormLabel><FormControl><Textarea maxLength={300} {...field} className="border-2" /></FormControl><p className="text-xs text-muted-foreground tnum">{summary.length}/300</p><FormMessage /></FormItem>
             )} />
-            <div className="flex justify-end"><Button onClick={nextStep} className="h-12 px-8 font-bold text-xs">{t('Continue')} <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
+            {summary.trim().length >= 20 ? (
+                <div className="space-y-3 rounded-2xl border-2 border-primary/20 p-6">
+                    <p className="flex items-center gap-2 text-sm font-bold"><Bot className="h-4 w-4 text-primary" /> {t('Let the AI do the rest')}</p>
+                    <p className="text-xs text-muted-foreground">{t('From what you wrote, the AI drafts the funding, offer terms, financials and pitch, within the platform rules. You check and change anything before you sign the declarations and submit.')}</p>
+                    <div className="flex flex-wrap items-center justify-end gap-4">
+                        <button type="button" onClick={nextStep} disabled={drafting} className="text-xs font-bold text-muted-foreground underline-offset-4 hover:underline">{t('I will fill it in myself')}</button>
+                        <Button type="button" onClick={autopilot} disabled={drafting} className="h-12 px-8 font-bold text-xs">
+                            {drafting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> {t('The AI is drafting your raise… this takes about a minute')}</> : <>{t('Continue: the AI fills in the rest ({n} credits)', { n: AUTOPILOT_ACU })} <ArrowRight className="ml-2 h-4 w-4"/></>}
+                        </Button>
+                    </div>
+                </div>
+            ) : (
+                <div className="flex justify-end"><Button onClick={nextStep} className="h-12 px-8 font-bold text-xs">{t('Continue')} <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
+            )}
         </div>
     );
 }
@@ -538,14 +630,7 @@ function StepFinal({ form }: { form: any }) {
 export default function CreateProjectPage() {
   const form = useForm<ProjectFormValues>({
     resolver: zodResolver(projectSchema),
-    defaultValues: { 
-        title: '', category: '', location: '', founderName: '', founderProfile: '', shortSummary: '', fullDescription: '',
-        fundingRequestAmount: 1000, campaignDurationDays: 30, minimumFundingThreshold: 80, useOfFunds: '',
-        fundingType: 'Equity', equityOffered: 10, profitShareOffered: 5, royaltyRepaymentCap: 1.5, royaltyTermMonths: 60, royaltyPayoutFrequency: 'QUARTERLY', royaltyPayoutBasis: 'NET_COLLECTED_REVENUE', royaltyCommencementMonths: 0, royaltyGraceDays: 30, minimumInvestmentAmount: 10, maximumInvestmentAmount: 1000,
-        revenueForecast: '', expenseForecast: '', profitForecast: '', cashFlowForecast: '', breakEvenAnalysis: '', investorReturnSimulation: '',
-        campaignHeadline: '', campaignShortPitch: '', campaignFullPitch: '', investorFaq: '', campaignRiskNote: '',
-        founderDeclaration: false, riskDisclosureAccepted: false, termsAccepted: false
-    },
+    defaultValues: FORM_DEFAULTS,
   });
 
   const t = useT();
@@ -564,6 +649,7 @@ export default function CreateProjectPage() {
   const [draft, setDraft] = useState<Partial<ProjectFormValues> | null | undefined>(undefined);
   const [filledFromPlan, setFilledFromPlan] = useState(false);
   const [showChooser, setShowChooser] = useState(false);
+  const [autopiloted, setAutopiloted] = useState<number | null>(null);
   const prefilled = useRef(false);
 
   useEffect(() => {
@@ -633,11 +719,21 @@ export default function CreateProjectPage() {
           <AlertDescription className="text-xs font-bold">{t('Filled in from your plan — check everything before you submit.')}</AlertDescription>
         </Alert>
       )}
+      {autopiloted !== null && (
+        <Alert className="border-primary/20" role="status">
+          <Bot className="h-4 w-4 text-primary" />
+          <AlertDescription className="text-xs font-bold">
+            {autopiloted > 0
+              ? t('The AI drafted {n} fields of your raise. Check each step, change anything you want, then sign the declarations and submit.', { n: autopiloted })
+              : t('Everything was already filled in, so the AI changed nothing.')}
+          </AlertDescription>
+        </Alert>
+      )}
       <Card className="border-primary/5 shadow-2xl bg-card overflow-hidden">
         <CardContent className="p-12">
           <Form {...form}>
             <Stepper initialStep={0} clickable={false}>
-                <StepperItem label={t('About')}><StepBasic form={form} /></StepperItem>
+                <StepperItem label={t('About')}><StepBasic form={form} onAutopilot={setAutopiloted} /></StepperItem>
                 <StepperItem label={t('Funding')}><StepFunding form={form} /></StepperItem>
                 <StepperItem label={t('Offer terms')}><StepTerms form={form} /></StepperItem>
                 <StepperItem label={t('Financials')}><StepFinancials form={form} /></StepperItem>
