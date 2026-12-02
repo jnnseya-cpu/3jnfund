@@ -46,6 +46,7 @@ import { CAMPAIGN_RULES, EQUITY_RULES, ROYALTY_RULES, PAYOUT_BASES, PAYOUT_FREQU
 import { DEAL_TYPES } from '@3jn/shared/project-options';
 import { runAiFeature, updateUserProfile } from '@/lib/api-frontend-services';
 import { apiRequest } from '@/lib/api-client';
+import { ReadinessBadge } from '@/components/readiness';
 import { RiskBadge, RiskPanel } from '@/components/risk';
 import { ProjectVideo } from '@/components/project/video';
 import { useI18n, useT } from '@/lib/i18n';
@@ -890,6 +891,7 @@ function StepFinal({ form }: { form: any }) {
                         <div><p className="text-xs font-bold opacity-40 mb-1">{t('Offer')}</p><p className="text-xl font-bold">{offerSummary({ ...values, type: values.fundingType, fundingTarget: publicTarget })}</p></div>
                         <div><p className="text-xs font-bold opacity-40 mb-1">{t('Duration')}</p><p className="text-xl font-bold">{t('{n} DAYS', { n: values.campaignDurationDays })}</p></div>
                         <div><p className="text-xs font-bold opacity-40 mb-1">{t('Risk')}</p><RiskBadge risk={check.risk} /></div>
+                        <div className="col-span-2 md:col-span-4"><p className="text-xs font-bold opacity-40 mb-1">{t('Readiness')}</p><span className="inline-flex flex-wrap items-center gap-2"><ReadinessBadge /> <span className="text-xs text-muted-foreground">{t('The AI listing reviewer scores readiness when you submit.')}</span></span></div>
                     </div>
                 </CardContent>
             </Card>

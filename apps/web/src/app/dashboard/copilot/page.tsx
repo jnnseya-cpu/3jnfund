@@ -14,6 +14,7 @@ import { frequencyLabel } from '@3jn/shared/deal-terms';
 import { cn } from '@/lib/utils';
 import { useI18n, useT } from '@/lib/i18n';
 import type { ProjectRisk } from '@3jn/shared/types';
+import { ReadinessBadge } from '@/components/readiness';
 import { RiskBadge, RiskPanel } from '@/components/risk';
 import { ProjectVideo } from '@/components/project/video';
 import { SourceList } from '@/components/sources';
@@ -535,6 +536,7 @@ function Review({ s, onChange }: { s: Session; onChange: (s: Session) => void })
             <dl className="tnum mt-3 grid grid-cols-2 gap-3 rounded-xl bg-white/[0.04] p-3 text-sm">
               <div><dt className="text-xs text-[hsl(var(--lux-faint))]">{t('Total to raise')}</dt><dd className="font-extrabold">{formatMoney(s.funding.totalTarget, s.funding.currency)}</dd></div>
               <div><dt className="text-xs text-[hsl(var(--lux-faint))]">{t('Risk level')}</dt><dd className="mt-0.5"><RiskBadge risk={risk} /></dd></div>
+              <div className="col-span-2"><dt className="text-xs text-[hsl(var(--lux-faint))]">{t('Readiness')}</dt><dd className="mt-0.5"><ReadinessBadge score={(s.plan as { readiness?: { score?: number } } | null)?.readiness?.score} /></dd></div>
             </dl>
           )}
           <ul className="mt-3 space-y-3 text-sm">

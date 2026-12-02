@@ -8,6 +8,7 @@ import { DEAL_TYPES, SECTOR_FILTERS, dealTypeLabel } from '@3jn/shared/project-o
 import { frequencyLabel, offerSummary } from '@3jn/shared/deal-terms';
 import { DEAL_COLORS, ProgressBar, ProgressRing, formatMoney } from '@/components/charts';
 import { cn } from '@/lib/utils';
+import { ReadinessBadge } from '@/components/readiness';
 import { RiskBadge, RISK_LEVELS, RISK_META } from '@/components/risk';
 import { useI18n, useT } from '@/lib/i18n';
 import { localeOf } from '@3jn/shared/i18n';
@@ -88,7 +89,7 @@ export function ProjectCard({ project }: { project: Project }) {
           <ArrowUpRight size={18} className="mt-1 shrink-0 text-[hsl(var(--lux-muted))] transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-white" />
         </h3>
         <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-[hsl(var(--lux-muted))]">{project.shortSummary}</p>
-        <div className="mt-3"><RiskBadge risk={project.risk} /></div>
+        <div className="mt-3 flex flex-wrap gap-2"><RiskBadge risk={project.risk} /><ReadinessBadge score={project.aiReadinessScore} /></div>
 
         <div className="mt-auto pt-5">
           <div className="mb-2 flex items-baseline justify-between">

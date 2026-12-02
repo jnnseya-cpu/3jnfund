@@ -7,6 +7,7 @@ import { ArrowRight, Loader2, UserCheck } from 'lucide-react';
 import { apiRequest } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth';
 import { AreaLine, BarList, DEAL_COLORS, Donut, Legend, StatTile, formatMoney } from '@/components/charts';
+import { ReadinessBadge } from '@/components/readiness';
 import { RiskBadge, RISK_META } from '@/components/risk';
 import { ProjectCard } from '@/components/landing/marketplace';
 import { DEAL_TYPES, dealTypeLabel } from '@3jn/shared/project-options';
@@ -21,7 +22,7 @@ type Data = {
   bySector: { key: string; label: string; amount: number }[];
   byRisk: { level: string; amount: number }[];
   timeline: { month: string; cumulative: number }[];
-  holdings: { id: string; projectTitle: string; slug: string; type: string; amount: number; fee: number; equityPct: number; status: string; projectStatus: string; outcome: string | null; fundedPct: number; risk: ProjectRisk | null; date: string }[];
+  holdings: { id: string; projectTitle: string; slug: string; type: string; amount: number; fee: number; equityPct: number; status: string; projectStatus: string; outcome: string | null; fundedPct: number; risk: ProjectRisk | null; readiness?: number; date: string }[];
   suggestions: Project[];
 };
 
@@ -147,7 +148,7 @@ export function InvestorOverview() {
                       <tr key={h.id} className="border-b hairline last:border-0 hover:bg-white/[0.02]">
                         <td className="full px-6 py-3.5"><Link href={`/projects/${h.slug}`} className="font-semibold hover:underline">{h.projectTitle}</Link><p className="text-xs text-[hsl(var(--lux-faint))]">{new Date(h.date).toLocaleDateString(loc, { day: 'numeric', month: 'short', year: 'numeric' })}</p></td>
                         <td data-l={t('Deal')} className="px-3 py-3.5"><span className="inline-flex items-center gap-2"><span className="h-2 w-2 shrink-0 rounded-full" style={{ background: DEAL_COLORS[h.type] }} />{t(DEAL_TYPES.find((x) => x.value === h.type)?.short ?? dealTypeLabel(h.type))}</span></td>
-                        <td data-l={t('Risk')} className="px-3 py-3.5"><RiskBadge risk={h.risk ?? undefined} /></td>
+                        <td data-l={t('Risk')} className="px-3 py-3.5"><span className="flex flex-wrap gap-1.5"><RiskBadge risk={h.risk ?? undefined} /><ReadinessBadge score={h.readiness} /></span></td>
                         <td data-l={t('Invested')} className="tnum px-3 py-3.5 text-right font-semibold">{money(h.amount)}</td>
                         <td data-l={t('Stake')} className="tnum px-3 py-3.5 text-right text-[hsl(var(--lux-muted))]">{h.equityPct ? `${h.equityPct.toFixed(3)}%` : '—'}</td>
                         <td data-l={t('Status')} className="px-6 py-3.5"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${s.cls}`}>{s.text}</span></td>

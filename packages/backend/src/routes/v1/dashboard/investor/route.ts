@@ -88,6 +88,7 @@ export const GET = route(async () => {
       outcome: r.project.outcome,
       fundedPct: r.project.fundingTarget ? Math.round((r.project.raisedAmount / r.project.fundingTarget) * 100) : 0,
       risk: risks.get(r.project.id) ?? null,
+      readiness: r.project.aiReadinessScore,
       date: r.inv.createdAt.toISOString(),
     })),
     suggestions: sugg.map((s) => ({ ...toPublicProject(s.project, s.ownerName), risk: suggRisk.get(s.project.id) })),

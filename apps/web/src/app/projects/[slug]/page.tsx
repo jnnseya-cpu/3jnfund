@@ -13,6 +13,7 @@ import { Concierge } from '@/components/concierge';
 import { InvestPanel } from '@/components/project/invest-panel';
 import { ProjectVideo } from '@/components/project/video';
 import { UseOfFundsChart, ForecastChart, FundingRing } from '@/components/project/project-charts';
+import { ReadinessBadge, ReadinessPanel } from '@/components/readiness';
 import { RiskBadge, RiskPanel } from '@/components/risk';
 import { ProgressBar } from '@/components/charts';
 import { DEAL_COLORS, formatMoney } from '@3jn/shared/format';
@@ -144,6 +145,7 @@ export default async function ProjectPage({ params }: Props) {
             <span className="inline-flex items-center gap-2 rounded-full bg-black/50 px-3 py-1.5 text-sm font-bold backdrop-blur"><span className="h-2 w-2 rounded-full" style={{ background: color }} />{t(dealTypeLabel(project.type))}</span>
             {project.investmentStage && <span className="rounded-full bg-black/50 px-3 py-1.5 text-sm font-bold backdrop-blur">{t(project.investmentStage)}</span>}
             <RiskBadge risk={project.risk} size="md" />
+            <ReadinessBadge score={project.aiReadinessScore} size="md" />
             {project.status === 'FUNDED' && <span className="rounded-full bg-[#0aac23] px-3 py-1.5 text-sm font-extrabold text-white">{t('Fully funded')}</span>}
           </div>
           <h1 className="font-display mt-5 max-w-4xl text-5xl leading-[0.98] sm:text-6xl lg:text-7xl">{project.title}</h1>
@@ -243,6 +245,7 @@ export default async function ProjectPage({ params }: Props) {
 
           <section id="risk" className="scroll-mt-24 space-y-4">
             <RiskPanel risk={project.risk} />
+            <ReadinessPanel score={project.aiReadinessScore} />
             {project.campaignRiskNote && (
               <div className="panel p-6">
                 <h3 className="font-bold">{t("The founder's risk statement")}</h3>

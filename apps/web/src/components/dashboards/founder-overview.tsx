@@ -6,6 +6,7 @@ import { ArrowRight, CheckCircle2, ChevronDown, ChevronUp, Circle, Download, Ext
 import { apiRequest } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth';
 import { AreaLine, DEAL_COLORS, ProgressRing, StatTile, formatMoney } from '@/components/charts';
+import { ReadinessBadge } from '@/components/readiness';
 import { RiskBadge, RiskPanel } from '@/components/risk';
 import { dealTypeLabel } from '@3jn/shared/project-options';
 import type { Project } from '@3jn/shared/types';
@@ -217,6 +218,7 @@ function RaiseCard({ r }: { r: Raise }) {
               <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${s.cls}`}>{t(s.label)}</span>
               <span className="text-xs text-[hsl(var(--lux-muted))]">{t(dealTypeLabel(r.type))} · {r.investmentStage ? t(r.investmentStage) : t('Stage not set')}</span>
               <RiskBadge risk={r.risk} />
+              <ReadinessBadge score={r.aiReview?.readinessScore ?? r.aiReadinessScore} />
             </div>
             <h3 className="font-display mt-3 text-2xl">{r.title}</h3>
           </div>
