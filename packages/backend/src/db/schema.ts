@@ -584,7 +584,7 @@ export const payouts = pgTable(
     grossAmount: bigint('gross_amount', { mode: 'number' }).notNull(),
     successFee: bigint('success_fee', { mode: 'number' }).notNull(),
     netAmount: bigint('net_amount', { mode: 'number' }).notNull(),
-    /** PENDING | WAITING_FOR_ACCOUNT | PAID | FAILED */
+    /** PENDING | WAITING_FOR_SIGNATURE | WAITING_FOR_DOCUMENTS | WAITING_FOR_ACCOUNT | PAID | FAILED */
     status: varchar('status', { length: 24 }).notNull().default('PENDING'),
     transferReference: varchar('transfer_reference', { length: 120 }),
     error: text('error'),
@@ -592,6 +592,83 @@ export const payouts = pgTable(
     ...timestamps,
   },
   (t) => ({ projectIdx: uniqueIndex('payouts_project_idx').on(t.projectId) })
+);
+
+/* -------------------------------------------------------------------------- */
+/* Document requests and agreements                                           */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * A document the platform asks a user for (e.g. a founder's certificate of incorporation).
+ * REQUESTED -> SUBMITTED -> ACCEPTED, or SUBMITTED -> REJECTED -> (resubmitted) SUBMITTED.
+ * Required requests on a raise must be ACCEPTED before the founder is paid.
+ */
+export const documentRequests = pgTable(
+  'document_requests',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    projectId: uuid('project_id').references(() => projects.id, { onDelete: 'cascade' }),
+    kind: varchar('kind', { length: 40 }).notNull(),
+    title: varchar('title', { length: 200 }).notNull(),
+    message: text('message').notNull().default(''),
+    required: boolean('required').notNull().default(true),
+    status: varchar('status', { length: 20 }).notNull().default('REQUESTED'),
+    fileIds: jsonb('file_ids').$type<string[]>().notNull().default([]),
+    responseNote: text('response_note'),
+    reviewNote: text('review_note'),
+    dueAt: timestamp('due_at', { withTimezone: true }),
+    requestedBy: uuid('requested_by').references(() => users.id, { onDelete: 'set null' }),
+    reviewedBy: uuid('reviewed_by').references(() => users.id, { onDelete: 'set null' }),
+    submittedAt: timestamp('submitted_at', { withTimezone: true }),
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+    remindedAt: timestamp('reminded_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => ({
+    userIdx: index('doc_requests_user_idx').on(t.userId),
+    projectIdx: index('doc_requests_project_idx').on(t.projectId),
+    statusIdx: index('doc_requests_status_idx').on(t.status),
+    /** One standard request of each kind per raise. */
+    projectKindIdx: uniqueIndex('doc_requests_project_kind_idx').on(t.projectId, t.kind).where(sql`${t.projectId} is not null and ${t.kind} <> 'OTHER'`),
+  })
+);
+
+/**
+ * A legal agreement generated from an approved template when a raise succeeds:
+ * the founder's issuer agreement and one investor agreement per paid investment.
+ * The text never changes after it is created; contentHash proves it. Signing records
+ * the typed name, time, IP and browser, and seals them with signatureHash.
+ */
+export const agreements = pgTable(
+  'agreements',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /** Natural key so generation is idempotent: issuer:<projectId> or investor:<investmentId>. */
+    key: varchar('key', { length: 80 }).notNull(),
+    kind: varchar('kind', { length: 40 }).notNull(),
+    projectId: uuid('project_id').notNull().references(() => projects.id, { onDelete: 'restrict' }),
+    investmentId: uuid('investment_id').references(() => investments.id, { onDelete: 'restrict' }),
+    partyId: uuid('party_id').notNull().references(() => users.id, { onDelete: 'restrict' }),
+    title: varchar('title', { length: 200 }).notNull(),
+    templateVersion: varchar('template_version', { length: 20 }).notNull(),
+    bodyHtml: text('body_html').notNull(),
+    contentHash: varchar('content_hash', { length: 64 }).notNull(),
+    /** PENDING_SIGNATURE | SIGNED | VOID */
+    status: varchar('status', { length: 20 }).notNull().default('PENDING_SIGNATURE'),
+    signerName: varchar('signer_name', { length: 200 }),
+    signedAt: timestamp('signed_at', { withTimezone: true }),
+    signerIp: varchar('signer_ip', { length: 64 }),
+    signerUserAgent: varchar('signer_user_agent', { length: 300 }),
+    signatureHash: varchar('signature_hash', { length: 64 }),
+    remindedAt: timestamp('reminded_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => ({
+    keyIdx: uniqueIndex('agreements_key_idx').on(t.key),
+    projectIdx: index('agreements_project_idx').on(t.projectId),
+    partyIdx: index('agreements_party_idx').on(t.partyId),
+  })
 );
 
 /* -------------------------------------------------------------------------- */

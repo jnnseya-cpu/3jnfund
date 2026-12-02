@@ -5,8 +5,8 @@ import { getStripe, isStripeConfigured } from '@3jn/backend/stripe';
 import { audit } from './audit';
 import { emit, emitToStaff } from './comms';
 import { isMobileProvider, refund as refundMobile } from './mobile-money';
-import { SUCCESS_FEE_RATE } from './projects';
 import { royaltyActivation } from './royalty';
+import { createRaiseAgreements, payoutBlockers } from './documents';
 
 /**
  * Automated funding lifecycle (run from the scheduled cron endpoint):
@@ -23,10 +23,8 @@ import { royaltyActivation } from './royalty';
  *  - Investors' 2% processing fee is platform revenue, and is refunded if the raise fails.
  */
 
-export function payoutSplit(raised: number) {
-  const successFee = Math.round((raised * SUCCESS_FEE_RATE) / (1 + SUCCESS_FEE_RATE));
-  return { gross: raised, successFee, net: raised - successFee };
-}
+export { payoutSplit } from './lifecycle-math';
+import { payoutSplit } from './lifecycle-math';
 
 /** A raise succeeds if it reaches the founder's minimum (when set) or otherwise the full target. */
 export function raiseSucceeded(p: { raisedAmount: number; fundingTarget: number; minimumFundingThreshold: number }) {
@@ -45,6 +43,19 @@ async function attemptPayout(payoutId: string) {
     .where(eq(schema.payouts.id, payoutId));
   if (!row || row.payout.status === 'PAID') return;
   const { payout, owner } = row;
+
+  // Funds go out only once the founder has signed the issuer agreement and the required company documents are accepted.
+  const blockers = await payoutBlockers(payout.projectId);
+  if (blockers.signature || blockers.documents.length) {
+    const status = blockers.signature ? 'WAITING_FOR_SIGNATURE' : 'WAITING_FOR_DOCUMENTS';
+    if (payout.status !== status) {
+      await db.update(schema.payouts).set({ status, updatedAt: new Date() }).where(eq(schema.payouts.id, payout.id));
+      if (status === 'WAITING_FOR_DOCUMENTS') {
+        await emit('payout.waiting_for_documents', owner.id, 'Documents needed before your payout', `${row.title} was funded. We still need: ${blockers.documents.join(', ')}.`, '/dashboard/documents');
+      }
+    }
+    return;
+  }
 
   if (simulated()) {
     await db.update(schema.payouts).set({ status: 'PAID', transferReference: `SIMULATED-${payout.id}`, paidAt: new Date(), updatedAt: new Date(), error: null }).where(eq(schema.payouts.id, payout.id));
@@ -134,6 +145,7 @@ export async function runLifecycle(now = new Date()) {
           .onConflictDoNothing();
       });
       summary.closedSuccess++;
+      await createRaiseAgreements(project.id);
       await emit('raise.succeeded', project.ownerId, 'Your raise succeeded', `${project.title} raised ${project.raisedAmount.toLocaleString('en-GB')} ${project.currency}. We are sending you ${split.net.toLocaleString('en-GB')} ${project.currency} after the ${split.successFee.toLocaleString('en-GB')} success fee.`, '/dashboard');
       await audit({ action: 'raise.succeeded', entityType: 'project', entityId: project.id, details: { ...split } });
     } else {
@@ -170,7 +182,7 @@ export async function runLifecycle(now = new Date()) {
   summary.checkoutsCancelled = cancelled.length;
 
   // 2 & 5. Pay out (new payouts, and retries of waiting/failed ones).
-  const pending = await db.select({ id: schema.payouts.id }).from(schema.payouts).where(inArray(schema.payouts.status, ['PENDING', 'WAITING_FOR_ACCOUNT', 'FAILED'])).limit(100);
+  const pending = await db.select({ id: schema.payouts.id }).from(schema.payouts).where(inArray(schema.payouts.status, ['PENDING', 'WAITING_FOR_ACCOUNT', 'WAITING_FOR_SIGNATURE', 'WAITING_FOR_DOCUMENTS', 'FAILED'])).limit(100);
   for (const { id } of pending) await attemptPayout(id);
   const [{ paid, waiting }] = await db
     .select({

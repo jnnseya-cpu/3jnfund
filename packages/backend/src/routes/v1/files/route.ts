@@ -30,7 +30,7 @@ export const POST = route(async (req) => {
   if (!type || !ALLOWED_TYPES[purpose].includes(type)) {
     throw new ApiError(415, purpose === 'project_video'
       ? 'Please upload an MP4, WebM or MOV video.'
-      : purpose === 'kyc' || purpose === 'project_document' || purpose === 'royalty_evidence'
+      : purpose === 'kyc' || purpose === 'project_document' || purpose === 'royalty_evidence' || purpose === 'requested_document'
         ? 'Please upload a JPG, PNG, WebP or PDF file.'
         : 'Please upload a JPG, PNG or WebP image.', 'UNSUPPORTED_TYPE');
   }

@@ -48,6 +48,7 @@ export const CATEGORIES = [
   'Investing',
   'Raising',
   'Funding outcome & payouts',
+  'Documents & agreements',
   'Revenue share',
   'Wallet & AI credits',
   'AI copilot & agents',
@@ -85,6 +86,16 @@ export const EVENTS: CommsEvent[] = [
   e('payout.sent', 'Funding outcome & payouts', 'Funds sent', 'success', ['inapp', 'email', 'sms', 'whatsapp'], 'founder', { title: 'Funds sent', body: 'Your payout for Kivu Highlands Coffee is on its way to your bank account.', link: '/dashboard' }, true),
 
   e('payments.manual_refund_needed', 'Funding outcome & payouts', 'Investor needs a manual refund', 'critical', ['inapp', 'email'], 'staff', { title: 'Refund an investor by mobile money', body: 'Kivu Highlands Coffee did not reach its minimum. Refund $1,020 to the investor\'s mobile-money account (KODA payment int_123), then mark it refunded.', link: '/dashboard/admin/payouts' }, true),
+
+  // Documents & agreements
+  e('documents.requested', 'Documents & agreements', 'Document requested', 'warning', ['inapp', 'email'], 'user', { title: 'Document needed: Certificate of incorporation', body: 'Please upload the company registration certificate in Documents.', link: '/dashboard/documents' }, true),
+  e('documents.overdue', 'Documents & agreements', 'Document overdue', 'warning', ['inapp', 'email', 'sms', 'whatsapp'], 'user', { title: 'Reminder: Certificate of incorporation', body: 'This document is overdue. Please upload it in Documents.', link: '/dashboard/documents' }, true),
+  e('documents.accepted', 'Documents & agreements', 'Document accepted', 'success', ['inapp', 'email'], 'user', { title: 'Document accepted: Certificate of incorporation', body: 'Thank you. Nothing more is needed for this document.', link: '/dashboard/documents' }),
+  e('documents.rejected', 'Documents & agreements', 'Document needs a new upload', 'warning', ['inapp', 'email', 'sms', 'whatsapp'], 'user', { title: 'Please upload again: Company bank statement', body: 'The statement must be in the company’s name and less than three months old.', link: '/dashboard/documents' }, true),
+  e('documents.submitted', 'Documents & agreements', 'Document waiting for review', 'info', ['inapp', 'email'], 'staff', { title: 'Document to check: Certificate of incorporation', body: 'A user uploaded a requested document.', link: '/dashboard/admin/documents' }),
+  e('agreement.ready_to_sign', 'Documents & agreements', 'Agreement ready to sign', 'warning', ['inapp', 'email', 'sms', 'whatsapp', 'push'], 'user', { title: 'Please sign: Subscription agreement', body: 'Kivu Highlands Coffee reached its goal. Sign your agreement within 14 days so your rights are recorded.', link: '/dashboard/documents' }, true),
+  e('agreement.reminder', 'Documents & agreements', 'Signature reminder', 'warning', ['inapp', 'email', 'sms', 'whatsapp'], 'user', { title: 'Reminder: please sign Subscription agreement: Kivu Highlands Coffee', body: 'Your signature is still needed.', link: '/dashboard/documents' }, true),
+  e('payout.waiting_for_documents', 'Funding outcome & payouts', 'Payout waiting for documents', 'warning', ['inapp', 'email', 'sms', 'whatsapp'], 'founder', { title: 'Documents needed before your payout', body: 'Kivu Highlands Coffee was funded. We still need: Company bank statement.', link: '/dashboard/documents' }, true),
 
   // Revenue share
   e('royalty.payment_due', 'Revenue share', 'Royalty payment due', 'warning', ['inapp', 'email', 'sms', 'whatsapp'], 'founder', { title: 'Royalty payment due', body: 'Period 3 of Harvest Valley Vineyards is approved. Please pay $2,000.00 USD to your investors by 2027-01-15.', link: '/dashboard/royalties' }, true),

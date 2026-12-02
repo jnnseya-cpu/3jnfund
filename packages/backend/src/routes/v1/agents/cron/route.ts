@@ -9,6 +9,7 @@ import { runLifecycle } from '@3jn/backend/lifecycle';
 import { runRoyalties } from '@3jn/backend/royalty';
 import { refreshRatesIfStale } from '@3jn/backend/fx';
 import { reconcileProviderPayments } from '@3jn/backend/payments';
+import { runDocumentChores } from '@3jn/backend/documents';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -38,6 +39,8 @@ export const GET = route(async (req) => {
   const lifecycle = await runLifecycle();
   // Revenue-share servicing: new periods, overdue reports and payments, remittance retries.
   const royalties = await runRoyalties();
+  // Agreements for funded raises, and reminders for unsigned agreements and overdue documents.
+  const documents = await runDocumentChores();
   // Exchange rates for local-currency equivalents (display only).
   const fxRefreshed = await refreshRatesIfStale().catch(() => 0);
 
@@ -59,5 +62,5 @@ export const GET = route(async (req) => {
   for (const p of stale.rows) await runAgent(riskAssessorAgent, { trigger: 'schedule', subjectId: p.id });
   const briefing = await runAgent(opsMonitorAgent, { trigger: 'schedule' });
 
-  return json({ lifecycle, royalties, kycReviewed: kycMissed.length, projectsReviewed: projectsMissed.length, risksRefreshed: stale.rows.length, briefing: briefing?.status ?? 'skipped', fxRefreshed, mobileMoney });
+  return json({ lifecycle, royalties, documents, kycReviewed: kycMissed.length, projectsReviewed: projectsMissed.length, risksRefreshed: stale.rows.length, briefing: briefing?.status ?? 'skipped', fxRefreshed, mobileMoney });
 });

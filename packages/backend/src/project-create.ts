@@ -8,6 +8,7 @@ import { ApiError } from './http';
 import { uniqueSlug, publicTargetFor, SUCCESS_FEE_RATE } from './projects';
 import { audit } from './audit';
 import { onProjectSubmitted } from './agents/triggers';
+import { requestStandardFounderDocs } from './documents';
 
 /**
  * Creating and submitting a raise. Used by the founder's form (POST /api/v1/projects)
@@ -163,7 +164,10 @@ export async function createProject(owner: Owner, raw: unknown) {
     })
     .returning();
   await audit({ actorId: owner.id, action: submit ? 'project.submitted' : 'project.created', entityType: 'project', entityId: row.id });
-  if (submit) onProjectSubmitted(row.id);
+  if (submit) {
+    await requestStandardFounderDocs(row.id);
+    onProjectSubmitted(row.id);
+  }
   return row;
 }
 
@@ -192,6 +196,7 @@ export async function updateDraft(ownerId: string, projectId: string, patch: Par
     .returning();
   if (patch.submit) {
     await audit({ actorId: ownerId, action: 'project.submitted', entityType: 'project', entityId: row.id });
+    await requestStandardFounderDocs(row.id);
     onProjectSubmitted(row.id);
   }
   return row;

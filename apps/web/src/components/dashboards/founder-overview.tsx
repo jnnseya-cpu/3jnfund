@@ -20,7 +20,7 @@ type Raise = Project & {
   payout: { status: string; netAmount: number; successFee: number; paidAt: string | null } | null;
   aiReview: { readinessScore: number | null; summary: string; issues: { field: string; severity: string; problem: string; fix: string }[] } | null;
 };
-type Data = { projects: Raise[]; payoutAccount: string; identity: string };
+type Data = { projects: Raise[]; payoutAccount: string; identity: string; documentsToUpload: number; agreementsToSign: number };
 
 const STATUS: Record<string, { label: string; cls: string }> = {
   DRAFT: { label: 'Draft', cls: 'bg-white/10 text-white/70' },
@@ -106,7 +106,7 @@ function RaiseCard({ r }: { r: Raise }) {
               <div className="flex justify-between"><dt className="text-[hsl(var(--lux-muted))]">{t('Success fee (5%)')}</dt><dd>−{money(r.payout?.successFee ?? r.expectedPayout.successFee)}</dd></div>
               <div className="flex justify-between border-t hairline pt-1 font-bold"><dt>{t('You receive')}</dt><dd>{money(r.payout?.netAmount ?? r.expectedPayout.net)}</dd></div>
             </dl>
-            {r.payout && <p className="mt-2 text-xs text-[hsl(var(--lux-muted))]">{t('Status')}: {r.payout.status === 'PAID' ? `${t('paid')} ${r.payout.paidAt ? new Date(r.payout.paidAt).toLocaleDateString(loc) : ''}` : r.payout.status === 'WAITING_FOR_ACCOUNT' ? t('waiting for your payout account') : t(r.payout.status.toLowerCase())}</p>}
+            {r.payout && <p className="mt-2 text-xs text-[hsl(var(--lux-muted))]">{t('Status')}: {r.payout.status === 'PAID' ? `${t('paid')} ${r.payout.paidAt ? new Date(r.payout.paidAt).toLocaleDateString(loc) : ''}` : r.payout.status === 'WAITING_FOR_ACCOUNT' ? t('waiting for your payout account') : r.payout.status === 'WAITING_FOR_SIGNATURE' ? t('waiting for your signature on the issuer agreement') : r.payout.status === 'WAITING_FOR_DOCUMENTS' ? t('waiting for your company documents to be accepted') : t(r.payout.status.toLowerCase())}</p>}
           </div>
           <div className="rounded-2xl bg-white/[0.03] p-4 text-sm">
             <p className="flex items-center gap-2 font-bold"><Sparkles size={15} /> {t('AI review')}{r.aiReview?.readinessScore != null ? ` · ${t('readiness')} ${r.aiReview.readinessScore}/100` : ''}</p>
@@ -168,7 +168,9 @@ export function FounderOverview() {
         <ul className="mt-4 space-y-3">
           <Step done={d.identity === 'APPROVED'} label="Verify your identity" href="/kyc" cta="Verify" />
           <Step done={hasSubmitted} label="Submit your project for review" href="/dashboard/create-project" cta="Start" />
+          <Step done={hasSubmitted && d.documentsToUpload === 0} label="Upload your company documents" href="/dashboard/documents" cta="Upload" />
           <Step done={d.payoutAccount === 'COMPLETED'} label="Connect your bank account for payouts" href="/dashboard/account?tab=payouts" cta="Connect" />
+          {d.agreementsToSign > 0 && <Step done={false} label="Sign your issuer agreement" href="/dashboard/documents" cta="Sign" />}
         </ul>
       </div>
 

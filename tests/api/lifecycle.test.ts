@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { Client, signup, staff, approveKyc, sql } from './helpers';
+import { Client, signup, staff, approveKyc, sql, clearPayoutBlockers } from './helpers';
 
 const cron = () => new Client().get('/api/v1/agents/cron', { Authorization: 'Bearer test-cron-secret' });
 
@@ -33,7 +33,7 @@ afterAll(async () => {
 });
 
 describe('automated funding lifecycle', () => {
-  it('pays the founder automatically when a raise is fully funded', async () => {
+  it('pays the founder once the raise is funded, the documents are accepted and the issuer agreement is signed', async () => {
     const admin = await staff('ADMIN');
     const owner = await signup('PROJECT_OWNER');
     await approveKyc(owner.user.id);
@@ -45,6 +45,11 @@ describe('automated funding lifecycle', () => {
     const r = await cron();
     expect(r.status).toBe(200);
     expect(r.data.lifecycle.closedSuccess).toBeGreaterThanOrEqual(1);
+    // Held until the founder signs the issuer agreement and the company documents are accepted.
+    const [held] = await sql('select status from payouts where project_id = $1', [p.id]);
+    expect(held.status).toBe('WAITING_FOR_SIGNATURE');
+    await clearPayoutBlockers(owner.c, admin.c);
+    await cron();
     const [payout] = await sql('select gross_amount, success_fee, net_amount, status, transfer_reference from payouts where project_id = $1', [p.id]);
     expect(payout).toMatchObject({ gross_amount: '2100', success_fee: '100', net_amount: '2000', status: 'PAID' });
     expect(payout.transfer_reference).toMatch(/^SIMULATED-/);

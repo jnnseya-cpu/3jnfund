@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import {
-  Bell, Bot, Briefcase, Calculator, ClipboardCheck, Coins, Compass, FileClock, FilePen, Gauge, LayoutDashboard, Lightbulb, LogOut,
+  Bell, Bot, Briefcase, FileText, Calculator, ClipboardCheck, Coins, Compass, FileClock, FilePen, Gauge, LayoutDashboard, Lightbulb, LogOut,
   Menu, Newspaper, PlusCircle, Receipt, ScrollText, Settings, ShieldCheck, Target, TrendingUp, UserCheck, Users, Wallet, X, Landmark, HandCoins, Rocket, Megaphone, BellRing } from 'lucide-react';
 import { AuthWrapper, useAuth } from '@/lib/auth';
 import { apiRequest } from '@/lib/api-client';
@@ -40,6 +40,7 @@ const NAV: NavItem[] = [
   // Staff
   { href: '/dashboard/admin/ai', icon: Bot, label: 'AI Control Centre', roles: ['ADMIN', 'SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'ACCOUNTING_OPERATOR'], group: 'Operations' },
   { href: '/dashboard/admin/approvals', icon: ClipboardCheck, label: 'Reviews', roles: ['ADMIN', 'SUPER_ADMIN', 'COMPLIANCE_OFFICER'], group: 'Operations' },
+  { href: '/dashboard/admin/documents', icon: FileText, label: 'Documents', roles: ['ADMIN', 'SUPER_ADMIN', 'COMPLIANCE_OFFICER'], group: 'Operations' },
   { href: '/dashboard/admin/investments', icon: TrendingUp, label: 'Investments', roles: ['ADMIN', 'SUPER_ADMIN', 'ACCOUNTING_OPERATOR', 'COMPLIANCE_OFFICER'], group: 'Operations' },
   { href: '/dashboard/admin/royalties', icon: HandCoins, label: 'Royalties', roles: ['ADMIN', 'SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'ACCOUNTING_OPERATOR'], group: 'Operations' },
   { href: '/dashboard/admin/payouts', icon: Landmark, label: 'Payouts', roles: ['ADMIN', 'SUPER_ADMIN', 'ACCOUNTING_OPERATOR'], group: 'Operations' },
@@ -52,6 +53,7 @@ const NAV: NavItem[] = [
   { href: '/dashboard/admin/settings', icon: Settings, label: 'Platform settings', roles: ['SUPER_ADMIN'], group: 'Operations' },
   // Everyone
   { href: '/dashboard/wallet', icon: Wallet, label: 'AI credits wallet', roles: ['INVESTOR', 'PROJECT_OWNER'], group: 'Account' },
+  { href: '/dashboard/documents', icon: FileText, label: 'Documents', roles: ['INVESTOR', 'PROJECT_OWNER'], group: 'Account' },
   { href: '/kyc', icon: UserCheck, label: 'Verification', roles: ['INVESTOR', 'PROJECT_OWNER'], group: 'Account' },
   { href: '/dashboard/account', icon: ShieldCheck, label: 'Account', roles: 'all', group: 'Account' },
 ];

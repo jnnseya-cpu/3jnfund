@@ -97,3 +97,32 @@ export function sentEmails(to?: string): SentEmail[] {
   }
   return lines.map((l) => JSON.parse(l) as SentEmail).filter((m) => !to || m.to === to);
 }
+
+/** Uploads a small private file as `who` and returns its id. */
+export async function uploadDoc(who: Client, purpose = 'requested_document') {
+  const form = new FormData();
+  form.append('file', new Blob([PNG], { type: 'image/png' }), 'doc.png');
+  form.append('purpose', purpose);
+  const r = await who.req('POST', '/api/v1/files', form);
+  if (r.status !== 201) throw new Error(`upload failed: ${r.status} ${JSON.stringify(r.data)}`);
+  return r.data.id as string;
+}
+
+/**
+ * What a founder does after a raise succeeds so the payout can go out:
+ * upload every requested document (staff accept them) and sign the issuer agreement.
+ */
+export async function clearPayoutBlockers(founder: Client, admin: Client) {
+  const docs = await founder.get('/api/v1/documents');
+  for (const r of docs.data.requests.filter((x: any) => x.status === 'REQUESTED' || x.status === 'REJECTED')) {
+    const id = await uploadDoc(founder);
+    const s = await founder.post(`/api/v1/documents/requests/${r.id}/submit`, { fileIds: [id] });
+    if (s.status !== 200) throw new Error(`submit failed: ${JSON.stringify(s.data)}`);
+    const a = await admin.post(`/api/v1/admin/documents/requests/${r.id}/review`, { decision: 'ACCEPT' });
+    if (a.status !== 200) throw new Error(`accept failed: ${JSON.stringify(a.data)}`);
+  }
+  for (const a of docs.data.agreements.filter((x: any) => x.status === 'PENDING_SIGNATURE')) {
+    const s = await founder.post(`/api/v1/documents/agreements/${a.id}/sign`, { fullName: 'Test Person', agree: true });
+    if (s.status !== 200) throw new Error(`sign failed: ${JSON.stringify(s.data)}`);
+  }
+}

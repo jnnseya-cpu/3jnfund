@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import { getDb, schema } from '@3jn/backend/db';
 import { route, json } from '@3jn/backend/http';
 import { requireUser } from '@3jn/backend/auth';
@@ -25,7 +25,14 @@ export const GET = route(async () => {
       : Promise.resolve([]),
   ]);
 
+  const [[docs], [sign]] = await Promise.all([
+    db.select({ n: sql<number>`count(*)::int` }).from(schema.documentRequests).where(and(eq(schema.documentRequests.userId, user.id), inArray(schema.documentRequests.status, ['REQUESTED', 'REJECTED']))),
+    db.select({ n: sql<number>`count(*)::int` }).from(schema.agreements).where(and(eq(schema.agreements.partyId, user.id), eq(schema.agreements.status, 'PENDING_SIGNATURE'))),
+  ]);
+
   return json({
+    documentsToUpload: docs.n,
+    agreementsToSign: sign.n,
     projects: projects.map((p) => {
       // Daily cumulative amount raised from real, paid investments.
       const series: { day: string; cumulative: number }[] = [];

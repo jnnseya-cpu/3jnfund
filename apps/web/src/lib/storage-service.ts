@@ -1,6 +1,6 @@
 /** Uploads a file to the app's own storage (/api/v1/files). */
 import { hostTooLargeMessage, oversizeError } from './upload-limit';
-export type UploadPurpose = 'avatar' | 'cover' | 'kyc' | 'project_image' | 'project_document';
+export type UploadPurpose = 'avatar' | 'cover' | 'kyc' | 'project_image' | 'project_document' | 'requested_document';
 
 export interface UploadResult {
   id?: string;
