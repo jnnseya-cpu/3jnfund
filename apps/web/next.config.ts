@@ -2,7 +2,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parse } from 'dotenv';
 import type { NextConfig } from 'next';
-import { PRODUCTION_DOMAIN } from '../../packages/shared/src/site';
 
 const repoRoot = path.resolve(__dirname, '../..');
 
@@ -26,7 +25,8 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ['handlebars'],
   // Vercel rejects request bodies over 4.5 MB, so uploads are checked in the browser first.
   env: { NEXT_PUBLIC_UPLOAD_LIMIT_MB: process.env.VERCEL ? '4' : '' },
-  // One address for the site: www.3jncrowdfunding.com sends visitors to 3jncrowdfunding.com.
+  // www vs. bare domain is left to the host's domain settings (on Vercel: Settings > Domains).
+  // Redirecting here as well would loop when the host redirects the other way.
   async redirects() {
     // Signed-out visitors to private pages go to sign-in first. A plain cookie check here
     // (no middleware, so no Edge function, which Vercel services do not support); the
@@ -41,7 +41,6 @@ const nextConfig: NextConfig = {
       }))
     );
     return [
-      { source: '/:path*', has: [{ type: 'host', value: `www.${PRODUCTION_DOMAIN}` }], destination: `https://${PRODUCTION_DOMAIN}/:path*`, permanent: true },
       ...signIn,
     ];
   },
