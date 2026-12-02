@@ -10,18 +10,21 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import type { BlogPost } from '@3jn/shared/types';
+import { useI18n } from '@/lib/i18n';
+import { localeOf } from '@3jn/shared/i18n';
 
 export default function BlogPage() {
-    const [publishedPosts, setPublishedPosts] = useState<BlogPost[]>([]);
+    const [publishedPosts] = useState<BlogPost[]>([]);
+    const { t, lang } = useI18n();
   return (
     <div className="flex flex-col min-h-screen">
       <Header />
       <main className="flex-grow">
         <section className="py-20 md:py-32 bg-card text-center">
           <div className="container mx-auto px-4">
-            <h1 className="text-4xl md:text-5xl font-bold font-headline">3JN CrowdFunding Blog</h1>
+            <h1 className="text-4xl md:text-5xl font-bold font-headline">{t('3JN CrowdFunding Blog')}</h1>
             <p className="text-muted-foreground max-w-3xl mx-auto mt-4">
-              Insights on crowdfunding, investment strategies, and success stories from our community. Powered by our AI content engine.
+              {t('Insights on crowdfunding, investment strategies, and success stories from our community. Powered by our AI content engine.')}
             </p>
           </div>
         </section>
@@ -50,9 +53,9 @@ export default function BlogPage() {
                                         <CardDescription>{post.excerpt}</CardDescription>
                                     </CardContent>
                                     <CardFooter className="flex justify-between items-center text-sm text-muted-foreground">
-                                        <span>{post.published_at ? new Date(post.published_at).toLocaleDateString() : ''}</span>
+                                        <span>{post.published_at ? new Date(post.published_at).toLocaleDateString(localeOf(lang)) : ''}</span>
                                         <div className="flex items-center gap-1 group-hover:text-primary transition-colors">
-                                            Read More <ArrowRight className="w-4 h-4" />
+                                            {t('Read more')} <ArrowRight className="w-4 h-4" />
                                         </div>
                                     </CardFooter>
                                 </Card>
@@ -61,8 +64,8 @@ export default function BlogPage() {
                     </div>
                 ) : (
                     <div className="text-center py-20 bg-card rounded-lg">
-                      <h3 className="text-xl font-semibold">No Posts Found</h3>
-                      <p className="text-muted-foreground mt-2">Check back soon for insights and updates from our team.</p>
+                      <h3 className="text-xl font-semibold">{t('No posts found')}</h3>
+                      <p className="text-muted-foreground mt-2">{t('Check back soon for insights and updates from our team.')}</p>
                     </div>
                 )}
             </div>

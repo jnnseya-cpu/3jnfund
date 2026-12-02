@@ -6,6 +6,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { CheckIcon, ChevronDown, X } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
+import { useT } from '@/lib/i18n';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import {
@@ -64,6 +65,7 @@ const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>(
     },
     ref
   ) => {
+    const t = useT();
     const [open, setOpen] = React.useState(false);
 
     const handleUnselect = (item: string) => {
@@ -123,7 +125,7 @@ const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>(
                   )
                 })
               ) : (
-                <span className="text-muted-foreground">{placeholder || 'Select...'}</span>
+                <span className="text-muted-foreground">{placeholder || t('Select...')}</span>
               )}
             </div>
             <ChevronDown className="h-4 w-4 shrink-0 opacity-50" />
@@ -131,8 +133,8 @@ const MultiSelect = React.forwardRef<HTMLButtonElement, MultiSelectProps>(
         </PopoverTrigger>
         <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
           <Command className={className}>
-            <CommandInput placeholder="Search ..." />
-            <CommandEmpty>No item found.</CommandEmpty>
+            <CommandInput placeholder={t('Search...')} />
+            <CommandEmpty>{t('No item found.')}</CommandEmpty>
             <CommandList>
                 <CommandGroup>
                 {options.map((option) => (

@@ -11,6 +11,7 @@ import { projectCategories } from '@/lib/data';
 import { MultiSelect } from '@/components/ui/multi-select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { getPublicProjects } from '@/lib/api-frontend-services';
+import { useT } from '@/lib/i18n';
 
 /**
  * @fileOverview Sovereign Marketplace Node.
@@ -18,6 +19,7 @@ import { getPublicProjects } from '@/lib/api-frontend-services';
  */
 
 export default function ExplorePage() {
+  const t = useT();
   const [allProjects, setAllProjects] = useState<Project[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [categories, setCategories] = useState<string[]>([]);
@@ -49,22 +51,22 @@ export default function ExplorePage() {
     });
   }, [allProjects, searchTerm, categories]);
 
-  const categoryOptions = projectCategories.map(cat => ({ label: cat, value: cat }));
+  const categoryOptions = projectCategories.map(cat => ({ label: t(cat), value: cat }));
 
   return (
     <div className="flex flex-col min-h-screen bg-background">
       <Header />
       <main className="flex-grow container mx-auto px-6 py-16">
         <div className="text-center mb-16 space-y-4">
-          <h1 className="text-5xl font-bold font-headline text-primary">Asset Discovery</h1>
-          <p className="text-muted-foreground font-bold text-xs opacity-60">Verified LIVE | Discovery Protocol</p>
+          <h1 className="text-5xl font-bold font-headline text-primary">{t('Asset Discovery')}</h1>
+          <p className="text-muted-foreground font-bold text-xs opacity-60">{t('Verified LIVE | Discovery Protocol')}</p>
         </div>
 
         <div className="grid gap-6 mb-12 p-8 bg-card border-2 border-primary/5 shadow-2xl md:grid-cols-2 lg:grid-cols-4">
           <div className="relative flex-grow lg:col-span-2">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="SEARCH ASSET NODES..."
+              placeholder={t('SEARCH ASSET NODES...')}
               className="pl-12 h-14 border-2 border-secondary bg-secondary/10 text-xs font-bold"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -75,7 +77,7 @@ export default function ExplorePage() {
               options={categoryOptions}
               selected={categories}
               onChange={setCategories}
-              placeholder="SECTOR FOCUS"
+              placeholder={t('SECTOR FOCUS')}
               className="w-full h-14 border-2 border-secondary bg-secondary/10"
             />
           </div>
@@ -94,8 +96,8 @@ export default function ExplorePage() {
         ) : (
           <div className="text-center py-40 border-2 border-dashed border-primary/10 bg-secondary/5">
             <Zap size={48} className="mx-auto text-primary opacity-20 mb-4" />
-            <h3 className="text-2xl font-bold">No Active Detected</h3>
-            <p className="text-muted-foreground font-bold text-xs mt-4">Operational status gate: LIVE assets only.</p>
+            <h3 className="text-2xl font-bold">{t('No Active Detected')}</h3>
+            <p className="text-muted-foreground font-bold text-xs mt-4">{t('Operational status gate: LIVE assets only.')}</p>
           </div>
         )}
       </main>

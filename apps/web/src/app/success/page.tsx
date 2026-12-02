@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { gtm } from '@/lib/gtm';
+import { useT } from '@/lib/i18n';
 
 declare global {
   interface Window {
@@ -14,6 +15,7 @@ declare global {
 
 function SuccessContent() {
   const searchParams = useSearchParams();
+  const t = useT();
 
   useEffect(() => {
     // This is a simplified example. In a real app, you'd fetch session details from your backend
@@ -42,10 +44,10 @@ function SuccessContent() {
 
   return (
     <div className="flex flex-col items-center justify-center h-screen bg-green-50 dark:bg-gray-900 text-center p-6">
-      <h1 className="text-3xl font-bold text-green-700 mb-2">✅ Payment Successful!</h1>
-      <p className="text-muted-foreground dark:text-gray-300">Thank you for your investment. A confirmation has been sent to your email.</p>
+      <h1 className="text-3xl font-bold text-green-700 mb-2">✅ {t('Payment successful!')}</h1>
+      <p className="text-muted-foreground dark:text-gray-300">{t('Thank you for your investment. A confirmation has been sent to your email.')}</p>
       <Link href="/dashboard" className="mt-6 inline-block bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition">
-        Go to Dashboard
+        {t('Go to Dashboard')}
       </Link>
     </div>
   );

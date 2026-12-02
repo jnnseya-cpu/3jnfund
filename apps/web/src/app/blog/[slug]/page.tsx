@@ -7,10 +7,13 @@ import Image from 'next/image';
 import ReactMarkdown from 'react-markdown';
 import { useEffect, useState } from 'react';
 import type { BlogPost } from '@3jn/shared/types';
+import { useI18n } from '@/lib/i18n';
+import { localeOf } from '@3jn/shared/i18n';
 
 export default function BlogPostPage() {
   const params = useParams();
   const slug = params.slug as string;
+  const { t, lang } = useI18n();
   const [post, setPost] = useState<BlogPost | null | undefined>(undefined);
 
   useEffect(() => {
@@ -56,7 +59,7 @@ export default function BlogPostPage() {
                 <h1 className="text-4xl md:text-5xl font-bold font-headline !mb-4">{post.title}</h1>
                 <p className="text-muted-foreground">{post.excerpt}</p>
                 <div className="mt-4 text-sm text-muted-foreground">
-                    <span>Published on {post.published_at ? new Date(post.published_at).toLocaleDateString() : new Date().toLocaleDateString()}</span>
+                    <span>{t('Published on {date}', { date: (post.published_at ? new Date(post.published_at) : new Date()).toLocaleDateString(localeOf(lang)) })}</span>
                 </div>
             </div>
             <div className="relative h-64 md:h-96 w-full rounded-lg overflow-hidden mb-8">

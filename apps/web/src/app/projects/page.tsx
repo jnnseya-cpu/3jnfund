@@ -5,17 +5,22 @@ import { MarketPageClient } from '@/components/landing/market-page-client';
 import { Concierge } from '@/components/concierge';
 import { backendGet } from '@/lib/backend';
 import type { Project } from '@3jn/shared/types';
+import { getT } from '@/lib/i18n-server';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = {
-  title: 'Investment opportunities | 3JN Fund',
-  description: 'Browse equity share and royalty / revenue-share crowdfunding deals. Filter by sector, stage, risk and country.',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return {
+    title: t('Investment opportunities | 3JN Fund'),
+    description: t('Browse equity share and royalty / revenue-share crowdfunding deals. Filter by sector, stage, risk and country.'),
+  };
+}
 
 type Props = { searchParams: Promise<Record<string, string | undefined>> };
 
 export default async function ProjectsPage({ searchParams }: Props) {
   const sp = await searchParams;
+  const t = await getT();
   const initial = { sector: sp.sector ?? '', type: sp.type === 'Royalty' ? 'Royalty' : 'Equity', stage: sp.stage ?? '', country: sp.country ?? '', q: sp.q ?? '', risk: sp.risk ?? '' };
   let projects: Project[] = [];
   let facets = { countries: [] as string[], stages: [] as string[] };
@@ -32,7 +37,7 @@ export default async function ProjectsPage({ searchParams }: Props) {
       <LuxNav />
       <main className="glow relative pb-24 pt-32">
         <div className="relative z-10 mx-auto w-full max-w-7xl px-6 lg:px-10">
-          <SectionHeading eyebrow="Opportunities" title={<>Every open <span className="text-grad">deal.</span></>} intro="Two ways to invest: own shares, or earn a share of revenue. Every deal is reviewed before listing. Capital at risk." />
+          <SectionHeading eyebrow={t('Opportunities')} title={<>{t('Every open')} <span className="text-grad">{t('deal.')}</span></>} intro={t('Two ways to invest: own shares, or earn a share of revenue. Every deal is reviewed before listing. Capital at risk.')} />
           <div className="mt-10">
             <MarketPageClient projects={projects} facets={facets} initial={initial} />
           </div>
