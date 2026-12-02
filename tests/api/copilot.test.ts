@@ -90,11 +90,14 @@ describe('AI Launch Copilot', () => {
 
     // The founder's one decision.
     expect((await f.c.post(`/api/v1/copilot/sessions/${start.data.id}/submit`, {})).status).toBe(400);
-    const sub = await f.c.post(`/api/v1/copilot/sessions/${start.data.id}/submit`, { founderDeclaration: true, riskDisclosureAccepted: true, termsAccepted: true, edits: { title: 'CoolCatch Cold Rooms', minimumInvestmentAmount: 75 } });
+    const sub = await f.c.post(`/api/v1/copilot/sessions/${start.data.id}/submit`, { founderDeclaration: true, riskDisclosureAccepted: true, termsAccepted: true, edits: { title: 'CoolCatch Cold Rooms', minimumInvestmentAmount: 75, founderCountry: 'United Kingdom', tradingMarkets: ['Ghana', 'Togo'] } });
     expect(sub.status).toBe(200);
     expect(sub.data.title).toBe('CoolCatch Cold Rooms');
     // The offer changed at submission, so the texts written for the AI's terms were brought in line with it.
     expect(sub.data.minimumInvestmentAmount).toBe(75);
+    // Where the founder lives and where the business sells, set on the review screen.
+    expect(sub.data.founderCountry).toBe('United Kingdom');
+    expect(sub.data.tradingMarkets).toEqual(['Ghana', 'Togo']);
     expect(sub.data.campaignShortPitch).toBe('Back CoolCatch from $75: aligned with the final offer.');
 
     // The AI reviewers assess risk and publish it.

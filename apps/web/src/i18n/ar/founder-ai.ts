@@ -523,4 +523,5 @@ export const ar_founderAi: Record<string, string> = {
   "Sells in {countries}": "تبيع في {countries}",
   "Founded by {name}, based in {country}": "أسسها {name}، المقيم في {country}",
   "Choose up to 5 countries where the business sells, or worldwide.": "اختر حتى 5 دول يبيع فيها النشاط، أو حول العالم.",
+  "Where you and your business are": "أين أنت ونشاطك",
 };

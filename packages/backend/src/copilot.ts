@@ -545,6 +545,9 @@ export const submitSchema = z.object({
       equityOffered: z.coerce.number().min(0).max(100).optional(),
       profitShareOffered: z.coerce.number().min(0).max(100).optional(),
       minimumInvestmentAmount: z.coerce.number().int().min(1).optional(),
+      /** Where the founder lives and where the business sells (up to 5 countries, or ["Worldwide"]). */
+      founderCountry: z.string().trim().max(120).optional(),
+      tradingMarkets: z.array(z.string().trim().max(120)).max(20).optional(),
     })
     .default({}),
 });
@@ -649,12 +652,12 @@ export async function setMedia(ownerId: string, id: string, raw: unknown) {
 /** What the founder sees: the session, prices, and the raise's live status. */
 export async function sessionView(s: Session) {
   const intake = s.intake as Intake;
-  let project: { id: string; slug: string; status: string; title: string; type: string; imageUrl: string | null; videoUrl: string | null; hasOwnImage: boolean } | null = null;
+  let project: { id: string; slug: string; status: string; title: string; type: string; imageUrl: string | null; videoUrl: string | null; hasOwnImage: boolean; location: string; founderCountry: string; tradingMarkets: string[] } | null = null;
   let funding = null;
   if (s.projectId) {
     const [p] = await getDb().select().from(schema.projects).where(eq(schema.projects.id, s.projectId));
     if (p) {
-      project = { id: p.id, slug: p.slug, status: p.status, title: p.title, type: p.type, imageUrl: p.imageUrl, videoUrl: p.videoUrl, hasOwnImage: await isFoundersImage(s.ownerId, p.imageUrl) };
+      project = { id: p.id, slug: p.slug, status: p.status, title: p.title, type: p.type, imageUrl: p.imageUrl, videoUrl: p.videoUrl, hasOwnImage: await isFoundersImage(s.ownerId, p.imageUrl), location: p.location, founderCountry: p.founderCountry, tradingMarkets: p.tradingMarkets };
       // Everything about the money, worked out by the same rules that will apply to the live raise.
       funding = {
         currency: p.currency,

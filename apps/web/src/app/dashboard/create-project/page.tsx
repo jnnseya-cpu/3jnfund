@@ -50,7 +50,7 @@ import { RiskBadge, RiskPanel } from '@/components/risk';
 import { ProjectVideo } from '@/components/project/video';
 import { useI18n, useT } from '@/lib/i18n';
 import { localeOf } from '@3jn/shared/i18n';
-import { MAX_MARKETS, WORLDWIDE } from '@3jn/shared/markets';
+import { MarketsPicker } from '@/components/markets-picker';
 import { PersistenceEngine } from '@/lib/persistence/autosave';
 import { JourneySteps, fillEmpty, isJourneyEmpty, oneOf, useFounderJourney, type FounderJourney } from '@/lib/founder-journey';
 
@@ -265,48 +265,11 @@ function StartChooser({ onManual }: { onManual: () => void }) {
     );
 }
 
-/** Where the business sells: up to 5 countries, or worldwide. */
-function MarketsPicker({ form }: { form: any }) {
-    const t = useT();
+/** Where the business sells, kept in the form. */
+function FormMarkets({ form }: { form: any }) {
     const markets = (useWatch({ control: form.control, name: 'tradingMarkets' }) as string[]) ?? [];
     const based = useWatch({ control: form.control, name: 'location' }) as string;
-    const worldwide = markets.includes(WORLDWIDE);
-    const set = (next: string[]) => form.setValue('tradingMarkets', next, { shouldDirty: true, shouldValidate: true });
-    return (
-        <div className="space-y-3">
-            <p className="text-xs font-bold">{t('Where the business sells')}</p>
-            <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={worldwide} onChange={(e) => set(e.target.checked ? [WORLDWIDE] : [])} />
-                {t('Worldwide')}
-            </label>
-            {!worldwide && (
-                <>
-                    <div className="flex flex-wrap gap-2">
-                        {markets.map((m) => (
-                            <span key={m} className="inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-bold">
-                                {m}
-                                <button type="button" aria-label={t('Remove {country}', { country: m })} onClick={() => set(markets.filter((x) => x !== m))} className="ml-1 opacity-60 hover:opacity-100">×</button>
-                            </span>
-                        ))}
-                        {markets.length === 0 && <span className="text-xs text-muted-foreground">{based ? t('Not chosen yet: investors will see where the business is based ({country}).', { country: based }) : t('Not chosen yet.')}</span>}
-                    </div>
-                    {markets.length < MAX_MARKETS ? (
-                        <select
-                            value=""
-                            onChange={(e) => e.target.value && set([...markets, e.target.value])}
-                            className="h-11 w-full rounded-md border-2 bg-transparent px-3 text-sm md:w-80"
-                            aria-label={t('Add a country where the business sells')}
-                        >
-                            <option value="">{t('Add a country ({n} of {max})', { n: markets.length, max: MAX_MARKETS })}</option>
-                            {countries.filter((c) => !markets.includes(c)).map((c) => <option key={c} value={c}>{c}</option>)}
-                        </select>
-                    ) : (
-                        <p className="text-xs text-muted-foreground">{t('Up to {max} countries. Selling in more? Choose worldwide.', { max: MAX_MARKETS })}</p>
-                    )}
-                </>
-            )}
-        </div>
-    );
+    return <MarketsPicker value={markets} basedIn={based} onChange={(next) => form.setValue('tradingMarkets', next, { shouldDirty: true, shouldValidate: true })} />;
 }
 
 function StepBasic({ form, onAutopilot }: { form: any; onAutopilot: (filled: number) => void }) {
@@ -369,7 +332,7 @@ function StepBasic({ form, onAutopilot }: { form: any; onAutopilot: (filled: num
                 <FormField control={form.control} name="founderCountry" render={({ field }) => (
                     <FormItem><FormLabel className="text-xs font-bold">{t('Where you (the founder) are based')}</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-12 border-2"><SelectValue placeholder={t('Select Country')} /></SelectTrigger></FormControl><SelectContent>{countries.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select><FormDescription className="text-xs">{t('It can differ from where the business is based.')}</FormDescription></FormItem>
                 )} />
-                <MarketsPicker form={form} />
+                <FormMarkets form={form} />
             </div>
             <FormField control={form.control} name="founderProfile" render={({ field }) => (
                 <FormItem><FormLabel className="text-xs font-bold">{t('Founder profile')}</FormLabel><FormControl><Textarea rows={4} maxLength={2000} {...field} onBlur={() => { field.onBlur(); void saveProfile(); }} className="border-2" /></FormControl><FormDescription className="text-xs">{profileSaved ? t('Saved to your account: your next raise starts with it filled in.') : t('Saved to your account, so you only write it once. You can change it in Account settings.')}</FormDescription><FormMessage /></FormItem>

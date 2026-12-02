@@ -1,5 +1,6 @@
 'use client';
 
+import { MarketsPicker } from '@/components/markets-picker';
 import Link from 'next/link';
 import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -30,7 +31,7 @@ type Session = {
   id: string; status: string; stage: string; intake: { mode: string; country: string; sector: string; notes: string; amountNeeded: number };
   niches: Niche[] | null; chosenNiche: Partial<Niche> | null; plan: Plan | null; terms: Terms | null; projections: Projections | null; pitch: Pitch | null;
   steps: { stage: string; status: string; credits: number }[]; creditsSpent: number; creditsNeeded: number; error: string | null;
-  project: { id: string; slug: string; status: string; title: string; type: string; imageUrl: string | null; videoUrl: string | null; hasOwnImage: boolean } | null; pricing: Pricing;
+  project: { id: string; slug: string; status: string; title: string; type: string; imageUrl: string | null; videoUrl: string | null; hasOwnImage: boolean; location?: string; founderCountry?: string; tradingMarkets?: string[] } | null; pricing: Pricing;
   risk: (Omit<ProjectRisk, 'assessedAt' | 'isSample'> & { assessedAt?: string }) | null;
   funding: Funding | null;
 };
@@ -381,6 +382,8 @@ function Review({ s, onChange }: { s: Session; onChange: (s: Session) => void })
   const router = useRouter();
   const plan = s.plan!, terms = s.terms!, proj = s.projections!, pitch = s.pitch!;
   const [edits, setEdits] = useState({ title: plan.title, shortSummary: plan.shortSummary, fundingRequestAmount: String(terms.fundingRequest) });
+  // Where the founder lives and where the business sells (the business's own country is set in the intake).
+  const [places, setPlaces] = useState({ founderCountry: s.project?.founderCountry ?? '', tradingMarkets: s.project?.tradingMarkets ?? [] });
   const [checks, setChecks] = useState({ founderDeclaration: false, riskDisclosureAccepted: false, termsAccepted: false });
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -402,7 +405,7 @@ function Review({ s, onChange }: { s: Session; onChange: (s: Session) => void })
     setBusy('submit');
     setError(null);
     try {
-      await apiRequest(`/copilot/sessions/${s.id}/submit`, { method: 'POST', body: { ...checks, edits: { title: edits.title, shortSummary: edits.shortSummary, fundingRequestAmount: Number(edits.fundingRequestAmount) } } });
+      await apiRequest(`/copilot/sessions/${s.id}/submit`, { method: 'POST', body: { ...checks, edits: { title: edits.title, shortSummary: edits.shortSummary, fundingRequestAmount: Number(edits.fundingRequestAmount), founderCountry: places.founderCountry || undefined, tradingMarkets: places.tradingMarkets } } });
       await refreshUser();
       onChange(await apiRequest<Session>(`/copilot/sessions/${s.id}`));
       router.refresh();
@@ -462,6 +465,25 @@ function Review({ s, onChange }: { s: Session; onChange: (s: Session) => void })
             <ul className="mt-4 space-y-1.5 text-sm">{plan.readiness.gaps.map((g) => <li key={g.area}><strong>{g.area}:</strong> <span className="text-[hsl(var(--lux-muted))]">{g.fix}</span></li>)}</ul>
           )}
           <SourceList sources={plan.sources} label={t('Evidence behind the plan')} />
+        </section>
+
+        <section className="panel p-5 sm:p-6">
+          <h3 className="font-bold">{t('Where you and your business are')}</h3>
+          <div className="mt-4 grid gap-6 md:grid-cols-2">
+            <div className="space-y-2 text-sm">
+              <p className="text-xs text-[hsl(var(--lux-faint))]">{t('Where the business is based')}</p>
+              <p className="font-bold">{s.project?.location || '—'}</p>
+              <label className="block">
+                <span className="text-xs font-bold">{t('Where you (the founder) are based')}</span>
+                <select value={places.founderCountry} onChange={(e) => setPlaces({ ...places, founderCountry: e.target.value })} className="field mt-1 w-full !h-10">
+                  <option value="">{t('Select Country')}</option>
+                  {countries.map((c) => <option key={c} value={c}>{c}</option>)}
+                </select>
+              </label>
+              <p className="text-xs text-[hsl(var(--lux-faint))]">{t('It can differ from where the business is based.')}</p>
+            </div>
+            <MarketsPicker value={places.tradingMarkets} basedIn={s.project?.location} onChange={(next) => setPlaces({ ...places, tradingMarkets: next })} selectClassName="field w-full !h-10" />
+          </div>
         </section>
 
         <section className="panel p-5 sm:p-6">

@@ -523,4 +523,5 @@ export const sw_founderAi: Record<string, string> = {
   "Sells in {countries}": "Inauza {countries}",
   "Founded by {name}, based in {country}": "Imeanzishwa na {name}, anayeishi {country}",
   "Choose up to 5 countries where the business sells, or worldwide.": "Chagua hadi nchi 5 ambapo biashara inauza, au duniani kote.",
+  "Where you and your business are": "Wewe na biashara yako mko wapi",
 };

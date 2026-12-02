@@ -575,4 +575,5 @@ export const fr_founderAi: Record<string, string> = {
   "Sells in {countries}": "Vend en/au {countries}",
   "Founded by {name}, based in {country}": "Fondée par {name}, basé(e) en/au {country}",
   "Choose up to 5 countries where the business sells, or worldwide.": "Choisissez jusqu'à 5 pays où l'entreprise vend, ou le monde entier.",
+  "Where you and your business are": "Où vous et votre entreprise êtes basés",
 };
