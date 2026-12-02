@@ -28,7 +28,8 @@ export function StripeOnboard({ user }: { user: User }) {
     
     useEffect(() => {
         const urlParams = new URLSearchParams(window.location.search);
-        if (urlParams.get('onboarding') === 'success') {
+        // Stripe sends the person back with onboarding=done (older links used success).
+        if (['done', 'success'].includes(urlParams.get('onboarding') ?? '')) {
             toast({ title: t('Onboarding Cycle Finalized'), description: t('payout successfully synchronized.') });
             handleRefresh();
         }

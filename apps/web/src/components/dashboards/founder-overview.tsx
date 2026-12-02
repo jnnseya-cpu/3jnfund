@@ -2,11 +2,11 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { ArrowRight, CheckCircle2, Circle, Landmark, Loader2, PlusCircle, Rocket, Sparkles } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ChevronDown, ChevronUp, Circle, Landmark, Loader2, PlusCircle, Rocket, ShieldAlert, Sparkles } from 'lucide-react';
 import { apiRequest } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth';
 import { AreaLine, DEAL_COLORS, ProgressRing, StatTile, formatMoney } from '@/components/charts';
-import { RiskBadge } from '@/components/risk';
+import { RiskBadge, RiskPanel } from '@/components/risk';
 import { dealTypeLabel } from '@3jn/shared/project-options';
 import type { Project } from '@3jn/shared/types';
 import { cn } from '@/lib/utils';
@@ -53,6 +53,7 @@ function RaiseCard({ r }: { r: Raise }) {
   const color = DEAL_COLORS[r.type] ?? 'var(--viz-7)';
   const s = STATUS[r.status] ?? STATUS.DRAFT;
   const days = r.endDate ? Math.max(0, Math.ceil((new Date(r.endDate).getTime() - Date.now()) / 86400_000)) : null;
+  const [showRisk, setShowRisk] = useState(false);
   return (
     <div className="panel overflow-hidden">
       <div className="h-1" style={{ background: color }} />
@@ -115,6 +116,23 @@ function RaiseCard({ r }: { r: Raise }) {
             {r.aiReview?.issues?.slice(0, 3).map((i, k) => <p key={k} className="mt-1.5 text-xs text-[hsl(var(--lux-muted))]">• <strong className="text-white/80">{i.field}:</strong> {i.fix}</p>)}
           </div>
         </div>
+
+        {/* The AI risk assessment investors see on the raise page, in full. */}
+        {r.risk ? (
+          <div className="mt-4">
+            <button type="button" onClick={() => setShowRisk((v) => !v)} aria-expanded={showRisk} className="inline-flex items-center gap-2 text-sm font-semibold text-[#d9c99f] hover:underline">
+              <ShieldAlert size={15} /> {showRisk ? t('Hide the risk assessment') : t('See the full risk assessment')} {showRisk ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+            </button>
+            {showRisk && (
+              <div className="mt-3 space-y-2">
+                <RiskPanel risk={r.risk} />
+                <p className="text-xs text-[hsl(var(--lux-muted))]">{t('Investors see this assessment on your raise page. Answering the key risks in your pitch and risk note can lower it the next time the raise is assessed.')}</p>
+              </div>
+            )}
+          </div>
+        ) : r.status !== 'DRAFT' ? (
+          <p className="mt-4 flex items-center gap-2 text-sm text-[hsl(var(--lux-muted))]"><ShieldAlert size={15} /> {t('The AI risk assessment of your raise is being prepared. It appears here when ready.')}</p>
+        ) : null}
       </div>
     </div>
   );

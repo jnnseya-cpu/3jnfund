@@ -1,0 +1,277 @@
+'use client';
+
+import Link from 'next/link';
+import { useCallback, useEffect, useState } from 'react';
+import { AlertTriangle, Bot, ExternalLink, Loader2, PenLine, RefreshCw, ShieldCheck, XCircle } from 'lucide-react';
+import type { ProjectRisk } from '@3jn/shared/types';
+import { localeOf } from '@3jn/shared/i18n';
+import { offerSummary } from '@3jn/shared/deal-terms';
+import { apiRequest } from '@/lib/api-client';
+import { useI18n } from '@/lib/i18n';
+import { useToast } from '@/hooks/use-toast';
+import { cn, formatCurrency } from '@/lib/utils';
+import { RiskBadge, RiskPanel } from '@/components/risk';
+
+type Run = { status: string; error: string | null; at: string };
+type Review = Run & {
+  recommendation: 'APPROVE' | 'REQUEST_CHANGES' | 'REJECT' | null;
+  readinessScore: number | null;
+  summary: string;
+  strengths: string[];
+  issues: { field: string; severity: string; problem: string; fix: string }[];
+};
+type Item = {
+  id: string;
+  slug: string;
+  title: string;
+  category: string;
+  location: string;
+  status: string;
+  type: 'Equity' | 'Royalty';
+  fundingTarget: number;
+  currency: string;
+  equityOffered: number;
+  profitShareOffered: number;
+  royaltyRepaymentCap?: number;
+  royaltyTermMonths?: number;
+  shortSummary: string;
+  useOfFunds: string;
+  ownerName: string;
+  ownerKycStatus: string;
+  submittedAt?: string | null;
+  updatedAt?: string;
+  reviewNotes?: string | null;
+  risk?: ProjectRisk;
+  riskRun: Run | null;
+  aiReview: Review | null;
+};
+
+/** A run still "running" after this long was cut off (e.g. by a server time limit). */
+const STUCK_MS = 10 * 60_000;
+const isStuck = (r: Run | null) => !!r && r.status === 'RUNNING' && Date.now() - new Date(r.at).getTime() > STUCK_MS;
+
+/** What the risk check is doing when there is no assessment yet, and a button to run it now. */
+function RiskState({ item, onDone }: { item: Item; onDone: () => void }) {
+  const { t } = useI18n();
+  const { toast } = useToast();
+  const [running, setRunning] = useState(false);
+  const run = item.riskRun;
+  const failed = run && (run.status === 'FAILED' || run.status === 'SKIPPED' || isStuck(run));
+
+  async function runNow() {
+    setRunning(true);
+    try {
+      const r = await apiRequest<{ run: { status: string; error?: string | null } | null }>('/admin/agents/risk-assessor/run', { method: 'POST', body: { subjectId: item.id } });
+      if (r.run?.status === 'FAILED' || r.run?.status === 'SKIPPED') {
+        toast({ title: t('The risk check did not finish'), description: r.run.error ? t(r.run.error) : undefined, variant: 'destructive' });
+      } else {
+        toast({ title: t('Risk assessment updated') });
+      }
+      onDone();
+    } catch (e) {
+      toast({ title: t('The risk check did not finish'), description: e instanceof Error ? t(e.message) : String(e), variant: 'destructive' });
+    } finally {
+      setRunning(false);
+    }
+  }
+
+  return (
+    <div className="panel space-y-3 p-5">
+      {!item.risk && (
+        <p className="flex items-start gap-2 text-sm">
+          {failed ? <AlertTriangle size={16} className="mt-0.5 shrink-0 text-[#f2b84b]" /> : <Loader2 size={16} className="mt-0.5 shrink-0 animate-spin" />}
+          <span>
+            {!run
+              ? t('The AI risk analyst has not assessed this project yet.')
+              : failed
+                ? t('The AI risk check did not finish{reason}.', { reason: run.error ? `: ${t(run.error)}` : '' })
+                : t('The AI risk analyst is assessing this project. This usually takes a few minutes.')}
+          </span>
+        </p>
+      )}
+      <button type="button" onClick={runNow} disabled={running} className="btn-ghost !h-9 !px-4 !text-sm disabled:opacity-50">
+        {running ? <Loader2 size={14} className="animate-spin" /> : <Bot size={14} />}
+        {running ? t('Assessing… this can take a few minutes') : item.risk ? t('Assess the risk again') : t('Run the risk check now')}
+      </button>
+    </div>
+  );
+}
+
+function AiReviewCard({ review }: { review: Review | null }) {
+  const { t } = useI18n();
+  if (!review) return <p className="panel p-5 text-sm text-[hsl(var(--lux-muted))]">{t('The AI listing review has not run yet.')}</p>;
+  if (review.status !== 'SUCCESS' || !review.recommendation) {
+    return (
+      <p className="panel flex items-start gap-2 p-5 text-sm">
+        <AlertTriangle size={16} className="mt-0.5 shrink-0 text-[#f2b84b]" />
+        {review.status === 'RUNNING' && !isStuck(review) ? t('The AI listing review is running.') : t('The AI listing review did not finish{reason}.', { reason: review.error ? `: ${t(review.error)}` : '' })}
+      </p>
+    );
+  }
+  const rec = review.recommendation;
+  return (
+    <div className="panel space-y-4 p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="flex items-center gap-2 font-bold"><Bot size={16} /> {t('AI listing review')}</p>
+        <span className={cn('rounded-full px-2.5 py-1 text-xs font-bold', rec === 'APPROVE' ? 'bg-[#0aac23]/20 text-[#53c556]' : rec === 'REJECT' ? 'bg-[#eb6263]/20 text-[#ff8a8a]' : 'bg-[#d28e05]/20 text-[#f2b84b]')}>
+          {rec === 'APPROVE' ? t('AI: approve') : rec === 'REJECT' ? t('AI: reject') : t('AI: changes needed')}
+          {review.readinessScore !== null && ` · ${t('readiness {n}/100', { n: review.readinessScore })}`}
+        </span>
+      </div>
+      {review.summary && <p className="text-sm leading-relaxed">{review.summary}</p>}
+      {review.issues.length > 0 && (
+        <ul className="space-y-2">
+          {review.issues.map((i, n) => (
+            <li key={n} className="rounded-xl bg-white/[0.04] p-3 text-sm">
+              <span className={cn('me-2 rounded px-1.5 py-0.5 text-[0.65rem] font-extrabold uppercase', i.severity === 'high' ? 'bg-[#eb6263]/20 text-[#ff8a8a]' : i.severity === 'medium' ? 'bg-[#d28e05]/20 text-[#f2b84b]' : 'bg-white/10')}>{t(i.severity)}</span>
+              <strong>{i.field}:</strong> {i.problem}
+              {i.fix && <span className="mt-1 block text-xs text-[hsl(var(--lux-muted))]">{t('Fix:')} {i.fix}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {review.strengths.length > 0 && <p className="text-xs text-[hsl(var(--lux-muted))]"><strong>{t('Strengths:')}</strong> {review.strengths.join(' · ')}</p>}
+    </div>
+  );
+}
+
+const STATUS_LABEL: Record<string, string> = {
+  SUBMITTED: 'Submitted',
+  PENDING_REVIEW: 'Waiting for review',
+  LIVE: 'Live',
+  FUNDED: 'Funded',
+  CLOSED: 'Closed',
+  REJECTED: 'Rejected',
+  REVISION_REQUESTED: 'Changes requested',
+};
+
+/** Admin review of submitted projects: the AI risk assessment and listing review, and the decision. */
+export function ProjectReview() {
+  const { t, lang } = useI18n();
+  const { toast } = useToast();
+  const [view, setView] = useState<'waiting' | 'decided'>('waiting');
+  const [items, setItems] = useState<Item[] | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState<string | null>(null);
+  const fmt = (d?: string | null) => (d ? new Date(d).toLocaleString(localeOf(lang), { dateStyle: 'medium', timeStyle: 'short' }) : '—');
+
+  const load = useCallback(() => {
+    setItems(null);
+    apiRequest<{ projects: Item[] }>(`/admin/projects/submitted?view=${view}`)
+      .then((r) => setItems(r.projects))
+      .catch((e) => {
+        setItems([]);
+        toast({ title: t('Could not load'), description: e instanceof Error ? t(e.message) : String(e), variant: 'destructive' });
+      });
+  }, [view, t, toast]);
+  useEffect(() => load(), [load]);
+
+  async function decide(p: Item, decision: 'LIVE' | 'REJECTED' | 'REVISION_REQUESTED') {
+    const note = (notes[p.id] ?? '').trim();
+    if (decision !== 'LIVE' && !note) {
+      toast({ title: t('Write a note for the founder'), description: t('They will see it and can change their raise.'), variant: 'destructive' });
+      return;
+    }
+    setBusy(p.id);
+    try {
+      await apiRequest(`/admin/projects/${p.id}/decision`, { method: 'POST', body: { decision, notes: note || undefined } });
+      toast({ title: decision === 'LIVE' ? t('The raise is live') : decision === 'REJECTED' ? t('Raise rejected') : t('Changes requested from the founder') });
+      setOpen(null);
+      load();
+    } catch (e) {
+      toast({ title: t('Not saved'), description: e instanceof Error ? t(e.message) : String(e), variant: 'destructive' });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex gap-2" role="group" aria-label={t('Show')}>
+          <button type="button" className="chip" aria-pressed={view === 'waiting'} onClick={() => setView('waiting')}>{t('Waiting for a decision')}</button>
+          <button type="button" className="chip" aria-pressed={view === 'decided'} onClick={() => setView('decided')}>{t('Decided')}</button>
+        </div>
+        <button type="button" onClick={load} className="btn-ghost !h-9 !px-4 !text-sm"><RefreshCw size={14} /> {t('Refresh')}</button>
+      </div>
+      <p className="text-sm text-[hsl(var(--lux-muted))]">
+        {view === 'waiting'
+          ? t('Every submitted raise gets an AI risk assessment and an AI listing review. The AI publishes a raise on its own only when it is ready and the founder is verified; anything else waits here for you.')
+          : t('The latest decided raises, with their risk assessment.')}
+      </p>
+
+      {!items ? (
+        <div className="flex h-40 items-center justify-center"><Loader2 className="animate-spin" /></div>
+      ) : items.length === 0 ? (
+        <p className="panel p-8 text-center text-sm text-[hsl(var(--lux-muted))]">{view === 'waiting' ? t('No projects waiting for a human decision. The AI reviewers have handled everything.') : t('No decisions yet.')}</p>
+      ) : (
+        <div className="space-y-3">
+          {items.map((p) => {
+            const isOpen = open === p.id;
+            const waiting = p.status === 'PENDING_REVIEW' || p.status === 'SUBMITTED';
+            return (
+              <div key={p.id} className="panel overflow-hidden">
+                <button type="button" onClick={() => setOpen(isOpen ? null : p.id)} className="flex w-full flex-wrap items-center justify-between gap-3 p-4 text-start hover:bg-white/[0.03]" aria-expanded={isOpen}>
+                  <span className="min-w-0">
+                    <span className="block font-semibold">{p.title}</span>
+                    <span className="block text-xs text-[hsl(var(--lux-muted))]">
+                      {p.ownerName} · {t(p.category)} · {p.location} · {formatCurrency(p.fundingTarget, p.currency)} · {waiting ? t('submitted {date}', { date: fmt(p.submittedAt) }) : t(STATUS_LABEL[p.status] ?? p.status)}
+                    </span>
+                  </span>
+                  <span className="flex flex-wrap items-center gap-2">
+                    <RiskBadge risk={p.risk} />
+                    {p.aiReview?.recommendation && (
+                      <span className="rounded-full bg-white/10 px-2.5 py-1 text-xs font-bold">
+                        {p.aiReview.recommendation === 'APPROVE' ? t('AI: approve') : p.aiReview.recommendation === 'REJECT' ? t('AI: reject') : t('AI: changes needed')}
+                      </span>
+                    )}
+                  </span>
+                </button>
+
+                {isOpen && (
+                  <div className="space-y-5 border-t hairline p-4">
+                    <dl className="grid gap-2 text-sm sm:grid-cols-2">
+                      <div><dt className="text-xs text-[hsl(var(--lux-faint))]">{t('Offer')}</dt><dd>{offerSummary({ ...p, type: p.type })}</dd></div>
+                      <div><dt className="text-xs text-[hsl(var(--lux-faint))]">{t('Founder identity')}</dt><dd>{p.ownerKycStatus === 'APPROVED' ? t('Verified') : t('Not verified')}</dd></div>
+                      <div className="sm:col-span-2"><dt className="text-xs text-[hsl(var(--lux-faint))]">{t('Summary')}</dt><dd>{p.shortSummary}</dd></div>
+                      {p.useOfFunds && <div className="sm:col-span-2"><dt className="text-xs text-[hsl(var(--lux-faint))]">{t('How the money will be used')}</dt><dd className="whitespace-pre-line">{p.useOfFunds}</dd></div>}
+                    </dl>
+                    <Link href={`/projects/${p.slug}`} target="_blank" className="inline-flex items-center gap-1 text-sm font-semibold text-[#d9c99f] hover:underline">
+                      {t('Open the full raise page')} <ExternalLink size={13} />
+                    </Link>
+
+                    {p.risk && <RiskPanel risk={p.risk} />}
+                    <RiskState item={p} onDone={load} />
+                    <AiReviewCard review={p.aiReview} />
+
+                    {waiting ? (
+                      <div className="space-y-3">
+                        <label className="block text-sm">
+                          <span className="text-[hsl(var(--lux-muted))]">{t('Note to the founder (required to request changes or reject; optional when approving)')}</span>
+                          <textarea
+                            rows={3}
+                            value={notes[p.id] ?? ''}
+                            onChange={(e) => setNotes((n) => ({ ...n, [p.id]: e.target.value }))}
+                            className="mt-1 w-full rounded-xl border hairline bg-transparent px-3 py-2 text-sm"
+                          />
+                        </label>
+                        <div className="flex flex-wrap gap-2">
+                          <button type="button" disabled={busy === p.id} onClick={() => decide(p, 'LIVE')} className="btn-gold !h-10 disabled:opacity-50"><ShieldCheck size={15} /> {t('Approve and publish')}</button>
+                          <button type="button" disabled={busy === p.id} onClick={() => decide(p, 'REVISION_REQUESTED')} className="btn-ghost !h-10 disabled:opacity-50"><PenLine size={15} /> {t('Request changes')}</button>
+                          <button type="button" disabled={busy === p.id} onClick={() => decide(p, 'REJECTED')} className="btn-ghost !h-10 disabled:opacity-50"><XCircle size={15} /> {t('Reject')}</button>
+                        </div>
+                      </div>
+                    ) : (
+                      p.reviewNotes && <p className="rounded-xl bg-white/[0.04] p-3 text-sm"><strong>{t('Decision note')}:</strong> {p.reviewNotes}</p>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
