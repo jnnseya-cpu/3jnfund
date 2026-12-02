@@ -6,6 +6,7 @@ import { getT } from '@/lib/i18n-server';
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
   return {
+    alternates: { canonical: '/learn' },
     title: t('Learn | 3JN Fund'),
     description: t('Plain-English guides to equity crowdfunding and revenue-share investing: how returns work, what the risks are, and the terms you will see.'),
   };
@@ -62,7 +63,7 @@ export default async function LearnPage() {
       <Block title={t('Common questions')}>
         <Faq
           items={[
-            { q: t('Can I lose all my money?'), a: <>{t('Yes. Most young businesses fail. Only invest money you can afford to lose, and spread it across several companies.')} <Link href="/risks" className="text-[#d9c99f] underline">{t('Read the risk warning')}</Link>.</> },
+            { q: t('Can I lose all my money?'), text: t('Yes. Most young businesses fail. Only invest money you can afford to lose, and spread it across several companies.'), a: <>{t('Yes. Most young businesses fail. Only invest money you can afford to lose, and spread it across several companies.')} <Link href="/risks" className="text-[#d9c99f] underline">{t('Read the risk warning')}</Link>.</> },
             { q: t('What is the AI risk level on each deal?'), a: t('An assessment of eight areas such as finances, market, team and terms, scored by our AI risk assessor and turned into a level by fixed rules. It helps you compare deals; it is not advice or a guarantee.') },
             { q: t('Can I sell my investment?'), a: t('Not on the platform at the moment. Plan to hold until the company is sold, lists, or the revenue-share contract ends.') },
             { q: t('What is the smallest amount I can invest?'), a: t('Each founder sets a minimum, often $50 to $100.') },

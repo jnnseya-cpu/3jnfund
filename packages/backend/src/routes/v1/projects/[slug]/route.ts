@@ -26,5 +26,5 @@ export const GET = route<Ctx>(async (_req, { params }) => {
     if (!user || (user.id !== row.project.ownerId && !isStaff(user))) throw new ApiError(404, 'Project not found.');
   }
   const risk = (await latestRisks([row.project.id], true)).get(row.project.id);
-  return json({ ...toPublicProject(row.project, row.ownerName), risk });
+  return json({ ...toPublicProject(row.project, row.ownerName), risk, seo: row.project.seo ?? null });
 });

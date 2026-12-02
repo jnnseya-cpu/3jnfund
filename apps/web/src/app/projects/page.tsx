@@ -11,6 +11,7 @@ export const dynamic = 'force-dynamic';
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
   return {
+    alternates: { canonical: '/projects' },
     title: t('Investment opportunities | 3JN Fund'),
     description: t('Browse equity share and royalty / revenue-share crowdfunding deals. Filter by sector, stage, risk and country.'),
   };

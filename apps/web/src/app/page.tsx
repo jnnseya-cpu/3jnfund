@@ -3,12 +3,16 @@ import { LuxFooter } from '@/components/landing/sections';
 import { LandingClient } from '@/components/landing/landing-client';
 import { Concierge } from '@/components/concierge';
 import { backendGet } from '@/lib/backend';
+import type { Metadata } from 'next';
 import type { Project } from '@3jn/shared/types';
+import { JsonLd, organizationLd, websiteLd } from '@/components/seo/json-ld';
 
 type Stats = Parameters<typeof LandingClient>[0]['stats'];
 type Facets = { countries: string[]; stages: string[] };
 
 export const dynamic = 'force-dynamic';
+
+export const metadata: Metadata = { alternates: { canonical: '/' } };
 
 async function load() {
   try {
@@ -29,6 +33,7 @@ export default async function LandingPage() {
   const data = await load();
   return (
     <div className="lux min-h-screen">
+      <JsonLd data={[organizationLd(), websiteLd()]} />
       <LuxNav />
       <main>
         <LandingClient {...data} />

@@ -29,6 +29,9 @@ export const onProjectSubmitted = (projectId: string, opts: { riskDone?: boolean
 export const onProjectLive = (projectId: string) =>
   background(async () => {
     await runAgent(launchAnnouncerAgent, { trigger: 'event', subjectId: projectId });
+    // Search and social-share text for the public raise page.
+    const { refreshProjectSeo } = await import('../seo');
+    await refreshProjectSeo(projectId).catch((e) => console.error('[seo] could not write search text', projectId, e instanceof Error ? e.message : e));
     const [latest] = await getDb()
       .select({ at: schema.riskAssessments.createdAt })
       .from(schema.riskAssessments)

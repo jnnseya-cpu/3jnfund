@@ -274,6 +274,8 @@ export const projects = pgTable(
     campaignFullPitch: text('campaign_full_pitch').notNull().default(''),
     investorFaq: text('investor_faq').notNull().default(''),
     campaignRiskNote: text('campaign_risk_note').notNull().default(''),
+    /** Search and social-share text written by AI for the public raise page (refreshed when it goes live). */
+    seo: jsonb('seo').$type<{ title: string; description: string; keywords: string[]; ogTitle: string; ogDescription: string; generatedAt: string }>(),
 
     founderDeclaration: boolean('founder_declaration').notNull().default(false),
     riskDisclosureAccepted: boolean('risk_disclosure_accepted').notNull().default(false),
@@ -591,6 +593,29 @@ export const anonAiUsage = pgTable('anon_ai_usage', {
   messages: integer('messages').notNull().default(0),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Journal articles: written with the AI blog writer, edited and published by staff. */
+export const blogPosts = pgTable(
+  'blog_posts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    slug: varchar('slug', { length: 200 }).notNull(),
+    language: varchar('language', { length: 5 }).notNull().default('en'),
+    title: varchar('title', { length: 300 }).notNull(),
+    metaTitle: varchar('meta_title', { length: 120 }).notNull(),
+    metaDescription: varchar('meta_description', { length: 200 }).notNull(),
+    keywords: jsonb('keywords').$type<string[]>().notNull().default([]),
+    excerpt: text('excerpt').notNull().default(''),
+    contentMarkdown: text('content_markdown').notNull(),
+    heroImageUrl: text('hero_image_url'),
+    status: varchar('status', { length: 12 }).notNull().default('draft'),
+    authorId: uuid('author_id').references(() => users.id, { onDelete: 'set null' }),
+    publishedAt: timestamp('published_at', { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => ({ slugIdx: uniqueIndex('blog_posts_slug_idx').on(t.slug), statusIdx: index('blog_posts_status_idx').on(t.status, t.publishedAt) })
+);
+export type BlogPostRow = typeof blogPosts.$inferSelect;
 
 export const aiResearchBriefs = pgTable('ai_research_briefs', {
   cacheKey: varchar('cache_key', { length: 64 }).primaryKey(),

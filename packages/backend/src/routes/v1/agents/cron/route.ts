@@ -62,7 +62,13 @@ export const GET = route(async (req) => {
   // Weekly refresh of risk assessments for live deals (and any that never had one).
   const stale = await staleLiveProjects(7, 20);
   for (const p of stale.rows) await runAgent(riskAssessorAgent, { trigger: 'schedule', subjectId: p.id });
+  // AI search text for live raises that do not have it yet.
+  const { projectsMissingSeo, refreshProjectSeo } = await import('@3jn/backend/seo');
+  let seoWritten = 0;
+  for (const p of await projectsMissingSeo(5)) {
+    if (await refreshProjectSeo(p.id).catch(() => null)) seoWritten++;
+  }
   const briefing = await runAgent(opsMonitorAgent, { trigger: 'schedule' });
 
-  return json({ lifecycle, royalties, documents, kycReviewed: kycMissed.length, projectsReviewed: projectsMissed.length, risksRefreshed: stale.rows.length, briefing: briefing?.status ?? 'skipped', fxRefreshed, mobileMoney, cardPayments });
+  return json({ lifecycle, royalties, documents, kycReviewed: kycMissed.length, projectsReviewed: projectsMissed.length, risksRefreshed: stale.rows.length, seoWritten, briefing: briefing?.status ?? 'skipped', fxRefreshed, mobileMoney, cardPayments });
 });

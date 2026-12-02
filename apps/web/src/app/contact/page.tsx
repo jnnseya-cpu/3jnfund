@@ -7,6 +7,7 @@ import { getT } from '@/lib/i18n-server';
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
   return {
+    alternates: { canonical: '/contact' },
     title: t('Contact | 3JN Fund'),
     description: t('Contact 3JN Fund: investors, founders, support, compliance, partners and press.'),
   };

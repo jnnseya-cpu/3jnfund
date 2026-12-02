@@ -61,6 +61,8 @@ export interface ProjectRisk {
 export interface Project {
   id: string;
   risk?: ProjectRisk;
+  /** AI-written search and social-share text (public raise pages). */
+  seo?: { title: string; description: string; keywords: string[]; ogTitle: string; ogDescription: string; generatedAt: string } | null;
   ownerId: string;
   ownerName: string;
   status: DeploymentStatus;

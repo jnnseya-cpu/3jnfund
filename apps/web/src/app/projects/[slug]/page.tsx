@@ -1,6 +1,7 @@
 import { siteUrl } from '@3jn/shared/site';
 import { Approx } from '@/lib/currency';
 import type { Metadata } from 'next';
+import { JsonLd, breadcrumbLd } from '@/components/seo/json-ld';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -33,19 +34,23 @@ async function load(slug: string): Promise<Project | null> {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = await getT();
+  const lang = await getLang();
   const project = await load((await params).slug).catch(() => null);
   if (!project) return { title: t('Project not found | 3JN Fund') };
-  const title = project.type === 'Royalty'
+  // AI-written search text (English) when the raise has it; otherwise built from the raise, in the visitor's language.
+  const seo = lang === 'en' ? project.seo : null;
+  const title = seo?.title || (project.type === 'Royalty'
     ? t('{title}: revenue-share investment opportunity | 3JN Fund', { title: project.title })
-    : t('{title}: equity investment opportunity | 3JN Fund', { title: project.title });
-  const description = (project.shortSummary || t('Invest in {title} on 3JN Fund.', { title: project.title })).slice(0, 160);
+    : t('{title}: equity investment opportunity | 3JN Fund', { title: project.title }));
+  const description = seo?.description || (project.shortSummary || t('Invest in {title} on 3JN Fund.', { title: project.title })).slice(0, 160);
   const url = `${siteUrl()}/projects/${project.slug}`;
   return {
     title,
     description,
+    ...(seo?.keywords?.length ? { keywords: seo.keywords } : {}),
     alternates: { canonical: url },
-    openGraph: { title, description, url, type: 'article', ...(project.imageUrl ? { images: [{ url: project.imageUrl }] } : {}) },
-    twitter: { card: 'summary_large_image', title, description },
+    openGraph: { title: seo?.ogTitle || title, description: seo?.ogDescription || description, url, type: 'article', siteName: '3JN Fund' },
+    twitter: { card: 'summary_large_image', title: seo?.ogTitle || title, description: seo?.ogDescription || description },
   };
 }
 
@@ -116,7 +121,7 @@ export default async function ProjectPage({ params }: Props) {
 
   return (
     <div className="lux min-h-screen">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
+      <JsonLd data={[jsonLd, breadcrumbLd([{ name: t('Opportunities'), path: '/projects' }, { name: project.title, path: `/projects/${project.slug}` }])]} />
       <LuxNav />
 
       <header className="relative isolate overflow-hidden grain">

@@ -71,8 +71,19 @@ export function Sum({ title, rows, note }: { title: string; rows: [string, strin
   );
 }
 
-export function Faq({ items }: { items: { q: string; a: ReactNode }[] }) {
+/** Questions and answers. Also published to search engines as FAQ data (plain-text answers, or `text`). */
+export function Faq({ items }: { items: { q: string; a: ReactNode; text?: string }[] }) {
+  const ld = {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: items
+      .map((f) => ({ q: f.q, text: f.text ?? (typeof f.a === 'string' ? f.a : '') }))
+      .filter((f) => f.text)
+      .map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.text } })),
+  };
   return (
+    <>
+      {ld.mainEntity.length > 0 && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(ld).replace(/</g, '\\u003c') }} />}
     <div className="divide-y divide-white/10 rounded-2xl border hairline">
       {items.map((f) => (
         <details key={f.q} className="group px-5 py-4">
@@ -84,6 +95,7 @@ export function Faq({ items }: { items: { q: string; a: ReactNode }[] }) {
         </details>
       ))}
     </div>
+    </>
   );
 }
 

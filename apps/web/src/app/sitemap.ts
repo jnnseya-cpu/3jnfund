@@ -6,19 +6,23 @@ import { backendGet } from '@/lib/backend';
 // Built per request from live data (a cheap query), so new raises appear at once.
 export const dynamic = 'force-dynamic';
 
-async function fetchLiveProjects(): Promise<{ slug: string; updatedAt: Date }[]> {
+type Entry = { slug: string; updatedAt: Date };
+
+/** Every public raise and published article. */
+async function fetchDynamic(): Promise<{ projects: Entry[]; posts: Entry[] }> {
   try {
-    const data = await backendGet<{ projects: { slug: string; updatedAt: string }[] }>('/v1/sitemap');
-    return (data?.projects ?? []).map((p) => ({ slug: p.slug, updatedAt: new Date(p.updatedAt) }));
+    const data = await backendGet<{ projects: { slug: string; updatedAt: string }[]; posts?: { slug: string; updatedAt: string }[] }>('/v1/sitemap');
+    const map = (xs: { slug: string; updatedAt: string }[] = []) => xs.map((p) => ({ slug: p.slug, updatedAt: new Date(p.updatedAt) }));
+    return { projects: map(data?.projects), posts: map(data?.posts) };
   } catch {
-    return [];
+    return { projects: [], posts: [] };
   }
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = siteUrl();
 
-  const projects = await fetchLiveProjects();
+  const { projects, posts } = await fetchDynamic();
 
   const projectUrls = projects.map((project) => ({
     url: `${baseUrl}/projects/${project.slug}`,
@@ -72,5 +76,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
-  return [...staticPages, ...projectUrls];
+  const postUrls = posts.map((post) => ({
+    url: `${baseUrl}/blog/${post.slug}`,
+    lastModified: post.updatedAt,
+    changeFrequency: 'monthly' as const,
+    priority: 0.7,
+  }));
+
+  const morePages: MetadataRoute.Sitemap = [
+    { url: `${baseUrl}/blog`, lastModified: posts[0]?.updatedAt ?? new Date(), changeFrequency: 'weekly', priority: 0.7 },
+    { url: `${baseUrl}/signup`, changeFrequency: 'yearly', priority: 0.6 },
+    { url: `${baseUrl}/risks`, changeFrequency: 'yearly', priority: 0.4 },
+    { url: `${baseUrl}/terms`, changeFrequency: 'yearly', priority: 0.3 },
+    { url: `${baseUrl}/privacy`, changeFrequency: 'yearly', priority: 0.3 },
+  ];
+
+  return [...staticPages, ...morePages, ...projectUrls, ...postUrls];
 }

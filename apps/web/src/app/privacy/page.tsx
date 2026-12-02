@@ -7,6 +7,7 @@ import { getT } from '@/lib/i18n-server';
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
   return {
+    alternates: { canonical: '/privacy' },
     title: t('Privacy policy | 3JN Fund'),
     description: t('What personal data 3JN Fund collects, why, who processes it, how long it is kept, and your rights.'),
   };

@@ -1,7 +1,7 @@
 
 'use client'
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -61,20 +61,22 @@ import type { GenerateBlogPostOutput } from '@3jn/shared/ai-contracts';
 import type { BlogPost } from '@3jn/shared/types';
 import { projectCategories } from '@/lib/data';
 import { Input } from '@/components/ui/input';
-import slugify from 'slugify';
-import { nanoid } from 'nanoid';
 import ReactMarkdown from 'react-markdown';
 import { runAiFeature } from '@/lib/api-frontend-services';
+import { apiRequest } from '@/lib/api-client';
 import { useI18n } from '@/lib/i18n';
 import { localeOf } from '@3jn/shared/i18n';
 
 
 const TOPIC_BUCKETS = [
-    "equity crowdfunding for African startups",
-    "royalty-based crowdfunding explained",
-    "how small investors can diversify with 3JN Fund",
-    "DRC and African SME funding gaps and opportunities",
-    "beginner’s guide to profit-share investing"
+    "equity crowdfunding explained: how to invest in startups worldwide",
+    "revenue-share (royalty) crowdfunding explained",
+    "how small investors can build a diversified startup portfolio with 3JN Fund",
+    "how founders raise capital through crowdfunding, step by step",
+    "how to read a crowdfunding deal: terms, risks and AI risk ratings",
+    "SME funding gaps in fast-growing markets, from Africa to Asia and Latin America",
+    "diaspora investing: backing businesses back home through crowdfunding",
+    "beginner’s guide to revenue-share investing"
 ];
 
 const makeGenerateFormSchema = (t: (text: string) => string) => z.object({
@@ -85,6 +87,32 @@ const makeGenerateFormSchema = (t: (text: string) => string) => z.object({
 type GenerateFormValues = z.infer<ReturnType<typeof makeGenerateFormSchema>>;
 
 
+/** An article as the server stores it. */
+type ServerPost = {
+  id: string; slug: string; language: string; title: string; metaTitle: string; metaDescription: string; keywords: string[];
+  excerpt: string; contentMarkdown: string; heroImageUrl: string | null; status: 'draft' | 'published'; publishedAt: string | null; createdAt: string; updatedAt: string;
+};
+const fromServer = (p: ServerPost): BlogPost => ({
+  id: p.id,
+  title: p.title,
+  slug: p.slug,
+  language: p.language as BlogPost['language'],
+  meta_title: p.metaTitle,
+  meta_description: p.metaDescription,
+  keywords: p.keywords,
+  canonical_url: `/blog/${p.slug}`,
+  excerpt: p.excerpt,
+  content_markdown: p.contentMarkdown,
+  hero_image_url: p.heroImageUrl ?? '/images/placeholder.png',
+  hero_image_hint: 'blog abstract',
+  status: p.status,
+  published_at: p.publishedAt ?? undefined,
+  primary_keyword: p.keywords[0] ?? '',
+  secondary_keywords: p.keywords.slice(1),
+  createdAt: p.createdAt,
+  updatedAt: p.updatedAt,
+});
+
 export default function ContentManagementPage() {
   const [blogPosts, setBlogPosts] = useState<BlogPost[]>([]);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -92,6 +120,13 @@ export default function ContentManagementPage() {
   const { toast } = useToast();
   const { t, lang } = useI18n();
   const locale = localeOf(lang);
+
+  // Articles are saved on the server, so drafts and published posts survive reloads.
+  useEffect(() => {
+    apiRequest<{ posts: ServerPost[] }>('/admin/blog')
+      .then((r) => setBlogPosts(r.posts.map(fromServer)))
+      .catch(() => toast({ variant: 'destructive', title: t('Could not load'), description: t('Please try again.') }));
+  }, [t, toast]);
 
   const form = useForm<GenerateFormValues>({
     resolver: zodResolver(makeGenerateFormSchema(t)),
@@ -106,20 +141,21 @@ export default function ContentManagementPage() {
     toast({ title: t("Generating Article..."), description: t("The AI is crafting a new blog post. This may take a moment.") });
     try {
         const result = await runAiFeature<GenerateBlogPostOutput>('BLOG_POST', data);
-        const newPost: BlogPost = {
-            id: nanoid(),
-            slug: slugify(result.title, { lower: true, strict: true }),
-            ...result,
-            keywords: result.primary_keyword ? [result.primary_keyword, ...result.secondary_keywords] : result.secondary_keywords,
-            hero_image_url: '/images/placeholder.png',
-            hero_image_hint: 'blog abstract',
-            status: 'draft',
-            language: data.language,
-            canonical_url: `/blog/${slugify(result.title, { lower: true, strict: true })}`,
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-        }
-        setBlogPosts(prev => [newPost, ...prev]);
+        // Saved as a draft straight away; publish it from the list when it reads well.
+        const saved = await apiRequest<ServerPost>('/admin/blog', {
+            method: 'POST',
+            body: {
+                title: result.title,
+                language: data.language,
+                metaTitle: result.meta_title.slice(0, 120),
+                metaDescription: result.meta_description.slice(0, 200),
+                keywords: (result.primary_keyword ? [result.primary_keyword, ...result.secondary_keywords] : result.secondary_keywords).slice(0, 20),
+                excerpt: result.excerpt.slice(0, 1000),
+                contentMarkdown: result.content_markdown,
+                status: 'draft',
+            },
+        });
+        setBlogPosts(prev => [fromServer(saved), ...prev]);
         toast({ title: t("Article Generated!"), description: t('Draft for "{title}" has been created.', { title: result.title }) });
         setIsGenerateDialogOpen(false);
         form.reset();
@@ -131,27 +167,24 @@ export default function ContentManagementPage() {
     }
   }
 
-  function handleStatusChange(postId: string, newStatus: 'published' | 'draft') {
-    setBlogPosts(posts => posts.map(p => {
-        if (p.id === postId) {
-            return {
-                ...p,
-                status: newStatus,
-                published_at: newStatus === 'published' ? new Date().toISOString() : p.published_at
-            }
-        }
-        return p;
-    }));
-    toast({ title: t("Post Status Updated"), description: newStatus === 'published' ? t("The post has been published.") : t("The post has been moved back to draft.") });
+  async function handleStatusChange(postId: string, newStatus: 'published' | 'draft') {
+    try {
+        const updated = await apiRequest<ServerPost>(`/admin/blog/${postId}`, { method: 'PATCH', body: { status: newStatus } });
+        setBlogPosts(posts => posts.map(p => (p.id === postId ? fromServer(updated) : p)));
+        toast({ title: t("Post Status Updated"), description: newStatus === 'published' ? t("The post has been published.") : t("The post has been moved back to draft.") });
+    } catch (e) {
+        toast({ variant: 'destructive', title: t('Not saved'), description: e instanceof Error ? t(e.message) : t('Please try again.') });
+    }
   }
-  
-   function handleDeletePost(postId: string) {
-    setBlogPosts(posts => posts.filter(p => p.id !== postId));
-    toast({
-        variant: 'destructive',
-        title: t('Post Deleted'),
-        description: t('The blog post has been permanently removed.'),
-    });
+
+  async function handleDeletePost(postId: string) {
+    try {
+        await apiRequest(`/admin/blog/${postId}`, { method: 'DELETE' });
+        setBlogPosts(posts => posts.filter(p => p.id !== postId));
+        toast({ variant: 'destructive', title: t('Post Deleted'), description: t('The blog post has been permanently removed.') });
+    } catch (e) {
+        toast({ variant: 'destructive', title: t('Not saved'), description: e instanceof Error ? t(e.message) : t('Please try again.') });
+    }
   }
 
 

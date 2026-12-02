@@ -7,6 +7,7 @@ import { getT } from '@/lib/i18n-server';
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
   return {
+    alternates: { canonical: '/fee-policy' },
     title: t('Fees | 3JN Fund'),
     description: t('What investors and founders pay on 3JN Fund: a 2% investor processing fee, a 5% founder success fee charged only on success, and optional AI credits.'),
   };

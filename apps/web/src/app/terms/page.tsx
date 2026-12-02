@@ -9,6 +9,7 @@ import { getT } from '@/lib/i18n-server';
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
   return {
+    alternates: { canonical: '/terms' },
     title: t('Terms of use | 3JN Fund'),
     description: t('The rules for using 3JN Fund: accounts, investing, raising money, fees, AI tools and your responsibilities.'),
   };

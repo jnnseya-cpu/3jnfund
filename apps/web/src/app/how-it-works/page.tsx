@@ -6,6 +6,7 @@ import { getT } from '@/lib/i18n-server';
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
   return {
+    alternates: { canonical: '/how-it-works' },
     title: t('How it works | 3JN Fund'),
     description: t('How investing and raising money works on 3JN Fund: equity share and royalty / revenue-share deals, step by step, with every fee shown.'),
   };

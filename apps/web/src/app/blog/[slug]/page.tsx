@@ -1,101 +1,82 @@
-'use client'
-
-import { useParams, notFound } from 'next/navigation';
-import Header from "@/components/header";
-import Footer from "@/components/footer";
-import Image from 'next/image';
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import ReactMarkdown from 'react-markdown';
-import { useEffect, useState } from 'react';
-import type { BlogPost } from '@3jn/shared/types';
-import { useI18n } from '@/lib/i18n';
+import { ArrowLeft } from 'lucide-react';
+import { ContentPage, CallToAction } from '@/components/landing/content-page';
+import { JsonLd, breadcrumbLd } from '@/components/seo/json-ld';
+import { backendGet } from '@/lib/backend';
+import { getLang, getT } from '@/lib/i18n-server';
 import { localeOf } from '@3jn/shared/i18n';
+import { siteUrl } from '@3jn/shared/site';
 
-export default function BlogPostPage() {
-  const params = useParams();
-  const slug = params.slug as string;
-  const { t, lang } = useI18n();
-  const [post, setPost] = useState<BlogPost | null | undefined>(undefined);
+export const dynamic = 'force-dynamic';
 
-  useEffect(() => {
-    // In a real app, you would fetch this post from a database or API
-    // For now, since mock data is removed, we'll simulate a not found state.
-    setPost(null);
-  }, [slug]);
+type Props = { params: Promise<{ slug: string }> };
+type Post = {
+  slug: string; title: string; language: string; metaTitle: string; metaDescription: string; keywords: string[]; excerpt: string;
+  contentMarkdown: string; heroImageUrl: string | null; publishedAt: string | null; updatedAt: string; status: string;
+};
 
-  if (post === undefined) {
-    // Loading state
-    return (
-        <div className="flex flex-col min-h-screen">
-          <Header />
-          <main className="flex-grow py-12 md:py-20">
-            <div className="container mx-auto px-4 prose lg:prose-xl">
-                <div className="animate-pulse space-y-4">
-                    <div className="h-10 bg-muted rounded w-3/4 mx-auto"></div>
-                    <div className="h-4 bg-muted rounded w-1/2 mx-auto"></div>
-                    <div className="h-96 bg-muted rounded-lg"></div>
-                    <div className="space-y-3">
-                        <div className="h-4 bg-muted rounded"></div>
-                        <div className="h-4 bg-muted rounded w-5/6"></div>
-                        <div className="h-4 bg-muted rounded w-4/6"></div>
-                    </div>
-                </div>
-            </div>
-          </main>
-          <Footer />
-        </div>
-    );
-  }
-
-  if (!post) {
-    return notFound();
-  }
-
-  return (
-    <div className="flex flex-col min-h-screen">
-      <Header />
-      <main className="flex-grow py-12 md:py-20">
-        <article className="container mx-auto px-4 prose lg:prose-xl">
-            <div className="mb-8 text-center">
-                <h1 className="text-4xl md:text-5xl font-bold font-headline !mb-4">{post.title}</h1>
-                <p className="text-muted-foreground">{post.excerpt}</p>
-                <div className="mt-4 text-sm text-muted-foreground">
-                    <span>{t('Published on {date}', { date: (post.published_at ? new Date(post.published_at) : new Date()).toLocaleDateString(localeOf(lang)) })}</span>
-                </div>
-            </div>
-            <div className="relative h-64 md:h-96 w-full rounded-lg overflow-hidden mb-8">
-                <Image
-                    src={post.hero_image_url}
-                    alt={post.title}
-                    fill
-                    className="object-cover"
-                    data-ai-hint={post.hero_image_hint}
-                />
-            </div>
-            
-            <ReactMarkdown
-                components={{
-                    h1: ({node: _, ...props}) => <h1 className="text-3xl font-bold font-headline mt-8 mb-4" {...props} />,
-                    h2: ({node: _, ...props}) => <h2 className="text-2xl font-bold font-headline mt-6 mb-3" {...props} />,
-                    h3: ({node: _, ...props}) => <h3 className="text-xl font-bold font-headline mt-4 mb-2" {...props} />,
-                    p: ({node: _, ...props}) => <p className="leading-relaxed" {...props} />,
-                    a: ({node: _, ...props}) => <a className="text-primary hover:underline" {...props} />,
-                    ul: ({node: _, ...props}) => <ul className="list-disc pl-5 space-y-2" {...props} />,
-                    ol: ({node: _, ...props}) => <ol className="list-decimal pl-5 space-y-2" {...props} />,
-                }}
-            >
-                {post.content_markdown}
-            </ReactMarkdown>
-        </article>
-      </main>
-      <Footer />
-    </div>
-  );
+async function load(slug: string) {
+  return backendGet<Post>(`/v1/blog/${encodeURIComponent(slug)}`, { asVisitor: true }).catch(() => null);
 }
 
-// In a real app with a DB, you'd use generateStaticParams to build all blog post pages at build time.
-// export async function generateStaticParams() {
-//   const posts = await fetch('...').then((res) => res.json())
-//   return posts.map((post) => ({
-//     slug: post.slug,
-//   }))
-// }
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const post = await load((await params).slug);
+  if (!post) return { title: 'Article not found | 3JN Fund', robots: { index: false } };
+  const url = `${siteUrl()}/blog/${post.slug}`;
+  return {
+    title: post.metaTitle,
+    description: post.metaDescription,
+    keywords: post.keywords,
+    alternates: { canonical: url },
+    // Drafts (previewed by staff) must never be indexed.
+    ...(post.status !== 'published' ? { robots: { index: false, follow: false } } : {}),
+    openGraph: { type: 'article', title: post.metaTitle, description: post.metaDescription, url, siteName: '3JN Fund', ...(post.publishedAt ? { publishedTime: post.publishedAt } : {}), modifiedTime: post.updatedAt },
+    twitter: { card: 'summary_large_image', title: post.metaTitle, description: post.metaDescription },
+  };
+}
+
+export default async function BlogPostPage({ params }: Props) {
+  const post = await load((await params).slug);
+  if (!post) notFound();
+  const t = await getT();
+  const locale = localeOf(await getLang());
+  const url = siteUrl();
+  // The article's own first heading is the page title; drop it from the body to avoid two titles.
+  const body = post.contentMarkdown.replace(/^\s*#\s+[^\n]*\n+/, '');
+  return (
+    <ContentPage
+      eyebrow={t('Journal')}
+      title={post.title}
+      intro={post.publishedAt ? <time dateTime={post.publishedAt}>{new Date(post.publishedAt).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })}</time> : undefined}
+    >
+      <JsonLd
+        data={[
+          {
+            '@context': 'https://schema.org',
+            '@type': 'BlogPosting',
+            headline: post.title,
+            description: post.metaDescription,
+            keywords: post.keywords.join(', '),
+            inLanguage: post.language,
+            mainEntityOfPage: `${url}/blog/${post.slug}`,
+            ...(post.publishedAt ? { datePublished: post.publishedAt } : {}),
+            dateModified: post.updatedAt,
+            author: { '@type': 'Organization', name: '3JN Fund', url },
+            publisher: { '@id': `${url}/#organization` },
+          },
+          breadcrumbLd([{ name: t('Journal'), path: '/blog' }, { name: post.title, path: `/blog/${post.slug}` }]),
+        ]}
+      />
+      <article lang={post.language} className="prose-lux max-w-3xl space-y-5 text-lg leading-relaxed text-[hsl(var(--lux-text)/0.9)] [&_a]:text-[#d9c99f] [&_a]:underline [&_h2]:font-display [&_h2]:mt-10 [&_h2]:text-3xl [&_h3]:mt-8 [&_h3]:text-xl [&_h3]:font-bold [&_li]:ml-6 [&_ol]:list-decimal [&_strong]:text-white [&_ul]:list-disc">
+        <ReactMarkdown>{body}</ReactMarkdown>
+      </article>
+      <Link href="/blog" className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#d9c99f] hover:underline">
+        <ArrowLeft size={14} /> {t('All articles')}
+      </Link>
+      <CallToAction />
+    </ContentPage>
+  );
+}

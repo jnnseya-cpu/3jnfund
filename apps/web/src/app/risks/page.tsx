@@ -2,6 +2,16 @@ import Header from "@/components/header";
 import Footer from "@/components/footer";
 import { TranslationNotice } from "@/components/landing/content-page";
 import { getT } from "@/lib/i18n-server";
+import type { Metadata } from "next";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT();
+  return {
+    alternates: { canonical: '/risks' },
+    title: t('Risk warning | 3JN Fund'),
+    description: t('Read before you invest: the risks of equity and revenue-share crowdfunding, including loss of capital, illiquidity, dilution and no guaranteed returns.'),
+  };
+}
 
 export default async function RiskDisclosurePage() {
   const t = await getT();
