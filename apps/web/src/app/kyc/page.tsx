@@ -1,5 +1,6 @@
 'use client';
 
+import { BankLinkCard } from '@/components/bank-link';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, BadgeCheck, Camera, CheckCircle2, Clock, FileText, Loader2, ShieldCheck, Upload, XCircle } from 'lucide-react';
@@ -123,6 +124,7 @@ function KycFlow() {
         <h1 className="font-display mt-5 text-4xl">You&apos;re verified.</h1>
         <p className="mt-3 text-[hsl(var(--lux-muted))]">You can now invest in opportunities{user?.role === 'PROJECT_OWNER' ? ' and launch your raise' : ''}.</p>
         <Link href={user?.role === 'PROJECT_OWNER' ? '/dashboard/create-project' : '/projects'} className="btn-gold mt-8">{user?.role === 'PROJECT_OWNER' ? 'Start your raise' : 'Browse opportunities'} <ArrowRight size={16} /></Link>
+        <BankLinkCard className="mt-8 text-left" />
       </div>
     );
   }
@@ -134,6 +136,7 @@ function KycFlow() {
         <h1 className="font-display mt-5 text-4xl">We&apos;re checking your documents.</h1>
         <p className="mt-3 text-[hsl(var(--lux-muted))]">Our compliance team, helped by AI, is reviewing your application. Most checks finish within minutes; some take up to one working day. This page updates by itself.</p>
         <Loader2 className="mx-auto mt-6 animate-spin text-[hsl(var(--lux-muted))]" />
+        <BankLinkCard className="mt-8 text-left" />
       </div>
     );
   }
@@ -155,6 +158,8 @@ function KycFlow() {
             <h1 className="font-display mt-3 text-4xl sm:text-5xl">Verify your identity.</h1>
             <p className="mt-3 text-[hsl(var(--lux-muted))]">Required by law before you invest or raise. It takes about two minutes. Your documents are encrypted in transit and only our compliance team can see them.</p>
           </div>
+
+          <BankLinkCard />
 
           <section className="panel space-y-4 p-6">
             <h2 className="text-lg font-bold">1. Your details</h2>

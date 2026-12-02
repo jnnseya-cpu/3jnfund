@@ -210,6 +210,19 @@ export default function ApprovalsPage() {
                                                 <div className="relative aspect-video bg-muted border overflow-hidden"><Image src={app.documentFrontUrl} alt="ID Front" fill className="object-cover" /></div>
                                                 <div className="relative aspect-square bg-muted border overflow-hidden"><Image src={app.selfieUrl} alt="Selfie" fill className="object-cover" /></div>
                                             </div>
+                                            {app.bankLinks && app.bankLinks.length > 0 && (
+                                                <div className="rounded-lg border p-3 text-sm">
+                                                    <p className="font-bold">Linked bank (Plaid)</p>
+                                                    {app.bankLinks.map((b) => (
+                                                        <p key={b.id} className="mt-1">
+                                                            {b.institutionName ?? 'Bank'} ···{b.accountMask ?? '----'}:{' '}
+                                                            <span className={b.ownership === 'VERIFIED' ? 'text-green-500' : b.ownership === 'MISMATCH' ? 'text-red-500' : 'text-muted-foreground'}>
+                                                                {b.ownership === 'VERIFIED' ? 'account holder name matches' : b.ownership === 'MISMATCH' ? 'account holder name does NOT match' : 'bank did not share the holder name'}
+                                                            </span>
+                                                        </p>
+                                                    ))}
+                                                </div>
+                                            )}
                                             <Textarea placeholder="Audit notes..." value={adminNotes[app.kycId] || ""} onChange={e => setAdminNotes(prev => ({...prev, [app.kycId]: e.target.value}))} />
                                             <div className="flex gap-4">
                                                 <Button className="flex-1 h-12 font-bold" onClick={() => handleKycReview(app.kycId, 'APPROVED')}>Authorize Identity</Button>

@@ -4,6 +4,8 @@ import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { writeFileSync } from 'node:fs';
 import { Pool } from 'pg';
 import { OUTBOX } from './helpers';
+import { startFakePlaid, FAKE_PLAID_PORT } from './fake-plaid';
+import type { Server } from 'node:http';
 
 export const TEST_PORT = 3100;
 export const WEB_PORT = 3101;
@@ -11,6 +13,7 @@ const TEST_DB = process.env.TEST_DATABASE_URL ?? 'postgres://jnfund:jnfund_dev@l
 
 let server: ChildProcess | undefined;
 let web: ChildProcess | undefined;
+let fakePlaid: Server | undefined;
 
 export async function setup() {
   // Fresh schema for every run.
@@ -19,6 +22,7 @@ export async function setup() {
   await migrate(drizzle(pool), { migrationsFolder: './packages/backend/drizzle' });
   await pool.end();
   writeFileSync(OUTBOX, '');
+  fakePlaid = await startFakePlaid();
 
   const env = {
       ...process.env,
@@ -27,6 +31,9 @@ export async function setup() {
       AI_FAKE_PROVIDER_FILE: new URL('./ai-fixtures.json', import.meta.url).pathname,
       FX_RATES_FILE: new URL('./fx-rates.json', import.meta.url).pathname,
       EMAIL_OUTBOX_FILE: OUTBOX,
+      PLAID_CLIENT_ID: 'test-client',
+      PLAID_SECRET: 'test-secret',
+      PLAID_BASE_URL: `http://127.0.0.1:${FAKE_PLAID_PORT}`,
       ANTHROPIC_API_KEY: '',
       OPENAI_API_KEY: '',
       CRON_SECRET: 'test-cron-secret',
@@ -100,6 +107,7 @@ function stop(p?: ChildProcess) {
 }
 
 export async function teardown() {
+  fakePlaid?.close();
   stop(web);
   stop(server);
 }

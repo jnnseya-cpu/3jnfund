@@ -2,6 +2,7 @@
 // src/app/dashboard/account/page.tsx
 'use client';
 
+import { BankLinkCard } from '@/components/bank-link';
 import { CurrencyPicker } from '@/lib/currency';
 import { Suspense } from 'react';
 import { useForm } from 'react-hook-form';
@@ -303,7 +304,10 @@ function AccountSettingsPageContent() {
         
         <TabsContent value="payouts" className="mt-10">
             {role === 'PROJECT_OWNER' || role === 'INVESTOR' ? (
-                <StripeOnboard user={appUser} />
+                <div className="lux space-y-6 bg-transparent">
+                    <StripeOnboard user={appUser} />
+                    <BankLinkCard />
+                </div>
             ) : (
                 <Card className="border-primary/5 shadow-xl bg-card">
                     <CardHeader className="bg-secondary/5 border-b"><CardTitle className="text-xs font-bold">Bank Calibration</CardTitle></CardHeader>

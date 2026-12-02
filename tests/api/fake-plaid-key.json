@@ -1,0 +1,9 @@
+{
+  "note": "Test-only signing key for the fake Plaid server. Not a real credential.",
+  "kid": "test-key-1",
+  "kty": "EC",
+  "x": "3z_6hMttW9l3MGp3SVXiS6YKszM4wMVKR33I6w_HQIk",
+  "y": "kIU_yQgJ0iejpnJCqy3-dOqMM6teyWrwRxrkGwod9CM",
+  "crv": "P-256",
+  "d": "1Wao8XFzCJqa7f-eGBT6PmIjdVWUTJ0ltvb2VNhYXo4"
+}

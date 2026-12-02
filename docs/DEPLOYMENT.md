@@ -35,6 +35,7 @@ All settings are in [`docs/vercel.env`](vercel.env), ready to fill in and paste 
 | `RESEND_API_KEY`, `EMAIL_FROM` | Sends email: password resets, and every notification (raise funded, payment received, verification result…) | [resend.com](https://resend.com) › API Keys |
 | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` | AI tools and agents; any or all (the platform fails over between them) | console.anthropic.com, platform.openai.com, aistudio.google.com |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Real payments and payouts | Stripe dashboard (see *Payments* below) |
+| `PLAID_CLIENT_ID`, `PLAID_SECRET`, `PLAID_ENV` | Optional bank linking: users confirm they own a bank account; compliance sees the result. Off unless both keys are set. | dashboard.plaid.com › Developers › Keys (`sandbox` to test, `production` when approved by Plaid) |
 | `PAYMENTS_SIMULATE=true` | Lets people try investing without being charged, until Stripe is set up | Remove before taking real money |
 | `DATABASE_URL` | The database | Added automatically by the Neon connection |
 

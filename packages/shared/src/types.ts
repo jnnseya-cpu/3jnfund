@@ -212,6 +212,8 @@ export interface GlobalHealthState {
 }
 
 export interface KycApplication {
+  /** Banks linked through Plaid (only when Plaid is on). */
+  bankLinks?: BankLink[];
   kycId: string;
   userId: string;
   userRole: string;
@@ -297,4 +299,17 @@ export interface StripeAccountNode {
   status: StripeConnectStatus;
   chargesEnabled?: boolean;
   payoutsEnabled?: boolean;
+}
+
+/** A bank account linked through Plaid. The access token never leaves the server. */
+export interface BankLink {
+  id: string;
+  institutionName: string | null;
+  accountName: string | null;
+  accountMask: string | null;
+  accountType: string | null;
+  /** Whether the bank's account-holder name matches the user's name. */
+  ownership: 'VERIFIED' | 'MISMATCH' | 'UNAVAILABLE';
+  status: 'ACTIVE' | 'LOGIN_REQUIRED' | 'REVOKED';
+  linkedAt: string;
 }

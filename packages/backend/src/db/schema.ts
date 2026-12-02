@@ -97,6 +97,36 @@ export const users = pgTable(
   })
 );
 
+/**
+ * Bank accounts linked through Plaid (only when Plaid is configured). The Plaid
+ * access token is stored encrypted and never sent to the browser.
+ */
+export const bankLinks = pgTable(
+  'bank_links',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    itemId: varchar('item_id', { length: 100 }).notNull(),
+    accessTokenEnc: text('access_token_enc').notNull(),
+    institutionId: varchar('institution_id', { length: 50 }),
+    institutionName: varchar('institution_name', { length: 200 }),
+    accountId: varchar('account_id', { length: 100 }).notNull(),
+    accountName: varchar('account_name', { length: 200 }),
+    accountMask: varchar('account_mask', { length: 10 }),
+    accountType: varchar('account_type', { length: 30 }),
+    accountSubtype: varchar('account_subtype', { length: 30 }),
+    /** VERIFIED | MISMATCH | UNAVAILABLE: whether the bank's holder names match the user. */
+    ownership: varchar('ownership', { length: 20 }).notNull().default('UNAVAILABLE'),
+    /** ACTIVE | LOGIN_REQUIRED | REVOKED */
+    status: varchar('status', { length: 20 }).notNull().default('ACTIVE'),
+    consentAt: timestamp('consent_at', { withTimezone: true }).notNull(),
+    lastEvent: varchar('last_event', { length: 80 }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ userIdx: index('bank_links_user_idx').on(t.userId), itemIdx: uniqueIndex('bank_links_item_idx').on(t.itemId) })
+);
+
 /** Password-reset links. Only a SHA-256 of the token is stored; each link expires and works once. */
 export const passwordResets = pgTable(
   'password_resets',
