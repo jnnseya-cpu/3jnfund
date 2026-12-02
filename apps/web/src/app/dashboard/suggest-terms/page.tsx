@@ -2,7 +2,7 @@
 'use client';
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -25,6 +25,8 @@ import { callAiGateway } from '@/lib/api-frontend-services';
 import { useI18n } from '@/lib/i18n';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { localeOf } from '@3jn/shared/i18n';
+import { EQUITY_RULES, ROYALTY_RULES, clampCampaignDays } from '@3jn/shared/deal-terms';
+import { JourneySaved, JourneySteps, offerLine, oneOf, planDescription, prefillUntouched, useFounderJourney, type FounderJourney } from '@/lib/founder-journey';
 
 /**
  * @fileOverview INSTITUTIONAL LOCKED MODULE: AI Funding Terms.
@@ -56,6 +58,71 @@ type TermsResult = {
     reasoning: string;
 };
 
+/** The first number in a text such as "$100,000", "10%", "$1.5m" or "2x". */
+function firstNumber(v: unknown, opts: { money?: boolean } = {}): number | undefined {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : undefined;
+  if (typeof v !== 'string') return undefined;
+  const m = v.replace(/,/g, '').match(/(\d+(?:\.\d+)?)\s*(k|m|million|thousand)?\b/i);
+  if (!m) return undefined;
+  let n = Number(m[1]);
+  const unit = (m[2] ?? '').toLowerCase();
+  if (opts.money && (unit === 'k' || unit === 'thousand')) n *= 1_000;
+  if (opts.money && (unit === 'm' || unit === 'million')) n *= 1_000_000;
+  return Number.isFinite(n) ? n : undefined;
+}
+const clamp = (n: number | undefined, min: number, max: number) => (n === undefined ? undefined : Math.min(max, Math.max(min, n)));
+
+/**
+ * Turns the AI's suggestion into the plan's terms. The AI answers with texts (fundingAsk "$100,000",
+ * equityPercentage "10%", royaltyTerms "5% of revenue until 2x ...") or, in older answers, with numbers
+ * (equityPct, profitSharePct); both are read. Values are kept within the platform's deal rules.
+ */
+function termsForPlan(raw: any, input: { targetAmount: number }): NonNullable<FounderJourney['terms']> {
+  const royaltyText = typeof raw?.royaltyTerms === 'string' ? raw.royaltyTerms : '';
+  const equity = clamp(firstNumber(raw?.equityPct) ?? firstNumber(raw?.equityPercentage), 0, EQUITY_RULES.investorPoolMaxPct);
+  const revenue = clamp(firstNumber(raw?.profitSharePct) ?? firstNumber(royaltyText.match(/\d+(?:\.\d+)?\s*%/)?.[0]), 0, ROYALTY_RULES.revenueShareMaxPct);
+  const capText = royaltyText.match(/(\d+(?:\.\d+)?)\s*(?:x|×|times)/i)?.[1];
+  const repaymentCap = capText ? clamp(Number(capText), ROYALTY_RULES.repaymentCapMin, ROYALTY_RULES.repaymentCapMax) : undefined;
+  const months = royaltyText.match(/(\d+)\s*months?/i)?.[1];
+  const years = royaltyText.match(/(\d+)\s*years?/i)?.[1];
+  const termMonths = months ? Number(months) : years ? Number(years) * 12 : undefined;
+  const freq = /monthly|each month|every month/i.test(royaltyText) ? 'MONTHLY' : /quarter/i.test(royaltyText) ? 'QUARTERLY' : /annual|yearly|each year|every year/i.test(royaltyText) ? 'ANNUALLY' : undefined;
+  const days = firstNumber(raw?.campaignDays ?? raw?.campaignDurationDays);
+  // Equity when the AI suggests a share of the company; revenue share when it only suggests a share of revenue.
+  const fundingType: 'Equity' | 'Royalty' = equity ? 'Equity' : revenue ? 'Royalty' : 'Equity';
+  return {
+    fundingType,
+    targetAmount: firstNumber(raw?.fundingAsk, { money: true }) ?? (Number(input.targetAmount) || undefined),
+    minimumInvestment: firstNumber(raw?.minimumInvestment, { money: true }),
+    equityOffered: equity || undefined,
+    profitShareOffered: revenue || undefined,
+    repaymentCap,
+    termMonths: clamp(termMonths, ROYALTY_RULES.termMonthsMin, ROYALTY_RULES.termMonthsMax),
+    payoutFrequency: freq,
+    campaignDays: days ? clampCampaignDays(days) : undefined,
+    summary: typeof raw?.reasoning === 'string' ? raw.reasoning : undefined,
+    at: new Date().toISOString(),
+  };
+}
+
+/** Fills the fields this page shows, whichever shape the AI's answer has. */
+function displayTerms(raw: any, plan: NonNullable<FounderJourney['terms']>): TermsResult {
+  const equity = Number(raw?.equityPct ?? plan.equityOffered ?? 0);
+  return {
+    equityPct: equity,
+    profitSharePct: Number(raw?.profitSharePct ?? plan.profitShareOffered ?? 0),
+    founderControl: Number(raw?.founderControl ?? 100 - equity),
+    investorPool: Number(raw?.investorPool ?? equity),
+    singleCap: Number(raw?.singleCap ?? EQUITY_RULES.singleInvestorMaxPct),
+    minEntry: Number(raw?.minEntry ?? 0),
+    successFee: Number(raw?.successFee ?? Math.round((plan.targetAmount ?? 0) * 0.05)),
+    processingFee: Number(raw?.processingFee ?? 0),
+    ownershipSimulation: String(raw?.ownershipSimulation ?? [raw?.fundingAsk, raw?.equityPercentage].filter(Boolean).join(' · ')),
+    dilutionImpact: String(raw?.dilutionImpact ?? raw?.royaltyTerms ?? ''),
+    reasoning: String(raw?.reasoning ?? ''),
+  };
+}
+
 export default function SuggestTermsPage() {
   const { t, lang } = useI18n();
   const [terms, setTerms] = useState<TermsResult | null>(null);
@@ -74,6 +141,22 @@ export default function SuggestTermsPage() {
     collection: 'ai_strategic_outputs',
     docId: 'latest_funding_terms',
   });
+
+  // The founder's plan: earlier steps pre-fill the fields the founder has not touched, once.
+  const { journey, loaded, update } = useFounderJourney();
+  const [savedToPlan, setSavedToPlan] = useState(false);
+  const prefilled = useRef(false);
+  useEffect(() => {
+    if (!loaded || !journey || prefilled.current) return;
+    prefilled.current = true;
+    const b = journey.business;
+    prefillUntouched(form, {
+      sector: oneOf(b.sector, projectCategories),
+      location: oneOf(b.location, countries),
+      targetAmount: b.targetAmount,
+      projectDescription: planDescription(journey, t),
+    });
+  }, [loaded, journey, form, t]);
 
   const onSubmit = (values: z.infer<typeof formSchema>) => {
     if (!checkAccess(ACU_COST, t('AI Funding Terms Generation'))) {
@@ -97,8 +180,19 @@ export default function SuggestTermsPage() {
       });
       
       const parsed = JSON.parse(response.result);
-      setTerms(parsed);
+      const planTerms = termsForPlan(parsed, pendingValues);
+      setTerms(displayTerms(parsed, planTerms));
       debouncedSave({ input: pendingValues, result: parsed });
+      await update({
+        terms: planTerms,
+        business: {
+          sector: pendingValues.sector,
+          location: pendingValues.location,
+          fundingType: planTerms.fundingType,
+          targetAmount: planTerms.targetAmount,
+        },
+      }, 'Suggested terms added to the plan');
+      setSavedToPlan(true);
 
       toast({ title: t('Terms Finalized'), description: t('Charged {n} ACU. Remaining balance: {balance}', { n: response.acuCharged, balance: balance - response.acuCharged }) });
     } catch (error: any) {
@@ -110,6 +204,7 @@ export default function SuggestTermsPage() {
 
   return (
     <div className="grid gap-10 lg:grid-cols-4">
+      <div className="lg:col-span-4"><JourneySteps current="terms" journey={journey} /></div>
       <div className="lg:col-span-1">
         <Card className="border-2 border-primary/10 shadow-2xl bg-card">
           <CardHeader className="bg-secondary/10 border-b">
@@ -173,6 +268,7 @@ export default function SuggestTermsPage() {
         )}
         {terms && (
           <div className="space-y-10">
+            {savedToPlan && <JourneySaved current="terms" message={[t('Saved to your plan.'), offerLine(journey?.terms, t)].filter(Boolean).join(' ')} />}
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
                 <Card className="border-none shadow-2xl bg-[#020617] text-white p-6 flex flex-col justify-center">
                     <p className="text-xs font-bold opacity-40 mb-3 text-primary">{t('Founder')}</p>

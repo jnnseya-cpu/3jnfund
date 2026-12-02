@@ -2,7 +2,8 @@
 'use client';
 
 import { Target } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import Link from 'next/link';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -27,7 +28,11 @@ import {
     PieChart,
     Info,
     CheckCircle2,
-    Save
+    Save,
+    Bot,
+    Rocket,
+    Lightbulb,
+    PenLine
 } from 'lucide-react';
 import { countries } from '@/lib/countries';
 import { projectCategories } from '@/lib/data';
@@ -37,11 +42,13 @@ import { useRouter } from 'next/navigation';
 import { useKycGate } from '@/hooks/useKycGate';
 import { useAutosave } from '@/hooks/use-autosave';
 import { formatCurrency, calculateProjectFundingNode, cn } from '@/lib/utils';
-import { CAMPAIGN_RULES, EQUITY_RULES, ROYALTY_RULES, PAYOUT_BASES, PAYOUT_FREQUENCIES, offerSummary, periodWord, termsProblem } from '@3jn/shared/deal-terms';
+import { CAMPAIGN_RULES, EQUITY_RULES, ROYALTY_RULES, PAYOUT_BASES, PAYOUT_FREQUENCIES, clampCampaignDays, offerSummary, periodWord, termsProblem } from '@3jn/shared/deal-terms';
 import { DEAL_TYPES } from '@3jn/shared/project-options';
 import { createProject } from '@/lib/api-frontend-services';
 import { useI18n, useT } from '@/lib/i18n';
 import { localeOf } from '@3jn/shared/i18n';
+import { PersistenceEngine } from '@/lib/persistence/autosave';
+import { JourneySteps, fillEmpty, isJourneyEmpty, oneOf, useFounderJourney, type FounderJourney } from '@/lib/founder-journey';
 
 /**
  * @fileOverview Institutional Project Deployment Wizard V60.
@@ -90,6 +97,96 @@ const projectSchema = z.object({
 });
 
 type ProjectFormValues = z.infer<typeof projectSchema>;
+
+const DRAFT_COLLECTION = 'projectDrafts';
+const DRAFT_DOC = 'latest_deployment_node';
+/** Remembers, for this browser session, that the founder chose to fill in the raise themselves. */
+const START_CHOICE_KEY = '3jn.raise.start';
+
+/** Texts the founder writes in the form: a saved draft with any of them filled in is real work. */
+const DRAFT_TEXT_FIELDS = [
+    'title', 'founderName', 'founderProfile', 'shortSummary', 'fullDescription', 'useOfFunds',
+    'revenueForecast', 'expenseForecast', 'profitForecast', 'cashFlowForecast', 'breakEvenAnalysis', 'investorReturnSimulation',
+    'campaignHeadline', 'campaignShortPitch', 'campaignFullPitch', 'investorFaq', 'campaignRiskNote',
+] as const;
+const hasDraftContent = (d: Partial<ProjectFormValues> | null | undefined) =>
+    !!d && DRAFT_TEXT_FIELDS.some((k) => typeof d[k] === 'string' && (d[k] as string).trim() !== '');
+
+const clampTo = (n: number | undefined, min: number, max: number) => (n === undefined || !Number.isFinite(n) ? undefined : Math.min(max, Math.max(min, n)));
+/** At most `max` characters, cut at a word. */
+const cutText = (text: string | undefined, max: number) => {
+    const s = (text ?? '').trim();
+    return s.length <= max ? s : `${s.slice(0, max - 1).replace(/\s+\S*$/, '')}…`;
+};
+
+/** The raise form's values that the founder's plan (the AI tools) already knows. */
+function raiseFromPlan(j: FounderJourney | null): Partial<ProjectFormValues> {
+    if (!j) return {};
+    const b = j.business ?? {};
+    const terms = j.terms;
+    const pr = j.projections;
+    const pitch = j.pitch;
+    const freq = PAYOUT_FREQUENCIES.find((f) => f.value === terms?.payoutFrequency)?.value;
+    const termMonths = clampTo(terms?.termMonths, ROYALTY_RULES.termMonthsMin, ROYALTY_RULES.termMonthsMax);
+    const values: Partial<ProjectFormValues> = {
+        title: b.title || j.idea?.name,
+        category: oneOf(b.sector, projectCategories),
+        location: oneOf(b.location, countries),
+        shortSummary: cutText(pitch?.shortPitch || b.description || j.idea?.summary, 200) || undefined,
+        fullDescription: pitch?.fullPitch || b.description,
+        fundingRequestAmount: terms?.targetAmount ?? b.targetAmount,
+        fundingType: terms?.fundingType ?? b.fundingType,
+        minimumInvestmentAmount: terms?.minimumInvestment,
+        equityOffered: clampTo(terms?.equityOffered, 0, EQUITY_RULES.investorPoolMaxPct),
+        profitShareOffered: clampTo(terms?.profitShareOffered, 0, ROYALTY_RULES.revenueShareMaxPct),
+        royaltyRepaymentCap: clampTo(terms?.repaymentCap, ROYALTY_RULES.repaymentCapMin, ROYALTY_RULES.repaymentCapMax),
+        royaltyTermMonths: termMonths === undefined ? undefined : Math.round(termMonths),
+        royaltyPayoutFrequency: freq,
+        campaignDurationDays: terms?.campaignDays ? clampCampaignDays(terms.campaignDays) : undefined,
+        useOfFunds: pr?.useOfFunds,
+        revenueForecast: pr?.revenueForecast,
+        expenseForecast: pr?.expenseForecast,
+        profitForecast: pr?.profitForecast,
+        cashFlowForecast: pr?.cashFlowForecast,
+        breakEvenAnalysis: pr?.breakEvenAnalysis,
+        investorReturnSimulation: pr?.investorReturns,
+        campaignHeadline: pitch?.headline,
+        campaignShortPitch: pitch?.shortPitch,
+        campaignFullPitch: pitch?.fullPitch,
+        investorFaq: pitch?.investorFaq,
+        campaignRiskNote: pitch?.riskNote,
+    };
+    return Object.fromEntries(Object.entries(values).filter(([, v]) => v !== undefined && v !== null && v !== '')) as Partial<ProjectFormValues>;
+}
+
+/** Shown first to a founder with no draft and no plan yet: fill in the raise, or build it with the AI tools. */
+function StartChooser({ onManual }: { onManual: () => void }) {
+    const t = useT();
+    return (
+        <Card className="border-primary/5 shadow-2xl bg-card overflow-hidden">
+            <CardHeader className="border-b p-8">
+                <CardTitle className="text-2xl font-bold">{t('How do you want to start?')}</CardTitle>
+            </CardHeader>
+            <CardContent className="grid gap-6 p-8 md:grid-cols-2">
+                <div className="flex flex-col gap-4 rounded-2xl border-2 p-6">
+                    <p className="flex items-center gap-2 text-lg font-bold"><PenLine className="h-5 w-5 text-primary" /> {t('I already have my business')}</p>
+                    <Button type="button" onClick={onManual} className="mt-auto h-12 font-bold text-xs">{t('Fill in the raise yourself')} <ArrowRight className="ml-2 h-4 w-4" /></Button>
+                </div>
+                <div className="flex flex-col gap-4 rounded-2xl border-2 p-6">
+                    <p className="flex items-center gap-2 text-lg font-bold"><Bot className="h-5 w-5 text-primary" /> {t('Help me build it with AI')}</p>
+                    <Link href="/dashboard/copilot" className="flex items-start gap-3 rounded-xl border p-4 hover:border-primary/40">
+                        <Rocket className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                        <span><span className="block text-sm font-bold">{t('Launch Copilot')}</span><span className="block text-xs text-muted-foreground">{t('the AI does every step for you')}</span></span>
+                    </Link>
+                    <Link href="/dashboard/niche-finder" className="flex items-start gap-3 rounded-xl border p-4 hover:border-primary/40">
+                        <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+                        <span><span className="block text-sm font-bold">{t('Niche finder')}</span><span className="block text-xs text-muted-foreground">{t('step by step with the AI tools')}</span></span>
+                    </Link>
+                </div>
+            </CardContent>
+        </Card>
+    );
+}
 
 function StepBasic({ form }: { form: any }) {
     const { nextStep } = useStepper();
@@ -461,6 +558,51 @@ export default function CreateProjectPage() {
 
   useEffect(() => { debouncedSave(formData); }, [formData, debouncedSave]);
 
+  // The saved draft and the founder's plan (from the AI tools) fill the form once both have loaded.
+  // The draft always wins: the plan only fills what the draft leaves empty.
+  const { journey, loaded: journeyLoaded } = useFounderJourney();
+  const [draft, setDraft] = useState<Partial<ProjectFormValues> | null | undefined>(undefined);
+  const [filledFromPlan, setFilledFromPlan] = useState(false);
+  const [showChooser, setShowChooser] = useState(false);
+  const prefilled = useRef(false);
+
+  useEffect(() => {
+    let alive = true;
+    PersistenceEngine.retrieve<Partial<ProjectFormValues>>(DRAFT_COLLECTION, DRAFT_DOC)
+      .then((d) => { if (alive) setDraft(d && typeof d === 'object' ? d : null); })
+      .catch(() => { if (alive) setDraft(null); });
+    return () => { alive = false; };
+  }, []);
+
+  useEffect(() => {
+    if (draft === undefined || !journeyLoaded || prefilled.current) return;
+    prefilled.current = true;
+    const current = form.getValues();
+    const hasDraft = hasDraftContent(draft);
+    let next: ProjectFormValues = current;
+    if (hasDraft && draft) {
+      // Restore the saved draft (the declarations are ticked again before each submission).
+      const saved = Object.fromEntries(
+        Object.entries(draft).filter(([k, v]) => k in current && v !== undefined && v !== null && !['founderDeclaration', 'riskDisclosureAccepted', 'termsAccepted'].includes(k))
+      );
+      next = { ...current, ...saved } as ProjectFormValues;
+    }
+    const fromPlan = raiseFromPlan(journey);
+    const filled = hasDraft ? fillEmpty(next, fromPlan) : ({ ...next, ...fromPlan } as ProjectFormValues);
+    const usedPlan = Object.keys(fromPlan).some((k) => filled[k as keyof ProjectFormValues] !== next[k as keyof ProjectFormValues]);
+    if (hasDraft || usedPlan) form.reset(filled);
+    setFilledFromPlan(usedPlan);
+    let choseManual = false;
+    try { choseManual = sessionStorage.getItem(START_CHOICE_KEY) === 'manual'; } catch { /* storage unavailable */ }
+    setShowChooser(!hasDraft && isJourneyEmpty(journey) && !choseManual);
+  }, [draft, journeyLoaded, journey, form]);
+
+  const ready = draft !== undefined && journeyLoaded;
+  const chooseManual = () => {
+    try { sessionStorage.setItem(START_CHOICE_KEY, 'manual'); } catch { /* storage unavailable */ }
+    setShowChooser(false);
+  };
+
   return (
     <div className="max-w-6xl mx-auto space-y-12 pb-20">
       <header className="flex items-center justify-between border-b pb-8">
@@ -477,6 +619,20 @@ export default function CreateProjectPage() {
         </Badge>
       </header>
 
+      <JourneySteps current="raise" journey={journey} />
+
+      {!ready ? (
+        <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary opacity-50" /></div>
+      ) : showChooser ? (
+        <StartChooser onManual={chooseManual} />
+      ) : (
+      <>
+      {filledFromPlan && (
+        <Alert className="border-primary/20">
+          <Info className="h-4 w-4 text-primary" />
+          <AlertDescription className="text-xs font-bold">{t('Filled in from your plan — check everything before you submit.')}</AlertDescription>
+        </Alert>
+      )}
       <Card className="border-primary/5 shadow-2xl bg-card overflow-hidden">
         <CardContent className="p-12">
           <Form {...form}>
@@ -492,6 +648,8 @@ export default function CreateProjectPage() {
           </Form>
         </CardContent>
       </Card>
+      </>
+      )}
       
       <div className="flex items-center gap-6 p-8 border-2 border-dashed border-primary/10 opacity-30">
           <Lock className="text-primary h-8 w-8" />

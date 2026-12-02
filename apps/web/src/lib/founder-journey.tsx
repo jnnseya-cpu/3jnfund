@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
+import type { FieldValues, Path, PathValue, UseFormReturn } from 'react-hook-form';
 import { ArrowRight, Check } from 'lucide-react';
 import { PersistenceEngine } from '@/lib/persistence/autosave';
 import { useI18n } from '@/lib/i18n';
@@ -53,6 +54,8 @@ export type FounderJourney = {
     cashFlowForecast?: string;
     breakEvenAnalysis?: string;
     useOfFunds?: string;
+    /** What investors could receive (royalty repayment schedule or equity valuation path). */
+    investorReturns?: string;
     at: string;
   };
   /** Step 5: the campaign pitch. */
@@ -82,6 +85,68 @@ export function fillEmpty<T extends Record<string, unknown>>(current: T, from: P
     if (empty && v !== undefined && v !== null && v !== '') out[k as keyof T] = v as T[keyof T];
   }
   return out;
+}
+
+/**
+ * Pre-fills a form from the plan: only the fields the founder has not touched yet get a value
+ * (a default such as "1000" counts as untouched). Call it once, when the plan has loaded.
+ */
+export function prefillUntouched<T extends FieldValues>(form: UseFormReturn<T>, from: Partial<Record<Path<T>, unknown>>) {
+  for (const [k, v] of Object.entries(from) as [Path<T>, unknown][]) {
+    if (v === undefined || v === null || v === '' || (typeof v === 'number' && !Number.isFinite(v))) continue;
+    if (form.getFieldState(k).isDirty) continue;
+    form.setValue(k, v as PathValue<T, Path<T>>, { shouldDirty: false });
+  }
+}
+
+/** Keeps a value only if it is one of the options a select offers (e.g. a sector or a country). */
+export const oneOf = (value: string | undefined, options: readonly string[]) => (value && options.includes(value) ? value : undefined);
+
+/** True when nothing has been added to the plan yet. */
+export function isJourneyEmpty(j: FounderJourney | null) {
+  if (!j) return true;
+  if (j.idea || j.readiness || j.terms || j.projections || j.pitch) return false;
+  return !Object.values(j.business ?? {}).some((v) => v !== undefined && v !== null && v !== '' && v !== 0);
+}
+
+type Translate = (text: string, vars?: Record<string, string | number>) => string;
+
+const usd = (n: number) => `$${Math.round(n).toLocaleString('en-US')}`;
+
+/** One readable line about the offer in the suggested terms, e.g. "Offer to investors: 10% of the company." */
+export function offerLine(terms: FounderJourney['terms'], t: Translate) {
+  if (!terms) return '';
+  const lines: string[] = [];
+  if (terms.targetAmount) lines.push(t('Amount to raise: {amount}', { amount: usd(terms.targetAmount) }));
+  if (terms.fundingType === 'Royalty' && terms.profitShareOffered) {
+    lines.push(
+      terms.repaymentCap
+        ? t('Offer to investors: {pct}% of revenue until they have received {cap}× their money.', { pct: terms.profitShareOffered, cap: terms.repaymentCap })
+        : t('Offer to investors: {pct}% of revenue.', { pct: terms.profitShareOffered })
+    );
+  } else if (terms.equityOffered) {
+    lines.push(t('Offer to investors: {pct}% of the company.', { pct: terms.equityOffered }));
+  }
+  return lines.join(' ');
+}
+
+/**
+ * The business described from the plan, for the description box of the next tool. With `terms` and
+ * `readiness` it also adds the offer and the readiness review (used by the Pitch writer).
+ */
+export function planDescription(j: FounderJourney | null, t: Translate, opts: { terms?: boolean; readiness?: boolean } = {}) {
+  if (!j) return '';
+  const b = j.business ?? {};
+  const parts: string[] = [];
+  const base = b.description || (j.idea ? [j.idea.name, j.idea.summary].filter(Boolean).join(': ') : '');
+  if (base) parts.push(base);
+  if (b.targetAudience && !base.includes(b.targetAudience)) parts.push(t('Customers: {text}', { text: b.targetAudience }));
+  if (opts.terms) {
+    const line = offerLine(j.terms, t);
+    if (line) parts.push(line);
+  }
+  if (opts.readiness && j.readiness?.summary) parts.push(t('Readiness review: {text}', { text: j.readiness.summary }));
+  return parts.join('\n\n');
 }
 
 /**
@@ -167,5 +232,24 @@ export function JourneySteps({ current, journey }: { current: JourneyStep; journ
         </div>
       )}
     </nav>
+  );
+}
+
+/** Shown after a tool has added its result to the plan, with the link to the next step. */
+export function JourneySaved({ current, message }: { current: JourneyStep; message?: string }) {
+  const { t } = useI18n();
+  const i = JOURNEY_STEPS.findIndex((s) => s.key === current);
+  const next = JOURNEY_STEPS[i + 1];
+  return (
+    <div role="status" className="panel flex flex-wrap items-center justify-between gap-2 p-4 text-sm">
+      <span className="inline-flex items-center gap-2 font-semibold text-[#53c556]">
+        <Check size={14} /> {message ?? t('Saved to your plan.')}
+      </span>
+      {next && (
+        <Link href={next.href} className="inline-flex items-center gap-1 font-semibold text-[#d9c99f] hover:underline">
+          {t('Next step: {step}', { step: t(next.label) })} <ArrowRight size={14} />
+        </Link>
+      )}
+    </div>
   );
 }

@@ -2,7 +2,7 @@
 'use client';
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -27,6 +27,7 @@ import { callAiGateway } from '@/lib/api-frontend-services';
 import { useT } from '@/lib/i18n';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
+import { JourneySaved, JourneySteps, oneOf, planDescription, prefillUntouched, useFounderJourney, type FounderJourney } from '@/lib/founder-journey';
 
 /**
  * @fileOverview INSTITUTIONAL LOCKED MODULE: AI Financial Projections.
@@ -61,6 +62,57 @@ type FinancialResult = {
     assumptions: string[];
 };
 
+/**
+ * Fills the fields this page shows, whichever shape the AI's answer has: yearly rows with
+ * revenue/cost/profit/cashflow, or (current answers) revenue/cogs/opex/ebitda plus a quarterly cash flow.
+ */
+function normaliseProjections(raw: any): FinancialResult {
+  const quarters: any[] = Array.isArray(raw?.cashflowForecast) ? raw.cashflowForecast : [];
+  const rows: any[] = Array.isArray(raw?.projections) ? raw.projections : [];
+  const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+  return {
+    projections: rows.map((p) => ({
+      year: num(p.year),
+      revenue: num(p.revenue),
+      cost: p.cost !== undefined ? num(p.cost) : num(p.cogs) + num(p.opex),
+      profit: p.profit !== undefined ? num(p.profit) : num(p.ebitda),
+      cashflow: p.cashflow !== undefined ? num(p.cashflow) : quarters.filter((q) => num(q.year) === num(p.year)).reduce((sum, q) => sum + num(q.netCashflow), 0),
+    })),
+    breakEven: String(raw?.breakEven ?? raw?.breakEvenAnalysis ?? ''),
+    returnSim: String(raw?.returnSim ?? raw?.repaymentSchedule ?? ''),
+    valuation: String(raw?.valuation ?? raw?.equityValuationPath ?? ''),
+    riskFlags: Array.isArray(raw?.riskFlags) ? raw.riskFlags : raw?.sensitivityAnalysis ? [String(raw.sensitivityAnalysis)] : [],
+    useOfFunds: String(raw?.useOfFunds ?? ''),
+    assumptions: Array.isArray(raw?.assumptions) ? raw.assumptions.map(String) : [],
+  };
+}
+
+type Translate = (text: string, vars?: Record<string, string | number>) => string;
+
+/** Short investor-facing texts for "Start a raise", e.g. "Year 1: $40,000 revenue". */
+function projectionTexts(r: FinancialResult, currency: string, t: Translate): Omit<NonNullable<FounderJourney['projections']>, 'at'> {
+  const money = (n: number) => {
+    try {
+      return formatCurrency(n, currency);
+    } catch {
+      return `${Math.round(n).toLocaleString('en-US')} ${currency}`;
+    }
+  };
+  const year = (y: number) => (y > 0 && y < 100 ? t('Year {n}', { n: y }) : String(y));
+  const lines = (key: string, pick: (p: FinancialResult['projections'][number]) => number) =>
+    r.projections.map((p) => t(key, { year: year(p.year), amount: money(pick(p)) })).join('\n');
+  const assumptions = r.assumptions.slice(0, 3).join('; ');
+  return {
+    revenueForecast: [lines('{year}: {amount} revenue', (p) => p.revenue), assumptions && t('Key assumptions: {list}', { list: assumptions })].filter(Boolean).join('\n'),
+    expenseForecast: lines('{year}: {amount} costs', (p) => p.cost),
+    profitForecast: lines('{year}: {amount} profit', (p) => p.profit),
+    cashFlowForecast: lines('{year}: {amount} net cash flow', (p) => p.cashflow),
+    breakEvenAnalysis: r.breakEven || undefined,
+    useOfFunds: r.useOfFunds || undefined,
+    investorReturns: [r.returnSim, r.valuation].filter(Boolean).join('\n') || undefined,
+  };
+}
+
 export default function FinancialProjectionsPage() {
   const t = useT();
   const [projections, setProjections] = useState<FinancialResult | null>(null);
@@ -80,6 +132,25 @@ export default function FinancialProjectionsPage() {
     collection: 'ai_strategic_outputs',
     docId: 'latest_financial_projections',
   });
+
+  // The founder's plan: earlier steps pre-fill the fields the founder has not touched, once.
+  const { journey, loaded, update } = useFounderJourney();
+  const [savedToPlan, setSavedToPlan] = useState(false);
+  const prefilled = useRef(false);
+  useEffect(() => {
+    if (!loaded || !journey || prefilled.current) return;
+    prefilled.current = true;
+    const b = journey.business;
+    prefillUntouched(form, {
+      industry: oneOf(b.sector, projectCategories),
+      country: oneOf(b.location, countries),
+      currency: 'USD',
+      projectDescription: planDescription(journey, t, { terms: true }),
+      // The money raised is what the business plans to spend.
+      plannedCapex: journey.terms?.targetAmount ?? b.targetAmount,
+      pricingModel: b.businessModel,
+    });
+  }, [loaded, journey, form, t]);
 
   const onSubmit = (values: z.infer<typeof formSchema>) => {
     if (!checkAccess(ACU_COST, t('AI Financial Projections Modeling'))) {
@@ -104,8 +175,11 @@ export default function FinancialProjectionsPage() {
       });
       
       const parsed = JSON.parse(response.result);
-      setProjections(parsed);
+      const normalised = normaliseProjections(parsed);
+      setProjections(normalised);
       debouncedSave({ input: pendingValues, result: parsed });
+      await update({ projections: { ...projectionTexts(normalised, pendingValues.currency, t), at: new Date().toISOString() } }, 'Financial projections added to the plan');
+      setSavedToPlan(true);
 
       toast({ title: t('Modeling Cycle Finalized'), description: t('Charged {n} ACU. Remaining balance: {balance}', { n: response.acuCharged, balance: balance - response.acuCharged }) });
     } catch (error: any) {
@@ -130,6 +204,7 @@ export default function FinancialProjectionsPage() {
 
   return (
     <div className="grid gap-10 lg:grid-cols-4">
+      <div className="lg:col-span-4"><JourneySteps current="projections" journey={journey} /></div>
       <div className="lg:col-span-1">
         <Card className="border-2 border-primary/10 shadow-2xl bg-card">
           <CardHeader className="bg-secondary/10 border-b">
@@ -190,6 +265,7 @@ export default function FinancialProjectionsPage() {
         )}
         {projections && (
           <div className="space-y-10">
+            {savedToPlan && <JourneySaved current="projections" />}
             <div className="flex justify-between items-center bg-[#020617] text-white p-6">
                 <div className="space-y-1">
                     <p className="text-xs font-bold text-primary">{t('Projections ready')}</p>

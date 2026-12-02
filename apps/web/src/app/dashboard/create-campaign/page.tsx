@@ -2,7 +2,7 @@
 'use client';
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -23,6 +23,7 @@ import { Separator } from '@/components/ui/separator';
 import { callAiGateway } from '@/lib/api-frontend-services';
 import { useT } from '@/lib/i18n';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { JourneySaved, JourneySteps, oneOf, planDescription, prefillUntouched, useFounderJourney, type FounderJourney } from '@/lib/founder-journey';
 
 /**
  * @fileOverview INSTITUTIONAL LOCKED MODULE: AI Campaign Pitch Generation.
@@ -60,6 +61,59 @@ type PitchResult = {
     cta: string;
 };
 
+const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+
+/** The first sentence of a text, at most 120 characters: used as a headline when the AI gives none. */
+function firstSentence(text: string) {
+  const s = (text.match(/^[\s\S]*?[.!?](?=\s|$)/)?.[0] ?? text).trim();
+  return s.length > 120 ? `${s.slice(0, 117).replace(/\s+\S*$/, '')}…` : s;
+}
+
+/** The "Risks" section of a long pitch, if it has one (a heading line containing "risk"). */
+function riskSection(text: string) {
+  const lines = text.split('\n');
+  const start = lines.findIndex((l) => /^\s*(#+|\*\*)?\s*[^\n]{0,30}\brisks?\b/i.test(l) && l.trim().length < 60);
+  if (start < 0) return '';
+  const rest = lines.slice(start + 1);
+  const end = rest.findIndex((l) => /^\s*(#+\s|\*\*[^*]+\*\*\s*$)/.test(l));
+  return (end < 0 ? rest : rest.slice(0, end)).join('\n').trim();
+}
+
+/**
+ * Fills the fields this page shows, whichever shape the AI's answer has: the full campaign pack
+ * (title, summary, story, social, faq...) or (current answers) a short and a long pitch.
+ */
+function normalisePitch(raw: any): PitchResult {
+  const short = str(raw?.summary) || str(raw?.shortPitch);
+  const long = str(raw?.story) || str(raw?.longPitch);
+  return {
+    title: str(raw?.title) || str(raw?.headline) || firstSentence(short),
+    summary: short,
+    story: long,
+    problem: str(raw?.problem),
+    solution: str(raw?.solution),
+    market: str(raw?.market),
+    funds: str(raw?.funds),
+    offer: str(raw?.offer),
+    risk: str(raw?.risk) || riskSection(long),
+    social: { caption: str(raw?.social?.caption), whatsapp: str(raw?.social?.whatsapp), email: str(raw?.social?.email), linkedin: str(raw?.social?.linkedin) },
+    faq: Array.isArray(raw?.faq) ? raw.faq.filter((f: any) => f && (f.q || f.a)).map((f: any) => ({ q: str(f.q), a: str(f.a) })) : [],
+    cta: str(raw?.cta),
+  };
+}
+
+/** The pitch as the plan keeps it, ready for "Start a raise". */
+function pitchForPlan(r: PitchResult, t: (text: string, vars?: Record<string, string | number>) => string): NonNullable<FounderJourney['pitch']> {
+  return {
+    headline: r.title || undefined,
+    shortPitch: r.summary || undefined,
+    fullPitch: [r.story, r.problem, r.solution, r.market, r.offer].filter(Boolean).join('\n\n') || undefined,
+    investorFaq: r.faq.map((f) => `${t('Q: {q}', { q: f.q })}\n${t('A: {a}', { a: f.a })}`).join('\n\n') || undefined,
+    riskNote: r.risk || undefined,
+    at: new Date().toISOString(),
+  };
+}
+
 export default function CreateCampaignPage() {
   const t = useT();
   const [result, setResult] = useState<PitchResult | null>(null);
@@ -78,6 +132,21 @@ export default function CreateCampaignPage() {
     collection: 'ai_strategic_outputs',
     docId: 'latest_campaign_pitch',
   });
+
+  // The founder's plan: earlier steps pre-fill the fields the founder has not touched, once.
+  const { journey, loaded, update } = useFounderJourney();
+  const [savedToPlan, setSavedToPlan] = useState(false);
+  const prefilled = useRef(false);
+  useEffect(() => {
+    if (!loaded || !journey || prefilled.current) return;
+    prefilled.current = true;
+    const b = journey.business;
+    prefillUntouched(form, {
+      industry: oneOf(b.sector, projectCategories),
+      country: oneOf(b.location, countries),
+      projectDescription: planDescription(journey, t, { terms: true, readiness: true }),
+    });
+  }, [loaded, journey, form, t]);
 
   const onSubmit = (values: z.infer<typeof formSchema>) => {
     if (!checkAccess(ACU_COST, t('AI Campaign Pitch Generation'))) {
@@ -101,8 +170,11 @@ export default function CreateCampaignPage() {
       });
       
       const parsed = JSON.parse(response.result);
-      setResult(parsed);
+      const normalised = normalisePitch(parsed);
+      setResult(normalised);
       debouncedSave({ input: pendingValues, result: parsed });
+      await update({ pitch: pitchForPlan(normalised, t) }, 'Campaign pitch added to the plan');
+      setSavedToPlan(true);
 
       toast({
         title: t('Pitch Infrastructure Deployed'),
@@ -121,6 +193,7 @@ export default function CreateCampaignPage() {
 
   return (
     <div className="grid gap-10 lg:grid-cols-4 items-start">
+      <div className="lg:col-span-4"><JourneySteps current="pitch" journey={journey} /></div>
       <div className="lg:col-span-1 space-y-6">
         <Card className="border-2 border-primary/20 shadow-2xl bg-card">
           <CardHeader className="bg-secondary/10 border-b">
@@ -184,6 +257,7 @@ export default function CreateCampaignPage() {
         )}
         {result && (
           <div className="space-y-10">
+            {savedToPlan && <JourneySaved current="pitch" />}
             <Card className="border-none shadow-2xl bg-[#020617] text-white overflow-hidden relative">
                 <div className="scanning-line absolute inset-0 opacity-10 pointer-events-none"></div>
                 <CardHeader className="border-b border-white/10 p-10 bg-white/5">

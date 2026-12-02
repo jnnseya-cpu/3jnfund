@@ -3,7 +3,7 @@
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { AlertCircle } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -26,6 +26,7 @@ import { callAiGateway } from '@/lib/api-frontend-services';
 import { useT } from '@/lib/i18n';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter, DialogClose } from '@/components/ui/dialog';
 import { Separator } from '@/components/ui/separator';
+import { JourneySaved, JourneySteps, oneOf, planDescription, prefillUntouched, useFounderJourney } from '@/lib/founder-journey';
 
 /**
  * @fileOverview INSTITUTIONAL LOCKED MODULE: AI Readiness Assessment.
@@ -71,6 +72,24 @@ export default function ReadinessPage() {
     docId: 'latest_readiness_assessment',
   });
 
+  // The founder's plan: earlier steps pre-fill the fields the founder has not touched, once.
+  const { journey, loaded, update } = useFounderJourney();
+  const [savedToPlan, setSavedToPlan] = useState(false);
+  const prefilled = useRef(false);
+  useEffect(() => {
+    if (!loaded || !journey || prefilled.current) return;
+    prefilled.current = true;
+    const b = journey.business;
+    prefillUntouched(form, {
+      sector: oneOf(b.sector, projectCategories),
+      location: oneOf(b.location, countries),
+      stage: b.stage,
+      fundingType: journey.terms?.fundingType ?? b.fundingType,
+      targetAmount: journey.terms?.targetAmount ?? b.targetAmount,
+      description: planDescription(journey, t),
+    });
+  }, [loaded, journey, form, t]);
+
   const onSubmit = (values: z.infer<typeof formSchema>) => {
     if (!checkAccess(ACU_COST, t('AI Investment Readiness Assessment'))) {
         setPendingValues(values);
@@ -95,6 +114,18 @@ export default function ReadinessPage() {
       const parsed = JSON.parse(response.result);
       setAssessment(parsed);
       debouncedSave({ input: pendingValues, result: parsed });
+      await update({
+        readiness: { score: parsed?.successScore, summary: parsed?.summary, at: new Date().toISOString() },
+        business: {
+          sector: pendingValues.sector,
+          location: pendingValues.location,
+          stage: pendingValues.stage,
+          fundingType: pendingValues.fundingType,
+          targetAmount: Number(pendingValues.targetAmount),
+          description: pendingValues.description,
+        },
+      }, 'Readiness check added to the plan');
+      setSavedToPlan(true);
 
       toast({ title: t('Diligence Run Complete'), description: t('Charged {n} ACU. Remaining balance: {balance}', { n: response.acuCharged, balance: balance - response.acuCharged }) });
     } catch (error: any) {
@@ -106,6 +137,7 @@ export default function ReadinessPage() {
 
   return (
     <div className="grid gap-10 lg:grid-cols-4">
+      <div className="lg:col-span-4"><JourneySteps current="readiness" journey={journey} /></div>
       <div className="lg:col-span-1">
         <Card className="border-2 border-primary/10 shadow-2xl bg-card">
           <CardHeader className="bg-secondary/10 border-b">
@@ -161,6 +193,7 @@ export default function ReadinessPage() {
         )}
         {assessment && (
             <div className="space-y-10">
+                {savedToPlan && <JourneySaved current="readiness" />}
                 <div className="grid grid-cols-2 gap-6">
                     {[
                         { label: 'Market', score: assessment.competitivenessScore, icon: Globe },

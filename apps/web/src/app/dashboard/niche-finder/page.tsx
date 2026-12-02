@@ -3,7 +3,7 @@
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -23,6 +23,7 @@ import { cn } from '@/lib/utils';
 import { callAiGateway } from '@/lib/api-frontend-services';
 import { useT } from '@/lib/i18n';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter, DialogClose } from '@/components/ui/dialog';
+import { JourneySaved, JourneySteps, fillEmpty, oneOf, useFounderJourney } from '@/lib/founder-journey';
 
 /**
  * @fileOverview INSTITUTIONAL LOCKED MODULE: AI Niche Finder.
@@ -74,6 +75,49 @@ export default function NicheFinderPage() {
 
   useEffect(() => { debouncedSave(formData); }, [formData, debouncedSave]);
 
+  // The founder's plan: what earlier steps or tools already know pre-fills the empty fields, once.
+  const { journey, loaded, update } = useFounderJourney();
+  const [chosenIdea, setChosenIdea] = useState<string | null>(null);
+  const prefilled = useRef(false);
+  useEffect(() => {
+    if (!loaded || !journey || prefilled.current) return;
+    prefilled.current = true;
+    const b = journey.business;
+    form.reset(fillEmpty(form.getValues(), {
+      sector: oneOf(b.sector, projectCategories),
+      location: oneOf(b.location, countries),
+      targetAudience: b.targetAudience,
+      businessModel: b.businessModel,
+      capitalAvailable: b.targetAmount,
+    }));
+  }, [loaded, journey, form]);
+
+  /** Saves the niche the founder picked to the plan, so the next tools start from it. */
+  const handleUseIdea = async (niche: NicheResult) => {
+    const values = pendingValues ?? form.getValues();
+    const description = [
+      `${niche.nicheName}: ${niche.marketGap}`,
+      `${t('Target Audience')}: ${niche.targetAudience}`,
+      t('Revenue: {model}', { model: niche.revenueModel }),
+      `${t('Entry Barrier')}: ${niche.entryBarrier}`,
+    ].join('\n');
+    await update({
+      idea: { name: niche.nicheName, summary: niche.marketGap, at: new Date().toISOString() },
+      business: {
+        title: niche.nicheName,
+        sector: values.sector || undefined,
+        location: values.location || undefined,
+        description,
+        targetAudience: niche.targetAudience,
+        businessModel: niche.revenueModel,
+        ...(values.capitalAvailable ? { targetAmount: Number(values.capitalAvailable) } : {}),
+      },
+    }, 'Picked an idea in the Niche finder');
+    setChosenIdea(niche.nicheName);
+    toast({ title: t('Saved to your plan: {name}', { name: niche.nicheName }) });
+  };
+  const pickedIdea = chosenIdea ?? journey?.idea?.name ?? null;
+
   const onSubmit = (values: z.infer<typeof formSchema>) => {
     if (!checkAccess(ACU_COST, t('AI Niche Finder Scouting'))) {
         setPendingValues(values);
@@ -110,6 +154,7 @@ export default function NicheFinderPage() {
 
   return (
     <div className="grid gap-10 lg:grid-cols-4 items-start">
+      <div className="lg:col-span-4"><JourneySteps current="idea" journey={journey} /></div>
       <div className="lg:col-span-1 space-y-6">
         <Card className="border-2 border-primary/10 shadow-2xl bg-card">
           <CardHeader className="bg-secondary/10 border-b">
@@ -206,9 +251,17 @@ export default function NicheFinderPage() {
                                     </div>
                                 </div>
                             </CardContent>
+                            <CardFooter className="mt-auto border-t border-primary/5 p-6">
+                                {pickedIdea === niche.nicheName ? (
+                                    <p className="flex items-center gap-2 text-xs font-bold text-green-600"><CheckCircle2 className="h-4 w-4" /> {t('Idea saved')}</p>
+                                ) : (
+                                    <Button type="button" onClick={() => handleUseIdea(niche)} className="w-full h-11 font-bold text-xs">{t('Use this idea')}</Button>
+                                )}
+                            </CardFooter>
                         </Card>
                     ))}
                 </div>
+                {chosenIdea && <JourneySaved current="idea" message={t('Saved to your plan: {name}', { name: chosenIdea })} />}
             </div>
         )}
         {!isLoading && !result && (
