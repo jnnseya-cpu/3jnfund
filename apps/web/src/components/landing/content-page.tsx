@@ -5,7 +5,7 @@ import { LuxNav } from './nav';
 import { LuxFooter } from './sections';
 import { Concierge } from '@/components/concierge';
 import { cn } from '@/lib/utils';
-import { getT } from '@/lib/i18n-server';
+import { getLang, getT } from '@/lib/i18n-server';
 
 /** Shared shell for public information pages: same look as the landing page, readable on phones. */
 export function ContentPage({ eyebrow, title, intro, children }: { eyebrow: string; title: ReactNode; intro?: ReactNode; children: ReactNode }) {
@@ -100,5 +100,19 @@ export async function CallToAction() {
         <Link href="/signup?role=owner" className="btn-ghost justify-center">{t('Raise capital')}</Link>
       </div>
     </section>
+  );
+}
+
+/**
+ * Shown at the top of a translated legal page (Terms, Privacy, Risk warning, Fees).
+ * The English text is the binding version; nothing is shown to English readers.
+ */
+export async function TranslationNotice() {
+  if ((await getLang()) === 'en') return null;
+  const t = await getT();
+  return (
+    <p className="rounded-xl border hairline bg-white/[0.03] p-4 text-sm text-[hsl(var(--lux-muted))]">
+      {t('This translation is provided for convenience. If it differs from the English version, the English version applies.')}
+    </p>
   );
 }

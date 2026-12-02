@@ -7,6 +7,8 @@ import { fr_founderAi } from './fr/founder-ai';
 import { fr_founderTools } from './fr/founder-tools';
 import { fr_adminOps } from './fr/admin-ops';
 import { fr_adminContent } from './fr/admin-content';
+import { fr_public } from './fr/public';
+import { fr_legal } from './fr/legal';
 
 export const fr: Record<string, string> = {
   ...fr_account,
@@ -14,6 +16,8 @@ export const fr: Record<string, string> = {
   ...fr_founderTools,
   ...fr_adminOps,
   ...fr_adminContent,
+  ...fr_public,
+  ...fr_legal,
   // Navigation and shell
   Opportunities: 'Opportunités',
   'How it works': 'Comment ça marche',

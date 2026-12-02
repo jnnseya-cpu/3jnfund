@@ -2,7 +2,7 @@
  * Checks a language's screen text against the French dictionary (which covers every text on screen):
  * same keys, no empty values, and the same {placeholders}. Usage:
  *   npx tsx scripts/check-translations.ts es [part ...]
- * Parts: core account founder-ai founder-tools admin-ops admin-content (default: all).
+ * Parts: core account founder-ai founder-tools admin-ops admin-content public legal (default: all).
  */
 import { fr } from '../apps/web/src/i18n/fr';
 import { fr_account } from '../apps/web/src/i18n/fr/account';
@@ -10,17 +10,21 @@ import { fr_founderAi } from '../apps/web/src/i18n/fr/founder-ai';
 import { fr_founderTools } from '../apps/web/src/i18n/fr/founder-tools';
 import { fr_adminOps } from '../apps/web/src/i18n/fr/admin-ops';
 import { fr_adminContent } from '../apps/web/src/i18n/fr/admin-content';
+import { fr_public } from '../apps/web/src/i18n/fr/public';
+import { fr_legal } from '../apps/web/src/i18n/fr/legal';
 
-const PARTS = ['core', 'account', 'founder-ai', 'founder-tools', 'admin-ops', 'admin-content'] as const;
+const PARTS = ['core', 'account', 'founder-ai', 'founder-tools', 'admin-ops', 'admin-content', 'public', 'legal'] as const;
 type Part = (typeof PARTS)[number];
 
 const frParts: Record<Part, Record<string, string>> = {
-  core: Object.fromEntries(Object.entries(fr).filter(([k]) => ![fr_account, fr_founderAi, fr_founderTools, fr_adminOps, fr_adminContent].some((d) => k in d))),
+  core: Object.fromEntries(Object.entries(fr).filter(([k]) => ![fr_account, fr_founderAi, fr_founderTools, fr_adminOps, fr_adminContent, fr_public, fr_legal].some((d) => k in d))),
   account: fr_account,
   'founder-ai': fr_founderAi,
   'founder-tools': fr_founderTools,
   'admin-ops': fr_adminOps,
   'admin-content': fr_adminContent,
+  public: fr_public,
+  legal: fr_legal,
 };
 
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(',');
