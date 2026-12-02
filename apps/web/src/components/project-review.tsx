@@ -10,7 +10,7 @@ import { apiRequest } from '@/lib/api-client';
 import { useI18n } from '@/lib/i18n';
 import { useToast } from '@/hooks/use-toast';
 import { cn, formatCurrency } from '@/lib/utils';
-import { ReadinessBadge } from '@/components/readiness';
+import { ReadinessBadge, ReadinessPanel } from '@/components/readiness';
 import { RiskBadge, RiskPanel } from '@/components/risk';
 
 type Run = { status: string; error: string | null; at: string };
@@ -23,6 +23,7 @@ type Review = Run & {
 };
 type Item = {
   id: string;
+  readiness?: import('@3jn/shared/readiness').Readiness | null;
   slug: string;
   title: string;
   category: string;
@@ -296,7 +297,7 @@ export function ProjectReview() {
                   </span>
                   <span className="flex flex-wrap items-center gap-2">
                     <RiskBadge risk={p.risk} />
-                    <ReadinessBadge score={p.aiReview?.readinessScore ?? p.aiReadinessScore} />
+                    <ReadinessBadge score={p.aiReadinessScore} />
                     {p.aiReview?.recommendation && (
                       <span className="rounded-full bg-white/10 px-2.5 py-1 text-xs font-bold">
                         {p.aiReview.recommendation === 'APPROVE' ? t('AI: approve') : p.aiReview.recommendation === 'REJECT' ? t('AI: reject') : t('AI: changes needed')}
@@ -320,6 +321,7 @@ export function ProjectReview() {
                     {p.risk && <RiskPanel risk={p.risk} />}
                     <RiskState item={p} onDone={refresh} />
                     <AiReviewCard review={p.aiReview} projectId={p.id} onDone={refresh} />
+                    {p.readiness && <ReadinessPanel score={p.aiReadinessScore} readiness={p.readiness} />}
 
                     {waiting ? (
                       <div className="space-y-3">

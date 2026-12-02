@@ -110,6 +110,8 @@ export interface Project {
   riskDisclosureAccepted: boolean;
   termsAccepted: boolean;
   aiReadinessScore: number;
+  /** Niche Finder-style readiness breakdown; founder-fit details only for the founder and staff. */
+  readiness?: import('./readiness').Readiness | null;
   raisedAmount: number;
   investorCount: number;
   currency: string;

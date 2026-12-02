@@ -6,7 +6,7 @@ import { ArrowRight, CheckCircle2, ChevronDown, ChevronUp, Circle, Download, Ext
 import { apiRequest } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth';
 import { AreaLine, DEAL_COLORS, ProgressRing, StatTile, formatMoney } from '@/components/charts';
-import { ReadinessBadge } from '@/components/readiness';
+import { ReadinessBadge, ReadinessPanel } from '@/components/readiness';
 import { RiskBadge, RiskPanel } from '@/components/risk';
 import { dealTypeLabel } from '@3jn/shared/project-options';
 import type { Project } from '@3jn/shared/types';
@@ -218,7 +218,7 @@ function RaiseCard({ r }: { r: Raise }) {
               <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${s.cls}`}>{t(s.label)}</span>
               <span className="text-xs text-[hsl(var(--lux-muted))]">{t(dealTypeLabel(r.type))} · {r.investmentStage ? t(r.investmentStage) : t('Stage not set')}</span>
               <RiskBadge risk={r.risk} />
-              <ReadinessBadge score={r.aiReview?.readinessScore ?? r.aiReadinessScore} />
+              <ReadinessBadge score={r.aiReadinessScore} />
             </div>
             <h3 className="font-display mt-3 text-2xl">{r.title}</h3>
           </div>
@@ -266,7 +266,7 @@ function RaiseCard({ r }: { r: Raise }) {
             {r.payout && <p className="mt-2 text-xs text-[hsl(var(--lux-muted))]">{t('Status')}: {r.payout.status === 'PAID' ? `${t('paid')} ${r.payout.paidAt ? new Date(r.payout.paidAt).toLocaleDateString(loc) : ''}` : r.payout.status === 'WAITING_FOR_ACCOUNT' ? t('waiting for your payout account') : r.payout.status === 'WAITING_FOR_SIGNATURE' ? t('waiting for your signature on the issuer agreement') : r.payout.status === 'WAITING_FOR_DOCUMENTS' ? t('waiting for your company documents to be accepted') : t(r.payout.status.toLowerCase())}</p>}
           </div>
           <div className="rounded-2xl bg-white/[0.03] p-4 text-sm">
-            <p className="flex items-center gap-2 font-bold"><Sparkles size={15} /> {t('AI review')}{r.aiReview?.readinessScore != null ? ` · ${t('readiness')} ${r.aiReview.readinessScore}/100` : ''}</p>
+            <p className="flex items-center gap-2 font-bold"><Sparkles size={15} /> {t('AI review')}{r.aiReadinessScore ? ` · ${t('readiness')} ${r.aiReadinessScore}/100` : ''}</p>
             {r.reviewNotes ? <p className="mt-2 whitespace-pre-line text-[hsl(var(--lux-text)/0.85)]">{r.reviewNotes}</p> : r.aiReview?.summary ? <p className="mt-2 text-[hsl(var(--lux-text)/0.85)]">{r.aiReview.summary}</p> : <p className="mt-2 text-[hsl(var(--lux-muted))]">{r.status === 'DRAFT' ? t('Submit your project to get an AI review and risk assessment.') : t('Approved. No changes were requested.')}</p>}
             {r.aiReview?.issues?.slice(0, 3).map((i, k) => <p key={k} className="mt-1.5 text-xs text-[hsl(var(--lux-muted))]">• <strong className="text-white/80">{i.field}:</strong> {i.fix}</p>)}
           </div>
@@ -276,11 +276,12 @@ function RaiseCard({ r }: { r: Raise }) {
         {r.risk ? (
           <div className="mt-4">
             <button type="button" onClick={() => setShowRisk((v) => !v)} aria-expanded={showRisk} className="inline-flex items-center gap-2 text-sm font-semibold text-[#d9c99f] hover:underline">
-              <ShieldAlert size={15} /> {showRisk ? t('Hide the risk assessment') : t('See the full risk assessment')} {showRisk ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+              <ShieldAlert size={15} /> {showRisk ? t('Hide the risk and readiness assessment') : t('See the full risk and readiness assessment')} {showRisk ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
             </button>
             {showRisk && (
               <div className="mt-3 space-y-2">
                 <RiskPanel risk={r.risk} />
+                {r.readiness && <ReadinessPanel score={r.aiReadinessScore} readiness={r.readiness} />}
                 <p className="text-xs text-[hsl(var(--lux-muted))]">{t('Investors see this assessment on your raise page. Answering the key risks in your pitch and risk note can lower it the next time the raise is assessed.')}</p>
               </div>
             )}

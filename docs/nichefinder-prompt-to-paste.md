@@ -93,6 +93,16 @@ type RaisePack = {
   risk: { level: 'LOWER' | 'MODERATE' | 'HIGH' | 'VERY_HIGH'; score: number; summary: string;
           keyRisks: { title: string; severity: string; detail: string; mitigation: string }[];
           questionsForFounder: string[] } | null;
+  // Scored the same way as Niche Finder; null until 3JN's AI reviewer has scored the raise.
+  readiness: {
+    confidence: number;                       // 0-100, only exceptional raises clear 85
+    components: Record<'prs' | 'cs' | 'pss' | 'bps' | 'msp' | 'ppp', { score: number; note: string }>;
+    founderFit: { score: number; verdict: 'STRONG_FIT' | 'WORKABLE' | 'STRETCH' | 'MISMATCH';
+                  strengths: string[]; gaps: string[]; bridges: string[]; dealbreaker: string | null };
+    supporting: { addressableMarketUsd: number | null; breakEvenMonths: number | null;
+                  grossMarginPct: number | null; startupCapitalUsd: number | null };
+    assessedAt: string;
+  } | null;
 };
 ```
 
@@ -114,6 +124,9 @@ passed to an AI model), and escape them when rendering. Validate the pack (zod o
    - `plan.useOfFunds` and the forecasts → starting assumptions of the 3-year model, labelled "from your 3JN Fund
      raise" so the founder can change them;
    - `risk.keyRisks` and `questionsForFounder` → the first weak assumptions to pressure-test;
+   - `readiness` (when not null) → the venture's real scores: use `confidence` as the venture score and the six
+     `components` and `founderFit` as they are, instead of the placeholder from the risk level (SCORE_BY_LEVEL);
+     fall back to the placeholder only when `readiness` is null;
    - `business.raisePage` → a link back to the raise.
    Then lead the founder into the go-to-market and business set-up work.
 4. **Credits:** all Niche Finder work on the connected venture uses the founder's Niche Finder credits, as for any

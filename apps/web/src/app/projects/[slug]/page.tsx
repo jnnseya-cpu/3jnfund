@@ -245,7 +245,7 @@ export default async function ProjectPage({ params }: Props) {
 
           <section id="risk" className="scroll-mt-24 space-y-4">
             <RiskPanel risk={project.risk} />
-            <ReadinessPanel score={project.aiReadinessScore} />
+            <ReadinessPanel score={project.aiReadinessScore} readiness={project.readiness} />
             {project.campaignRiskNote && (
               <div className="panel p-6">
                 <h3 className="font-bold">{t("The founder's risk statement")}</h3>

@@ -103,6 +103,8 @@ export async function raisePack(projectId: string) {
       pitch: { headline: p.campaignHeadline, short: p.campaignShortPitch, full: p.campaignFullPitch, faq: p.investorFaq, riskNote: p.campaignRiskNote },
     },
     risk: risk ? { level: risk.level, score: risk.score, summary: risk.summary, keyRisks: risk.keyRisks ?? [], questionsForFounder: risk.questionsForFounder ?? [] } : null,
+    // Scored the same way as Niche Finder (confidence, six components, founder fit); null until the AI reviewer has run.
+    readiness: p.readiness ?? null,
   };
 }
 

@@ -50,6 +50,7 @@ export const GET = route(async () => {
         ...toPublicProject(p, user.name),
         outcome: p.outcome,
         reviewNotes: p.reviewNotes,
+        readiness: p.readiness ?? null,
         risk: risks.get(p.id),
         series,
         expectedPayout: payoutSplit(p.raisedAmount),

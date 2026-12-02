@@ -65,7 +65,56 @@
         }
       ],
       "summary": "Complete, consistent listing.",
-      "noteToFounder": ""
+      "noteToFounder": "",
+      "readiness": {
+        "confidence": 74,
+        "components": {
+          "prs": {
+            "score": 78,
+            "note": "Licences in place; first revenue within 4 months."
+          },
+          "cs": {
+            "score": 64,
+            "note": "Two regional competitors; price-led market."
+          },
+          "pss": {
+            "score": 76,
+            "note": "Clear demand and repeat monthly payments."
+          },
+          "bps": {
+            "score": 58,
+            "note": "Proven model; modest novelty."
+          },
+          "msp": {
+            "score": 70,
+            "note": "Large off-grid market in the region."
+          },
+          "ppp": {
+            "score": 68,
+            "note": "Healthy gross margin; LTV:CAC still unproven."
+          }
+        },
+        "founderFit": {
+          "score": 71,
+          "verdict": "WORKABLE",
+          "strengths": [
+            "Eight years in solar installation"
+          ],
+          "gaps": [
+            "No finance lead"
+          ],
+          "bridges": [
+            "Hire a part-time finance adviser"
+          ],
+          "dealbreaker": null
+        },
+        "supporting": {
+          "addressableMarketUsd": null,
+          "breakEvenMonths": 18,
+          "grossMarginPct": 42,
+          "startupCapitalUsd": null
+        }
+      }
     }
   },
   "agent_launch-announcer": {

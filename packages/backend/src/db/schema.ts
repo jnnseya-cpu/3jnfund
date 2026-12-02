@@ -287,6 +287,8 @@ export const projects = pgTable(
     termsAccepted: boolean('terms_accepted').notNull().default(false),
 
     aiReadinessScore: integer('ai_readiness_score').notNull().default(0),
+    /** The readiness breakdown (confidence, six components, founder fit, supporting figures), from the AI listing reviewer. */
+    readiness: jsonb('readiness').$type<import('@3jn/shared/readiness').Readiness>(),
     raisedAmount: bigint('raised_amount', { mode: 'number' }).notNull().default(0),
     investorCount: integer('investor_count').notNull().default(0),
     reviewNotes: text('review_notes'),

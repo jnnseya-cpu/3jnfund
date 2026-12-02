@@ -54,6 +54,7 @@ export const GET = route(async (req) => {
         ownerKycStatus: r.ownerKyc,
         submittedAt: r.project.submittedAt?.toISOString() ?? null,
         reviewNotes: r.project.reviewNotes,
+        readiness: r.project.readiness ?? null,
         risk: risks.get(r.project.id),
         riskRun: riskRun ? { status: riskRun.status, error: riskRun.error, at: riskRun.createdAt.toISOString() } : null,
         aiReview: reviewRun

@@ -128,11 +128,17 @@ describe('listing review and launch agents', () => {
     expect(review.status).toBe('AWAITING_APPROVAL');
     expect(review.proposedAction).toMatchObject({ type: 'project.decision', decision: 'LIVE' });
     const [row] = await sql('select ai_readiness_score from projects where id = $1', [p.data.id]);
-    expect(row.ai_readiness_score).toBe(86);
+    // The headline is the Niche Finder-style confidence; the breakdown is stored with it.
+    expect(row.ai_readiness_score).toBe(74);
+    const own = (await owner.c.get(`/api/v1/projects/${p.data.slug}`)).data.readiness;
+    expect(own).toMatchObject({ confidence: 74, components: { prs: { score: 78 } }, founderFit: { verdict: 'WORKABLE', gaps: ['No finance lead'] }, supporting: { breakEvenMonths: 18 } });
 
     const approve = await admin.c.post(`/api/v1/admin/agents/runs/${review.id}/decision`, { approve: true });
     expect(approve.status).toBe(200);
-    expect((await new Client().get(`/api/v1/projects/${p.data.slug}`)).data.status).toBe('LIVE');
+    const pub = (await new Client().get(`/api/v1/projects/${p.data.slug}`)).data;
+    expect(pub.status).toBe('LIVE');
+    // Anyone sees the scores and verdict, never the founder-fit details about the person.
+    expect(pub.readiness.founderFit).toEqual({ score: 71, verdict: 'WORKABLE' });
 
     const launch = await waitForRun(admin.c, 'launch-announcer', p.data.id);
     expect(launch.status).toBe('APPLIED');

@@ -1,3 +1,4 @@
+import { publicReadiness } from '@3jn/shared/readiness';
 import 'server-only';
 import slugify from 'slugify';
 import { eq } from 'drizzle-orm';
@@ -66,6 +67,7 @@ export function toPublicProject(p: ProjectRow, ownerName = '') {
     riskDisclosureAccepted: p.riskDisclosureAccepted,
     termsAccepted: p.termsAccepted,
     aiReadinessScore: p.aiReadinessScore,
+    readiness: publicReadiness(p.readiness),
     raisedAmount: p.raisedAmount,
     investorCount: p.investorCount,
     reviewNotes: p.reviewNotes ?? undefined,
