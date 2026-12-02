@@ -28,7 +28,22 @@ const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_UPLOAD_LIMIT_MB: process.env.VERCEL ? '4' : '' },
   // One address for the site: www.3jncrowdfunding.com sends visitors to 3jncrowdfunding.com.
   async redirects() {
-    return [{ source: '/:path*', has: [{ type: 'host', value: `www.${PRODUCTION_DOMAIN}` }], destination: `https://${PRODUCTION_DOMAIN}/:path*`, permanent: true }];
+    // Signed-out visitors to private pages go to sign-in first. A plain cookie check here
+    // (no middleware, so no Edge function, which Vercel services do not support); the
+    // session itself and the user's role are checked by the API and the pages.
+    const privatePaths = ['/dashboard', '/admin', '/super-admin', '/investor', '/project-owner', '/kyc'];
+    const signIn = privatePaths.flatMap((base) =>
+      [base, `${base}/:path*`].map((source) => ({
+        source,
+        missing: [{ type: 'cookie' as const, key: 'jn_session' }],
+        destination: `/login?next=${source}`,
+        permanent: false,
+      }))
+    );
+    return [
+      { source: '/:path*', has: [{ type: 'host', value: `www.${PRODUCTION_DOMAIN}` }], destination: `https://${PRODUCTION_DOMAIN}/:path*`, permanent: true },
+      ...signIn,
+    ];
   },
   // /api/* is forwarded to the backend service by src/app/api/[...path]/route.ts,
   // which reads BACKEND_URL at runtime (rewrites would fix it at build time).

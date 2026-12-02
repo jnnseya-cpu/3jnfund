@@ -97,6 +97,19 @@ export const users = pgTable(
   })
 );
 
+/** Password-reset links. Only a SHA-256 of the token is stored; each link expires and works once. */
+export const passwordResets = pgTable(
+  'password_resets',
+  {
+    id: varchar('id', { length: 64 }).primaryKey(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    usedAt: timestamp('used_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ userIdx: index('password_resets_user_idx').on(t.userId) })
+);
+
 export const sessions = pgTable(
   'sessions',
   {

@@ -24,7 +24,7 @@ describe('web app with the separate backend', () => {
   it('redirects signed-out visitors away from the dashboard', async () => {
     const r = await new Client(WEB).get('/dashboard');
     expect(r.status).toBe(307);
-    expect(r.headers.get('location')).toContain('/login?next=%2Fdashboard');
+    expect(decodeURIComponent(r.headers.get('location') ?? '')).toContain('/login?next=/dashboard');
   });
 
   it('forwards sign-up, the session cookie and sign-in state through /api', async () => {
