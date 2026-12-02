@@ -489,4 +489,7 @@ export const sw_adminOps: Record<string, string> = {
   "no AI key or the provider failed": "hakuna ufunguo wa AI au mtoa huduma alishindwa",
   "submitted {date}": "ilitumwa {date}",
   "the AI agent": "wakala wa AI",
+  "The AI review failed": "Ukaguzi wa AI umeshindwa",
+  "Run the AI review again": "Endesha ukaguzi wa AI tena",
+  "Run AI review now": "Endesha ukaguzi wa AI sasa",
 };

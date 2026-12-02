@@ -62,6 +62,8 @@ export const GET = route(async (req) => {
   return json({
     applications: rows.map((r) => {
       const run = latestRun.get(r.k.id);
+      // A review cut off by the server's time limit stays RUNNING: after 10 minutes, report it as not finished.
+      const stuck = run?.status === 'RUNNING' && Date.now() - run.createdAt.getTime() > 10 * 60_000;
       const v = (run?.output ?? null) as Verdict | null;
       return {
         ...toPublicKyc(r.k, r),
@@ -70,14 +72,14 @@ export const GET = route(async (req) => {
         ai: run
           ? {
               runId: run.id,
-              status: run.status,
+              status: stuck ? 'FAILED' : run.status,
               recommendation: v?.recommendation ?? null,
               confidence: v?.confidence ?? null,
               summary: v?.summary ?? null,
               checks: v?.checks ?? [],
               riskFlags: v?.riskFlags ?? [],
               messageToApplicant: v?.messageToApplicant ?? null,
-              error: run.error,
+              error: stuck ? 'did not finish in time' : run.error,
               at: run.createdAt.toISOString(),
             }
           : null,

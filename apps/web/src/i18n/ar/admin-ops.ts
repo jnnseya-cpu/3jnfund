@@ -489,4 +489,7 @@ export const ar_adminOps: Record<string, string> = {
   "no AI key or the provider failed": "لا يوجد مفتاح للذكاء الاصطناعي أو فشل المزوّد",
   "submitted {date}": "أُرسل في {date}",
   "the AI agent": "وكيل الذكاء الاصطناعي",
+  "The AI review failed": "فشلت مراجعة الذكاء الاصطناعي",
+  "Run the AI review again": "إعادة تشغيل مراجعة الذكاء الاصطناعي",
+  "Run AI review now": "تشغيل مراجعة الذكاء الاصطناعي الآن",
 };

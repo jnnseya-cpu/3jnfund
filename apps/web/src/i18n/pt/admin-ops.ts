@@ -489,4 +489,7 @@ export const pt_adminOps: Record<string, string> = {
   "no AI key or the provider failed": "sem chave de IA ou o fornecedor falhou",
   "submitted {date}": "enviado em {date}",
   "the AI agent": "o agente de IA",
+  "The AI review failed": "A revisão da IA falhou",
+  "Run the AI review again": "Executar novamente a revisão da IA",
+  "Run AI review now": "Executar a revisão da IA agora",
 };

@@ -74,21 +74,51 @@ function Doc({ label, url }: { label: string; url: string }) {
   );
 }
 
-function AiVerdict({ ai }: { ai: Ai | null }) {
+function AiVerdict({ ai, kycId, onDone }: { ai: Ai | null; kycId?: string; onDone?: () => void }) {
   const { t } = useI18n();
+  const { toast } = useToast();
+  const [running, setRunning] = useState(false);
+  // Staff can (re)run the AI review on demand, e.g. when it never ran or failed.
+  const rerun = kycId && onDone && (
+    <button
+      type="button"
+      disabled={running}
+      onClick={async () => {
+        setRunning(true);
+        try {
+          const r = await apiRequest<{ run: { status: string; error?: string | null } | null }>(`/admin/agents/kyc-compliance/run`, { method: 'POST', body: { subjectId: kycId } });
+          if (r.run?.status === 'FAILED' || r.run?.status === 'SKIPPED') toast({ title: t('The AI review failed'), description: r.run.error ?? undefined, variant: 'destructive' });
+          onDone();
+        } catch (e) {
+          toast({ title: t('The AI review failed'), description: e instanceof Error ? t(e.message) : String(e), variant: 'destructive' });
+        } finally {
+          setRunning(false);
+        }
+      }}
+      className="btn-ghost !h-9 !px-4 !text-sm disabled:opacity-50"
+    >
+      {running ? <Loader2 size={14} className="animate-spin" /> : <Bot size={14} />} {running ? t('The AI agent is reviewing this application now.') : ai ? t('Run the AI review again') : t('Run AI review now')}
+    </button>
+  );
   if (!ai) {
     return (
-      <p className="flex items-center gap-2 rounded-xl border hairline p-3 text-sm text-[hsl(var(--lux-muted))]">
-        <CircleDashed size={16} /> {t('The AI agent has not reviewed this application yet. It runs within a minute of submission, or at the next daily run.')}
-      </p>
+      <div className="space-y-2">
+        <p className="flex items-center gap-2 rounded-xl border hairline p-3 text-sm text-[hsl(var(--lux-muted))]">
+          <CircleDashed size={16} /> {t('The AI agent has not reviewed this application yet. It runs within a minute of submission, or at the next daily run.')}
+        </p>
+        {rerun}
+      </div>
     );
   }
-  if (ai.status === 'FAILED' || ai.status === 'RUNNING') {
+  if (ai.status === 'FAILED' || ai.status === 'SKIPPED' || ai.status === 'RUNNING') {
     return (
-      <p className="flex items-center gap-2 rounded-xl border hairline p-3 text-sm text-[hsl(var(--lux-muted))]">
-        {ai.status === 'RUNNING' ? <Loader2 size={16} className="animate-spin" /> : <AlertTriangle size={16} className="text-[#f2b84b]" />}
-        {ai.status === 'RUNNING' ? t('The AI agent is reviewing this application now.') : t('The AI review could not run ({error}). Please decide yourself.', { error: ai.error ?? t('no AI key or the provider failed') })}
-      </p>
+      <div className="space-y-2">
+        <p className="flex items-center gap-2 rounded-xl border hairline p-3 text-sm text-[hsl(var(--lux-muted))]">
+          {ai.status === 'RUNNING' ? <Loader2 size={16} className="animate-spin" /> : <AlertTriangle size={16} className="text-[#f2b84b]" />}
+          {ai.status === 'RUNNING' ? t('The AI agent is reviewing this application now.') : t('The AI review could not run ({error}). Please decide yourself.', { error: ai.error ?? t('no AI key or the provider failed') })}
+        </p>
+        {ai.status !== 'RUNNING' && rerun}
+      </div>
     );
   }
   const rec = ai.recommendation;
@@ -113,6 +143,7 @@ function AiVerdict({ ai }: { ai: Ai | null }) {
       )}
       {ai.riskFlags.length > 0 && <p className="text-sm"><strong>{t('Risk flags')}:</strong> {ai.riskFlags.join(' · ')}</p>}
       {ai.messageToApplicant && <p className="text-sm"><strong>{t('Suggested message to the applicant')}:</strong> {ai.messageToApplicant}</p>}
+      {rerun}
     </div>
   );
 }
@@ -163,7 +194,7 @@ export function KycReview() {
     if (a.status === 'REJECTED') return <span className="rounded-full bg-[#eb6263]/20 px-2.5 py-1 text-xs font-bold text-[#ff8a8a]">{t('Sent back')}</span>;
     const r = a.ai?.recommendation;
     if (!a.ai || a.ai.status === 'RUNNING') return <span className="rounded-full bg-white/10 px-2.5 py-1 text-xs font-bold text-white/70">{t('AI review pending')}</span>;
-    if (a.ai.status === 'FAILED') return <span className="rounded-full bg-[#d28e05]/20 px-2.5 py-1 text-xs font-bold text-[#f2b84b]">{t('AI could not review')}</span>;
+    if (a.ai.status === 'FAILED' || a.ai.status === 'SKIPPED') return <span className="rounded-full bg-[#d28e05]/20 px-2.5 py-1 text-xs font-bold text-[#f2b84b]">{t('AI could not review')}</span>;
     return (
       <span className={cn('rounded-full px-2.5 py-1 text-xs font-bold', r === 'APPROVE' ? 'bg-[#0aac23]/20 text-[#53c556]' : r === 'REJECT' ? 'bg-[#eb6263]/20 text-[#ff8a8a]' : 'bg-[#d28e05]/20 text-[#f2b84b]')}>
         {r === 'APPROVE' ? t('AI: approve') : r === 'REJECT' ? t('AI: new documents needed') : t('AI: needs a person')}
@@ -223,7 +254,7 @@ export function KycReview() {
                       <Doc label={t('Proof of address')} url={a.proofOfAddressUrl} />
                     </div>
 
-                    <AiVerdict ai={a.ai} />
+                    <AiVerdict ai={a.ai} kycId={a.status === 'SUBMITTED' ? a.kycId : undefined} onDone={load} />
 
                     {a.bankLinks && a.bankLinks.length > 0 && (
                       <p className="text-sm">
