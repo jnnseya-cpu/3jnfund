@@ -1,89 +1,97 @@
-'use client';
+import type { Metadata } from 'next';
+import { contactEmail } from '@3jn/shared/site';
+import { Block, ContentPage } from '@/components/landing/content-page';
 
-import Header from "@/components/header";
-import Footer from "@/components/footer";
-import { useEffect, useState } from "react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Database, ShieldCheck, Lock } from "lucide-react";
+export const metadata: Metadata = {
+  title: 'Privacy policy | 3JN Fund',
+  description: 'What personal data 3JN Fund collects, why, who processes it, how long it is kept, and your rights.',
+};
 
-/**
- * @fileOverview Data Memory & Strategic Intelligence Policy.
- * Redefined for the Intelligence OS institutional standard.
- */
+const UPDATED = '2 December 2026';
 
-export default function PrivacyPolicyPage() {
-  const [lastUpdated, setLastUpdated] = useState('');
+const List = ({ items }: { items: React.ReactNode[] }) => (
+  <ul className="list-disc space-y-2 pl-5 leading-relaxed text-[hsl(var(--lux-text)/0.88)]">{items.map((x, i) => <li key={i}>{x}</li>)}</ul>
+);
+const P = ({ children }: { children: React.ReactNode }) => <p className="leading-relaxed text-[hsl(var(--lux-text)/0.88)]">{children}</p>;
 
-  useEffect(() => {
-    setLastUpdated(new Date().toLocaleDateString());
-  }, []);
+const PROCESSORS: [string, string][] = [
+  ['Vercel', 'hosting of the website and the platform'],
+  ['Neon', 'the database, including uploaded documents'],
+  ['Stripe', 'card payments, refunds and payouts to founders'],
+  ['BitriPay and KODA', 'mobile-money payments, when you choose them'],
+  ['Plaid', 'bank account linking, when you choose it'],
+  ['Hostinger', 'sending email'],
+  ['Twilio', 'SMS and WhatsApp messages, when switched on'],
+  ['Anthropic, OpenAI and Google', 'the AI tools and agents (what you enter into them, and listing and verification details they check)'],
+];
 
+export default function PrivacyPage() {
   return (
-    <div className="flex flex-col min-h-screen bg-[#F8FAFC]">
-      <Header />
-      <main className="flex-grow container mx-auto px-4 py-20">
-        <div className="max-w-4xl mx-auto prose max-w-none">
-          <div className="text-center mb-16 space-y-4">
-             <h1 className="text-5xl font-bold font-headline text-primary !mb-0">Data Memory Protocol</h1>
-             <p className="text-muted-foreground font-bold text-xs opacity-60">Zero-Trust Intelligence Standard | Last Ingest: {lastUpdated || '...'}</p>
-          </div>
+    <ContentPage eyebrow="Legal" title="Privacy policy" intro={`How 3JN CrowdFunding ("we") handles your personal data on 3JN Fund. Last updated ${UPDATED}.`}>
+      <Block title="What we collect">
+        <List
+          items={[
+            <><strong>Account details:</strong> name, email, phone number, country, preferred currency, and your password (stored only as a secure hash).</>,
+            <><strong>Identity verification:</strong> date of birth, address, photo ID, a selfie and proof of address, as required by anti-money-laundering rules.</>,
+            <><strong>Investments and payments:</strong> what you invest in, amounts, payment references and refunds. Card and mobile-money details are handled by the payment providers; we do not store card numbers.</>,
+            <><strong>Linked bank accounts</strong> (only if you link one): the bank name, account name, last four digits and the account holder&apos;s name, to confirm the account is yours.</>,
+            <><strong>Founders:</strong> the business information, figures, pictures and videos you publish, and revenue reports with their evidence.</>,
+            <><strong>Use of the platform:</strong> notifications sent to you and how they were delivered, your notification choices, sign-in records (including IP address and device type, used for security alerts), and a log of important actions.</>,
+            <><strong>AI tools:</strong> what you type into them and the results.</>,
+          ]}
+        />
+      </Block>
 
-          <div className="grid md:grid-cols-3 gap-6 mb-16 not-prose">
-              {[
-                  { icon: Database, label: "Stratified Memory", desc: "User, Workspace, Process, and AI memory levels." },
-                  { icon: Lock, label: "E2EE Envelope", desc: "Mandatory client-side AES-GCM encryption." },
-                  { icon: ShieldCheck, label: "Audit", desc: "Immutable write-only system ledger logs every command." }
-              ].map((node, i) => (
-                  <Card key={i} className="border-primary/10 bg-card shadow-lg">
-                      <CardContent className="p-6 space-y-4">
-                          <node.icon className="h-6 w-6 text-primary" />
-                          <h4 className="text-xs font-bold">{node.label}</h4>
-                          <p className="text-xs font-medium text-muted-foreground">{node.desc}</p>
-                      </CardContent>
-                  </Card>
-              ))}
-          </div>
+      <Block title="Why we use it">
+        <List
+          items={[
+            'To run your account and the services you ask for: investing, raising money, payments, payouts and revenue-share payments.',
+            'To meet legal duties: identity checks, anti-money-laundering and fraud checks, record keeping and reporting to authorities when required.',
+            'To keep the platform secure, for example warning you about a sign-in from a new device.',
+            'To send you the notices you need (by in-app message, email, SMS or WhatsApp, as you choose). Security, money and compliance notices are always sent.',
+            'To assess listings: AI agents review listings and identity applications and write risk assessments. Our team can review any of these decisions; ask us if you disagree with one.',
+          ]}
+        />
+        <div className="mt-3"><P>We do not sell your personal data.</P></div>
+      </Block>
 
-          <h2 className="text-2xl font-bold border-b-2 border-primary/10 pb-4">1. The AI Memory Standard</h2>
-          <p className="font-medium text-foreground/80 leading-loose">
-            3JN Fund processes data not as a static record, but as a <span className="font-bold text-primary italic">Strategic Asset</span>. By utilizing the AI Operating System, you acknowledge that your activity contributes to four specialized memory:
-          </p>
-          <ul className="space-y-4 font-medium">
-            <li><strong>User Memory:</strong> Decision styles and capital objectives are cached locally to refine agentic personalization.</li>
-            <li><strong>Workspace Memory:</strong> Technical annexes and commercial assumptions are isolated within your secure.</li>
-            <li><strong>Process Memory:</strong> Workflow analytics is analyzed to predict and eliminate capital deployment latency.</li>
-            <li><strong>AI Memory:</strong> De-identified global signals are used by the Prediction Agent to improve platform-wide alpha yields.</li>
-          </ul>
+      <Block title="Who processes it for us">
+        <P>These service providers process data on our behalf, only for the purposes above:</P>
+        <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+          {PROCESSORS.map(([who, what]) => (
+            <div key={who} className="rounded-xl bg-white/[0.03] p-3"><dt className="font-semibold">{who}</dt><dd className="mt-0.5 text-[hsl(var(--lux-muted))]">{what}</dd></div>
+          ))}
+        </dl>
+        <div className="mt-3"><P>We also share information when the law requires it (for example with regulators or law enforcement), and with founders only what is needed for their raise (such as the fact that you invested and how much). Some providers are outside your country; we use them under contracts that protect your data.</P></div>
+      </Block>
 
-          <h2 className="text-2xl font-bold border-b-2 border-primary/10 pb-4 mt-12">2. End-to-End Encryption (E2EE)</h2>
-          <p className="font-medium text-foreground/80 leading-loose">
-            The OS implements a **Zero-Trust Data Envelope**. Sensitive—including bank documents, identity records, and private scenarios—are encrypted at the browser level before network payments. Keys are mathematically derived from your session and are never received by our server infrastructure.
-          </p>
+      <Block title="How we protect it">
+        <List
+          items={[
+            'All traffic is encrypted (HTTPS). Passwords are hashed; bank access tokens are encrypted.',
+            'Identity documents are visible only to you and to our compliance staff.',
+            'Access by staff is limited to what their role needs, and important actions are recorded in an audit log.',
+          ]}
+        />
+      </Block>
 
-          <h2 className="text-2xl font-bold border-b-2 border-primary/10 pb-4 mt-12">3. Automated Processing & Agents</h2>
-          <p className="font-medium text-foreground/80 leading-loose">
-            Specialized agents (Compliance, Strategy, Commercial) automatically process data to generate:
-          </p>
-          <ul className="space-y-2 font-medium">
-            <li>Predictive Risk Scores (SIRR Protocol).</li>
-            <li>Automated KYC/AML verification runs.</li>
-            <li>Dynamic Commercial Appraisal (ACU Multipliers).</li>
-          </ul>
+      <Block title="How long we keep it">
+        <P>We keep your data while you have an account. Identity, investment and payment records are kept for as long as anti-money-laundering and financial record laws require after your account closes (usually at least five years). Other data is deleted or anonymised when no longer needed.</P>
+      </Block>
 
-          <h2 className="text-2xl font-bold border-b-2 border-primary/10 pb-4 mt-12">4. Audit Trail</h2>
-          <p className="font-medium text-foreground/80 leading-loose">
-            Every operational command is etched into an **Immutable System Ledger**. This record is permanent and non-deletable, providing an institutional-grade trail for all capital stakeholders.
-          </p>
+      <Block title="Cookies and storage">
+        <P>We use one essential cookie to keep you signed in, and your browser stores small preferences such as your currency. If analytics are switched on for the site, analytics cookies are used to understand how the site is used.</P>
+      </Block>
 
-          <div className="mt-20 p-10 bg-[#020617] text-white border-l-8 border-primary">
-              <h4 className="text-xs font-bold text-primary mb-4">Contact AI</h4>
-              <p className="text-xs font-medium opacity-60 leading-relaxed max-w-2xl">
-                  Data memory queries must be addressed to the AI Infrastructure Root. For strategic inquiries, contact: <a href="mailto:info@3jncrowdfunding.com" className="text-primary hover:underline">info@3jncrowdfunding.com</a>.
-              </p>
-          </div>
-        </div>
-      </main>
-      <Footer />
-    </div>
+      <Block title="Your rights">
+        <P>You can ask for a copy of your data, ask us to correct it, ask us to delete it (except what the law requires us to keep), object to some uses, and change your notification choices at any time in your account. You can also complain to your data protection authority.</P>
+      </Block>
+
+      <Block title="Contact">
+        <P>
+          For any request about your personal data, write to <a href={`mailto:${contactEmail('compliance')}`} className="underline">{contactEmail('compliance')}</a>. General questions: <a href={`mailto:${contactEmail('general')}`} className="underline">{contactEmail('general')}</a>. 3JN CrowdFunding, Av du port N°17, immeuble SNCC, 1ère Niveau, Kinshasa, Commune de la Gombe, DR Congo.
+        </P>
+      </Block>
+    </ContentPage>
   );
 }

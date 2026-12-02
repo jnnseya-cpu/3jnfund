@@ -3,6 +3,7 @@
  * Used by the standalone server (server.ts) and, on hosts that run a single
  * service such as Vercel, by the website's /api route.
  */
+import './compat';
 import { ROUTES } from './routes/manifest';
 
 type Handler = (req: Request, ctx: { params: Promise<Record<string, string | string[]>> }) => Promise<Response>;

@@ -1,4 +1,5 @@
 import './load-env';
+import './compat';
 /**
  * The 3JN Fund backend as a standalone HTTP server. It serves the JSON API under
  * /api (handlers in src/routes) and nothing else. The website (apps/web) talks

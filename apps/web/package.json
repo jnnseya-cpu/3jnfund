@@ -11,5 +11,8 @@
   },
   "dependencies": {
     "@3jn/shared": "*"
+  },
+  "engines": {
+    "node": "22.x"
   }
 }
