@@ -5,6 +5,7 @@ import { BASE_CURRENCY, CURRENCIES, isCurrency, type FxRates } from '@3jn/shared
 import { formatApprox } from '@3jn/shared/format';
 import { useAuth } from '@/lib/auth/use-auth';
 import { apiRequest } from '@/lib/api-client';
+import { useT } from '@/lib/i18n';
 
 /**
  * The visitor's preferred currency. Every amount is in USD; this only adds an
@@ -99,12 +100,13 @@ export function Approx({ usd, compact = false, className = '' }: { usd: number; 
 /** Currency selector. Amounts stay in USD; this changes the equivalents shown. */
 export function CurrencyPicker({ className = '', compact = false }: { className?: string; compact?: boolean }) {
   const { currency, setCurrency } = useCurrency();
+  const t = useT();
   const [busy, setBusy] = useState(false);
   return (
     <label className={`inline-flex items-center gap-2 text-sm ${className}`}>
-      {!compact && <span className="text-[hsl(var(--lux-muted))]">Show amounts also in</span>}
+      {!compact && <span className="text-[hsl(var(--lux-muted))]">{t('Show amounts also in')}</span>}
       <select
-        aria-label="Preferred currency"
+        aria-label={t('Preferred currency')}
         value={currency}
         disabled={busy}
         onChange={async (e) => {

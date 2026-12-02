@@ -8,6 +8,7 @@ import { Wordmark } from './nav';
 import { BarList, DEAL_COLORS, Donut, Legend, StatTile, formatMoney } from '@/components/charts';
 import type { MarketplaceStats } from '@3jn/shared/marketplace';
 import { RISK_LEVELS, RISK_META } from '@/components/risk';
+import { useT } from '@/lib/i18n';
 
 const container = 'relative z-10 mx-auto w-full max-w-7xl px-6 lg:px-10';
 
@@ -26,8 +27,9 @@ export function SectionHeading({ eyebrow, title, intro, align = 'left' }: { eyeb
 /* -------------------------------------------------------------------------- */
 
 export function LuxInsights({ stats, onSector, selectedSector }: { stats: MarketplaceStats; onSector: (key: string) => void; selectedSector?: string }) {
+  const t = useT();
   const money = (v: number) => formatMoney(v, stats.currency, true);
-  const dealsByCount = stats.byType.map((d) => ({ key: d.key, label: d.label, value: d.count, color: DEAL_COLORS[d.key] }));
+  const dealsByCount = stats.byType.map((d) => ({ key: d.key, label: t(d.label), value: d.count, color: DEAL_COLORS[d.key] }));
   const totalDeals = stats.liveCount + stats.fundedCount;
   const avgTicket = stats.investorCount ? stats.totalRaised / stats.investorCount : 0;
   const avgFunded = stats.totalTarget ? (stats.totalRaised / stats.totalTarget) * 100 : 0;
@@ -36,29 +38,29 @@ export function LuxInsights({ stats, onSector, selectedSector }: { stats: Market
     <section className="glow relative border-t hairline py-24 lg:py-32">
       <div className={container}>
         <SectionHeading
-          eyebrow="Market insights"
-          title={<>Where the money <span className="text-grad">is moving.</span></>}
-          intro="Live figures from every open and funded deal on 3JN Fund. Tap a sector to filter the opportunities below."
+          eyebrow={t('Market insights')}
+          title={<>{t('Where the money')} <span className="text-grad">{t('is moving.')}</span></>}
+          intro={t('Live figures from every open and funded deal on 3JN Fund. Tap a sector to filter the opportunities below.')}
         />
 
         <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Reveal><StatTile label="Total raised" value={money(stats.totalRaised)} note={`Across ${totalDeals} deals`} accent="var(--viz-1)" /></Reveal>
-          <Reveal delay={0.05}><StatTile label="Fully funded" value={stats.fundedCount} note="Deals that hit their target" accent="var(--viz-6)" /></Reveal>
-          <Reveal delay={0.1}><StatTile label="Average funded" value={`${Math.round(avgFunded)}%`} note="Of target, across open deals" accent="var(--viz-3)" /></Reveal>
-          <Reveal delay={0.15}><StatTile label="Average investment" value={formatMoney(avgTicket, stats.currency, avgTicket >= 10000)} note="Raised per investor" accent="var(--viz-2)" /></Reveal>
+          <Reveal><StatTile label={t('Total raised')} value={money(stats.totalRaised)} note={t('Across {n} deals', { n: totalDeals })} accent="var(--viz-1)" /></Reveal>
+          <Reveal delay={0.05}><StatTile label={t('Fully funded')} value={stats.fundedCount} note={t('Deals that hit their target')} accent="var(--viz-6)" /></Reveal>
+          <Reveal delay={0.1}><StatTile label={t('Average funded')} value={`${Math.round(avgFunded)}%`} note={t('Of target, across open deals')} accent="var(--viz-3)" /></Reveal>
+          <Reveal delay={0.15}><StatTile label={t('Average investment')} value={formatMoney(avgTicket, stats.currency, avgTicket >= 10000)} note={t('Raised per investor')} accent="var(--viz-2)" /></Reveal>
         </div>
 
         <div className="mt-4 grid items-start gap-4 lg:grid-cols-12">
           <Reveal className="panel p-6 lg:col-span-7 lg:p-8">
             <div className="flex items-baseline justify-between">
-              <h3 className="text-lg font-bold">Capital raised by sector</h3>
-              <span className="text-xs text-[hsl(var(--lux-muted))]">Click to filter</span>
+              <h3 className="text-lg font-bold">{t('Capital raised by sector')}</h3>
+              <span className="text-xs text-[hsl(var(--lux-muted))]">{t('Click to filter')}</span>
             </div>
             <div className="mt-6">
               <BarList
-                data={stats.bySector.map((s) => ({ key: s.key, label: s.label, value: s.raised, count: s.count }))}
+                data={stats.bySector.map((s) => ({ key: s.key, label: t(s.label), value: s.raised, count: s.count }))}
                 format={money}
-                sub={(d) => `${d.count} deal${d.count === 1 ? '' : 's'}`}
+                sub={(d) => (d.count === 1 ? t('1 deal') : t('{n} deals', { n: d.count ?? 0 }))}
                 color="var(--viz-1)"
                 onSelect={(k) => onSector(selectedSector === k ? '' : k)}
                 selected={selectedSector || undefined}
@@ -72,22 +74,22 @@ export function LuxInsights({ stats, onSector, selectedSector }: { stats: Market
                 data={dealsByCount}
                 size={150}
                 thickness={16}
-                label="Number of deals by type"
-                format={(v) => `${v} deals`}
-                center={<><span className="tnum text-3xl font-extrabold">{totalDeals}</span><span className="text-[0.65rem] font-bold uppercase tracking-wider text-[hsl(var(--lux-muted))]">deals</span></>}
+                label={t('Number of deals by type')}
+                format={(v) => t('{n} deals', { n: v })}
+                center={<><span className="tnum text-3xl font-extrabold">{totalDeals}</span><span className="text-[0.65rem] font-bold uppercase tracking-wider text-[hsl(var(--lux-muted))]">{t('deals')}</span></>}
               />
               <div className="flex-1">
-                <h3 className="mb-4 text-lg font-bold">Deal mix</h3>
+                <h3 className="mb-4 text-lg font-bold">{t('Deal mix')}</h3>
                 <Legend items={dealsByCount.map((d) => ({ label: d.label, color: d.color, value: String(d.value) }))} />
               </div>
             </Reveal>
             {stats.byRisk.some((r) => r.count > 0) && (
               <Reveal className="panel p-6 lg:p-8">
-                <h3 className="text-lg font-bold">Deals by AI risk level</h3>
-                <div className="mt-5 flex h-3 w-full gap-[3px] overflow-hidden rounded-full" role="img" aria-label="Number of deals at each risk level">
+                <h3 className="text-lg font-bold">{t('Deals by AI risk level')}</h3>
+                <div className="mt-5 flex h-3 w-full gap-[3px] overflow-hidden rounded-full" role="img" aria-label={t('Number of deals at each risk level')}>
                   {RISK_LEVELS.map((k) => {
                     const n = stats.byRisk.find((r) => r.key === k)?.count ?? 0;
-                    return n ? <div key={k} style={{ flex: n, background: RISK_META[k].color }} title={`${RISK_META[k].label}: ${n}`} /> : null;
+                    return n ? <div key={k} style={{ flex: n, background: RISK_META[k].color }} title={`${t(RISK_META[k].label)}: ${n}`} /> : null;
                   })}
                 </div>
                 <ul className="mt-4 grid grid-cols-2 gap-2 text-sm">
@@ -95,7 +97,7 @@ export function LuxInsights({ stats, onSector, selectedSector }: { stats: Market
                     const M = RISK_META[k];
                     return (
                       <li key={k} className="flex items-center justify-between gap-2">
-                        <span className="flex items-center gap-2"><M.icon size={14} style={{ color: M.color }} aria-hidden />{M.label}</span>
+                        <span className="flex items-center gap-2"><M.icon size={14} style={{ color: M.color }} aria-hidden />{t(M.label)}</span>
                         <span className="tnum font-bold">{stats.byRisk.find((r) => r.key === k)?.count ?? 0}</span>
                       </li>
                     );
@@ -104,12 +106,12 @@ export function LuxInsights({ stats, onSector, selectedSector }: { stats: Market
               </Reveal>
             )}
             <Reveal className="panel p-6 lg:p-8">
-              <h3 className="text-lg font-bold">Raised by company stage</h3>
+              <h3 className="text-lg font-bold">{t('Raised by company stage')}</h3>
               <div className="mt-5">
                 <BarList
-                  data={stats.byStage.map((s) => ({ key: s.key, label: s.label, value: s.raised, count: s.count }))}
+                  data={stats.byStage.map((s) => ({ key: s.key, label: t(s.label), value: s.raised, count: s.count }))}
                   format={money}
-                  sub={(d) => `${d.count} deal${d.count === 1 ? '' : 's'}`}
+                  sub={(d) => (d.count === 1 ? t('1 deal') : t('{n} deals', { n: d.count ?? 0 }))}
                   color="var(--viz-7)"
                 />
               </div>
@@ -133,10 +135,11 @@ const steps = [
 ];
 
 export function LuxHowItWorks() {
+  const t = useT();
   return (
     <section className="relative border-t hairline py-24 lg:py-32">
       <div className={container}>
-        <SectionHeading eyebrow="How it works" title={<>Discover. Back. <span className="text-grad">Own.</span></>} align="center" />
+        <SectionHeading eyebrow={t('How it works')} title={<>{t('Discover. Back.')} <span className="text-grad">{t('Own.')}</span></>} align="center" />
         <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {steps.map((s, i) => (
             <Reveal key={s.title} delay={i * 0.08} className="panel group relative overflow-hidden p-7">
@@ -144,8 +147,8 @@ export function LuxHowItWorks() {
               <span className="flex h-12 w-12 items-center justify-center rounded-2xl" style={{ background: `color-mix(in srgb, ${s.color} 22%, transparent)`, color: s.color }}>
                 <s.icon size={22} />
               </span>
-              <h3 className="font-display mt-6 text-2xl">{s.title}</h3>
-              <p className="mt-3 leading-relaxed text-[hsl(var(--lux-muted))]">{s.body}</p>
+              <h3 className="font-display mt-6 text-2xl">{t(s.title)}</h3>
+              <p className="mt-3 leading-relaxed text-[hsl(var(--lux-muted))]">{t(s.body)}</p>
             </Reveal>
           ))}
         </div>
@@ -159,33 +162,35 @@ export function LuxHowItWorks() {
 /* -------------------------------------------------------------------------- */
 
 function AudiencePanel({ eyebrow, title, image, points, cta, accent }: { eyebrow: string; title: string; image: string; points: { title: string; body: string }[]; cta: { href: string; label: string }; accent: string }) {
+  const t = useT();
   return (
     <Reveal className="group relative flex min-h-[600px] flex-col justify-end overflow-hidden rounded-[28px] border hairline grain">
       <Image src={image} alt="" fill sizes="(min-width: 1024px) 50vw, 100vw" className="object-cover transition-transform duration-[2s] ease-out group-hover:scale-[1.04]" />
       <div className="absolute inset-0 bg-gradient-to-t from-[hsl(var(--lux-ink))] via-[hsl(var(--lux-ink)/0.82)] to-[hsl(var(--lux-ink)/0.25)]" />
       <div className="absolute inset-x-0 top-0 h-1" style={{ background: accent }} />
       <div className="relative p-8 lg:p-10">
-        <p className="eyebrow" style={{ color: accent }}>{eyebrow}</p>
-        <h3 className="font-display mt-3 text-4xl leading-[1.02] lg:text-5xl">{title}</h3>
+        <p className="eyebrow" style={{ color: accent }}>{t(eyebrow)}</p>
+        <h3 className="font-display mt-3 text-4xl leading-[1.02] lg:text-5xl">{t(title)}</h3>
         <dl className="mt-7 grid gap-4 sm:grid-cols-3">
           {points.map((p) => (
             <div key={p.title} className="rounded-2xl border hairline bg-black/30 p-4 backdrop-blur-sm">
-              <dt className="text-sm font-bold">{p.title}</dt>
-              <dd className="mt-1 text-xs leading-relaxed text-[hsl(var(--lux-text)/0.7)]">{p.body}</dd>
+              <dt className="text-sm font-bold">{t(p.title)}</dt>
+              <dd className="mt-1 text-xs leading-relaxed text-[hsl(var(--lux-text)/0.7)]">{t(p.body)}</dd>
             </div>
           ))}
         </dl>
-        <Link href={cta.href} className="btn-gold mt-8">{cta.label} <ArrowRight size={18} /></Link>
+        <Link href={cta.href} className="btn-gold mt-8">{t(cta.label)} <ArrowRight size={18} /></Link>
       </div>
     </Reveal>
   );
 }
 
 export function LuxAudiences() {
+  const t = useT();
   return (
     <section className="relative border-t hairline py-24 lg:py-32">
       <div className={container}>
-        <SectionHeading eyebrow="For everyone" title={<>Small cheque. <span className="text-grad">Serious ownership.</span></>} align="center" />
+        <SectionHeading eyebrow={t('For everyone')} title={<>{t('Small cheque.')} <span className="text-grad">{t('Serious ownership.')}</span></>} align="center" />
         <div className="mt-14 grid gap-4 lg:grid-cols-2">
           <AudiencePanel
             eyebrow="For investors"
@@ -229,21 +234,22 @@ const protections = [
 ];
 
 export function LuxProtection() {
+  const t = useT();
   return (
     <section className="relative border-t hairline py-24 lg:py-32">
       <div className={`${container} grid gap-12 lg:grid-cols-12`}>
         <div className="lg:col-span-4">
-          <SectionHeading eyebrow="Trust" title={<>Bold deals. <span className="text-grad">Zero shortcuts.</span></>} />
+          <SectionHeading eyebrow={t('Trust')} title={<>{t('Bold deals.')} <span className="text-grad">{t('Zero shortcuts.')}</span></>} />
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:col-span-8">
           {protections.map((p, i) => (
             <Reveal key={p.title} delay={i * 0.06} className="panel p-6">
               <p.icon size={22} style={{ color: p.color }} />
-              <h3 className="mt-4 text-lg font-bold">{p.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-[hsl(var(--lux-muted))]">{p.body}</p>
+              <h3 className="mt-4 text-lg font-bold">{t(p.title)}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-[hsl(var(--lux-muted))]">{t(p.body)}</p>
               {p.href && (
                 <Link href={p.href} className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-[#d9c99f] hover:underline">
-                  Fee policy <ArrowRight size={14} />
+                  {t('Fee policy')} <ArrowRight size={14} />
                 </Link>
               )}
             </Reveal>
@@ -252,14 +258,13 @@ export function LuxProtection() {
       </div>
       <div className={`${container} mt-12`}>
         <Reveal className="rounded-2xl border border-[#d28e05]/40 bg-[#d28e05]/[0.06] p-6 lg:flex lg:items-start lg:gap-8 lg:p-8">
-          <p className="eyebrow !text-[#f2b84b] shrink-0">Risk warning</p>
+          <p className="eyebrow !text-[#f2b84b] shrink-0">{t('Risk warning')}</p>
           <div className="mt-3 lg:mt-0">
             <p className="leading-relaxed text-[hsl(var(--lux-text)/0.82)]">
-              Investing in early-stage and private businesses involves risks, including illiquidity, lack of dividends, loss of investment and
-              dilution. It should be done only as part of a diversified portfolio. Only invest money you can afford to lose.
+              {t('Investing in early-stage and private businesses involves risks, including illiquidity, lack of dividends, loss of investment and dilution. It should be done only as part of a diversified portfolio. Only invest money you can afford to lose.')}
             </p>
             <Link href="/risks" className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-[#f2b84b] hover:underline">
-              Read the full risk warning <ArrowRight size={14} />
+              {t('Read the full risk warning')} <ArrowRight size={14} />
             </Link>
           </div>
         </Reveal>
@@ -273,6 +278,7 @@ export function LuxProtection() {
 /* -------------------------------------------------------------------------- */
 
 export function LuxClosing() {
+  const t = useT();
   return (
     <section className="relative isolate overflow-hidden border-t hairline grain">
       <Image src="/images/landing/hero-towers.jpg" alt="" fill sizes="100vw" className="-z-20 object-cover object-[center_35%]" />
@@ -281,11 +287,11 @@ export function LuxClosing() {
       <div className={`${container} py-32 text-center lg:py-44`}>
         <Reveal>
           <h2 className="font-display mx-auto max-w-4xl text-5xl leading-[0.98] sm:text-6xl lg:text-8xl">
-            Get in before <span className="text-grad">everyone else does.</span>
+            {t('Get in before')} <span className="text-grad">{t('everyone else does.')}</span>
           </h2>
           <div className="mt-12 flex flex-col justify-center gap-3 sm:flex-row">
-            <Link href="/signup" className="btn-gold justify-center">Create your free account <ArrowRight size={18} /></Link>
-            <Link href="#opportunities" className="btn-ghost justify-center">See opportunities</Link>
+            <Link href="/signup" className="btn-gold justify-center">{t('Create your free account')} <ArrowRight size={18} /></Link>
+            <Link href="#opportunities" className="btn-ghost justify-center">{t('See opportunities')}</Link>
           </div>
         </Reveal>
       </div>
@@ -300,6 +306,7 @@ const footerCols = [
 ];
 
 export function LuxFooter() {
+  const t = useT();
   return (
     <footer className="relative border-t hairline pb-10 pt-20">
       <div className={container}>
@@ -307,16 +314,16 @@ export function LuxFooter() {
           <div className="lg:col-span-4">
             <Wordmark />
             <p className="mt-5 max-w-xs text-sm leading-relaxed text-[hsl(var(--lux-muted))]">
-              Equity and share crowdfunding for every investor, from individuals to institutions.
+              {t('Equity and share crowdfunding for every investor, from individuals to institutions.')}
             </p>
           </div>
           {footerCols.map((c) => (
             <div key={c.title} className="lg:col-span-2">
-              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[hsl(var(--lux-faint))]">{c.title}</p>
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[hsl(var(--lux-faint))]">{t(c.title)}</p>
               <ul className="mt-5 space-y-3">
                 {c.links.map(([label, href]) => (
                   <li key={href}>
-                    <Link href={href} className="text-sm text-[hsl(var(--lux-text)/0.75)] transition-colors hover:text-white">{label}</Link>
+                    <Link href={href} className="text-sm text-[hsl(var(--lux-text)/0.75)] transition-colors hover:text-white">{t(label)}</Link>
                   </li>
                 ))}
               </ul>
@@ -324,8 +331,8 @@ export function LuxFooter() {
           ))}
         </div>
         <div className="mt-16 flex flex-col justify-between gap-4 border-t hairline pt-8 text-xs text-[hsl(var(--lux-faint))] sm:flex-row">
-          <p>© {new Date().getFullYear()} 3JN Fund. All rights reserved.</p>
-          <p>Capital at risk. Investments are illiquid and not guaranteed.</p>
+          <p>© {new Date().getFullYear()} 3JN Fund. {t('All rights reserved.')}</p>
+          <p>{t('Capital at risk. Investments are illiquid and not guaranteed.')}</p>
         </div>
       </div>
     </footer>

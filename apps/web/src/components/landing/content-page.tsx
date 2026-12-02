@@ -5,6 +5,7 @@ import { LuxNav } from './nav';
 import { LuxFooter } from './sections';
 import { Concierge } from '@/components/concierge';
 import { cn } from '@/lib/utils';
+import { getT } from '@/lib/i18n-server';
 
 /** Shared shell for public information pages: same look as the landing page, readable on phones. */
 export function ContentPage({ eyebrow, title, intro, children }: { eyebrow: string; title: ReactNode; intro?: ReactNode; children: ReactNode }) {
@@ -86,16 +87,17 @@ export function Faq({ items }: { items: { q: string; a: ReactNode }[] }) {
   );
 }
 
-export function CallToAction() {
+export async function CallToAction() {
+  const t = await getT();
   return (
     <section className="panel flex flex-col items-start gap-5 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
       <div>
-        <p className="font-display text-2xl sm:text-3xl">Ready to start?</p>
-        <p className="mt-1 text-[hsl(var(--lux-muted))]">Create a free account. Identity checks take about two minutes.</p>
+        <p className="font-display text-2xl sm:text-3xl">{t('Ready to start?')}</p>
+        <p className="mt-1 text-[hsl(var(--lux-muted))]">{t('Create a free account. Identity checks take about two minutes.')}</p>
       </div>
       <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-        <Link href="/projects" className="btn-gold justify-center">Browse opportunities <ArrowRight size={16} /></Link>
-        <Link href="/signup?role=owner" className="btn-ghost justify-center">Raise capital</Link>
+        <Link href="/projects" className="btn-gold justify-center">{t('Browse opportunities')} <ArrowRight size={16} /></Link>
+        <Link href="/signup?role=owner" className="btn-ghost justify-center">{t('Raise capital')}</Link>
       </div>
     </section>
   );

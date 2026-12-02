@@ -8,6 +8,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, Activity } from 'lucide-react';
 import { DEAL_COLORS, Donut, Legend, ProgressBar, formatMoney } from '@/components/charts';
 import type { MarketplaceStats } from '@3jn/shared/marketplace';
+import { useI18n, useT } from '@/lib/i18n';
 
 const slides = [
   { src: '/images/landing/hero-industry.jpg', position: 'center 40%' },
@@ -17,9 +18,11 @@ const slides = [
 const SLIDE_MS = 7000;
 
 function MarketPulse({ stats }: { stats: MarketplaceStats }) {
+  const { t, lang } = useI18n();
+  const numLocale = lang === 'fr' ? 'fr-FR' : 'en-US';
   const pct = stats.totalTarget ? (stats.totalRaised / stats.totalTarget) * 100 : 0;
   const money = (v: number) => formatMoney(v, stats.currency, true);
-  const deal = stats.byType.map((d) => ({ key: d.key, label: DEAL_TYPES.find((t) => t.value === d.key)?.short ?? d.label, value: d.raised, color: DEAL_COLORS[d.key] }));
+  const deal = stats.byType.map((d) => ({ key: d.key, label: t(DEAL_TYPES.find((x) => x.value === d.key)?.short ?? d.label), value: d.raised, color: DEAL_COLORS[d.key] }));
   return (
     <div className="glass p-6 shadow-[0_40px_120px_-40px_rgba(124,92,255,0.6)] sm:p-7">
       <div className="flex items-center justify-between">
@@ -28,17 +31,17 @@ function MarketPulse({ stats }: { stats: MarketplaceStats }) {
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#3fae6c] opacity-60 motion-reduce:hidden" />
             <span className="relative inline-flex h-2 w-2 rounded-full bg-[#3fae6c]" />
           </span>
-          Live marketplace
+          {t('Live marketplace')}
         </p>
         <Activity size={16} className="text-[hsl(var(--lux-muted))]" />
       </div>
 
-      <p className="mt-5 text-sm text-[hsl(var(--lux-muted))]">Raised on open and funded deals</p>
+      <p className="mt-5 text-sm text-[hsl(var(--lux-muted))]">{t('Raised on open and funded deals')}</p>
       <p className="tnum font-display mt-1 text-5xl">{money(stats.totalRaised)}</p>
       <div className="mt-4">
         <ProgressBar pct={pct} color="var(--viz-3)" />
         <p className="tnum mt-2 text-xs text-[hsl(var(--lux-muted))]">
-          {Math.round(pct)}% of {money(stats.totalTarget)} combined target
+          {t('{pct}% of {target} combined target', { pct: Math.round(pct), target: money(stats.totalTarget) })}
         </p>
       </div>
 
@@ -47,9 +50,9 @@ function MarketPulse({ stats }: { stats: MarketplaceStats }) {
           data={deal}
           size={124}
           thickness={14}
-          label="Capital raised by deal type"
+          label={t('Capital raised by deal type')}
           format={money}
-          center={<span className="text-[0.65rem] font-bold uppercase tracking-wider text-[hsl(var(--lux-muted))]">By deal<br />type</span>}
+          center={<span className="text-[0.65rem] font-bold uppercase tracking-wider text-[hsl(var(--lux-muted))]">{t('By deal type')}</span>}
         />
         <div className="flex-1">
           <Legend items={deal.map((d) => ({ label: d.label, color: d.color, value: money(d.value) }))} />
@@ -58,9 +61,9 @@ function MarketPulse({ stats }: { stats: MarketplaceStats }) {
 
       <dl className="mt-6 grid grid-cols-3 gap-3 border-t hairline pt-5 text-center">
         {[
-          ['Open deals', stats.liveCount],
-          ['Investors', stats.investorCount.toLocaleString()],
-          ['Countries', stats.countryCount],
+          [t('Open deals'), stats.liveCount],
+          [t('Investors'), stats.investorCount.toLocaleString(numLocale)],
+          [t('Countries'), stats.countryCount],
         ].map(([k, v]) => (
           <div key={k as string}>
             <dd className="tnum text-2xl font-extrabold">{v}</dd>
@@ -73,13 +76,14 @@ function MarketPulse({ stats }: { stats: MarketplaceStats }) {
 }
 
 export function LuxHero({ stats }: { stats: MarketplaceStats | null }) {
+  const t = useT();
   const reduce = useReducedMotion();
   const [index, setIndex] = useState(0);
 
   useEffect(() => {
     if (reduce) return;
-    const t = setInterval(() => setIndex((i) => (i + 1) % slides.length), SLIDE_MS);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setIndex((i) => (i + 1) % slides.length), SLIDE_MS);
+    return () => clearInterval(timer);
   }, [reduce]);
 
   const ease = [0.22, 1, 0.36, 1] as const;
@@ -106,27 +110,26 @@ export function LuxHero({ stats }: { stats: MarketplaceStats | null }) {
 
       <div className="mx-auto grid w-full max-w-7xl items-center gap-14 px-6 pb-20 pt-36 lg:grid-cols-[1.15fr_0.85fr] lg:px-10 lg:pb-28 lg:pt-44">
         <div>
-          <motion.p className="eyebrow" {...up(0.1)}>Equity · Revenue share · Africa &amp; beyond</motion.p>
+          <motion.p className="eyebrow" {...up(0.1)}>{t('Equity · Revenue share · Africa & beyond')}</motion.p>
           <motion.h1 className="font-display mt-6 text-[3rem] leading-[0.95] sm:text-7xl lg:text-[5.4rem]" {...up(0.2)}>
-            Back it early.
-            <span className="text-grad block">Own it for real.</span>
+            {t('Back it early.')}
+            <span className="text-grad block">{t('Own it for real.')}</span>
           </motion.h1>
           <motion.p className="mt-8 max-w-xl text-lg leading-relaxed text-[hsl(var(--lux-text)/0.8)]" {...up(0.35)}>
-            Tomorrow&apos;s big names are raising today. Buy real shares or a cut of the revenue in vetted businesses across Africa and beyond.
-            No gatekeepers. No millions needed. Just you, early.
+            {t("Tomorrow's big names are raising today. Buy real shares or a cut of the revenue in vetted businesses across Africa and beyond. No gatekeepers. No millions needed. Just you, early.")}
           </motion.p>
           <motion.div className="mt-10 flex flex-col gap-3 sm:flex-row" {...up(0.5)}>
             <Link href="#opportunities" className="btn-gold justify-center">
-              Find your next deal <ArrowRight size={18} />
+              {t('Find your next deal')} <ArrowRight size={18} />
             </Link>
             <Link href="/signup?role=owner" className="btn-ghost justify-center">
-              Raise capital
+              {t('Raise capital')}
             </Link>
           </motion.div>
           <motion.div className="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold text-[hsl(var(--lux-text)/0.7)]" {...up(0.6)}>
-            {['Every deal vetted', 'Every member ID-checked', 'Secure payments'].map((t) => (
-              <span key={t} className="inline-flex items-center gap-2">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#3fae6c]" aria-hidden /> {t}
+            {['Every deal vetted', 'Every member ID-checked', 'Secure payments'].map((x) => (
+              <span key={x} className="inline-flex items-center gap-2">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#3fae6c]" aria-hidden /> {t(x)}
               </span>
             ))}
           </motion.div>

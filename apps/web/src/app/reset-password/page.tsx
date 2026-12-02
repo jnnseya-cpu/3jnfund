@@ -8,8 +8,10 @@ import { ArrowRight, Loader2 } from 'lucide-react';
 import { apiRequest } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth';
 import { AuthShell, luxInput, luxLabel } from '@/components/landing/auth-shell';
+import { useT } from '@/lib/i18n';
 
 function ResetForm() {
+  const t = useT();
   const token = useSearchParams().get('token') ?? '';
   const router = useRouter();
   const { refreshUser } = useAuth();
@@ -19,12 +21,12 @@ function ResetForm() {
   const [error, setError] = useState<string | null>(null);
 
   if (!token) {
-    return <p>This page needs the link from your email. <Link href="/forgot-password" className="text-[hsl(var(--lux-gold))] underline">Ask for a new link</Link>.</p>;
+    return <p>{t('This page needs the link from your email.')} <Link href="/forgot-password" className="text-[hsl(var(--lux-gold))] underline">{t('Ask for a new link')}</Link>.</p>;
   }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (password !== confirm) return setError('The two passwords do not match.');
+    if (password !== confirm) return setError(t('The two passwords do not match.'));
     setBusy(true);
     setError(null);
     try {
@@ -32,7 +34,7 @@ function ResetForm() {
       await refreshUser();
       router.replace('/dashboard');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+      setError(err instanceof Error ? err.message : t('Something went wrong. Please try again.'));
       setBusy(false);
     }
   }
@@ -40,29 +42,30 @@ function ResetForm() {
   return (
     <form onSubmit={onSubmit} className="space-y-8" noValidate>
       <div>
-        <label htmlFor="password" className={luxLabel}>New password</label>
+        <label htmlFor="password" className={luxLabel}>{t('New password')}</label>
         <PasswordInput id="password" autoComplete="new-password" required value={password} onChange={(e) => setPassword(e.target.value)} className={luxInput} />
-        <p className="mt-2 text-xs text-[hsl(var(--lux-muted))]">At least 8 characters, with a letter and a number.</p>
+        <p className="mt-2 text-xs text-[hsl(var(--lux-muted))]">{t('At least 8 characters, with a letter and a number.')}</p>
       </div>
       <div>
-        <label htmlFor="confirm" className={luxLabel}>Type it again</label>
+        <label htmlFor="confirm" className={luxLabel}>{t('Type it again')}</label>
         <PasswordInput id="confirm" autoComplete="new-password" required value={confirm} onChange={(e) => setConfirm(e.target.value)} className={luxInput} />
       </div>
       {error && (
         <p role="alert" className="border-l-2 border-[hsl(var(--lux-danger))] pl-4 text-sm text-[hsl(var(--lux-danger))]">
-          {error} {/expired|already used/.test(error) && <Link href="/forgot-password" className="underline">Ask for a new link</Link>}
+          {t(error)} {/expired|already used/.test(error) && <Link href="/forgot-password" className="underline">{t('Ask for a new link')}</Link>}
         </p>
       )}
       <button type="submit" disabled={busy || !password || !confirm} className="btn-gold w-full justify-center disabled:opacity-50">
-        {busy ? <Loader2 className="animate-spin" size={16} /> : <>Save and sign in <ArrowRight size={16} /></>}
+        {busy ? <Loader2 className="animate-spin" size={16} /> : <>{t('Save and sign in')} <ArrowRight size={16} /></>}
       </button>
     </form>
   );
 }
 
 export default function ResetPasswordPage() {
+  const t = useT();
   return (
-    <AuthShell title="Choose a new password." subtitle="You will be signed out everywhere else." image="/images/landing/hero-towers.jpg" quote={<>Patient capital, <span className="italic text-[hsl(var(--lux-gold-soft))]">well placed.</span></>}>
+    <AuthShell title={t('Choose a new password.')} subtitle={t('You will be signed out everywhere else.')} image="/images/landing/hero-towers.jpg" quote={<>{t('Patient capital,')} <span className="italic text-[hsl(var(--lux-gold-soft))]">{t('well placed.')}</span></>}>
       <Suspense>
         <ResetForm />
       </Suspense>

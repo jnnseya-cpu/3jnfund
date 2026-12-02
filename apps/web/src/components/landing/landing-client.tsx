@@ -6,6 +6,7 @@ import type { MarketplaceStats } from '@3jn/shared/marketplace';
 import { LuxHero } from './hero';
 import { Marketplace, EMPTY_FILTERS, type MarketFilters } from './marketplace';
 import { LuxInsights, LuxHowItWorks, LuxAudiences, LuxProtection, LuxClosing, SectionHeading } from './sections';
+import { useT } from '@/lib/i18n';
 
 export function LandingClient({
   projects,
@@ -16,6 +17,7 @@ export function LandingClient({
   stats: MarketplaceStats | null;
   facets: { countries: string[]; stages: string[] };
 }) {
+  const t = useT();
   const [filters, setFilters] = useState<MarketFilters>(EMPTY_FILTERS);
   const hasDeals = projects.length > 0;
 
@@ -31,17 +33,17 @@ export function LandingClient({
       <section id="opportunities" className="glow relative scroll-mt-20 border-t hairline py-24 lg:py-28">
         <div className="relative z-10 mx-auto w-full max-w-7xl px-6 lg:px-10">
           <SectionHeading
-            eyebrow="Open opportunities"
-            title={<>Pick your next <span className="text-grad">investment.</span></>}
-            intro="Two ways to invest: own shares in a company, or earn a share of its revenue. Every deal is reviewed before listing."
+            eyebrow={t('Open opportunities')}
+            title={<>{t('Pick your next')} <span className="text-grad">{t('investment.')}</span></>}
+            intro={t('Two ways to invest: own shares in a company, or earn a share of its revenue. Every deal is reviewed before listing.')}
           />
           <div className="mt-10">
             {hasDeals ? (
               <Marketplace initialProjects={projects} facets={facets} filters={filters} onFiltersChange={setFilters} mobileCarousel />
             ) : (
               <div className="panel p-12 text-center">
-                <p className="font-display text-3xl">The first deals are being reviewed.</p>
-                <p className="mx-auto mt-3 max-w-lg text-[hsl(var(--lux-muted))]">Create a free account and we will tell you the moment new opportunities open.</p>
+                <p className="font-display text-3xl">{t('The first deals are being reviewed.')}</p>
+                <p className="mx-auto mt-3 max-w-lg text-[hsl(var(--lux-muted))]">{t('Create a free account and we will tell you the moment new opportunities open.')}</p>
               </div>
             )}
           </div>

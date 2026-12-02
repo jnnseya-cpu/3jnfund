@@ -33,7 +33,7 @@ export function Donut({
   size = 168,
   thickness = 18,
   center,
-  format = (v: number) => v.toLocaleString(),
+  format = (v: number) => v.toLocaleString('en-US'),
   label,
 }: {
   data: { key: string; label: string; value: number; color: string; note?: string }[];
@@ -117,7 +117,7 @@ export function Legend({ items }: { items: { label: string; color: string; value
 export function BarList({
   data,
   color = 'var(--viz-1)',
-  format = (v: number) => v.toLocaleString(),
+  format = (v: number) => v.toLocaleString('en-US'),
   sub,
   onSelect,
   selected,

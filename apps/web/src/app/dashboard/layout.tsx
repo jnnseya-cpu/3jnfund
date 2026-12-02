@@ -2,6 +2,7 @@
 
 import { ProviderReturn } from '@/components/provider-return';
 import { CurrencyPicker } from '@/lib/currency';
+import { LanguagePicker, useI18n, useT } from '@/lib/i18n';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
@@ -62,6 +63,7 @@ const ROLE_LABEL: Record<string, string> = {
 type Note = { id: string; title: string; description: string; link?: string | null; read: boolean; date: string };
 
 function NotificationsBell() {
+  const { t, lang } = useI18n();
   const [open, setOpen] = useState(false);
   const [notes, setNotes] = useState<Note[]>([]);
   const ref = useRef<HTMLDivElement>(null);
@@ -70,11 +72,11 @@ function NotificationsBell() {
   useEffect(() => {
     const load = () => apiRequest<Note[]>('/notifications').then(setNotes).catch(() => {});
     load();
-    const t = setInterval(load, 60_000);
+    const timer = setInterval(load, 60_000);
     const close = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && setOpen(false);
     document.addEventListener('mousedown', close);
     return () => {
-      clearInterval(t);
+      clearInterval(timer);
       document.removeEventListener('mousedown', close);
     };
   }, []);
@@ -89,21 +91,21 @@ function NotificationsBell() {
 
   return (
     <div className="relative" ref={ref}>
-      <button onClick={toggle} className="relative rounded-full p-2.5 text-[hsl(var(--lux-muted))] hover:bg-white/10 hover:text-white" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}>
+      <button onClick={toggle} className="relative rounded-full p-2.5 text-[hsl(var(--lux-muted))] hover:bg-white/10 hover:text-white" aria-label={unread ? t('Notifications, {n} unread', { n: unread }) : t('Notifications')}>
         <Bell size={19} />
         {unread > 0 && <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#e24d8b] px-1 text-[0.6rem] font-bold text-white">{unread}</span>}
       </button>
       {open && (
         <div className="absolute right-0 z-50 mt-2 max-h-[70vh] w-[min(380px,calc(100vw-32px))] overflow-y-auto rounded-2xl border border-white/10 bg-[#0b1122] p-2 shadow-2xl">
           {notes.length === 0 ? (
-            <p className="p-6 text-center text-sm text-[hsl(var(--lux-muted))]">You&apos;re all caught up.</p>
+            <p className="p-6 text-center text-sm text-[hsl(var(--lux-muted))]">{t("You're all caught up.")}</p>
           ) : (
             notes.map((n) => {
               const body = (
                 <>
                   <p className="text-sm font-semibold">{n.title}</p>
                   {n.description && <p className="mt-0.5 line-clamp-2 text-xs text-[hsl(var(--lux-muted))]">{n.description}</p>}
-                  <p className="mt-1 text-[0.68rem] text-[hsl(var(--lux-faint))]">{new Date(n.date).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</p>
+                  <p className="mt-1 text-[0.68rem] text-[hsl(var(--lux-faint))]">{new Date(n.date).toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</p>
                 </>
               );
               return n.link ? (
@@ -120,6 +122,7 @@ function NotificationsBell() {
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
+  const t = useT();
   const { user, logout } = useAuth();
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -134,10 +137,10 @@ function Shell({ children }: { children: React.ReactNode }) {
   const initials = (user?.name ?? '?').split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase();
 
   const nav = (
-    <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-6" aria-label="Dashboard">
+    <nav className="flex-1 space-y-6 overflow-y-auto px-3 py-6" aria-label={t('Dashboard')}>
       {Object.entries(groups).map(([group, list]) => (
         <div key={group || 'main'}>
-          {group && <p className="mb-2 px-3 text-[0.68rem] font-bold uppercase tracking-[0.14em] text-[hsl(var(--lux-faint))]">{group}</p>}
+          {group && <p className="mb-2 px-3 text-[0.68rem] font-bold uppercase tracking-[0.14em] text-[hsl(var(--lux-faint))]">{t(group)}</p>}
           <ul className="space-y-0.5">
             {list.map((i) => {
               const active = current?.href === i.href;
@@ -150,7 +153,7 @@ function Shell({ children }: { children: React.ReactNode }) {
                     aria-current={active ? 'page' : undefined}
                   >
                     <i.icon size={17} className={active ? 'text-[#0a0f1e]' : 'text-[hsl(var(--lux-muted))]'} />
-                    {i.label}
+                    {t(i.label)}
                   </Link>
                 </li>
               );
@@ -169,7 +172,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         {nav}
         <div className="border-t hairline p-3">
           <button onClick={() => logout()} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[hsl(var(--lux-muted))] hover:bg-white/[0.06] hover:text-white">
-            <LogOut size={17} /> Sign out
+            <LogOut size={17} /> {t('Sign out')}
           </button>
         </div>
       </aside>
@@ -181,11 +184,11 @@ function Shell({ children }: { children: React.ReactNode }) {
           <aside className="relative flex w-72 flex-col bg-[hsl(226_50%_5%)]">
             <div className="flex items-center justify-between px-6 pt-6">
               <Wordmark />
-              <button onClick={() => setMobileOpen(false)} aria-label="Close menu"><X size={20} /></button>
+              <button onClick={() => setMobileOpen(false)} aria-label={t('Close menu')}><X size={20} /></button>
             </div>
             {nav}
             <div className="border-t hairline p-3">
-              <button onClick={() => logout()} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[hsl(var(--lux-muted))]"><LogOut size={17} /> Sign out</button>
+              <button onClick={() => logout()} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[hsl(var(--lux-muted))]"><LogOut size={17} /> {t('Sign out')}</button>
             </div>
           </aside>
         </div>
@@ -193,15 +196,16 @@ function Shell({ children }: { children: React.ReactNode }) {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-40 flex h-16 items-center gap-3 border-b hairline bg-[hsl(var(--lux-ink)/0.85)] px-4 backdrop-blur-xl sm:px-6 lg:px-10">
-          <button className="rounded-lg p-2 lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open menu"><Menu size={20} /></button>
-          <p className="flex-1 truncate text-sm font-semibold text-[hsl(var(--lux-muted))]">{current?.label ?? 'Dashboard'}</p>
+          <button className="rounded-lg p-2 lg:hidden" onClick={() => setMobileOpen(true)} aria-label={t('Open menu')}><Menu size={20} /></button>
+          <p className="flex-1 truncate text-sm font-semibold text-[hsl(var(--lux-muted))]">{t(current?.label ?? 'Dashboard')}</p>
+          <LanguagePicker compact className="hidden sm:inline-flex" />
           <CurrencyPicker compact className="hidden sm:inline-flex" />
           <NotificationsBell />
           <Link href="/dashboard/account" className="flex items-center gap-3 rounded-full py-1 pl-1 pr-3 hover:bg-white/[0.06]">
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[linear-gradient(120deg,#f4ecd8,#d6c69d,#3fae6c)] text-sm font-extrabold text-[#0a0f1e]">{initials}</span>
             <span className="hidden text-left sm:block">
               <span className="block text-sm font-bold leading-tight">{user?.name}</span>
-              <span className="block text-xs text-[hsl(var(--lux-muted))]">{ROLE_LABEL[role] ?? role}</span>
+              <span className="block text-xs text-[hsl(var(--lux-muted))]">{t(ROLE_LABEL[role] ?? role)}</span>
             </span>
           </Link>
         </header>
@@ -222,12 +226,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
 /** Shown instead of a page this account cannot use. */
 function NoAccess() {
+  const t = useT();
   return (
     <div className="panel mx-auto max-w-lg p-8 text-center">
       <ShieldCheck size={40} className="mx-auto text-[hsl(var(--lux-muted))]" />
-      <h1 className="font-display mt-4 text-2xl">This page is not available to your account.</h1>
-      <p className="mt-2 text-sm text-[hsl(var(--lux-muted))]">It belongs to another type of account (for example founders or the 3JN Fund team).</p>
-      <Link href="/dashboard" className="btn-gold mt-6">Back to your dashboard</Link>
+      <h1 className="font-display mt-4 text-2xl">{t('This page is not available to your account.')}</h1>
+      <p className="mt-2 text-sm text-[hsl(var(--lux-muted))]">{t('It belongs to another type of account (for example founders or the 3JN Fund team).')}</p>
+      <Link href="/dashboard" className="btn-gold mt-6">{t('Back to your dashboard')}</Link>
     </div>
   );
 }

@@ -10,6 +10,7 @@ import { RiskBadge } from '@/components/risk';
 import { dealTypeLabel } from '@3jn/shared/project-options';
 import type { Project } from '@3jn/shared/types';
 import { cn } from '@/lib/utils';
+import { useI18n, useT } from '@/lib/i18n';
 
 type Raise = Project & {
   outcome: string | null;
@@ -33,16 +34,19 @@ const STATUS: Record<string, { label: string; cls: string }> = {
 };
 
 function Step({ done, label, href, cta }: { done: boolean; label: string; href: string; cta: string }) {
+  const t = useT();
   return (
     <li className="flex items-center gap-3">
       {done ? <CheckCircle2 size={18} className="text-[#0aac23]" /> : <Circle size={18} className="text-[hsl(var(--lux-faint))]" />}
-      <span className={cn('flex-1 text-sm', done && 'text-[hsl(var(--lux-muted))] line-through')}>{label}</span>
-      {!done && <Link href={href} className="text-sm font-semibold text-[#d9c99f] hover:underline">{cta}</Link>}
+      <span className={cn('flex-1 text-sm', done && 'text-[hsl(var(--lux-muted))] line-through')}>{t(label)}</span>
+      {!done && <Link href={href} className="text-sm font-semibold text-[#d9c99f] hover:underline">{t(cta)}</Link>}
     </li>
   );
 }
 
 function RaiseCard({ r }: { r: Raise }) {
+  const { t, lang } = useI18n();
+  const loc = lang === 'fr' ? 'fr-FR' : 'en-GB';
   const money = (v: number, c = false) => formatMoney(v, r.currency, c);
   const pct = r.fundingTarget ? (r.raisedAmount / r.fundingTarget) * 100 : 0;
   const color = DEAL_COLORS[r.type] ?? 'var(--viz-7)';
@@ -55,13 +59,13 @@ function RaiseCard({ r }: { r: Raise }) {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${s.cls}`}>{s.label}</span>
-              <span className="text-xs text-[hsl(var(--lux-muted))]">{dealTypeLabel(r.type)} · {r.investmentStage || 'Stage not set'}</span>
+              <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${s.cls}`}>{t(s.label)}</span>
+              <span className="text-xs text-[hsl(var(--lux-muted))]">{t(dealTypeLabel(r.type))} · {r.investmentStage ? t(r.investmentStage) : t('Stage not set')}</span>
               <RiskBadge risk={r.risk} />
             </div>
             <h3 className="font-display mt-3 text-2xl">{r.title}</h3>
           </div>
-          {['LIVE', 'FUNDED', 'CLOSED'].includes(r.status) && <Link href={`/projects/${r.slug}`} className="btn-ghost !h-9 !px-4 !text-sm">View public page</Link>}
+          {['LIVE', 'FUNDED', 'CLOSED'].includes(r.status) && <Link href={`/projects/${r.slug}`} className="btn-ghost !h-9 !px-4 !text-sm">{t('View public page')}</Link>}
         </div>
 
         <div className="mt-6 grid gap-6 lg:grid-cols-[auto_1fr]">
@@ -70,15 +74,15 @@ function RaiseCard({ r }: { r: Raise }) {
               <span className="tnum text-xl font-extrabold">{Math.round(pct)}%</span>
             </ProgressRing>
             <dl className="tnum space-y-1.5 text-sm">
-              <div><dt className="text-xs text-[hsl(var(--lux-faint))]">Raised</dt><dd className="text-xl font-extrabold">{money(r.raisedAmount)}</dd></div>
-              <div><dt className="text-xs text-[hsl(var(--lux-faint))]">Target</dt><dd className="font-semibold">{money(r.fundingTarget)}</dd></div>
-              <div><dt className="text-xs text-[hsl(var(--lux-faint))]">Investors · days left</dt><dd className="font-semibold">{r.investorCount} · {r.status === 'LIVE' && days !== null ? days : '—'}</dd></div>
+              <div><dt className="text-xs text-[hsl(var(--lux-faint))]">{t('Raised')}</dt><dd className="text-xl font-extrabold">{money(r.raisedAmount)}</dd></div>
+              <div><dt className="text-xs text-[hsl(var(--lux-faint))]">{t('Target')}</dt><dd className="font-semibold">{money(r.fundingTarget)}</dd></div>
+              <div><dt className="text-xs text-[hsl(var(--lux-faint))]">{t('Investors · days left')}</dt><dd className="font-semibold">{r.investorCount} · {r.status === 'LIVE' && days !== null ? days : '—'}</dd></div>
             </dl>
           </div>
           <div className="min-w-0">
             {r.series.length < 2 ? (
               <div className="flex h-[150px] items-center justify-center rounded-2xl border border-dashed hairline px-6 text-center text-sm text-[hsl(var(--lux-muted))]">
-                {r.status === 'LIVE' ? 'Your funding chart fills in as investments arrive.' : 'Your funding chart appears once the raise is live.'}
+                {r.status === 'LIVE' ? t('Your funding chart fills in as investments arrive.') : t('Your funding chart appears once the raise is live.')}
               </div>
             ) : (
             <AreaLine
@@ -86,9 +90,9 @@ function RaiseCard({ r }: { r: Raise }) {
               color={color}
               height={150}
               target={r.fundingTarget}
-              targetLabel="Target"
+              targetLabel={t('Target')}
               format={(v) => money(v)}
-              labelFor={(d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+              labelFor={(d) => new Date(d).toLocaleDateString(loc, { day: 'numeric', month: 'short' })}
             />
             )}
           </div>
@@ -96,17 +100,17 @@ function RaiseCard({ r }: { r: Raise }) {
 
         <div className="mt-6 grid gap-4 md:grid-cols-2">
           <div className="rounded-2xl bg-white/[0.03] p-4 text-sm">
-            <p className="flex items-center gap-2 font-bold"><Landmark size={15} /> {r.payout ? 'Your payout' : 'If the raise succeeds'}</p>
+            <p className="flex items-center gap-2 font-bold"><Landmark size={15} /> {r.payout ? t('Your payout') : t('If the raise succeeds')}</p>
             <dl className="tnum mt-2 space-y-1">
-              <div className="flex justify-between"><dt className="text-[hsl(var(--lux-muted))]">Raised from investors</dt><dd>{money(r.expectedPayout.gross)}</dd></div>
-              <div className="flex justify-between"><dt className="text-[hsl(var(--lux-muted))]">Success fee (5%)</dt><dd>−{money(r.payout?.successFee ?? r.expectedPayout.successFee)}</dd></div>
-              <div className="flex justify-between border-t hairline pt-1 font-bold"><dt>You receive</dt><dd>{money(r.payout?.netAmount ?? r.expectedPayout.net)}</dd></div>
+              <div className="flex justify-between"><dt className="text-[hsl(var(--lux-muted))]">{t('Raised from investors')}</dt><dd>{money(r.expectedPayout.gross)}</dd></div>
+              <div className="flex justify-between"><dt className="text-[hsl(var(--lux-muted))]">{t('Success fee (5%)')}</dt><dd>−{money(r.payout?.successFee ?? r.expectedPayout.successFee)}</dd></div>
+              <div className="flex justify-between border-t hairline pt-1 font-bold"><dt>{t('You receive')}</dt><dd>{money(r.payout?.netAmount ?? r.expectedPayout.net)}</dd></div>
             </dl>
-            {r.payout && <p className="mt-2 text-xs text-[hsl(var(--lux-muted))]">Status: {r.payout.status === 'PAID' ? `paid ${r.payout.paidAt ? new Date(r.payout.paidAt).toLocaleDateString('en-GB') : ''}` : r.payout.status === 'WAITING_FOR_ACCOUNT' ? 'waiting for your payout account' : r.payout.status.toLowerCase()}</p>}
+            {r.payout && <p className="mt-2 text-xs text-[hsl(var(--lux-muted))]">{t('Status')}: {r.payout.status === 'PAID' ? `${t('paid')} ${r.payout.paidAt ? new Date(r.payout.paidAt).toLocaleDateString(loc) : ''}` : r.payout.status === 'WAITING_FOR_ACCOUNT' ? t('waiting for your payout account') : t(r.payout.status.toLowerCase())}</p>}
           </div>
           <div className="rounded-2xl bg-white/[0.03] p-4 text-sm">
-            <p className="flex items-center gap-2 font-bold"><Sparkles size={15} /> AI review{r.aiReview?.readinessScore != null ? ` · readiness ${r.aiReview.readinessScore}/100` : ''}</p>
-            {r.reviewNotes ? <p className="mt-2 text-[hsl(var(--lux-text)/0.85)]">{r.reviewNotes}</p> : r.aiReview?.summary ? <p className="mt-2 text-[hsl(var(--lux-text)/0.85)]">{r.aiReview.summary}</p> : <p className="mt-2 text-[hsl(var(--lux-muted))]">{r.status === 'DRAFT' ? 'Submit your project to get an AI review and risk assessment.' : 'Approved. No changes were requested.'}</p>}
+            <p className="flex items-center gap-2 font-bold"><Sparkles size={15} /> {t('AI review')}{r.aiReview?.readinessScore != null ? ` · ${t('readiness')} ${r.aiReview.readinessScore}/100` : ''}</p>
+            {r.reviewNotes ? <p className="mt-2 text-[hsl(var(--lux-text)/0.85)]">{r.reviewNotes}</p> : r.aiReview?.summary ? <p className="mt-2 text-[hsl(var(--lux-text)/0.85)]">{r.aiReview.summary}</p> : <p className="mt-2 text-[hsl(var(--lux-muted))]">{r.status === 'DRAFT' ? t('Submit your project to get an AI review and risk assessment.') : t('Approved. No changes were requested.')}</p>}
             {r.aiReview?.issues?.slice(0, 3).map((i, k) => <p key={k} className="mt-1.5 text-xs text-[hsl(var(--lux-muted))]">• <strong className="text-white/80">{i.field}:</strong> {i.fix}</p>)}
           </div>
         </div>
@@ -116,6 +120,8 @@ function RaiseCard({ r }: { r: Raise }) {
 }
 
 export function FounderOverview() {
+  const { t, lang } = useI18n();
+  const loc = lang === 'fr' ? 'fr-FR' : 'en-GB';
   const { user } = useAuth();
   const [d, setD] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -135,30 +141,30 @@ export function FounderOverview() {
     <div className="space-y-6">
       <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="eyebrow">Your raises</p>
-          <h1 className="font-display mt-2 text-4xl sm:text-5xl">Hello, {user?.name.split(' ')[0]}.</h1>
+          <p className="eyebrow">{t('Your raises')}</p>
+          <h1 className="font-display mt-2 text-4xl sm:text-5xl">{t('Hello, {name}.', { name: user?.name.split(' ')[0] ?? '' })}</h1>
         </div>
-        <Link href="/dashboard/create-project" className="btn-gold self-start"><PlusCircle size={16} /> Start a raise</Link>
+        <Link href="/dashboard/create-project" className="btn-gold self-start"><PlusCircle size={16} /> {t('Start a raise')}</Link>
       </header>
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <StatTile label="Raised so far" value={formatMoney(raised, cur)} note="Across all your raises" accent="var(--viz-1)" />
-        <StatTile label="Investors" value={investors.toLocaleString('en-GB')} accent="var(--viz-3)" />
-        <StatTile label="Live raises" value={live.length} accent="var(--viz-2)" />
-        <StatTile label="AI credits" value={(user?.wallet?.totalAcuBalance ?? 0).toLocaleString('en-GB')} note={<Link href="/dashboard/wallet" className="text-[#d9c99f] hover:underline">Top up</Link>} accent="var(--viz-7)" />
+        <StatTile label={t('Raised so far')} value={formatMoney(raised, cur)} note={t('Across all your raises')} accent="var(--viz-1)" />
+        <StatTile label={t('Investors')} value={investors.toLocaleString(loc)} accent="var(--viz-3)" />
+        <StatTile label={t('Live raises')} value={live.length} accent="var(--viz-2)" />
+        <StatTile label={t('AI credits')} value={(user?.wallet?.totalAcuBalance ?? 0).toLocaleString(loc)} note={<Link href="/dashboard/wallet" className="text-[#d9c99f] hover:underline">{t('Top up')}</Link>} accent="var(--viz-7)" />
       </div>
 
       <Link href="/dashboard/copilot" className="panel group flex flex-col gap-4 overflow-hidden p-6 transition-colors hover:border-[#d9c99f]/60 sm:flex-row sm:items-center">
         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[linear-gradient(110deg,#e8dcbc,#d9c99f_50%,#3fae6c)] text-[#0a0f1e]"><Rocket size={22} /></span>
         <span className="flex-1">
-          <span className="block text-lg font-bold">Let AI build your raise</span>
-          <span className="mt-0.5 block text-sm text-[hsl(var(--lux-muted))]">The Launch Copilot finds the opportunity, writes the plan, terms, projections and pitch, and gets it published. You review and submit.</span>
+          <span className="block text-lg font-bold">{t('Let AI build your raise')}</span>
+          <span className="mt-0.5 block text-sm text-[hsl(var(--lux-muted))]">{t('The Launch Copilot finds the opportunity, writes the plan, terms, projections and pitch, and gets it published. You review and submit.')}</span>
         </span>
-        <span className="inline-flex items-center gap-1 text-sm font-semibold text-[#d9c99f]">Open Launch Copilot <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" /></span>
+        <span className="inline-flex items-center gap-1 text-sm font-semibold text-[#d9c99f]">{t('Open Launch Copilot')} <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" /></span>
       </Link>
 
       <div className="panel p-6">
-        <h2 className="text-lg font-bold">Getting ready to raise</h2>
+        <h2 className="text-lg font-bold">{t('Getting ready to raise')}</h2>
         <ul className="mt-4 space-y-3">
           <Step done={d.identity === 'APPROVED'} label="Verify your identity" href="/kyc" cta="Verify" />
           <Step done={hasSubmitted} label="Submit your project for review" href="/dashboard/create-project" cta="Start" />
@@ -168,9 +174,9 @@ export function FounderOverview() {
 
       {d.projects.length === 0 ? (
         <div className="panel p-10 text-center">
-          <p className="font-display text-3xl">Your first raise starts here.</p>
-          <p className="mx-auto mt-2 max-w-md text-[hsl(var(--lux-muted))]">Tell investors about your business, set your terms, and our AI reviewers will check it before it goes live, usually within minutes.</p>
-          <Link href="/dashboard/create-project" className="btn-gold mt-6">Start a raise <ArrowRight size={16} /></Link>
+          <p className="font-display text-3xl">{t('Your first raise starts here.')}</p>
+          <p className="mx-auto mt-2 max-w-md text-[hsl(var(--lux-muted))]">{t('Tell investors about your business, set your terms, and our AI reviewers will check it before it goes live, usually within minutes.')}</p>
+          <Link href="/dashboard/create-project" className="btn-gold mt-6">{t('Start a raise')} <ArrowRight size={16} /></Link>
         </div>
       ) : (
         d.projects.map((r) => <RaiseCard key={r.id} r={r} />)

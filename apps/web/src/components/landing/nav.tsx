@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { Menu, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { CurrencyPicker } from '@/lib/currency';
+import { LanguagePicker, useT } from '@/lib/i18n';
 
 const links = [
   { href: '/projects', label: 'Opportunities' },
@@ -20,6 +21,7 @@ export function Wordmark({ className }: { className?: string }) {
 }
 
 export function LuxNav() {
+  const t = useT();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -49,25 +51,26 @@ export function LuxNav() {
               href={l.href}
               className="text-[0.9rem] font-semibold text-[hsl(var(--lux-text)/0.75)] transition-colors hover:text-white"
             >
-              {l.label}
+              {t(l.label)}
             </Link>
           ))}
         </nav>
 
-        <div className="hidden items-center gap-6 md:flex">
+        <div className="hidden items-center gap-4 md:flex">
+          <LanguagePicker compact />
           <CurrencyPicker compact />
           <Link href="/login" className="text-[0.9rem] font-semibold text-[hsl(var(--lux-text)/0.75)] hover:text-white">
-            Sign in
+            {t('Sign in')}
           </Link>
           <Link href="/signup" className="btn-gold !h-10 !px-5 !text-[0.85rem]">
-            Get started
+            {t('Get started')}
           </Link>
         </div>
 
         <button
           className="md:hidden p-2 -mr-2"
           onClick={() => setOpen((v) => !v)}
-          aria-label={open ? 'Close menu' : 'Open menu'}
+          aria-label={open ? t('Close menu') : t('Open menu')}
           aria-expanded={open}
         >
           {open ? <X size={22} /> : <Menu size={22} />}
@@ -79,14 +82,15 @@ export function LuxNav() {
           <nav className="flex flex-col" aria-label="Mobile">
             {links.map((l) => (
               <Link key={l.href} href={l.href} onClick={() => setOpen(false)} className="font-display py-3 text-2xl border-b hairline">
-                {l.label}
+                {t(l.label)}
               </Link>
             ))}
           </nav>
-          <CurrencyPicker className="mt-6" />
+          <LanguagePicker className="mt-6" />
+          <CurrencyPicker className="mt-4" />
           <div className="mt-6 flex gap-3">
-            <Link href="/login" className="btn-ghost flex-1 justify-center">Sign in</Link>
-            <Link href="/signup" className="btn-gold flex-1 justify-center">Get started</Link>
+            <Link href="/login" className="btn-ghost flex-1 justify-center">{t('Sign in')}</Link>
+            <Link href="/signup" className="btn-gold flex-1 justify-center">{t('Get started')}</Link>
           </div>
         </div>
       )}

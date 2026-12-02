@@ -10,24 +10,32 @@ import { cn } from '@/lib/utils';
 import { Providers } from '@/components/providers';
 import Script from 'next/script';
 import { siteUrl } from '@3jn/shared/site';
+import { getLang } from '@/lib/i18n-server';
 
-export const metadata: Metadata = {
-  // Makes share links and preview images absolute: https://3jncrowdfunding.com/...
-  metadataBase: new URL(siteUrl()),
-  title: '3JN Fund: Back it early. Own it for real.',
-  description: 'Own real shares or a cut of the revenue in vetted businesses across Africa and beyond. Small tickets welcome. Founders: turn your believers into backers.',
-};
+const META = {
+  en: { title: '3JN Fund: Back it early. Own it for real.', description: 'Own real shares or a cut of the revenue in vetted businesses across Africa and beyond. Small tickets welcome. Founders: turn your believers into backers.' },
+  fr: { title: '3JN Fund : Misez tôt. Possédez pour de vrai.', description: "Possédez de vraies actions ou une part du chiffre d'affaires d'entreprises vérifiées en Afrique et au-delà. Petits tickets bienvenus. Fondateurs : transformez ceux qui croient en vous en investisseurs." },
+} as const;
+
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    // Makes share links and preview images absolute: https://3jncrowdfunding.com/...
+    metadataBase: new URL(siteUrl()),
+    ...META[await getLang()],
+  };
+}
 
 const PIXEL_ID = process.env.NEXT_PUBLIC_FACEBOOK_PIXEL_ID;
 const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID;
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const lang = await getLang();
   return (
-    <html lang="en" className="dark" suppressHydrationWarning>
+    <html lang={lang} className="dark" suppressHydrationWarning>
       <head>
         {GTM_ID && (
           <Script id="gtm-head" strategy="afterInteractive">
@@ -78,7 +86,7 @@ export default function RootLayout({
             />
           </noscript>
         )}
-        <Providers>{children}</Providers>
+        <Providers lang={lang}>{children}</Providers>
       </body>
     </html>
   );
