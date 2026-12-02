@@ -2,7 +2,18 @@
  * French translations. The key is the English text exactly as written in the code;
  * anything missing here is shown in English. tests/i18n.test.ts lists keys that need a translation.
  */
+import { fr_account } from './fr/account';
+import { fr_founderAi } from './fr/founder-ai';
+import { fr_founderTools } from './fr/founder-tools';
+import { fr_adminOps } from './fr/admin-ops';
+import { fr_adminContent } from './fr/admin-content';
+
 export const fr: Record<string, string> = {
+  ...fr_account,
+  ...fr_founderAi,
+  ...fr_founderTools,
+  ...fr_adminOps,
+  ...fr_adminContent,
   // Navigation and shell
   Opportunities: 'Opportunités',
   'How it works': 'Comment ça marche',

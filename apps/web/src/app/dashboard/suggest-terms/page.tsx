@@ -22,6 +22,7 @@ import { useAutosave } from '@/hooks/use-autosave';
 import { Separator } from '@/components/ui/separator';
 import { formatCurrency } from '@/lib/utils';
 import { callAiGateway } from '@/lib/api-frontend-services';
+import { useI18n } from '@/lib/i18n';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter, DialogClose } from '@/components/ui/dialog';
 
 /**
@@ -55,6 +56,7 @@ type TermsResult = {
 };
 
 export default function SuggestTermsPage() {
+  const { t, lang } = useI18n();
   const [terms, setTerms] = useState<TermsResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
@@ -73,7 +75,7 @@ export default function SuggestTermsPage() {
   });
 
   const onSubmit = (values: z.infer<typeof formSchema>) => {
-    if (!checkAccess(ACU_COST, "AI Funding Terms Generation")) {
+    if (!checkAccess(ACU_COST, t('AI Funding Terms Generation'))) {
         setPendingValues(values);
         return;
     }
@@ -97,9 +99,9 @@ export default function SuggestTermsPage() {
       setTerms(parsed);
       debouncedSave({ input: pendingValues, result: parsed });
 
-      toast({ title: 'Terms Finalized', description: `Charged ${response.acuCharged} ACU. Remaining Balance: ${balance - response.acuCharged}` });
+      toast({ title: t('Terms Finalized'), description: t('Charged {n} ACU. Remaining balance: {balance}', { n: response.acuCharged, balance: balance - response.acuCharged }) });
     } catch (error: any) {
-      toast({ variant: 'destructive', title: 'Gateway Fault', description: error.message });
+      toast({ variant: 'destructive', title: t('Gateway Fault'), description: t(error.message) });
     } finally {
       setIsLoading(false);
     }
@@ -112,46 +114,46 @@ export default function SuggestTermsPage() {
           <CardHeader className="bg-secondary/10 border-b">
             <div className="flex items-center justify-between">
                 <CardTitle className="text-xs font-bold flex items-center gap-2">
-                    <Scale className="w-4 h-4 text-primary" /> Strategy Agent
+                    <Scale className="w-4 h-4 text-primary" /> {t('Strategy Agent')}
                 </CardTitle>
                 <Lock className="h-3 w-3 text-muted-foreground opacity-30" />
             </div>
-            <CardDescription className="text-xs font-bold opacity-60">OPTIMIZE FUNDING ARCHITECTURE</CardDescription>
+            <CardDescription className="text-xs font-bold opacity-60">{t('OPTIMIZE FUNDING ARCHITECTURE')}</CardDescription>
           </CardHeader>
           <CardContent className="pt-8">
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                 <FormField control={form.control} name="sector" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs font-bold">Sector focus</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-11 border-2"><SelectValue placeholder="Focus" /></SelectTrigger></FormControl><SelectContent>{projectCategories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></FormItem>
+                    <FormItem><FormLabel className="text-xs font-bold">{t('Sector focus')}</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-11 border-2"><SelectValue placeholder={t('Focus')} /></SelectTrigger></FormControl><SelectContent>{projectCategories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></FormItem>
                 )} />
                 <FormField control={form.control} name="location" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs font-bold">Jurisdiction</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-11 border-2"><SelectValue placeholder="Jurisdiction" /></SelectTrigger></FormControl><SelectContent>{countries.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></FormItem>
+                    <FormItem><FormLabel className="text-xs font-bold">{t('Jurisdiction')}</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-11 border-2"><SelectValue placeholder={t('Jurisdiction')} /></SelectTrigger></FormControl><SelectContent>{countries.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></FormItem>
                 )} />
                 <FormField control={form.control} name="targetAmount" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs font-bold">Target</FormLabel><FormControl><Input type="number" {...field} className="h-11 border-2 font-bold" /></FormControl></FormItem>
+                    <FormItem><FormLabel className="text-xs font-bold">{t('Target')}</FormLabel><FormControl><Input type="number" {...field} className="h-11 border-2 font-bold" /></FormControl></FormItem>
                 )} />
                 <FormField control={form.control} name="projectDescription" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs font-bold">Asset specification</FormLabel><FormControl><Textarea rows={6} {...field} className="border-2 text-xs" /></FormControl></FormItem>
+                    <FormItem><FormLabel className="text-xs font-bold">{t('Asset specification')}</FormLabel><FormControl><Textarea rows={6} {...field} className="border-2 text-xs" /></FormControl></FormItem>
                 )} />
                 
                 <div className="pt-6 border-t border-primary/5">
                     <div className="flex justify-between items-center mb-6">
-                        <span className="text-xs font-bold text-primary flex items-center gap-1"><Zap size={12}/> Monetisation</span>
+                        <span className="text-xs font-bold text-primary flex items-center gap-1"><Zap size={12}/> {t('Monetisation')}</span>
                         <Badge className="font-mono text-xs">{ACU_COST} ACU</Badge>
                     </div>
                     {balance < ACU_COST ? (
                         <div className="space-y-4">
                             <Alert variant="destructive" className="py-2 px-3">
                                 <AlertCircle className="h-3 w-3" />
-                                <AlertDescription className="text-xs font-bold">Insufficient credits</AlertDescription>
+                                <AlertDescription className="text-xs font-bold">{t('Insufficient credits')}</AlertDescription>
                             </Alert>
                             <Button type="button" onClick={redirectToTopup} className="w-full h-12 bg-accent text-white font-bold text-xs shadow-xl">
-                                Re-Capitalise
+                                {t('Re-Capitalise')}
                             </Button>
                         </div>
                     ) : (
                         <Button type="submit" disabled={isLoading} className="w-full h-12 bg-primary text-primary-foreground font-bold text-xs shadow-xl shadow-primary/20">
-                            {isLoading ? <Loader2 className="mr-2 animate-spin h-4 w-4" /> : 'Run Strategy Cycle'}
+                            {isLoading ? <Loader2 className="mr-2 animate-spin h-4 w-4" /> : t('Run Strategy Cycle')}
                         </Button>
                     )}
                 </div>
@@ -165,48 +167,48 @@ export default function SuggestTermsPage() {
         {isLoading && (
             <div className="flex flex-col items-center justify-center h-96 space-y-6 text-center">
                 <Loader2 className="h-12 w-12 animate-spin text-primary opacity-50" />
-                <p className="text-xs font-bold text-primary">Calculating optimal jurisdictional capital...</p>
+                <p className="text-xs font-bold text-primary">{t('Calculating optimal jurisdictional capital...')}</p>
             </div>
         )}
         {terms && (
           <div className="space-y-10">
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
                 <Card className="border-none shadow-2xl bg-[#020617] text-white p-6 flex flex-col justify-center">
-                    <p className="text-xs font-bold opacity-40 mb-3 text-primary">Founder</p>
-                    <div className="text-2xl font-bold">{terms.founderControl}% Control</div>
+                    <p className="text-xs font-bold opacity-40 mb-3 text-primary">{t('Founder')}</p>
+                    <div className="text-2xl font-bold">{t('{n}% Control', { n: terms.founderControl })}</div>
                 </Card>
                 <Card className="border-none shadow-2xl bg-card p-6 flex flex-col justify-center border-primary/10">
-                    <p className="text-xs font-bold opacity-40 mb-3">Equity Pool</p>
-                    <div className="text-2xl font-bold text-primary">{terms.equityPct}% Alpha</div>
+                    <p className="text-xs font-bold opacity-40 mb-3">{t('Equity Pool')}</p>
+                    <div className="text-2xl font-bold text-primary">{t('{n}% Alpha', { n: terms.equityPct })}</div>
                 </Card>
                 <Card className="border-none shadow-2xl bg-card p-6 flex flex-col justify-center border-primary/10">
-                    <p className="text-xs font-bold opacity-40 mb-3">Single Cap</p>
-                    <div className="text-2xl font-bold text-primary">{terms.singleCap}% Node</div>
+                    <p className="text-xs font-bold opacity-40 mb-3">{t('Single Cap')}</p>
+                    <div className="text-2xl font-bold text-primary">{t('{n}% Node', { n: terms.singleCap })}</div>
                 </Card>
                 <Card className="border-none shadow-2xl bg-card p-6 flex flex-col justify-center border-primary/10">
-                    <p className="text-xs font-bold opacity-40 mb-3">Min Entry</p>
-                    <div className="text-2xl font-bold text-primary">{terms.minEntry}% Pool</div>
+                    <p className="text-xs font-bold opacity-40 mb-3">{t('Min Entry')}</p>
+                    <div className="text-2xl font-bold text-primary">{t('{n}% Pool', { n: terms.minEntry })}</div>
                 </Card>
             </div>
 
             <div className="grid md:grid-cols-2 gap-8">
                  <Card className="border-primary/10 bg-card p-10 space-y-6 shadow-xl relative overflow-hidden">
-                    <h4 className="text-xs font-bold text-primary flex items-center gap-2"><PieChart size={18}/> Ownership Simulation</h4>
+                    <h4 className="text-xs font-bold text-primary flex items-center gap-2"><PieChart size={18}/> {t('Ownership Simulation')}</h4>
                     <p className="text-sm font-bold leading-loose text-foreground/80 italic">"{terms.ownershipSimulation}"</p>
                     <Separator />
-                    <p className="text-xs font-bold opacity-60 leading-relaxed text-muted-foreground">Dilution Impact: {terms.dilutionImpact}</p>
+                    <p className="text-xs font-bold opacity-60 leading-relaxed text-muted-foreground">{t('Dilution Impact: {text}', { text: terms.dilutionImpact })}</p>
                 </Card>
 
                 <Card className="border-primary/10 bg-card p-10 space-y-6 shadow-xl relative overflow-hidden">
-                    <h4 className="text-xs font-bold text-primary flex items-center gap-2"><Landmark size={18}/> Fee</h4>
+                    <h4 className="text-xs font-bold text-primary flex items-center gap-2"><Landmark size={18}/> {t('Fee')}</h4>
                     <div className="space-y-4">
                         <div className="flex justify-between items-center border-b pb-2">
-                            <span className="text-xs font-bold opacity-40">Owner Success Fee (5%)</span>
-                            <span className="text-sm font-bold text-primary">${terms.successFee.toLocaleString()}</span>
+                            <span className="text-xs font-bold opacity-40">{t('Owner Success Fee (5%)')}</span>
+                            <span className="text-sm font-bold text-primary">${terms.successFee.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-GB')}</span>
                         </div>
                         <div className="flex justify-between items-center border-b pb-2">
-                            <span className="text-xs font-bold opacity-40">Investor Fee (2%)</span>
-                            <span className="text-sm font-bold">Reflects at point of payments</span>
+                            <span className="text-xs font-bold opacity-40">{t('Investor Fee (2%)')}</span>
+                            <span className="text-sm font-bold">{t('Reflects at point of payments')}</span>
                         </div>
                     </div>
                 </Card>
@@ -214,7 +216,7 @@ export default function SuggestTermsPage() {
 
             <Card className="border-primary/10 bg-card p-10 space-y-6 shadow-xl relative overflow-hidden">
                 <div className="scanning-line absolute inset-0 opacity-5 pointer-events-none"></div>
-                <h4 className="text-xs font-bold text-primary flex items-center gap-2"><Bot size={18}/> Reasoning</h4>
+                <h4 className="text-xs font-bold text-primary flex items-center gap-2"><Bot size={18}/> {t('Reasoning')}</h4>
                 <div className="p-8 bg-secondary border-l-4 border-l-primary italic">
                     <p className="text-sm font-bold leading-loose opacity-70">"{terms.reasoning}"</p>
                 </div>
@@ -222,14 +224,14 @@ export default function SuggestTermsPage() {
 
             <div className="p-8 border-2 border-dashed border-primary/20 flex items-center gap-6">
                 <ShieldCheck className="text-primary h-10 w-10 shrink-0 opacity-40" />
-                <p className="text-xs font-bold leading-relaxed text-muted-foreground">Founder protection: These terms enforce the 3JN Smart Founder Protection Model™ (51% Retained Control). Automated Diligence Active.</p>
+                <p className="text-xs font-bold leading-relaxed text-muted-foreground">{t('Founder protection: These terms enforce the 3JN Smart Founder Protection Model™ (51% Retained Control). Automated Diligence Active.')}</p>
             </div>
           </div>
         )}
         {!isLoading && !terms && (
             <div className="flex flex-col items-center justify-center h-96 border-2 border-dashed border-primary/10 opacity-30">
                 <Scale size={48} className="mb-4 text-primary" />
-                <p className="text-xs font-bold">Awaiting strategic parameters</p>
+                <p className="text-xs font-bold">{t('Awaiting strategic parameters')}</p>
             </div>
         )}
       </div>
@@ -238,29 +240,29 @@ export default function SuggestTermsPage() {
         <DialogContent className="border-2 border-primary/20 shadow-2xl max-w-sm">
             <DialogHeader className="space-y-4">
                 <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto"><Bot className="text-primary h-6 w-6" /></div>
-                <DialogTitle className="text-center font-bold text-sm">Authorize Strategy Run</DialogTitle>
+                <DialogTitle className="text-center font-bold text-sm">{t('Authorize Strategy Run')}</DialogTitle>
                 <DialogDescription className="text-center text-xs font-bold leading-relaxed">
-                    Executing this agent run will consume a strategic capital.
+                    {t('Executing this agent run will consume a strategic capital.')}
                 </DialogDescription>
             </DialogHeader>
             <div className="p-6 bg-secondary/30 border-y border-primary/5 space-y-4 my-4">
                 <div className="flex justify-between items-center text-xs font-bold">
-                    <span className="opacity-40">Agent Run Cost</span>
+                    <span className="opacity-40">{t('Agent Run Cost')}</span>
                     <span className="text-primary">{ACU_COST} ACU</span>
                 </div>
                 <div className="flex justify-between items-center text-xs font-bold">
-                    <span className="opacity-40">Current Balance</span>
+                    <span className="opacity-40">{t('Current Balance')}</span>
                     <span>{balance} ACU</span>
                 </div>
                 <Separator className="bg-primary/10" />
                 <div className="flex justify-between items-center text-xs font-bold">
-                    <span className="opacity-40">Remaining</span>
+                    <span className="opacity-40">{t('Remaining')}</span>
                     <span className="text-green-600">{balance - ACU_COST} ACU</span>
                 </div>
             </div>
             <DialogFooter className="sm:justify-center gap-2">
-                <DialogClose asChild><Button variant="ghost" className="font-bold text-xs">Decline</Button></DialogClose>
-                <Button onClick={handleAuthorizeExecution} className="bg-primary text-primary-foreground font-bold text-xs px-8">Authorize Run</Button>
+                <DialogClose asChild><Button variant="ghost" className="font-bold text-xs">{t('Decline')}</Button></DialogClose>
+                <Button onClick={handleAuthorizeExecution} className="bg-primary text-primary-foreground font-bold text-xs px-8">{t('Authorize Run')}</Button>
             </DialogFooter>
         </DialogContent>
       </Dialog>

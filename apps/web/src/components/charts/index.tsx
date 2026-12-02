@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from 'react';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/lib/i18n';
 
 /* Chart palette (validated for colour-vision deficiencies on the dark surface #0f1629). */
 // Plain helpers live in a shared module so server pages can use them too.
@@ -33,7 +34,7 @@ export function Donut({
   size = 168,
   thickness = 18,
   center,
-  format = (v: number) => v.toLocaleString('en-US'),
+  format: formatProp,
   label,
 }: {
   data: { key: string; label: string; value: number; color: string; note?: string }[];
@@ -43,6 +44,8 @@ export function Donut({
   format?: (v: number) => string;
   label: string;
 }) {
+  const { lang } = useI18n();
+  const format = formatProp ?? ((v: number) => v.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US'));
   const [hover, setHover] = useState<number | null>(null);
   const total = data.reduce((s, d) => s + d.value, 0) || 1;
   const r = (size - thickness) / 2;
@@ -117,7 +120,7 @@ export function Legend({ items }: { items: { label: string; color: string; value
 export function BarList({
   data,
   color = 'var(--viz-1)',
-  format = (v: number) => v.toLocaleString('en-US'),
+  format: formatProp,
   sub,
   onSelect,
   selected,
@@ -129,6 +132,8 @@ export function BarList({
   onSelect?: (key: string) => void;
   selected?: string;
 }) {
+  const { lang } = useI18n();
+  const format = formatProp ?? ((v: number) => v.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US'));
   const [tip, setTip] = useState<{ i: number; x: number; y: number } | null>(null);
   const max = Math.max(1, ...data.map((d) => d.value));
   return (
@@ -186,9 +191,10 @@ export function BarList({
 export function ProgressRing({ pct, color, size = 64, stroke = 6, children }: { pct: number; color: string; size?: number; stroke?: number; children?: ReactNode }) {
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
+  const t = useI18n().t;
   const p = Math.max(0, Math.min(100, pct));
   return (
-    <div className="relative" style={{ width: size, height: size }} role="img" aria-label={`${Math.round(p)}% funded`}>
+    <div className="relative" style={{ width: size, height: size }} role="img" aria-label={t('{pct}% funded', { pct: Math.round(p) })}>
       <svg width={size} height={size} className="-rotate-90">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,0.14)" strokeWidth={stroke} />
         <circle
@@ -240,7 +246,7 @@ export function AreaLine({
   points,
   color = 'var(--viz-1)',
   height = 180,
-  format = (v: number) => v.toLocaleString('en-GB'),
+  format: formatProp,
   labelFor = (x: string) => x,
   target,
   targetLabel,
@@ -253,8 +259,10 @@ export function AreaLine({
   target?: number;
   targetLabel?: string;
 }) {
+  const { t, lang } = useI18n();
+  const format = formatProp ?? ((v: number) => v.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-GB'));
   const [hover, setHover] = useState<number | null>(null);
-  if (points.length === 0) return <div className="flex items-center justify-center text-sm text-[hsl(var(--lux-muted))]" style={{ height }}>No activity yet.</div>;
+  if (points.length === 0) return <div className="flex items-center justify-center text-sm text-[hsl(var(--lux-muted))]" style={{ height }}>{t('No activity yet.')}</div>;
   const W = 600;
   const H = height;
   const pad = 8;
@@ -271,7 +279,7 @@ export function AreaLine({
         viewBox={`0 0 ${W} ${H}`}
         className="h-auto w-full"
         role="img"
-        aria-label="Trend over time"
+        aria-label={t('Trend over time')}
         onMouseMove={(e) => {
           const r = (e.currentTarget as SVGSVGElement).getBoundingClientRect();
           const rel = ((e.clientX - r.left) / r.width) * W;
@@ -324,10 +332,13 @@ export function AreaLine({
 /* Daily bars: one measure per day.                                            */
 /* -------------------------------------------------------------------------- */
 
-export function DailyBars({ data, color = 'var(--viz-1)', format = (v: number) => v.toLocaleString('en-GB'), height = 140 }: { data: { day: string; value: number }[]; color?: string; format?: (v: number) => string; height?: number }) {
+export function DailyBars({ data, color = 'var(--viz-1)', format: formatProp, height = 140 }: { data: { day: string; value: number }[]; color?: string; format?: (v: number) => string; height?: number }) {
+  const { lang } = useI18n();
+  const loc = lang === 'fr' ? 'fr-FR' : 'en-GB';
+  const format = formatProp ?? ((v: number) => v.toLocaleString(loc));
   const [hover, setHover] = useState<number | null>(null);
   const max = Math.max(1, ...data.map((d) => d.value));
-  const label = (d: string) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const label = (d: string) => new Date(d).toLocaleDateString(loc, { day: 'numeric', month: 'short' });
   return (
     <div className="relative" onMouseLeave={() => setHover(null)}>
       <div className="flex items-end gap-[3px] border-b border-[#3a4560]" style={{ height }}>

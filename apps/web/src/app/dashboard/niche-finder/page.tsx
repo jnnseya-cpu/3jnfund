@@ -21,6 +21,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useAutosave } from '@/hooks/use-autosave';
 import { cn } from '@/lib/utils';
 import { callAiGateway } from '@/lib/api-frontend-services';
+import { useT } from '@/lib/i18n';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter, DialogClose } from '@/components/ui/dialog';
 
 /**
@@ -51,6 +52,7 @@ type NicheResult = {
 };
 
 export default function NicheFinderPage() {
+  const t = useT();
   const [result, setResult] = useState<{ niches: NicheResult[] } | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
@@ -73,7 +75,7 @@ export default function NicheFinderPage() {
   useEffect(() => { debouncedSave(formData); }, [formData, debouncedSave]);
 
   const onSubmit = (values: z.infer<typeof formSchema>) => {
-    if (!checkAccess(ACU_COST, "AI Niche Finder Scouting")) {
+    if (!checkAccess(ACU_COST, t('AI Niche Finder Scouting'))) {
         setPendingValues(values);
         return;
     }
@@ -98,9 +100,9 @@ export default function NicheFinderPage() {
       
       await forceSave({ input: pendingValues, result: parsed }, "Agent scouting cycle finalized");
       
-      toast({ title: 'Discovery Finalized', description: `Charged ${response.acuCharged} ACU. Remaining balance: ${balance - response.acuCharged}` });
+      toast({ title: t('Discovery Finalized'), description: t('Charged {n} ACU. Remaining balance: {balance}', { n: response.acuCharged, balance: balance - response.acuCharged }) });
     } catch (error: any) {
-      toast({ variant: 'destructive', title: 'Gateway Fault', description: error.message });
+      toast({ variant: 'destructive', title: t('Gateway Fault'), description: t(error.message) });
     } finally {
       setIsLoading(false);
     }
@@ -113,15 +115,15 @@ export default function NicheFinderPage() {
           <CardHeader className="bg-secondary/10 border-b">
             <div className="flex items-center justify-between">
                 <CardTitle className="text-xs font-bold flex items-center gap-2">
-                    <Target className="w-4 h-4 text-primary" /> Discovery Agent
+                    <Target className="w-4 h-4 text-primary" /> {t('Discovery Agent')}
                 </CardTitle>
                 <Lock className="h-3 w-3 text-muted-foreground opacity-30" />
             </div>
             <div className="flex items-center justify-between mt-2">
-                <CardDescription className="text-xs font-bold opacity-60">LOCKED MODULE</CardDescription>
+                <CardDescription className="text-xs font-bold opacity-60">{t('LOCKED MODULE')}</CardDescription>
                 <Badge variant="outline" className="h-5 px-2 border-primary/20 bg-card">
                     <Save className={cn("h-2.5 w-2.5 mr-1.5 text-primary", autosaveStatus === 'saving' && "animate-pulse")} />
-                    <span className="text-xs font-bold">{autosaveStatus === 'saving' ? 'Syncing' : 'Synced'}</span>
+                    <span className="text-xs font-bold">{autosaveStatus === 'saving' ? t('Syncing') : t('Synced')}</span>
                 </Badge>
             </div>
           </CardHeader>
@@ -129,32 +131,32 @@ export default function NicheFinderPage() {
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                 <FormField control={form.control} name="sector" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs font-bold">Sector focus</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-12 border-2"><SelectValue placeholder="Focus" /></SelectTrigger></FormControl><SelectContent>{projectCategories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></FormItem>
+                    <FormItem><FormLabel className="text-xs font-bold">{t('Sector focus')}</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-12 border-2"><SelectValue placeholder={t('Focus')} /></SelectTrigger></FormControl><SelectContent>{projectCategories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></FormItem>
                 )} />
                  <FormField control={form.control} name="location" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs font-bold">Jurisdiction</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-12 border-2"><SelectValue placeholder="Country" /></SelectTrigger></FormControl><SelectContent>{countries.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></FormItem>
+                    <FormItem><FormLabel className="text-xs font-bold">{t('Jurisdiction')}</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-12 border-2"><SelectValue placeholder={t('Country')} /></SelectTrigger></FormControl><SelectContent>{countries.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></FormItem>
                 )} />
                 <FormField control={form.control} name="capitalAvailable" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs font-bold">Capital (Optional)</FormLabel><FormControl><Input type="number" placeholder="e.g., 50000" {...field} value={field.value ?? ''} className="h-12 border-2" /></FormControl></FormItem>
+                    <FormItem><FormLabel className="text-xs font-bold">{t('Capital (Optional)')}</FormLabel><FormControl><Input type="number" placeholder={t('e.g., 50000')} {...field} value={field.value ?? ''} className="h-12 border-2" /></FormControl></FormItem>
                 )} />
                 <div className="pt-6 border-t border-primary/5">
                     <div className="flex justify-between items-center mb-6">
-                        <span className="text-xs font-bold text-primary flex items-center gap-1"><Zap size={12}/> Monetisation</span>
-                        <Badge className="font-mono text-xs">{ACU_COST} ACU NODE</Badge>
+                        <span className="text-xs font-bold text-primary flex items-center gap-1"><Zap size={12}/> {t('Monetisation')}</span>
+                        <Badge className="font-mono text-xs">{t('{n} ACU NODE', { n: ACU_COST })}</Badge>
                     </div>
                     {balance < ACU_COST ? (
                         <div className="space-y-4">
                             <Alert variant="destructive" className="py-2 px-3">
                                 <AlertCircle className="h-3 w-3" />
-                                <AlertDescription className="text-xs font-bold">Insufficient credits</AlertDescription>
+                                <AlertDescription className="text-xs font-bold">{t('Insufficient credits')}</AlertDescription>
                             </Alert>
                             <Button type="button" onClick={redirectToTopup} className="w-full h-12 bg-accent text-white font-bold text-xs shadow-xl">
-                                Re-Capitalise
+                                {t('Re-Capitalise')}
                             </Button>
                         </div>
                     ) : (
                         <Button type="submit" disabled={isLoading} className="w-full h-12 bg-primary text-primary-foreground font-bold text-xs shadow-xl shadow-primary/20">
-                            {isLoading ? <Loader2 className="mr-2 animate-spin h-4 w-4" /> : 'Run Scouting Cycle'}
+                            {isLoading ? <Loader2 className="mr-2 animate-spin h-4 w-4" /> : t('Run Scouting Cycle')}
                         </Button>
                     )}
                 </div>
@@ -168,7 +170,7 @@ export default function NicheFinderPage() {
         {isLoading && (
             <div className="flex flex-col items-center justify-center h-96 space-y-6 text-center">
                 <Loader2 className="h-12 w-12 animate-spin text-primary opacity-50" />
-                <p className="text-xs font-bold text-primary">Scanning global jurisdictional analytics...</p>
+                <p className="text-xs font-bold text-primary">{t('Scanning global jurisdictional analytics...')}</p>
             </div>
         )}
         {result && (
@@ -179,28 +181,28 @@ export default function NicheFinderPage() {
                             <CardHeader className="bg-secondary/5 border-b py-6">
                                 <div className="flex justify-between items-start">
                                     <span className="text-4xl font-bold text-primary opacity-20">{index + 1}</span>
-                                    <Badge className="bg-primary text-primary-foreground text-xs font-bold h-5">OPPORTUNITY</Badge>
+                                    <Badge className="bg-primary text-primary-foreground text-xs font-bold h-5">{t('OPPORTUNITY')}</Badge>
                                 </div>
                                 <CardTitle className="text-xl font-bold mt-4">{niche.nicheName}</CardTitle>
-                                <CardDescription className="text-xs font-bold text-primary mt-2">Revenue: {niche.revenueModel}</CardDescription>
+                                <CardDescription className="text-xs font-bold text-primary mt-2">{t('Revenue: {model}', { model: niche.revenueModel })}</CardDescription>
                             </CardHeader>
                             <CardContent className="p-8 space-y-8">
                                 <div className="grid grid-cols-2 gap-6">
-                                    <div><p className="text-xs font-bold opacity-40 mb-1">Success</p><p className="text-xs font-bold">{niche.successProspectScore}/10</p></div>
-                                    <div><p className="text-xs font-bold opacity-40 mb-1">Competition</p><p className="text-xs font-bold">{niche.competitivenessScore}/10</p></div>
+                                    <div><p className="text-xs font-bold opacity-40 mb-1">{t('Success')}</p><p className="text-xs font-bold">{niche.successProspectScore}/10</p></div>
+                                    <div><p className="text-xs font-bold opacity-40 mb-1">{t('Competition')}</p><p className="text-xs font-bold">{niche.competitivenessScore}/10</p></div>
                                 </div>
                                 <div className="space-y-4 border-t border-primary/5 pt-6">
                                     <div className="flex items-start gap-4">
                                         <BarChart className="h-4 w-4 text-primary shrink-0" />
-                                        <div><p className="text-xs font-bold opacity-40 mb-1">Market Gap</p><p className="text-xs font-bold leading-relaxed">{niche.marketGap}</p></div>
+                                        <div><p className="text-xs font-bold opacity-40 mb-1">{t('Market Gap')}</p><p className="text-xs font-bold leading-relaxed">{niche.marketGap}</p></div>
                                     </div>
                                     <div className="flex items-start gap-4">
                                         <Users className="h-4 w-4 text-primary shrink-0" />
-                                        <div><p className="text-xs font-bold opacity-40 mb-1">Target Audience</p><p className="text-xs font-bold">{niche.targetAudience}</p></div>
+                                        <div><p className="text-xs font-bold opacity-40 mb-1">{t('Target Audience')}</p><p className="text-xs font-bold">{niche.targetAudience}</p></div>
                                     </div>
                                     <div className="flex items-start gap-4">
                                         <HandCoins className="h-4 w-4 text-primary shrink-0" />
-                                        <div><p className="text-xs font-bold opacity-40 mb-1">Entry Barrier</p><p className="text-xs font-bold">{niche.entryBarrier}</p></div>
+                                        <div><p className="text-xs font-bold opacity-40 mb-1">{t('Entry Barrier')}</p><p className="text-xs font-bold">{niche.entryBarrier}</p></div>
                                     </div>
                                 </div>
                             </CardContent>
@@ -212,7 +214,7 @@ export default function NicheFinderPage() {
         {!isLoading && !result && (
             <div className="flex flex-col items-center justify-center h-96 border-2 border-dashed border-primary/10 opacity-30">
                 <Lightbulb size={48} className="mb-4 text-primary" />
-                <p className="text-xs font-bold">Awaiting scouting parameters</p>
+                <p className="text-xs font-bold">{t('Awaiting scouting parameters')}</p>
             </div>
         )}
       </div>
@@ -221,29 +223,29 @@ export default function NicheFinderPage() {
         <DialogContent className="border-2 border-primary/20 shadow-2xl max-w-sm">
             <DialogHeader className="space-y-4">
                 <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto"><Bot className="text-primary h-6 w-6" /></div>
-                <DialogTitle className="text-center font-bold text-sm">Authorize Niche Scouting</DialogTitle>
+                <DialogTitle className="text-center font-bold text-sm">{t('Authorize Niche Scouting')}</DialogTitle>
                 <DialogDescription className="text-center text-xs font-bold leading-relaxed">
-                    Executing this agent run will consume a strategic capital.
+                    {t('Executing this agent run will consume a strategic capital.')}
                 </DialogDescription>
             </DialogHeader>
             <div className="p-6 bg-secondary/30 border-y border-primary/5 space-y-4 my-4">
                 <div className="flex justify-between items-center text-xs font-bold">
-                    <span className="opacity-40">Agent Run Cost</span>
+                    <span className="opacity-40">{t('Agent Run Cost')}</span>
                     <span className="text-primary">{ACU_COST} ACU</span>
                 </div>
                 <div className="flex justify-between items-center text-xs font-bold">
-                    <span className="opacity-40">Current Balance</span>
+                    <span className="opacity-40">{t('Current Balance')}</span>
                     <span>{balance} ACU</span>
                 </div>
                 <Separator className="bg-primary/10" />
                 <div className="flex justify-between items-center text-xs font-bold">
-                    <span className="opacity-40">Remaining</span>
+                    <span className="opacity-40">{t('Remaining')}</span>
                     <span className="text-green-600">{balance - ACU_COST} ACU</span>
                 </div>
             </div>
             <DialogFooter className="sm:justify-center gap-2">
-                <DialogClose asChild><Button variant="ghost" className="font-bold text-xs">Decline</Button></DialogClose>
-                <Button onClick={handleAuthorizeExecution} className="bg-primary text-primary-foreground font-bold text-xs px-8">Authorize Run</Button>
+                <DialogClose asChild><Button variant="ghost" className="font-bold text-xs">{t('Decline')}</Button></DialogClose>
+                <Button onClick={handleAuthorizeExecution} className="bg-primary text-primary-foreground font-bold text-xs px-8">{t('Authorize Run')}</Button>
             </DialogFooter>
         </DialogContent>
       </Dialog>
