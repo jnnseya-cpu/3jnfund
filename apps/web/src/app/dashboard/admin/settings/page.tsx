@@ -140,7 +140,7 @@ function ProviderFeesEditor({ initial }: { initial: ProviderFees }) {
     <section className="panel space-y-4 p-6">
       <div>
         <h2 className="text-lg font-semibold">{t('Card and mobile-money fees')}</h2>
-        <p className="text-sm text-[hsl(var(--lux-muted))]">{t("Added on top of every payment (investments, AI credits and revenue-share payments), so the provider's fee never comes out of the 2%. Enter the rates from your Stripe, BitriPay and KODA contracts. They are not refunded if a raise fails.")}</p>
+        <p className="text-sm text-[hsl(var(--lux-muted))]">{t("Added on top of every payment (investments, AI credits and revenue-share payments), so the provider's fee never comes out of the 2%. Enter the rates from your Stripe and BitriPay contracts, and the mobile-money operator charge for KODA payments. They are not refunded if a raise fails.")}</p>
       </div>
       <div className="grid gap-3 md:grid-cols-3">
         {(Object.keys(PROVIDER_FEE_LABEL) as FeeMethod[]).map((m) => (

@@ -43,7 +43,7 @@ export default async function FeesPage() {
       <TranslationNotice />
       <Block title={t('Investors')}>
         <div className="grid gap-4 md:grid-cols-2">
-          <Sum title={t('Investing $500')} rows={[[t('Investment (counts towards the raise)'), '$500.00'], [t('Processing fee (2%)'), '$10.00'], [t('Card fee (example: 4.4% + $0.30)'), '$23.79'], [t('Total you pay'), '$533.79']]} />
+          <Sum title={t('Investing $500')} rows={[[t('Investment (counts towards the raise)'), '$500.00'], [t('Processing fee (2%)'), '$10.00'], [t('Card fee (Stripe, 1.5%)'), '$7.77'], [t('Total you pay'), '$517.77']]} />
           <div className="panel p-5 text-sm leading-relaxed text-[hsl(var(--lux-muted))]">
             <p className="font-bold text-white">{t('When the fee is refunded')}</p>
             <p className="mt-2">{t('If a raise closes without reaching its goal, every investor is refunded in full, investment and fee.')}</p>

@@ -9,19 +9,19 @@ export type ProviderFeeRate = { pct: number; fixed: number };
 export type ProviderFees = Record<FeeMethod, ProviderFeeRate>;
 
 /**
- * Starting rates, set to cover the worst common case until staff enter the contract rates: Stripe's standard card
- * rate plus its international-card surcharge (2.9% + 1.5%, plus $0.30), and 3.5% for mobile money.
+ * The platform's rates (staff can change them in Platform settings): Stripe about 1.5%; BitriPay 0.75%; KODA only
+ * verifies the payment and charges nothing, but the mobile-money operator behind it charges 3%.
  */
 export const DEFAULT_PROVIDER_FEES: ProviderFees = {
-  card: { pct: 4.4, fixed: 0.3 },
-  bitripay: { pct: 3.5, fixed: 0 },
-  koda: { pct: 3.5, fixed: 0 },
+  card: { pct: 1.5, fixed: 0 },
+  bitripay: { pct: 0.75, fixed: 0 },
+  koda: { pct: 3, fixed: 0 },
 };
 
 export const PROVIDER_FEE_LABEL: Record<FeeMethod, string> = {
   card: 'Card processing fee (Stripe)',
   bitripay: 'Mobile money fee (BitriPay)',
-  koda: 'Mobile money fee (KODA)',
+  koda: 'Mobile money operator fee (KODA)',
 };
 
 /**
