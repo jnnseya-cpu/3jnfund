@@ -18,9 +18,10 @@ import {
 } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
+import { useI18n } from '@/lib/i18n';
 
-const formatCurrency = (amount: number, currency = 'USD') => {
-    return new Intl.NumberFormat('en-US', {
+const formatCurrency = (amount: number, currency = 'USD', locale = 'en-GB') => {
+    return new Intl.NumberFormat(locale, {
       style: 'currency',
       currency: currency,
     }).format(amount);
@@ -32,22 +33,24 @@ const commissionData: any[] = [];
 
 
 export default function CommissionsPage() {
+  const { t, lang } = useI18n();
+  const locale = lang === 'fr' ? 'fr-FR' : 'en-GB';
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Commission Revenue</CardTitle>
+        <CardTitle>{t('Commission Revenue')}</CardTitle>
         <CardDescription>
-          An overview of commissions earned from successfully funded campaigns.
+          {t('An overview of commissions earned from successfully funded campaigns.')}
         </CardDescription>
       </CardHeader>
       <CardContent>
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Campaign</TableHead>
-              <TableHead className="text-right">Total Raised</TableHead>
-              <TableHead className="text-right">Commission ({(commissionRate * 100).toFixed(0)}%)</TableHead>
-              <TableHead className="text-center">Status</TableHead>
+              <TableHead>{t('Campaign')}</TableHead>
+              <TableHead className="text-right">{t('Total Raised')}</TableHead>
+              <TableHead className="text-right">{t('Commission ({n}%)', { n: (commissionRate * 100).toFixed(0) })}</TableHead>
+              <TableHead className="text-center">{t('Status')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -59,10 +62,10 @@ export default function CommissionsPage() {
                   </Link>
                 </TableCell>
                 <TableCell className="text-right">
-                  {formatCurrency(commission.totalRaised, commission.currency)}
+                  {formatCurrency(commission.totalRaised, commission.currency, locale)}
                 </TableCell>
                  <TableCell className="text-right text-green-600">
-                  {formatCurrency(commission.commissionEarned, commission.currency)}
+                  {formatCurrency(commission.commissionEarned, commission.currency, locale)}
                 </TableCell>
                 <TableCell className="text-center">
                   <Badge>{commission.status}</Badge>
@@ -71,7 +74,7 @@ export default function CommissionsPage() {
             )) : (
               <TableRow>
                 <TableCell colSpan={4} className="h-24 text-center">
-                  No commission data available.
+                  {t('No commission data available.')}
                 </TableCell>
               </TableRow>
             )}

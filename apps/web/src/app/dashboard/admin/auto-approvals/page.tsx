@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useI18n } from "@/lib/i18n";
 
 // In a real app, this would be in a separate api-client.ts file
 async function getAutoApprovalStats() {
@@ -38,6 +39,7 @@ export default function AutoApprovalsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const { toast } = useToast();
+  const { t, lang } = useI18n();
 
   const load = async () => {
     setLoading(true);
@@ -53,8 +55,8 @@ export default function AutoApprovalsPage() {
       setError(err.message ?? "Failed to load auto-approval data");
        toast({
           variant: "destructive",
-          title: "Failed to load data",
-          description: err.message,
+          title: t("Failed to load data"),
+          description: t(err.message),
         });
     } finally {
       setLoading(false);
@@ -66,24 +68,24 @@ export default function AutoApprovalsPage() {
   }, []);
 
   const renderDecisionBadge = (d: AutoDecision["decision"]) => {
-    if (d === "approve") return <Badge className="bg-green-100 text-green-800 border-green-200">Approved</Badge>;
-    if (d === "reject") return <Badge variant="destructive">Rejected</Badge>;
-    return <Badge className="bg-yellow-100 text-yellow-800 border-yellow-200">Escalated</Badge>;
+    if (d === "approve") return <Badge className="bg-green-100 text-green-800 border-green-200">{t("Approved")}</Badge>;
+    if (d === "reject") return <Badge variant="destructive">{t("Rejected")}</Badge>;
+    return <Badge className="bg-yellow-100 text-yellow-800 border-yellow-200">{t("Escalated")}</Badge>;
   };
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold">AI Auto-Approvals</h1>
+        <h1 className="text-2xl font-semibold">{t("AI Auto-Approvals")}</h1>
         <p className="text-sm text-muted-foreground">
-          Overview of automatic decisions made by the AI SuperAdmin engine in the last 7 days.
+          {t("Overview of automatic decisions made by the AI SuperAdmin engine in the last 7 days.")}
         </p>
       </div>
 
       {error && (
          <Alert variant="destructive">
-            <AlertTitle>Error</AlertTitle>
-            <AlertDescription>{error}</AlertDescription>
+            <AlertTitle>{t("Error")}</AlertTitle>
+            <AlertDescription>{t(error)}</AlertDescription>
         </Alert>
       )}
 
@@ -97,7 +99,7 @@ export default function AutoApprovalsPage() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <Card>
               <CardHeader>
-                <CardTitle className="text-sm">Auto-approved</CardTitle>
+                <CardTitle className="text-sm">{t("Auto-approved")}</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-semibold">
@@ -107,7 +109,7 @@ export default function AutoApprovalsPage() {
             </Card>
             <Card>
               <CardHeader>
-                <CardTitle className="text-sm">Auto-rejected</CardTitle>
+                <CardTitle className="text-sm">{t("Auto-rejected")}</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-semibold">
@@ -117,7 +119,7 @@ export default function AutoApprovalsPage() {
             </Card>
             <Card>
               <CardHeader>
-                <CardTitle className="text-sm">Escalated</CardTitle>
+                <CardTitle className="text-sm">{t("Escalated")}</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-semibold">
@@ -127,7 +129,7 @@ export default function AutoApprovalsPage() {
             </Card>
             <Card>
               <CardHeader>
-                <CardTitle className="text-sm">Total decisions</CardTitle>
+                <CardTitle className="text-sm">{t("Total decisions")}</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-semibold">
@@ -140,12 +142,12 @@ export default function AutoApprovalsPage() {
           {/* History list */}
           <Card>
             <CardHeader>
-              <CardTitle>Recent AI decisions</CardTitle>
+              <CardTitle>{t("Recent AI decisions")}</CardTitle>
             </CardHeader>
             <CardContent>
               {items.length === 0 ? (
                 <p className="text-sm text-muted-foreground text-center py-12">
-                  No auto-approval decisions logged yet.
+                  {t("No auto-approval decisions logged yet.")}
                 </p>
               ) : (
                 <div className="space-y-3">
@@ -162,20 +164,20 @@ export default function AutoApprovalsPage() {
                           </span>
                         </div>
                         <p className="text-xs text-muted-foreground">
-                          User: {d.userId} · Entity: {d.entityId}
+                          {t("User: {user} · Entity: {entity}", { user: d.userId, entity: d.entityId })}
                         </p>
                         <p className="text-xs">
-                          Reason: <span className="text-foreground">{d.reason}</span>
+                          {t("Reason:")} <span className="text-foreground">{d.reason}</span>
                         </p>
                       </div>
                       <div className="mt-2 md:mt-0 text-xs text-right text-muted-foreground">
                         {d.createdAt?._seconds
-                          ? new Date(d.createdAt._seconds * 1000).toLocaleString()
+                          ? new Date(d.createdAt._seconds * 1000).toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-GB')
                           : ""}
                         <br />
                         {d.requiresManualReview && (
                           <span className="inline-block mt-1 rounded bg-yellow-100 text-yellow-800 px-2 py-0.5">
-                            Requires manual review
+                            {t("Requires manual review")}
                           </span>
                         )}
                       </div>

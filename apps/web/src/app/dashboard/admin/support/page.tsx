@@ -22,6 +22,7 @@ import { Button } from '@/components/ui/button';
 import { Eye } from 'lucide-react';
 import Link from 'next/link';
 import { useToast } from '@/hooks/use-toast';
+import { useT } from '@/lib/i18n';
 
 const tickets: any[] = [];
 
@@ -29,45 +30,46 @@ const disputes: any[] = [];
 
 export default function SupportPage() {
   const { toast } = useToast();
+  const t = useT();
 
   const handleViewTicket = (ticketId: string) => {
     toast({
-      title: 'Viewing Ticket',
-      description: `Opening ticket ${ticketId}... (Feature in development)`,
+      title: t('Viewing Ticket'),
+      description: t('Opening ticket {id}... (Feature in development)', { id: ticketId }),
     });
   };
 
   const handleReviewDispute = (disputeId: string) => {
      toast({
-      title: 'Reviewing Dispute',
-      description: `Opening dispute ${disputeId} for review... (Feature in development)`,
+      title: t('Reviewing Dispute'),
+      description: t('Opening dispute {id} for review... (Feature in development)', { id: disputeId }),
     });
   };
 
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Support & Disputes</CardTitle>
+        <CardTitle>{t('Support & Disputes')}</CardTitle>
         <CardDescription>
-          Manage user support tickets and resolve investment disputes.
+          {t('Manage user support tickets and resolve investment disputes.')}
         </CardDescription>
       </CardHeader>
       <CardContent>
         <Tabs defaultValue="tickets">
           <TabsList>
-            <TabsTrigger value="tickets">Support Tickets</TabsTrigger>
-            <TabsTrigger value="disputes">Disputes</TabsTrigger>
+            <TabsTrigger value="tickets">{t('Support Tickets')}</TabsTrigger>
+            <TabsTrigger value="disputes">{t('Disputes')}</TabsTrigger>
           </TabsList>
           <TabsContent value="tickets">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Ticket ID</TableHead>
-                  <TableHead>Subject</TableHead>
-                  <TableHead>User</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Priority</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
+                  <TableHead>{t('Ticket ID')}</TableHead>
+                  <TableHead>{t('Subject')}</TableHead>
+                  <TableHead>{t('User')}</TableHead>
+                  <TableHead>{t('Status')}</TableHead>
+                  <TableHead>{t('Priority')}</TableHead>
+                  <TableHead className="text-right">{t('Actions')}</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -87,14 +89,14 @@ export default function SupportPage() {
                     <TableCell className="text-right">
                        <Button variant="outline" size="sm" onClick={() => handleViewTicket(ticket.id)}>
                             <Eye className="h-4 w-4 mr-1" />
-                            View
+                            {t('View')}
                         </Button>
                     </TableCell>
                   </TableRow>
                 )) : (
                     <TableRow>
                         <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
-                            No tickets found.
+                            {t('No tickets found.')}
                         </TableCell>
                     </TableRow>
                 )}
@@ -105,12 +107,12 @@ export default function SupportPage() {
             <Table>
                 <TableHeader>
                     <TableRow>
-                    <TableHead>Dispute ID</TableHead>
-                    <TableHead>Type</TableHead>
-                    <TableHead>Project</TableHead>
-                    <TableHead>Amount</TableHead>
-                    <TableHead>Status</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
+                    <TableHead>{t('Dispute ID')}</TableHead>
+                    <TableHead>{t('Type')}</TableHead>
+                    <TableHead>{t('Project')}</TableHead>
+                    <TableHead>{t('Amount')}</TableHead>
+                    <TableHead>{t('Status')}</TableHead>
+                    <TableHead className="text-right">{t('Actions')}</TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -125,14 +127,14 @@ export default function SupportPage() {
                             </TableCell>
                             <TableCell className="text-right">
                                 <Button variant="outline" size="sm" onClick={() => handleReviewDispute(dispute.id)}>
-                                    Review
+                                    {t('Review')}
                                 </Button>
                             </TableCell>
                         </TableRow>
                     )) : (
                          <TableRow>
                             <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
-                                No disputes found.
+                                {t('No disputes found.')}
                             </TableCell>
                         </TableRow>
                     )}

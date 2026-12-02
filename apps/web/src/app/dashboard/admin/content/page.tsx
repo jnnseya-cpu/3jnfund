@@ -65,6 +65,7 @@ import slugify from 'slugify';
 import { nanoid } from 'nanoid';
 import ReactMarkdown from 'react-markdown';
 import { runAiFeature } from '@/lib/api-frontend-services';
+import { useI18n } from '@/lib/i18n';
 
 
 const TOPIC_BUCKETS = [
@@ -75,12 +76,12 @@ const TOPIC_BUCKETS = [
     "beginner’s guide to profit-share investing"
 ];
 
-const generateFormSchema = z.object({
-  topic: z.string().min(1, "Please select a topic."),
+const makeGenerateFormSchema = (t: (text: string) => string) => z.object({
+  topic: z.string().min(1, t("Please select a topic.")),
   language: z.enum(['en', 'fr', 'es']),
 });
 
-type GenerateFormValues = z.infer<typeof generateFormSchema>;
+type GenerateFormValues = z.infer<ReturnType<typeof makeGenerateFormSchema>>;
 
 
 export default function ContentManagementPage() {
@@ -88,9 +89,11 @@ export default function ContentManagementPage() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
   const { toast } = useToast();
+  const { t, lang } = useI18n();
+  const locale = lang === 'fr' ? 'fr-FR' : 'en-GB';
 
   const form = useForm<GenerateFormValues>({
-    resolver: zodResolver(generateFormSchema),
+    resolver: zodResolver(makeGenerateFormSchema(t)),
     defaultValues: {
       topic: TOPIC_BUCKETS[0],
       language: 'en',
@@ -99,7 +102,7 @@ export default function ContentManagementPage() {
 
   async function handleGeneratePost(data: GenerateFormValues) {
     setIsGenerating(true);
-    toast({ title: "Generating Article...", description: "The AI is crafting a new blog post. This may take a moment." });
+    toast({ title: t("Generating Article..."), description: t("The AI is crafting a new blog post. This may take a moment.") });
     try {
         const result = await runAiFeature<GenerateBlogPostOutput>('BLOG_POST', data);
         const newPost: BlogPost = {
@@ -116,12 +119,12 @@ export default function ContentManagementPage() {
             updatedAt: new Date().toISOString(),
         }
         setBlogPosts(prev => [newPost, ...prev]);
-        toast({ title: "Article Generated!", description: `Draft for "${result.title}" has been created.` });
+        toast({ title: t("Article Generated!"), description: t('Draft for "{title}" has been created.', { title: result.title }) });
         setIsGenerateDialogOpen(false);
         form.reset();
     } catch(err) {
         console.error(err);
-        toast({ title: "Generation Failed", description: "The AI failed to generate an article. Please try again.", variant: 'destructive' });
+        toast({ title: t("Generation Failed"), description: t("The AI failed to generate an article. Please try again."), variant: 'destructive' });
     } finally {
         setIsGenerating(false);
     }
@@ -138,15 +141,15 @@ export default function ContentManagementPage() {
         }
         return p;
     }));
-    toast({ title: "Post Status Updated", description: `The post has been ${newStatus}.` });
+    toast({ title: t("Post Status Updated"), description: newStatus === 'published' ? t("The post has been published.") : t("The post has been moved back to draft.") });
   }
   
    function handleDeletePost(postId: string) {
     setBlogPosts(posts => posts.filter(p => p.id !== postId));
     toast({
         variant: 'destructive',
-        title: 'Post Deleted',
-        description: `The blog post has been permanently removed.`,
+        title: t('Post Deleted'),
+        description: t('The blog post has been permanently removed.'),
     });
   }
 
@@ -155,23 +158,23 @@ export default function ContentManagementPage() {
     <Card>
       <CardHeader className="flex flex-row items-center">
         <div className="grid gap-2">
-          <CardTitle>AI Content Engine</CardTitle>
+          <CardTitle>{t('AI Content Engine')}</CardTitle>
           <CardDescription>
-            Generate, manage, and publish SEO-optimized blog content.
+            {t('Generate, manage, and publish SEO-optimized blog content.')}
           </CardDescription>
         </div>
         <Dialog open={isGenerateDialogOpen} onOpenChange={setIsGenerateDialogOpen}>
           <DialogTrigger asChild>
             <Button size="sm" className="ml-auto gap-1">
               <PlusCircle className="h-4 w-4" />
-              Generate New Post
+              {t('Generate New Post')}
             </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Generate New SEO Article</DialogTitle>
+              <DialogTitle>{t('Generate New SEO Article')}</DialogTitle>
               <DialogDescription>
-                Select a topic and language, and let the AI do the writing.
+                {t('Select a topic and language, and let the AI do the writing.')}
               </DialogDescription>
             </DialogHeader>
             <Form {...form}>
@@ -181,12 +184,12 @@ export default function ContentManagementPage() {
                   name="topic"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Topic</FormLabel>
+                      <FormLabel>{t('Topic')}</FormLabel>
                       <Select onValueChange={field.onChange} defaultValue={field.value}>
                         <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
                         <SelectContent>
                           {TOPIC_BUCKETS.map((topic) => (
-                            <SelectItem key={topic} value={topic}>{topic}</SelectItem>
+                            <SelectItem key={topic} value={topic}>{t(topic)}</SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
@@ -199,13 +202,13 @@ export default function ContentManagementPage() {
                   name="language"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Language</FormLabel>
+                      <FormLabel>{t('Language')}</FormLabel>
                       <Select onValueChange={field.onChange} defaultValue={field.value}>
                         <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
                         <SelectContent>
-                           <SelectItem value="en">English</SelectItem>
-                           <SelectItem value="fr">French</SelectItem>
-                           <SelectItem value="es">Spanish</SelectItem>
+                           <SelectItem value="en">{t('English')}</SelectItem>
+                           <SelectItem value="fr">{t('French')}</SelectItem>
+                           <SelectItem value="es">{t('Spanish')}</SelectItem>
                         </SelectContent>
                       </Select>
                       <FormMessage />
@@ -213,10 +216,10 @@ export default function ContentManagementPage() {
                   )}
                 />
                 <DialogFooter>
-                  <Button type="button" variant="ghost" onClick={() => setIsGenerateDialogOpen(false)}>Cancel</Button>
+                  <Button type="button" variant="ghost" onClick={() => setIsGenerateDialogOpen(false)}>{t('Cancel')}</Button>
                   <Button type="submit" disabled={isGenerating}>
                     {isGenerating && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Generate
+                    {t('Generate')}
                     </Button>
                 </DialogFooter>
               </form>
@@ -228,12 +231,12 @@ export default function ContentManagementPage() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Title</TableHead>
-              <TableHead>Language</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Created At</TableHead>
+              <TableHead>{t('Title')}</TableHead>
+              <TableHead>{t('Language')}</TableHead>
+              <TableHead>{t('Status')}</TableHead>
+              <TableHead>{t('Created At')}</TableHead>
               <TableHead>
-                <span className="sr-only">Actions</span>
+                <span className="sr-only">{t('Actions')}</span>
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -243,51 +246,51 @@ export default function ContentManagementPage() {
                 <TableCell className="font-medium">{post.title}</TableCell>
                 <TableCell><Badge variant="outline">{post.language.toUpperCase()}</Badge></TableCell>
                 <TableCell>
-                   <Badge variant={post.status === 'published' ? 'default' : 'secondary'} className="capitalize">{post.status}</Badge>
+                   <Badge variant={post.status === 'published' ? 'default' : 'secondary'} className="capitalize">{post.status === 'published' ? t('Published') : t('Draft')}</Badge>
                 </TableCell>
-                 <TableCell className="text-xs text-muted-foreground">{new Date(post.createdAt).toLocaleDateString()}</TableCell>
+                 <TableCell className="text-xs text-muted-foreground">{new Date(post.createdAt).toLocaleDateString(locale)}</TableCell>
                 <TableCell>
                   <Dialog>
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                         <Button aria-haspopup="true" size="icon" variant="ghost">
                             <MoreHorizontal className="h-4 w-4" />
-                            <span className="sr-only">Toggle menu</span>
+                            <span className="sr-only">{t('Toggle menu')}</span>
                         </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                        <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                        <DropdownMenuLabel>{t('Actions')}</DropdownMenuLabel>
                         <DialogTrigger asChild>
-                          <DropdownMenuItem><Eye className="mr-2 h-4 w-4" />Preview</DropdownMenuItem>
+                          <DropdownMenuItem><Eye className="mr-2 h-4 w-4" />{t('Preview')}</DropdownMenuItem>
                         </DialogTrigger>
-                        <DropdownMenuItem><Edit className="mr-2 h-4 w-4" />Edit</DropdownMenuItem>
+                        <DropdownMenuItem><Edit className="mr-2 h-4 w-4" />{t('Edit')}</DropdownMenuItem>
                         {post.status === 'draft' ? (
                             <DropdownMenuItem onClick={() => handleStatusChange(post.id, 'published')}>
-                                <Send className="mr-2 h-4 w-4" />Publish
+                                <Send className="mr-2 h-4 w-4" />{t('Publish')}
                             </DropdownMenuItem>
                         ) : (
                              <DropdownMenuItem onClick={() => handleStatusChange(post.id, 'draft')}>
-                                <CloudOff className="mr-2 h-4 w-4" />Unpublish
+                                <CloudOff className="mr-2 h-4 w-4" />{t('Unpublish')}
                             </DropdownMenuItem>
                         )}
                         <DropdownMenuSeparator />
                         <AlertDialog>
                             <AlertDialogTrigger asChild>
                                 <DropdownMenuItem onSelect={(e) => e.preventDefault()} className="text-destructive">
-                                    <Trash2 className="mr-2 h-4 w-4" />Delete
+                                    <Trash2 className="mr-2 h-4 w-4" />{t('Delete')}
                                 </DropdownMenuItem>
                             </AlertDialogTrigger>
                             <AlertDialogContent>
                                 <AlertDialogHeader>
-                                <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+                                <AlertDialogTitle>{t('Are you absolutely sure?')}</AlertDialogTitle>
                                 <AlertDialogDescription>
-                                    This will permanently delete the post "{post.title}". This action cannot be undone.
+                                    {t('This will permanently delete the post "{title}". This action cannot be undone.', { title: post.title })}
                                 </AlertDialogDescription>
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
-                                <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                <AlertDialogCancel>{t('Cancel')}</AlertDialogCancel>
                                 <AlertDialogAction onClick={() => handleDeletePost(post.id)} className="bg-destructive hover:bg-destructive/90">
-                                    Delete
+                                    {t('Delete')}
                                 </AlertDialogAction>
                                 </AlertDialogFooter>
                             </AlertDialogContent>
@@ -311,7 +314,7 @@ export default function ContentManagementPage() {
             {blogPosts.length === 0 && (
                  <TableRow>
                     <TableCell colSpan={5} className="h-24 text-center">
-                        No blog posts have been generated yet.
+                        {t('No blog posts have been generated yet.')}
                     </TableCell>
                 </TableRow>
             )}

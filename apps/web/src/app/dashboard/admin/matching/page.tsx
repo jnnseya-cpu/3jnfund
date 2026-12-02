@@ -24,6 +24,7 @@ import type { Project } from "@3jn/shared/types";
 import { cn } from "@/lib/utils";
 import { apiRequest } from "@/lib/api-client";
 import { useAuth } from "@/lib/auth";
+import { useT } from "@/lib/i18n";
 
 interface Match {
     investor_id: string;
@@ -42,6 +43,7 @@ export default function MatchDashboard() {
   const [bulkLoading, setBulkLoading] = useState(false);
   const { toast } = useToast();
   const { user } = useAuth();
+  const t = useT();
 
   useEffect(() => {
     async function fetchProjects() {
@@ -51,13 +53,13 @@ export default function MatchDashboard() {
             const result = await apiRequest<{ projects: Project[] }>('/admin/matching');
             setProjects(result.projects || []);
         } catch (err: any) {
-            toast({ title: "Error", description: err.message || "Failed to fetch projects", variant: "destructive" });
+            toast({ title: t("Error"), description: err.message ? t(err.message) : t("Failed to fetch projects"), variant: "destructive" });
         } finally {
             setLoading(false);
         }
     }
     fetchProjects();
-  }, [user, toast]);
+  }, [user, toast, t]);
 
   async function fetchMatches(projectId: string) {
     if (loading) return;
@@ -69,7 +71,7 @@ export default function MatchDashboard() {
       // For this demo, we are showing an empty state.
       setMatches([]);
     } catch (err: any) {
-       toast({ title: "Error", description: err.message, variant: "destructive" });
+       toast({ title: t("Error"), description: t(err.message), variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -77,12 +79,12 @@ export default function MatchDashboard() {
 
   const runBulkMatch = async () => {
     setBulkLoading(true);
-    toast({ title: "Bulk Matching Started", description: "Analyzing all active projects against investor profiles..." });
+    toast({ title: t("Bulk Matching Started"), description: t("Analyzing all active projects against investor profiles...") });
     try {
       const result = await apiRequest<{ message: string }>('/admin/matching', { method: 'POST' });
-      toast({ title: "Matching complete", description: result.message });
+      toast({ title: t("Matching complete"), description: t(result.message) });
     } catch (err: any) {
-      toast({ title: "Error", description: err.message, variant: "destructive" });
+      toast({ title: t("Error"), description: t(err.message), variant: "destructive" });
     } finally {
       setBulkLoading(false);
     }
@@ -90,15 +92,15 @@ export default function MatchDashboard() {
 
   const reNotifyInvestor = async (investorId: string, projectId: string | null) => {
     if (!projectId) return;
-    toast({ title: "Resending Notification...", description: `Sending a new notification to investor ${investorId}.` });
+    toast({ title: t("Resending Notification..."), description: t("Sending a new notification to investor {id}.", { id: investorId }) });
     await new Promise(resolve => setTimeout(resolve, 1000));
-    toast({ title: "Notification Sent", description: "The investor has been re-notified.", variant: 'default' });
+    toast({ title: t("Notification Sent"), description: t("The investor has been re-notified."), variant: 'default' });
   };
 
   if (loading) {
       return (
           <div className="flex justify-center items-center h-48 text-muted-foreground dark:text-gray-300">
-             <Loader2 className="animate-spin w-8 h-8 mr-2" /> Loading projects...
+             <Loader2 className="animate-spin w-8 h-8 mr-2" /> {t("Loading projects...")}
           </div>
       )
   }
@@ -107,14 +109,14 @@ export default function MatchDashboard() {
     <div className="space-y-6">
       <CardHeader className="p-0 flex flex-row items-center justify-between">
           <div>
-            <CardTitle className="text-3xl font-bold">AI Match Dashboard</CardTitle>
+            <CardTitle className="text-3xl font-bold">{t("AI Match Dashboard")}</CardTitle>
             <CardDescription>
-                Run AI-powered investor matching for projects and view the results.
+                {t("Run AI-powered investor matching for projects and view the results.")}
             </CardDescription>
           </div>
            <Button onClick={runBulkMatch} disabled={bulkLoading}>
               {bulkLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Sparkles className="mr-2 h-4 w-4" />}
-              Run AI Match for All Projects
+              {t("Run AI Match for All Projects")}
             </Button>
       </CardHeader>
 
@@ -129,7 +131,7 @@ export default function MatchDashboard() {
           >
             <CardHeader>
                 <CardTitle className="text-lg">{proj.title}</CardTitle>
-                <CardDescription>{proj.location} — {proj.category}</CardDescription>
+                <CardDescription>{proj.location} — {t(proj.category)}</CardDescription>
             </CardHeader>
           </Card>
         ))}
@@ -137,28 +139,28 @@ export default function MatchDashboard() {
 
       {loading && (
         <div className="flex justify-center items-center h-48 text-muted-foreground dark:text-gray-300">
-          <Loader2 className="animate-spin w-6 h-6 mr-2" /> Analyzing matches...
+          <Loader2 className="animate-spin w-6 h-6 mr-2" /> {t("Analyzing matches...")}
         </div>
       )}
 
       {!loading && selectedProject && (
         <Card>
             <CardHeader>
-                <CardTitle>Matched Investors for {projects.find(p => p.id === selectedProject)?.title}</CardTitle>
+                <CardTitle>{t("Matched Investors for {title}", { title: projects.find(p => p.id === selectedProject)?.title ?? "" })}</CardTitle>
                 <CardDescription>
-                    {matches.length} investors found meeting the match threshold.
+                    {t("{n} investors found meeting the match threshold.", { n: matches.length })}
                 </CardDescription>
             </CardHeader>
             <CardContent>
                  <Table>
                     <TableHeader>
                         <TableRow>
-                        <TableHead>Investor</TableHead>
-                        <TableHead>Email</TableHead>
-                        <TableHead className="text-center">Match %</TableHead>
-                        <TableHead className="text-center">Email Sent</TableHead>
-                        <TableHead className="text-center">Dashboard Notif</TableHead>
-                        <TableHead className="text-center">Actions</TableHead>
+                        <TableHead>{t("Investor")}</TableHead>
+                        <TableHead>{t("Email")}</TableHead>
+                        <TableHead className="text-center">{t("Match %")}</TableHead>
+                        <TableHead className="text-center">{t("Email Sent")}</TableHead>
+                        <TableHead className="text-center">{t("Dashboard Notif")}</TableHead>
+                        <TableHead className="text-center">{t("Actions")}</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -183,7 +185,7 @@ export default function MatchDashboard() {
                                     size="sm"
                                     variant="outline"
                                 >
-                                    <RefreshCw className="w-4 h-4 mr-1" /> Resend
+                                    <RefreshCw className="w-4 h-4 mr-1" /> {t("Resend")}
                                 </Button>
                             </td>
                         </TableRow>
@@ -191,7 +193,7 @@ export default function MatchDashboard() {
                          {matches.length === 0 && (
                             <TableRow>
                                 <TableCell colSpan={6} className="text-center h-24 text-muted-foreground">
-                                No matching investors found for this project.
+                                {t("No matching investors found for this project.")}
                                 </TableCell>
                             </TableRow>
                         )}
