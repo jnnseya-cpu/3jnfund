@@ -439,4 +439,11 @@ export const ar_founderAi: Record<string, string> = {
   "The AI is writing your financials…": "يكتب الذكاء الاصطناعي بياناتك المالية…",
   "Rewrite with AI ({n} credits)": "إعادة الكتابة بالذكاء الاصطناعي ({n} رصيد)",
   "Fill in with AI ({n} credits)": "املأ بالذكاء الاصطناعي ({n} رصيد)",
+  "Before you submit, our AI risk analyst assesses your raise exactly as investors will see it. It is free. Investors see this assessment on your raise page.": "قبل الإرسال، يقيّم محلل المخاطر بالذكاء الاصطناعي حملتك تمامًا كما سيراها المستثمرون. هذا مجاني، ويرى المستثمرون هذا التقييم في صفحة حملتك.",
+  "The AI risk analyst is researching and assessing your raise…": "يبحث محلل المخاطر بالذكاء الاصطناعي في حملتك ويقيّمها…",
+  "This takes 1 to 4 minutes. Please keep this page open.": "يستغرق ذلك من دقيقة إلى 4 دقائق. يرجى إبقاء هذه الصفحة مفتوحة.",
+  "Some fields need attention before the risk assessment. Go back through the steps and fix the fields marked in red.": "بعض الحقول تحتاج إلى تصحيح قبل تقييم المخاطر. ارجع إلى الخطوات وصحّح الحقول المعلّمة بالأحمر.",
+  "Try the risk assessment again": "إعادة محاولة تقييم المخاطر",
+  "To lower the risk, go back and answer the key risks in your pitch, financials and risk note; the assessment runs again when you return here.": "لتخفيض المخاطر، ارجع وأجب عن المخاطر الرئيسية في عرضك وبياناتك المالية وملاحظة المخاطر؛ ويُعاد التقييم عند عودتك إلى هنا.",
+  "The risk assessment did not finish. Please try again; it is free.": "لم يكتمل تقييم المخاطر. يرجى المحاولة مرة أخرى؛ إنه مجاني.",
 };

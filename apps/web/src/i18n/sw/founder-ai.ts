@@ -439,4 +439,11 @@ export const sw_founderAi: Record<string, string> = {
   "The AI is writing your financials…": "AI inaandika takwimu zako za fedha…",
   "Rewrite with AI ({n} credits)": "Andika upya kwa AI (krediti {n})",
   "Fill in with AI ({n} credits)": "Jaza kwa AI (krediti {n})",
+  "Before you submit, our AI risk analyst assesses your raise exactly as investors will see it. It is free. Investors see this assessment on your raise page.": "Kabla ya kuwasilisha, mchambuzi wetu wa hatari wa AI hutathmini uchangishaji wako kama wawekezaji watakavyouona. Ni bure. Wawekezaji wanaona tathmini hii kwenye ukurasa wa uchangishaji wako.",
+  "The AI risk analyst is researching and assessing your raise…": "Mchambuzi wa hatari wa AI anafanya utafiti na kutathmini uchangishaji wako…",
+  "This takes 1 to 4 minutes. Please keep this page open.": "Inachukua dakika 1 hadi 4. Tafadhali usifunge ukurasa huu.",
+  "Some fields need attention before the risk assessment. Go back through the steps and fix the fields marked in red.": "Baadhi ya sehemu zinahitaji kurekebishwa kabla ya tathmini ya hatari. Rudi kwenye hatua na urekebishe sehemu zilizowekwa alama nyekundu.",
+  "Try the risk assessment again": "Jaribu tathmini ya hatari tena",
+  "To lower the risk, go back and answer the key risks in your pitch, financials and risk note; the assessment runs again when you return here.": "Ili kupunguza hatari, rudi nyuma ujibu hatari kuu katika maelezo, takwimu za fedha na dokezo la hatari; tathmini itafanyika tena ukirudi hapa.",
+  "The risk assessment did not finish. Please try again; it is free.": "Tathmini ya hatari haikukamilika. Tafadhali jaribu tena; ni bure.",
 };

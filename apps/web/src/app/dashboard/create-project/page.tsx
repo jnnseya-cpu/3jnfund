@@ -44,7 +44,9 @@ import { useAutosave } from '@/hooks/use-autosave';
 import { formatCurrency, calculateProjectFundingNode, cn } from '@/lib/utils';
 import { CAMPAIGN_RULES, EQUITY_RULES, ROYALTY_RULES, PAYOUT_BASES, PAYOUT_FREQUENCIES, clampCampaignDays, offerSummary, periodWord, termsProblem } from '@3jn/shared/deal-terms';
 import { DEAL_TYPES } from '@3jn/shared/project-options';
-import { createProject, runAiFeature, updateUserProfile } from '@/lib/api-frontend-services';
+import { runAiFeature, updateUserProfile } from '@/lib/api-frontend-services';
+import { apiRequest } from '@/lib/api-client';
+import { RiskBadge, RiskPanel } from '@/components/risk';
 import { useI18n, useT } from '@/lib/i18n';
 import { localeOf } from '@3jn/shared/i18n';
 import { PersistenceEngine } from '@/lib/persistence/autosave';
@@ -637,48 +639,97 @@ function StepCompliance({ form }: { form: any }) {
     );
 }
 
+/** Remembers, in this browser, the draft the risk check saved, so checking again updates it instead of making another. */
+const RISK_DRAFT_KEY = '3jn.raise.riskDraft';
+/** The last risk check in this tab: reused while the raise is unchanged (the Submit step is rebuilt each time it opens). */
+let lastRiskCheck: { key: string; projectId: string; risk: any } | null = null;
+
+/** What the server stores for the raise, from the form (the form keeps the success threshold as a %). */
+function raisePayload(values: ProjectFormValues, ownerId: string) {
+    const { publicTarget } = calculateProjectFundingNode(values.fundingRequestAmount);
+    return {
+        ...values,
+        ownerId,
+        ownerName: values.founderName,
+        currency: 'USD',
+        type: values.fundingType,
+        endDate: new Date(Date.now() + values.campaignDurationDays * 24 * 60 * 60 * 1000).toISOString(),
+        fundingTarget: publicTarget,
+        minimumFundingThreshold: Math.ceil((publicTarget * values.minimumFundingThreshold) / 100),
+    };
+}
+
+/**
+ * Submit: the AI risk analyst first assesses the raise exactly as investors will see it (automatically, free),
+ * then the founder submits. Changing anything afterwards means a new assessment.
+ */
 function StepFinal({ form }: { form: any }) {
-    const [isLoading, setIsLoading] = useState(false);
     const { user } = useAuth();
     const router = useRouter();
     const { toast } = useToast();
     const t = useT();
-    const values = form.getValues();
+    const values = form.getValues() as ProjectFormValues;
     const { publicTarget } = calculateProjectFundingNode(values.fundingRequestAmount);
+    const payload = raisePayload(values, user?.id ?? '');
+    const { endDate: _end, ownerId: _owner, ...content } = payload;
+    const key = JSON.stringify(content);
+    const cached = lastRiskCheck?.key === key ? lastRiskCheck : null;
 
-    const handleDeploy = async () => {
-        setIsLoading(true);
+    const [check, setCheck] = useState<{ state: 'idle' | 'checking' | 'done' | 'error' | 'invalid'; projectId?: string; risk?: any; error?: string }>(
+        cached ? { state: 'done', projectId: cached.projectId, risk: cached.risk } : { state: 'idle' }
+    );
+    const [submitting, setSubmitting] = useState(false);
+    const started = useRef(false);
+
+    const runCheck = async () => {
+        if (!(await form.trigger())) {
+            setCheck({ state: 'invalid' });
+            return;
+        }
+        setCheck({ state: 'checking' });
+        let saved: string | undefined;
+        try { saved = localStorage.getItem(RISK_DRAFT_KEY) ?? undefined; } catch { /* storage unavailable */ }
         try {
-            await createProject({
-                ...values,
-                ownerId: user?.id || 'sandbox_owner',
-                ownerName: values.founderName,
-                status: 'PENDING_REVIEW',
-                raisedAmount: 0,
-                investorCount: 0,
-                aiReadinessScore: 0,
-                currency: 'USD',
-                type: values.fundingType as any,
-                endDate: new Date(Date.now() + values.campaignDurationDays * 24 * 60 * 60 * 1000).toISOString(),
-                fundingTarget: publicTarget,
-                // The form collects a percentage; the server stores the amount the raise must reach.
-                minimumFundingThreshold: Math.ceil((publicTarget * values.minimumFundingThreshold) / 100),
-            });
+            const r = await apiRequest<{ projectId: string; risk: any }>('/projects/risk-check', { method: 'POST', body: { ...payload, status: 'DRAFT', projectId: saved } });
+            try { localStorage.setItem(RISK_DRAFT_KEY, r.projectId); } catch { /* storage unavailable */ }
+            lastRiskCheck = { key, projectId: r.projectId, risk: r.risk };
+            setCheck({ state: 'done', projectId: r.projectId, risk: r.risk });
+        } catch (e: any) {
+            const id = e?.details?.projectId;
+            if (id) { try { localStorage.setItem(RISK_DRAFT_KEY, id); } catch { /* storage unavailable */ } }
+            setCheck({ state: 'error', error: e?.message });
+        }
+    };
+
+    useEffect(() => {
+        if (started.current || cached) return;
+        started.current = true;
+        void runCheck();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    const handleSubmit = async () => {
+        if (check.state !== 'done' || !check.projectId) return;
+        setSubmitting(true);
+        try {
+            await apiRequest(`/projects/drafts/${check.projectId}/submit`, { method: 'POST', body: { ...payload, status: 'PENDING_REVIEW' } });
+            try { localStorage.removeItem(RISK_DRAFT_KEY); } catch { /* storage unavailable */ }
+            lastRiskCheck = null;
             toast({ title: t('Submitted for review'), description: t('Our AI reviewers and team are checking your raise. We will notify you.') });
             router.push('/dashboard/portfolio');
         } catch (e: any) {
             toast({ variant: 'destructive', title: t('Could not submit'), description: t(e.message) });
-            setIsLoading(false);
+            setSubmitting(false);
         }
     };
 
     return (
         <div className="space-y-10 py-10 animate-in fade-in zoom-in-95">
             <div className="text-center space-y-6 max-w-xl mx-auto">
-                <CheckCircle2 className="h-20 w-20 text-primary mx-auto animate-pulse" />
-                <h3 className="text-3xl font-bold leading-none">{t('Ready to submit')}</h3>
+                <ShieldCheck className="h-20 w-20 text-primary mx-auto" />
+                <h3 className="text-3xl font-bold leading-none">{check.state === 'done' ? t('Ready to submit') : t('Risk assessment')}</h3>
                 <p className="text-xs font-bold text-muted-foreground leading-loose">
-                    {t('Submit your raise for review. Our AI reviewers check it first, usually within minutes, and you will be notified of the decision.')}
+                    {t('Before you submit, our AI risk analyst assesses your raise exactly as investors will see it. It is free. Investors see this assessment on your raise page.')}
                 </p>
             </div>
 
@@ -691,15 +742,38 @@ function StepFinal({ form }: { form: any }) {
                         <div><p className="text-xs font-bold opacity-40 mb-1">{t('Target')}</p><p className="text-xl font-bold">{formatCurrency(publicTarget)}</p></div>
                         <div><p className="text-xs font-bold opacity-40 mb-1">{t('Offer')}</p><p className="text-xl font-bold">{offerSummary({ ...values, type: values.fundingType, fundingTarget: publicTarget })}</p></div>
                         <div><p className="text-xs font-bold opacity-40 mb-1">{t('Duration')}</p><p className="text-xl font-bold">{t('{n} DAYS', { n: values.campaignDurationDays })}</p></div>
-                        <div><p className="text-xs font-bold opacity-40 mb-1">{t('Status')}</p><Badge className="bg-primary h-6 text-xs font-bold">PENDING_REVIEW</Badge></div>
+                        <div><p className="text-xs font-bold opacity-40 mb-1">{t('Risk')}</p><RiskBadge risk={check.risk} /></div>
                     </div>
                 </CardContent>
             </Card>
 
+            {check.state === 'checking' && (
+                <div role="status" className="flex flex-col items-center gap-3 rounded-2xl border-2 border-dashed border-primary/20 p-10 text-center">
+                    <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                    <p className="text-sm font-bold">{t('The AI risk analyst is researching and assessing your raise…')}</p>
+                    <p className="text-xs text-muted-foreground">{t('This takes 1 to 4 minutes. Please keep this page open.')}</p>
+                </div>
+            )}
+            {check.state === 'invalid' && (
+                <Alert variant="destructive"><AlertDescription className="text-xs font-bold">{t('Some fields need attention before the risk assessment. Go back through the steps and fix the fields marked in red.')}</AlertDescription></Alert>
+            )}
+            {check.state === 'error' && (
+                <div className="space-y-3">
+                    <Alert variant="destructive"><AlertDescription className="text-xs font-bold">{t(check.error || 'The risk assessment did not finish. Please try again; it is free.')}</AlertDescription></Alert>
+                    <Button type="button" variant="outline" onClick={runCheck}>{t('Try the risk assessment again')}</Button>
+                </div>
+            )}
+            {check.state === 'done' && check.risk && (
+                <div className="space-y-3">
+                    <RiskPanel risk={check.risk} />
+                    <p className="text-xs text-muted-foreground">{t('To lower the risk, go back and answer the key risks in your pitch, financials and risk note; the assessment runs again when you return here.')}</p>
+                </div>
+            )}
+
             <div className="flex justify-between pt-10 border-t">
                 <StepperPrevious className="">{t('Back')}</StepperPrevious>
-                <Button onClick={handleDeploy} disabled={isLoading} className="h-16 px-16 bg-primary text-primary-foreground font-bold text-sm shadow-2xl shadow-primary/30">
-                    {isLoading ? <Loader2 className="mr-2 animate-spin h-5 w-5" /> : t('Submit for review')}
+                <Button onClick={handleSubmit} disabled={submitting || check.state !== 'done'} className="h-16 px-16 bg-primary text-primary-foreground font-bold text-sm shadow-2xl shadow-primary/30">
+                    {submitting ? <Loader2 className="mr-2 animate-spin h-5 w-5" /> : t('Submit for review')}
                 </Button>
             </div>
         </div>

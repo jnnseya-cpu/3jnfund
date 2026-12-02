@@ -15,7 +15,7 @@ export interface ApiRequestOptions {
 }
 
 export class ApiRequestError extends Error {
-  constructor(message: string, public status: number, public code?: string) {
+  constructor(message: string, public status: number, public code?: string, public details?: any) {
     super(message);
   }
 }
@@ -39,15 +39,17 @@ export async function apiRequest<T = unknown>(
   if (!res.ok) {
     let message = `Request failed (${res.status}).`;
     let code: string | undefined;
+    let details: unknown;
     try {
       const err = await res.json();
       if (err?.error) message = err.error;
       code = err?.code;
+      details = err?.details;
     } catch {
       // Non-JSON error body.
       if (res.status === 413) message = hostTooLargeMessage();
     }
-    throw new ApiRequestError(message, res.status, code);
+    throw new ApiRequestError(message, res.status, code, details);
   }
 
   if (res.status === 204) return undefined as T;

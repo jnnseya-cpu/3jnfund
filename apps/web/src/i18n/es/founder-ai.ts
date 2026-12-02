@@ -439,4 +439,11 @@ export const es_founderAi: Record<string, string> = {
   "The AI is writing your financials…": "La IA está redactando sus finanzas…",
   "Rewrite with AI ({n} credits)": "Reescribir con IA ({n} créditos)",
   "Fill in with AI ({n} credits)": "Completar con IA ({n} créditos)",
+  "Before you submit, our AI risk analyst assesses your raise exactly as investors will see it. It is free. Investors see this assessment on your raise page.": "Antes de enviar, nuestro analista de riesgos de IA evalúa su ronda tal como la verán los inversores. Es gratis. Los inversores ven esta evaluación en la página de su ronda.",
+  "The AI risk analyst is researching and assessing your raise…": "El analista de riesgos de IA está investigando y evaluando su ronda…",
+  "This takes 1 to 4 minutes. Please keep this page open.": "Tarda de 1 a 4 minutos. Mantenga esta página abierta.",
+  "Some fields need attention before the risk assessment. Go back through the steps and fix the fields marked in red.": "Algunos campos requieren atención antes de la evaluación de riesgos. Vuelva a los pasos y corrija los campos marcados en rojo.",
+  "Try the risk assessment again": "Repetir la evaluación de riesgos",
+  "To lower the risk, go back and answer the key risks in your pitch, financials and risk note; the assessment runs again when you return here.": "Para reducir el riesgo, vuelva atrás y responda a los riesgos principales en su presentación, finanzas y nota de riesgos; la evaluación se repite al volver aquí.",
+  "The risk assessment did not finish. Please try again; it is free.": "La evaluación de riesgos no terminó. Inténtelo de nuevo; es gratis.",
 };

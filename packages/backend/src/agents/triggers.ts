@@ -15,10 +15,13 @@ const background = (task: () => Promise<unknown>) => runLater(task, 'agents');
 export const onKycSubmitted = (applicationId: string) =>
   background(() => runAgent(kycComplianceAgent, { trigger: 'event', subjectId: applicationId }));
 
-/** A submitted project is risk-assessed first, then reviewed (the review can see the score). */
-export const onProjectSubmitted = (projectId: string) =>
+/**
+ * A submitted project is risk-assessed first, then reviewed (the review can see the score).
+ * `riskDone`: it was assessed just before submission and has not changed since.
+ */
+export const onProjectSubmitted = (projectId: string, opts: { riskDone?: boolean } = {}) =>
   background(async () => {
-    await runAgent(riskAssessorAgent, { trigger: 'event', subjectId: projectId });
+    if (!opts.riskDone) await runAgent(riskAssessorAgent, { trigger: 'event', subjectId: projectId });
     await runAgent(listingReviewAgent, { trigger: 'event', subjectId: projectId });
   });
 

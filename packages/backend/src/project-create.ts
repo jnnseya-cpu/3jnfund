@@ -1,7 +1,7 @@
 import { BASE_CURRENCY } from '@3jn/shared/currency';
 import 'server-only';
 import { z } from 'zod';
-import { and, eq } from 'drizzle-orm';
+import { and, desc, eq } from 'drizzle-orm';
 import { CAMPAIGN_RULES, EQUITY_RULES, clampCampaignDays, termsProblem } from '@3jn/shared/deal-terms';
 import { getDb, schema } from './db';
 import { ApiError } from './http';
@@ -176,6 +176,12 @@ export async function createProject(owner: Owner, raw: unknown) {
   return row;
 }
 
+/** The parts of a raise that investors and the AI reviewers judge (everything but the declarations). */
+function contentOf(v: ReturnType<typeof projectValues> | typeof schema.projects.$inferSelect) {
+  const { founderDeclaration: _a, riskDisclosureAccepted: _b, termsAccepted: _c, ...rest } = projectValues(projectInput.parse({ ...v, fundingType: (v as { type?: string }).type, imageUrl: v.imageUrl ?? undefined, videoUrl: v.videoUrl ?? undefined, status: 'DRAFT' }));
+  return JSON.stringify(rest);
+}
+
 /**
  * Updates a founder's draft (only drafts and raises sent back for changes) and,
  * when asked, submits it for review. The AI reviewers then take it from there.
@@ -196,6 +202,18 @@ export async function updateDraft(ownerId: string, projectId: string, patch: Par
     status: patch.submit ? 'PENDING_REVIEW' : 'DRAFT',
   });
   if (patch.submit) assertSubmittable(merged);
+  // A raise assessed for risk just before submission (Start a raise does this automatically) is not
+  // assessed again on submission, as long as nothing was changed since the assessment.
+  let riskDone = false;
+  if (patch.submit) {
+    const [latest] = await db
+      .select({ at: schema.riskAssessments.createdAt })
+      .from(schema.riskAssessments)
+      .where(eq(schema.riskAssessments.projectId, projectId))
+      .orderBy(desc(schema.riskAssessments.createdAt))
+      .limit(1);
+    riskDone = !!latest && latest.at >= current.updatedAt && contentOf(current) === contentOf(projectValues(merged));
+  }
   const [row] = await db
     .update(schema.projects)
     .set({ ...projectValues(merged), status: patch.submit ? 'PENDING_REVIEW' : current.status, submittedAt: patch.submit ? new Date() : current.submittedAt, updatedAt: new Date() })
@@ -204,7 +222,7 @@ export async function updateDraft(ownerId: string, projectId: string, patch: Par
   if (patch.submit) {
     await audit({ actorId: ownerId, action: 'project.submitted', entityType: 'project', entityId: row.id });
     await requestStandardFounderDocs(row.id);
-    onProjectSubmitted(row.id);
+    onProjectSubmitted(row.id, { riskDone });
   }
   return row;
 }
