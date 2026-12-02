@@ -499,6 +499,46 @@ export const riskAssessorAgent: AgentDef = {
 };
 
 
+/**
+ * The evidence for a royalty period, as files the model can read: images and PDFs (bank statements,
+ * invoices, sales reports). Capped so one report cannot send an unbounded amount to the AI.
+ */
+async function loadEvidenceFiles(evidence: { fileId: string; name: string }[]): Promise<{ parts: UserPart[]; notes: string[] }> {
+  const MAX_FILES = 8;
+  const MAX_TOTAL = 25 * 1024 * 1024;
+  const parts: UserPart[] = [];
+  const notes: string[] = [];
+  let total = 0;
+  const db = getDb();
+  for (const [i, e] of evidence.entries()) {
+    if (i >= MAX_FILES) {
+      notes.push(`${e.name}: not read (only the first ${MAX_FILES} files are read)`);
+      continue;
+    }
+    const [f] = await db.select().from(schema.files).where(eq(schema.files.id, e.fileId));
+    if (!f) {
+      notes.push(`${e.name}: file missing`);
+      continue;
+    }
+    if (total + f.size > MAX_TOTAL) {
+      notes.push(`${e.name}: not read (the evidence is larger than 25 MB in total)`);
+      continue;
+    }
+    if (f.contentType === 'application/pdf') {
+      parts.push({ type: 'text', text: `Evidence file "${e.name}" (PDF):` });
+      parts.push({ type: 'document', mediaType: 'application/pdf', data: f.data.toString('base64'), filename: e.name || 'evidence.pdf' });
+    } else if (['image/jpeg', 'image/png', 'image/webp'].includes(f.contentType) && f.size <= 4.5 * 1024 * 1024) {
+      parts.push({ type: 'text', text: `Evidence file "${e.name}" (image):` });
+      parts.push({ type: 'image', mediaType: f.contentType as 'image/jpeg', data: f.data.toString('base64') });
+    } else {
+      notes.push(`${e.name}: not readable automatically (${f.contentType}, ${Math.round(f.size / 1024)} KB)`);
+      continue;
+    }
+    total += f.size;
+  }
+  return { parts, notes };
+}
+
 const ROYALTY_SYSTEM = `You are the independent royalty auditor for 3JN Fund, a crowdfunding platform.
 A founder has reported one period of a revenue-share (royalty) contract. Investors are paid a fixed percentage of the
 contract's payout basis (net collected revenue, or adjusted project profit, as stated). Your job is to check the report
@@ -506,12 +546,16 @@ before money is calculated, the way an independent reviewer would.
 
 Check, using the tools:
 - The arithmetic: basis = gross receipts - deductions, and deductions are plausible for the stated basis.
-- Evidence: at least one evidence file is attached; its file names fit the period (bank statements, invoices, sales reports).
+- Evidence: at least one evidence file is attached, and the files are what they claim to be (bank statements, invoices,
+  sales reports) for this business and this period. Read them: the evidence files follow the report.
+- The figures: the gross receipts reported should be supported by the evidence (for example bank deposits or sales totals
+  for the period). Small differences can be timing; large or unexplained differences need a person.
 - Consistency with earlier periods and the founder's own forecasts. Large unexplained drops, round-number reports,
   zero revenue for an operating business, or deductions out of line with earlier periods need human review.
 - The period dates: the report covers the period stated.
 
-You cannot open the files' contents, only their names, so you cannot confirm the figures themselves. Say so.
+Some files may not be readable (too large, or an unsupported format); they are listed as notes. Say what you could not
+check. Never invent figures you cannot see in the evidence.
 Return CONSISTENT only when nothing needs a person's attention. Otherwise return NEEDS_REVIEW and list what a reviewer
 should ask for. Never accuse the founder of wrongdoing; describe what is missing or inconsistent. Plain English.`;
 
@@ -570,7 +614,14 @@ export const royaltyAuditorAgent: AgentDef = {
       evidenceFiles: period.evidence.map((e) => e.name),
       founderNote: period.note,
     };
-    const ai = await agentAi(ctx, this, { system: ROYALTY_SYSTEM, user: `Royalty report to audit:\n${JSON.stringify(report, null, 2)}`, tools, output: RoyaltyAuditOutput, effort: 'medium' });
+    const evidence = await loadEvidenceFiles(period.evidence);
+    const ai = await agentAi(ctx, this, {
+      system: ROYALTY_SYSTEM,
+      user: [{ type: 'text', text: `Royalty report to audit:\n${JSON.stringify({ ...report, evidenceNotes: evidence.notes }, null, 2)}\n\nThe evidence files follow.` }, ...evidence.parts],
+      tools,
+      output: RoyaltyAuditOutput,
+      effort: 'medium',
+    });
     const v = ai.output;
     const clean = v.verdict === 'CONSISTENT' && v.confidence >= 0.8 && report.arithmeticOk && period.evidence.length > 0;
     const { recordReconciliation } = await import('../royalty');

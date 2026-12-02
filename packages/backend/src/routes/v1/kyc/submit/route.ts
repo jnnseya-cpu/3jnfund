@@ -9,18 +9,40 @@ import { emit, L } from '@3jn/backend/comms';
 import { onKycSubmitted } from '@3jn/backend/agents/triggers';
 
 const fileId = z.string().uuid();
-const body = z.object({
+const part = (max: number) => z.string().trim().max(max).optional();
+const body = z
+  .object({
   firstName: z.string().trim().min(1, 'Enter your first name.').max(120),
   lastName: z.string().trim().min(1, 'Enter your last name.').max(120),
   dateOfBirth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use the format YYYY-MM-DD.'),
   country: z.string().trim().min(2).max(80),
-  address: z.string().trim().min(5, 'Enter your address.').max(500),
+  /** The address in parts (preferred): street and number, district or apartment, town or city, postcode. */
+  addressLine1: part(200),
+  addressLine2: part(200),
+  city: part(120),
+  postalCode: part(20),
+  /** Older apps send the whole address in one field. */
+  address: part(500),
   documentType: z.enum(['passport', 'national_id', 'driving_licence']),
   documentFrontFileId: fileId,
   documentBackFileId: fileId.optional(),
   selfieFileId: fileId,
   proofOfAddressFileId: fileId.optional(),
-});
+  })
+  .superRefine((b, ctx) => {
+    if (b.addressLine1 !== undefined || b.city !== undefined) {
+      if ((b.addressLine1 ?? '').length < 3) ctx.addIssue({ code: 'custom', path: ['addressLine1'], message: 'Enter your street and house number.' });
+      if ((b.city ?? '').length < 2) ctx.addIssue({ code: 'custom', path: ['city'], message: 'Enter your town or city.' });
+    } else if ((b.address ?? '').length < 5) {
+      ctx.addIssue({ code: 'custom', path: ['address'], message: 'Enter your address.' });
+    }
+  });
+
+/** One full address line, e.g. "30 Fairford Road, Flat 2, Gloucester, GL7 4AA". */
+function fullAddress(b: z.infer<typeof body>) {
+  if (b.addressLine1 === undefined && b.city === undefined) return b.address!;
+  return [b.addressLine1, b.addressLine2, b.city, b.postalCode].map((x) => x?.trim()).filter(Boolean).join(', ');
+}
 
 export const POST = route(async (req) => {
   const user = await requireUser();
@@ -45,7 +67,20 @@ export const POST = route(async (req) => {
   const app = await db.transaction(async (tx) => {
     const [k] = await tx
       .insert(schema.kycApplications)
-      .values({ userId: user.id, status: 'SUBMITTED', ...input })
+      .values({
+        userId: user.id,
+        status: 'SUBMITTED',
+        firstName: input.firstName,
+        lastName: input.lastName,
+        dateOfBirth: input.dateOfBirth,
+        country: input.country,
+        address: fullAddress(input),
+        documentType: input.documentType,
+        documentFrontFileId: input.documentFrontFileId,
+        documentBackFileId: input.documentBackFileId,
+        selfieFileId: input.selfieFileId,
+        proofOfAddressFileId: input.proofOfAddressFileId,
+      })
       .returning();
     await tx.update(schema.users).set({ kycStatus: 'SUBMITTED', updatedAt: new Date() }).where(eq(schema.users.id, user.id));
     return k;

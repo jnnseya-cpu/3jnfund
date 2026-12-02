@@ -51,7 +51,7 @@ function KycFlow() {
   const t = useT();
   const { user, refreshUser } = useAuth();
   const [status, setStatus] = useState<KycStatus | null>(null);
-  const [form, setForm] = useState({ firstName: '', lastName: '', dateOfBirth: '', country: user?.country ?? '', address: '', documentType: 'passport' as (typeof DOCS)[number]['value'] });
+  const [form, setForm] = useState({ firstName: '', lastName: '', dateOfBirth: '', country: user?.country ?? '', addressLine1: '', addressLine2: '', city: '', postalCode: '', documentType: 'passport' as (typeof DOCS)[number]['value'] });
   const [files, setFiles] = useState<Partial<Record<Slot, Uploaded>>>({});
   const [uploading, setUploading] = useState<Slot | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -80,7 +80,7 @@ function KycFlow() {
   }, [status?.status, refreshUser]);
 
   const doc = DOCS.find((d) => d.value === form.documentType)!;
-  const ready = form.firstName && form.lastName && form.dateOfBirth && form.country && form.address.length >= 5 && files.documentFront && files.selfie && (!doc.needsBack || files.documentBack);
+  const ready = form.firstName && form.lastName && form.dateOfBirth && form.country && form.addressLine1.trim().length >= 3 && form.city.trim().length >= 2 && files.documentFront && files.selfie && (!doc.needsBack || files.documentBack);
 
   async function onFile(slot: Slot, file: File) {
     setError(null);
@@ -178,7 +178,15 @@ function KycFlow() {
                 </select>
               </label>
             </div>
-            <label className="block text-sm">{t('Home address')}<input required value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="field mt-1 w-full" autoComplete="street-address" placeholder={t('Street, city, postcode')} /></label>
+            <fieldset className="space-y-3">
+              <legend className="text-sm">{t('Home address')}</legend>
+              <label className="block text-sm">{t('Street and house number')}<input required value={form.addressLine1} onChange={(e) => setForm({ ...form, addressLine1: e.target.value })} className="field mt-1 w-full" autoComplete="address-line1" placeholder={t('e.g. 30 Avenue du Commerce')} /></label>
+              <label className="block text-sm">{t('District, apartment or building (optional)')}<input value={form.addressLine2} onChange={(e) => setForm({ ...form, addressLine2: e.target.value })} className="field mt-1 w-full" autoComplete="address-line2" placeholder={t('e.g. Gombe, Apartment 4B')} /></label>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block text-sm">{t('Town or city')}<input required value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} className="field mt-1 w-full" autoComplete="address-level2" placeholder={t('e.g. Kinshasa')} /></label>
+                <label className="block text-sm">{t('Postcode (if you have one)')}<input value={form.postalCode} onChange={(e) => setForm({ ...form, postalCode: e.target.value })} className="field mt-1 w-full" autoComplete="postal-code" /></label>
+              </div>
+            </fieldset>
           </section>
 
           <section className="panel space-y-4 p-6">

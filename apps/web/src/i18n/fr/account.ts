@@ -499,4 +499,12 @@ export const fr_account: Record<string, string> = {
   Send: 'Envoyer',
   'AI answers can be wrong. This is information, not financial advice.': "Les réponses de l'IA peuvent être erronées. Il s'agit d'informations, pas de conseils financiers.",
   'Ask AI': "Demander à l'IA",
+  "Street and house number": "Rue et numéro",
+  "District, apartment or building (optional)": "Quartier, appartement ou immeuble (facultatif)",
+  "Postcode (if you have one)": "Code postal (si vous en avez un)",
+  "e.g. 30 Avenue du Commerce": "ex. 30 avenue du Commerce",
+  "e.g. Gombe, Apartment 4B": "ex. Gombe, appartement 4B",
+  "e.g. Kinshasa": "ex. Kinshasa",
+  "Enter your street and house number.": "Indiquez votre rue et votre numéro.",
+  "Enter your town or city.": "Indiquez votre ville.",
 };

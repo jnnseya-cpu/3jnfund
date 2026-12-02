@@ -445,4 +445,12 @@ export const ar_account: Record<string, string> = {
   "Send": "إرسال",
   "AI answers can be wrong. This is information, not financial advice.": "قد تكون إجابات الذكاء الاصطناعي خاطئة. هذه معلومات وليست نصيحة مالية.",
   "Ask AI": "اسأل الذكاء الاصطناعي",
+  "Street and house number": "الشارع ورقم المنزل",
+  "District, apartment or building (optional)": "الحي أو الشقة أو المبنى (اختياري)",
+  "Postcode (if you have one)": "الرمز البريدي (إن وُجد)",
+  "e.g. 30 Avenue du Commerce": "مثال: 30 Avenue du Commerce",
+  "e.g. Gombe, Apartment 4B": "مثال: Gombe، شقة 4B",
+  "e.g. Kinshasa": "مثال: Kinshasa",
+  "Enter your street and house number.": "أدخل الشارع ورقم المنزل.",
+  "Enter your town or city.": "أدخل البلدة أو المدينة.",
 };

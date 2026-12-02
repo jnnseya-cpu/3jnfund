@@ -445,4 +445,12 @@ export const sw_account: Record<string, string> = {
   "Send": "Tuma",
   "AI answers can be wrong. This is information, not financial advice.": "Majibu ya AI yanaweza kuwa na makosa. Hii ni taarifa, si ushauri wa kifedha.",
   "Ask AI": "Uliza AI",
+  "Street and house number": "Mtaa na namba ya nyumba",
+  "District, apartment or building (optional)": "Eneo, fleti au jengo (si lazima)",
+  "Postcode (if you have one)": "Msimbo wa posta (kama unao)",
+  "e.g. 30 Avenue du Commerce": "mf. 30 Avenue du Commerce",
+  "e.g. Gombe, Apartment 4B": "mf. Gombe, Fleti 4B",
+  "e.g. Kinshasa": "mf. Kinshasa",
+  "Enter your street and house number.": "Weka mtaa wako na namba ya nyumba.",
+  "Enter your town or city.": "Weka mji wako.",
 };

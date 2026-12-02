@@ -42,6 +42,23 @@ describe('files', () => {
 });
 
 describe('identity verification (KYC)', () => {
+  it('takes the address in parts and stores one full address; a town is required, a postcode is not', async () => {
+    const admin = await staff('ADMIN');
+    await admin.c.req('PUT', '/api/v1/admin/ai', { agents: { 'kyc-compliance': { autonomy: 'off' } } });
+    const { c, user } = await signup();
+    const front = await upload(c, 'kyc');
+    const selfie = await upload(c, 'kyc');
+    const base = { firstName: 'Amani', lastName: 'Mbuyi', dateOfBirth: '1987-04-09', country: 'Congo, Democratic Republic of the', documentType: 'passport', documentFrontFileId: front.data.id, selfieFileId: selfie.data.id };
+    const noCity = await c.post('/api/v1/kyc/submit', { ...base, addressLine1: '30 Avenue du Commerce', city: '' });
+    expect(noCity.status).toBe(400);
+    expect(JSON.stringify(noCity.data)).toMatch(/town or city/);
+    const ok = await c.post('/api/v1/kyc/submit', { ...base, addressLine1: ' 30 Avenue du Commerce ', addressLine2: 'Gombe', city: 'Kinshasa' });
+    expect(ok.status).toBe(201);
+    const [row] = await sql('select address from kyc_applications where user_id = $1', [user.id]);
+    expect(row.address).toBe('30 Avenue du Commerce, Gombe, Kinshasa');
+    await admin.c.req('PUT', '/api/v1/admin/ai', { agents: { 'kyc-compliance': { autonomy: 'auto' } } });
+  });
+
   it('submits with own documents and is reviewed by compliance', async () => {
     // This test covers the human review path, so the KYC agent is switched off.
     const settingsAdmin = await staff('ADMIN');

@@ -99,8 +99,9 @@ import * as r96 from './v1/user/campaigns/route';
 import * as r97 from './v1/user/investments/route';
 import * as r98 from './v1/user/notifications/route';
 import * as r99 from './v1/user/profile/route';
-import * as r100 from './v1/wallet/route';
-import * as r101 from './v1/wallet/topup/route';
+import * as r100 from './v1/version/route';
+import * as r101 from './v1/wallet/route';
+import * as r102 from './v1/wallet/topup/route';
 
 export const ROUTES: { pattern: string; mod: Record<string, unknown> }[] = [
   { pattern: '/api/ai-gateway', mod: r0 },
@@ -203,6 +204,7 @@ export const ROUTES: { pattern: string; mod: Record<string, unknown> }[] = [
   { pattern: '/api/v1/user/investments', mod: r97 },
   { pattern: '/api/v1/user/notifications', mod: r98 },
   { pattern: '/api/v1/user/profile', mod: r99 },
-  { pattern: '/api/v1/wallet', mod: r100 },
-  { pattern: '/api/v1/wallet/topup', mod: r101 },
+  { pattern: '/api/v1/version', mod: r100 },
+  { pattern: '/api/v1/wallet', mod: r101 },
+  { pattern: '/api/v1/wallet/topup', mod: r102 },
 ];
