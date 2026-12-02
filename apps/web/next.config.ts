@@ -59,6 +59,19 @@ const nextConfig: NextConfig = {
       ...legacy,
     ];
   },
+  // The service worker must always be fetched fresh, so app updates reach installed copies quickly.
+  async headers() {
+    return [
+      {
+        source: '/sw.js',
+        headers: [
+          { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' },
+          { key: 'Content-Type', value: 'application/javascript; charset=utf-8' },
+          { key: 'Service-Worker-Allowed', value: '/' },
+        ],
+      },
+    ];
+  },
   // /api/* is forwarded to the backend service by src/app/api/[...path]/route.ts,
   // which reads BACKEND_URL at runtime (rewrites would fix it at build time).
   images: {

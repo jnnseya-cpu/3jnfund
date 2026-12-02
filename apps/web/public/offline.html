@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080b17">
+<title>3JN Fund: offline</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #080b17; color: #f1efe8; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 28rem; padding: 2rem 1.25rem; text-align: center; }
+  img { width: 72px; height: 72px; }
+  h1 { font-size: 1.5rem; margin: 1rem 0 .5rem; }
+  p { color: #a9adb8; margin: .5rem 0; }
+  button { margin-top: 1.5rem; padding: .75rem 1.5rem; border: 0; border-radius: 999px; background: #d9c99f; color: #080b17; font-weight: 700; font-size: 1rem; cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+  <img src="/icons/icon-192.png" alt="3JN Fund">
+  <h1 id="t">You are offline</h1>
+  <p id="d">3JN Fund needs a connection to show live raises, balances and payments. Check your internet and try again.</p>
+  <button id="b" onclick="location.reload()">Try again</button>
+</main>
+<script>
+  // Same message in the device's language, like the rest of the platform.
+  var L = {
+    fr: ['Vous êtes hors ligne', 'Une connexion est nécessaire pour afficher les levées, les soldes et les paiements en direct. Vérifiez votre connexion et réessayez.', 'Réessayer'],
+    es: ['Está sin conexión', '3JN Fund necesita conexión para mostrar rondas, saldos y pagos en directo. Compruebe su conexión e inténtelo de nuevo.', 'Reintentar'],
+    pt: ['Está offline', 'O 3JN Fund precisa de ligação para mostrar angariações, saldos e pagamentos em tempo real. Verifique a sua ligação e tente novamente.', 'Tentar novamente'],
+    sw: ['Huna mtandao', '3JN Fund inahitaji mtandao kuonyesha uchangishaji, salio na malipo ya moja kwa moja. Angalia mtandao wako ujaribu tena.', 'Jaribu tena'],
+    ar: ['أنت غير متصل', 'يحتاج 3JN Fund إلى اتصال لعرض الحملات والأرصدة والمدفوعات مباشرة. تحقق من اتصالك وحاول مرة أخرى.', 'حاول مرة أخرى']
+  };
+  var lang = (navigator.language || 'en').slice(0, 2), m = L[lang];
+  if (m) {
+    document.documentElement.lang = lang;
+    if (lang === 'ar') document.documentElement.dir = 'rtl';
+    document.getElementById('t').textContent = m[0];
+    document.getElementById('d').textContent = m[1];
+    document.getElementById('b').textContent = m[2];
+  }
+  window.addEventListener('online', function () { location.reload(); });
+</script>
+</body>
+</html>

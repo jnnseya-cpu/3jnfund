@@ -1,5 +1,5 @@
 
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import '@fontsource/cormorant-garamond/400.css';
 import '@fontsource/cormorant-garamond/500.css';
@@ -12,6 +12,7 @@ import Script from 'next/script';
 import { siteUrl } from '@3jn/shared/site';
 import { getLang } from '@/lib/i18n-server';
 import { dirOf } from '@3jn/shared/i18n';
+import { PwaRegister } from '@/components/pwa-register';
 
 const META = {
   en: { title: '3JN Fund: Back it early. Own it for real.', description: 'Own real shares or a cut of the revenue in vetted businesses across Africa and beyond. Small tickets welcome. Founders: turn your believers into backers.' },
@@ -27,8 +28,20 @@ export async function generateMetadata(): Promise<Metadata> {
     // Makes share links and preview images absolute: https://3jncrowdfunding.com/...
     metadataBase: new URL(siteUrl()),
     ...META[await getLang()],
+    applicationName: '3JN Fund',
+    // Installed on an iPhone or iPad's home screen, it opens full screen like an app.
+    appleWebApp: { capable: true, title: '3JN Fund', statusBarStyle: 'black-translucent' },
+    formatDetection: { telephone: false },
   };
 }
+
+export const viewport: Viewport = {
+  themeColor: '#080b17',
+  colorScheme: 'dark',
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+};
 
 const PIXEL_ID = process.env.NEXT_PUBLIC_FACEBOOK_PIXEL_ID;
 const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID;
@@ -92,6 +105,7 @@ export default async function RootLayout({
           </noscript>
         )}
         <Providers lang={lang}>{children}</Providers>
+        <PwaRegister />
       </body>
     </html>
   );
