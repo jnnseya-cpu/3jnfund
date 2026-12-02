@@ -19,7 +19,6 @@ import { useRouter } from 'next/navigation';
 import { useAuth, useUser } from '@/lib/auth';
 import { getInitials } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
-import { getPlaceholderImage } from '@/lib/assets/placeholder-images';
 
 
 export function UserNav() {
@@ -66,14 +65,14 @@ export function UserNav() {
   const displayName = user.name || user.email || 'User';
   const isAdmin = role === 'ADMIN' || role === 'SUPER_ADMIN';
   
-  const avatarImage = getPlaceholderImage(appUser.avatarHint || 'user-avatar-4');
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="relative h-8 w-8 rounded-full">
           <Avatar className="h-8 w-8">
-            <AvatarImage src={avatarImage.imageUrl} alt={displayName} data-ai-hint={avatarImage.imageHint} />
+            {/* The person's own photo; their initials until they add one. */}
+            {appUser.avatarUrl && <AvatarImage src={appUser.avatarUrl} alt={displayName} className="object-cover" />}
             <AvatarFallback>{getInitials(displayName)}</AvatarFallback>
           </Avatar>
         </Button>

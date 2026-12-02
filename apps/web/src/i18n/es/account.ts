@@ -453,4 +453,8 @@ export const es_account: Record<string, string> = {
   "e.g. Kinshasa": "p. ej., Kinshasa",
   "Enter your street and house number.": "Indique su calle y número.",
   "Enter your town or city.": "Indique su ciudad o localidad.",
+  "Photo saved": "Foto guardada",
+  "Cover saved": "Portada guardada",
+  "Saved to your account automatically.": "Guardada automáticamente en su cuenta.",
+  "Change cover": "Cambiar la portada",
 };

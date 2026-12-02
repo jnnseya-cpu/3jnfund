@@ -453,4 +453,8 @@ export const ar_account: Record<string, string> = {
   "e.g. Kinshasa": "مثال: Kinshasa",
   "Enter your street and house number.": "أدخل الشارع ورقم المنزل.",
   "Enter your town or city.": "أدخل البلدة أو المدينة.",
+  "Photo saved": "تم حفظ الصورة",
+  "Cover saved": "تم حفظ صورة الغلاف",
+  "Saved to your account automatically.": "حُفظت في حسابك تلقائيًا.",
+  "Change cover": "تغيير صورة الغلاف",
 };

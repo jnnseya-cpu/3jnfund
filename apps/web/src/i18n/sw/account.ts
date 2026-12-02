@@ -453,4 +453,8 @@ export const sw_account: Record<string, string> = {
   "e.g. Kinshasa": "mf. Kinshasa",
   "Enter your street and house number.": "Weka mtaa wako na namba ya nyumba.",
   "Enter your town or city.": "Weka mji wako.",
+  "Photo saved": "Picha imehifadhiwa",
+  "Cover saved": "Picha ya jalada imehifadhiwa",
+  "Saved to your account automatically.": "Imehifadhiwa kwenye akaunti yako kiotomatiki.",
+  "Change cover": "Badilisha picha ya jalada",
 };

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Client, uniqueEmail, signup, sql } from './helpers';
+import { Client, uniqueEmail, signup, sql, PNG, BASE } from './helpers';
 
 describe('accounts and sessions', () => {
   it('rejects weak passwords and invalid emails', async () => {
@@ -127,5 +127,37 @@ describe('rate limiting', () => {
       last = (await new Client().post('/api/v1/auth/login', { email, password: 'Wrong-pass-1' })).status;
     }
     expect(last).toBe(429);
+  });
+});
+
+describe('profile picture and cover', () => {
+  it('are saved on the account and come back on every page load', async () => {
+    const { c } = await signup('INVESTOR');
+    const up = async (purpose: 'avatar' | 'cover') => {
+      const form = new FormData();
+      form.append('purpose', purpose);
+      form.append('file', new Blob([PNG], { type: 'image/png' }), `${purpose}.png`);
+      const r = await c.req('POST', '/api/v1/files', form);
+      expect(r.status).toBe(201);
+      return r.data.url as string;
+    };
+    const avatarUrl = await up('avatar');
+    const coverImageUrl = await up('cover');
+    expect((await c.req('PATCH', '/api/v1/user/profile', { avatarUrl })).status).toBe(200);
+    expect((await c.req('PATCH', '/api/v1/user/profile', { coverImageUrl })).status).toBe(200);
+
+    const me = (await c.get('/api/v1/auth/me')).data.user;
+    expect(me.avatarUrl).toBe(avatarUrl);
+    expect(me.coverImageUrl).toBe(coverImageUrl);
+
+    // Saving other profile fields keeps the pictures.
+    await c.req('PATCH', '/api/v1/user/profile', { name: 'Picture Keeper', bio: 'Saving my bio must not remove my photos.' });
+    const again = (await c.get('/api/v1/auth/me')).data.user;
+    expect([again.avatarUrl, again.coverImageUrl]).toEqual([avatarUrl, coverImageUrl]);
+
+    // The pictures are public files: anyone (and the browser without a session) can load them.
+    const anon = await fetch(`${BASE}${avatarUrl}`);
+    expect(anon.status).toBe(200);
+    expect(anon.headers.get('content-type')).toContain('image/png');
   });
 });

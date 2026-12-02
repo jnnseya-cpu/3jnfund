@@ -507,4 +507,8 @@ export const fr_account: Record<string, string> = {
   "e.g. Kinshasa": "ex. Kinshasa",
   "Enter your street and house number.": "Indiquez votre rue et votre numéro.",
   "Enter your town or city.": "Indiquez votre ville.",
+  "Photo saved": "Photo enregistrée",
+  "Cover saved": "Couverture enregistrée",
+  "Saved to your account automatically.": "Enregistrée automatiquement sur votre compte.",
+  "Change cover": "Changer la couverture",
 };

@@ -47,10 +47,8 @@ import { Alert, AlertTitle, AlertDescription } from '@/components/ui/alert';
 import { StripeOnboard } from '@/components/stripe-onboard';
 import type { User as AppUser, KycApplication } from '@3jn/shared/types';
 import { updateUserProfile, submitKycApplication, getMyKycApplication } from '@/lib/api-frontend-services';
-import { getPlaceholderImage } from '@/lib/assets/placeholder-images';
 import { useSearchParams } from 'next/navigation';
 import { uploadFile } from '@/lib/storage-service';
-import Image from 'next/image';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
@@ -160,6 +158,7 @@ function AccountSettingsPageContent() {
   const { toast } = useToast();
   const searchParams = useSearchParams();
   const [isUploading, setIsUploading] = useState(false);
+  const [previews, setPreviews] = useState<{ avatar?: string; cover?: string }>({});
   
   const appUser = user as AppUser;
   const role = appUser?.role || 'INVESTOR';
@@ -204,8 +203,13 @@ function AccountSettingsPageContent() {
 
   const handleFileChange = async (event: React.ChangeEvent<HTMLInputElement>, type: 'avatar' | 'cover') => {
     const file = event.target.files?.[0];
+    // Lets the same file be chosen again later.
+    event.target.value = '';
     if (!file || !appUser) return;
 
+    // Show the picture straight away; it is saved to the account as soon as the upload finishes.
+    const preview = URL.createObjectURL(file);
+    setPreviews((p) => ({ ...p, [type]: preview }));
     setIsUploading(true);
     try {
         const result = await uploadFile(file, type);
@@ -213,11 +217,13 @@ function AccountSettingsPageContent() {
         if (result.success) {
             await updateUserProfile(type === 'avatar' ? { avatarUrl: result.url } : { coverImageUrl: result.url });
             await refreshUser();
-            toast({ title: type === 'avatar' ? t('Photo updated') : t('Cover updated') });
+            toast({ title: type === 'avatar' ? t('Photo saved') : t('Cover saved'), description: t('Saved to your account automatically.') });
         } else {
+            setPreviews((p) => ({ ...p, [type]: undefined }));
             toast({ variant: 'destructive', title: t('Upload failed'), description: result.error ? t(result.error) : undefined });
         }
     } catch (e) {
+        setPreviews((p) => ({ ...p, [type]: undefined }));
         toast({ variant: 'destructive', title: t('Upload failed'), description: t('Please try again.') });
     } finally {
         setIsUploading(false);
@@ -227,16 +233,22 @@ function AccountSettingsPageContent() {
   if (!appUser) return <div className="flex h-64 items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>;
 
   const displayName = appUser.name || appUser.email || '';
-  const avatarImage = getPlaceholderImage(appUser.avatarHint || 'user-avatar-4');
-  const coverImage = getPlaceholderImage('fallback');
+  const avatarSrc = previews.avatar || appUser.avatarUrl;
+  const coverSrc = previews.cover || appUser.coverImageUrl;
 
   return (
     <div className="max-w-5xl mx-auto space-y-10">
        <header className="flex flex-col items-stretch bg-card border-2 border-primary/5 shadow-2xl relative overflow-hidden">
           <div className="relative h-48 bg-slate-900 group">
-              <Image src={(appUser as any).coverUrl || coverImage.imageUrl} alt={t('Cover')} fill className="object-cover opacity-50 transition-opacity group-hover:opacity-60" />
+              {coverSrc ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={coverSrc} alt={t('Cover')} className="absolute inset-0 h-full w-full object-cover" />
+              ) : (
+                  <div aria-hidden className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(217,201,159,0.35),transparent_55%),linear-gradient(135deg,#0b1a2e,#0a3d2a)]" />
+              )}
+              {isUploading && <div className="absolute inset-0 flex items-center justify-center bg-black/40"><Loader2 className="h-6 w-6 animate-spin text-white" /></div>}
               <Button size="sm" variant="outline" className="absolute top-4 right-4 bg-white/10 text-white border-white/20 font-bold text-xs h-8" onClick={() => coverInputRef.current?.click()} disabled={isUploading}>
-                  <Upload className="mr-2 h-3 w-3" /> {t('Edit Interface Cover')}
+                  <Upload className="mr-2 h-3 w-3" /> {t('Change cover')}
               </Button>
               <input ref={coverInputRef} type="file" className="hidden" accept="image/*" onChange={(e) => handleFileChange(e, 'cover')} />
           </div>
@@ -244,7 +256,7 @@ function AccountSettingsPageContent() {
           <div className="px-10 pb-10 -mt-12 relative z-10 flex flex-col md:flex-row items-end gap-8">
               <div className="relative group">
                   <Avatar className="h-32 w-32 border-4 border-white shadow-2xl">
-                    <AvatarImage src={(appUser as any).avatarUrl || avatarImage.imageUrl} alt={displayName} className="object-cover" />
+                    {avatarSrc && <AvatarImage src={avatarSrc} alt={displayName} className="object-cover" />}
                     <AvatarFallback className="bg-secondary text-3xl font-bold">{getInitials(displayName)}</AvatarFallback>
                   </Avatar>
                   <label className="absolute inset-0 bg-black/50 flex items-center justify-center text-white opacity-0 group-hover:opacity-100 cursor-pointer transition-opacity" onClick={() => avatarInputRef.current?.click()}>
