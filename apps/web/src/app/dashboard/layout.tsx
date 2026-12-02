@@ -29,15 +29,16 @@ const NAV: NavItem[] = [
   { href: '/dashboard/transactions', icon: Receipt, label: 'Transactions', roles: ['INVESTOR'] },
   { href: '/dashboard/income', icon: HandCoins, label: 'Royalty income', roles: ['INVESTOR'] },
   // Founders
-  { href: '/dashboard/create-project', icon: PlusCircle, label: 'Start a raise', roles: ['PROJECT_OWNER'] },
   { href: '/dashboard/portfolio', icon: Briefcase, label: 'My raises', roles: ['PROJECT_OWNER'] },
   { href: '/dashboard/royalties', icon: HandCoins, label: 'Revenue reporting', roles: ['PROJECT_OWNER'] },
-  { href: '/dashboard/copilot', icon: Rocket, label: 'Launch Copilot', roles: ['PROJECT_OWNER'], group: 'AI tools' },
-  { href: '/dashboard/niche-finder', icon: Lightbulb, label: 'Niche finder', roles: ['PROJECT_OWNER'], group: 'AI tools' },
-  { href: '/dashboard/readiness', icon: Gauge, label: 'Readiness check', roles: ['PROJECT_OWNER'], group: 'AI tools' },
-  { href: '/dashboard/suggest-terms', icon: Target, label: 'Suggest terms', roles: ['PROJECT_OWNER'], group: 'AI tools' },
-  { href: '/dashboard/financial-projections', icon: Calculator, label: 'Financial projections', roles: ['PROJECT_OWNER'], group: 'AI tools' },
-  { href: '/dashboard/create-campaign', icon: FilePen, label: 'Pitch writer', roles: ['PROJECT_OWNER'], group: 'AI tools' },
+  { href: '/dashboard/copilot', icon: Rocket, label: 'Launch Copilot', roles: ['PROJECT_OWNER'], group: 'Build your raise' },
+  { href: '/dashboard/niche-finder', icon: Lightbulb, label: 'Niche finder', roles: ['PROJECT_OWNER'], group: 'Build your raise' },
+  { href: '/dashboard/readiness', icon: Gauge, label: 'Readiness check', roles: ['PROJECT_OWNER'], group: 'Build your raise' },
+  { href: '/dashboard/suggest-terms', icon: Target, label: 'Suggest terms', roles: ['PROJECT_OWNER'], group: 'Build your raise' },
+  { href: '/dashboard/financial-projections', icon: Calculator, label: 'Financial projections', roles: ['PROJECT_OWNER'], group: 'Build your raise' },
+  { href: '/dashboard/create-campaign', icon: FilePen, label: 'Pitch writer', roles: ['PROJECT_OWNER'], group: 'Build your raise' },
+  // Last step: those who already have their business can start here directly; the others arrive here from the AI tools.
+  { href: '/dashboard/create-project', icon: PlusCircle, label: 'Start a raise', roles: ['PROJECT_OWNER'], group: 'Build your raise' },
   // Staff
   { href: '/dashboard/admin/ai', icon: Bot, label: 'AI Control Centre', roles: ['ADMIN', 'SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'ACCOUNTING_OPERATOR'], group: 'Operations' },
   { href: '/dashboard/admin/approvals', icon: ClipboardCheck, label: 'Reviews', roles: ['ADMIN', 'SUPER_ADMIN', 'COMPLIANCE_OFFICER'], group: 'Operations' },
