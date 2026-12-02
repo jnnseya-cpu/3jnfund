@@ -59,11 +59,11 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 export function emailHtml(opts: { heading: string; body: string; button?: { label: string; href: string }; footer?: string }) {
   const paras = opts.body.split(/\n{2,}/).map((p) => `<p style="margin:0 0 16px;line-height:1.55">${esc(p).replace(/\n/g, '<br>')}</p>`).join('');
   const button = opts.button
-    ? `<p style="margin:24px 0"><a href="${esc(opts.button.href)}" style="background:#7cc4ff;color:#0a0f1e;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:999px;display:inline-block">${esc(opts.button.label)}</a></p>`
+    ? `<p style="margin:24px 0"><a href="${esc(opts.button.href)}" style="background:#14603a;color:#ffffff;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:999px;display:inline-block">${esc(opts.button.label)}</a></p>`
     : '';
   return `<!doctype html><html><body style="margin:0;background:#f4f6fb;font-family:Inter,Segoe UI,Arial,sans-serif;color:#0e1530">
 <div style="max-width:560px;margin:0 auto;padding:32px 20px">
-<p style="font-size:22px;font-weight:800;margin:0 0 24px">3JN <span style="font-size:12px;letter-spacing:4px;color:#5b6b8c">FUND</span></p>
+<p style="margin:0 0 24px"><img src="${esc(siteUrl())}/brand/3jn-fund-logo.png" width="180" alt="3JN Fund" style="display:block;height:auto;border:0"></p>
 <div style="background:#fff;border-radius:16px;padding:28px">
 <h1 style="font-size:20px;margin:0 0 16px">${esc(opts.heading)}</h1>${paras}${button}
 </div>

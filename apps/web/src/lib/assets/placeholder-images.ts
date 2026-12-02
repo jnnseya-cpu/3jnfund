@@ -16,7 +16,7 @@ export function getPlaceholderImage(id: string): ImagePlaceholder {
         return {
             id: 'fallback',
             description: 'Fallback image',
-            imageUrl: 'https://picsum.photos/seed/fallback/600/400',
+            imageUrl: '/images/placeholder.png',
             imageHint: 'abstract'
         };
     }

@@ -1,162 +1,113 @@
-
 'use client';
 
-import { useForm, useWatch } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
-import { z } from 'zod';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
-import { Switch } from '@/components/ui/switch';
+import { useCallback, useEffect, useState } from 'react';
+import { CheckCircle2, CircleDashed, Loader2, PauseCircle, PlayCircle, RefreshCw, Settings } from 'lucide-react';
+import { apiRequest } from '@/lib/api-client';
 import { useToast } from '@/hooks/use-toast';
-import { Separator } from '@/components/ui/separator';
-import type { SuggestPlatformFeesOutput } from '@3jn/shared/ai-contracts';
-import { useState, useEffect } from 'react';
-import { Bot, Loader2, Sparkles, Save } from 'lucide-react';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { useAutosave } from '@/hooks/use-autosave';
-import { Badge } from '@/components/ui/badge';
-import { cn } from '@/lib/utils';
-import { runAiFeature } from '@/lib/api-frontend-services';
 
-const settingsFormSchema = z.object({
-  commissionRate: z.coerce.number().min(0).max(100),
-  maintenanceMode: z.boolean(),
-  newProjectNotifications: z.boolean(),
-  payoutNotifications: z.boolean(),
-  maxAiRiskScoreForAutoRelease: z.coerce.number().min(0).max(100),
-  max_single_unverified_amount: z.coerce.number().min(0),
-  aiMarkupMultiplier: z.coerce.number().min(1),
-  promoExpiryDays: z.coerce.number().min(1),
-});
+type Integration = { area: string; name: string; on: boolean; detail: string; settings: string };
+type Controls = { investmentsPaused: boolean; pauseMessage: string };
+type Data = { controls: Controls; integrations: Integration[]; rules: [string, string][] };
 
-type SettingsFormValues = z.infer<typeof settingsFormSchema>;
-
+/**
+ * Platform settings: what is really connected (read live from the server),
+ * the fixed rules every deal follows, and the one switch staff can change here.
+ * Keys and passwords are never typed in this page: they live in the hosting settings (Vercel).
+ */
 export default function PlatformSettingsPage() {
   const { toast } = useToast();
-  const [isLoadingSuggestion, setIsLoadingSuggestion] = useState(false);
-  const [suggestion, setSuggestion] = useState<SuggestPlatformFeesOutput | null>(null);
+  const [data, setData] = useState<Data | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState('');
+  const [saving, setSaving] = useState(false);
 
-  const form = useForm<SettingsFormValues>({
-    resolver: zodResolver(settingsFormSchema),
-    defaultValues: {
-      commissionRate: 5,
-      maintenanceMode: false,
-      newProjectNotifications: true,
-      payoutNotifications: true,
-      maxAiRiskScoreForAutoRelease: 40,
-      max_single_unverified_amount: 5000,
-      aiMarkupMultiplier: 3,
-      promoExpiryDays: 14,
-    },
-  });
+  const load = useCallback(() => {
+    setError(null);
+    apiRequest<Data>('/admin/platform')
+      .then((d) => { setData(d); setMessage(d.controls.pauseMessage); })
+      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load the settings.'));
+  }, []);
+  useEffect(() => load(), [load]);
 
-  const formData = useWatch({ control: form.control });
-  const { debouncedSave, status: autosaveStatus } = useAutosave({
-    collection: 'billing_settings',
-    docId: 'global',
-    debounceMs: 2000
-  });
-
-  useEffect(() => {
-    debouncedSave(formData);
-  }, [formData, debouncedSave]);
-
-  const getFeeSuggestion = async () => {
-    setIsLoadingSuggestion(true);
-    setSuggestion(null);
+  const setPaused = async (investmentsPaused: boolean) => {
+    setSaving(true);
     try {
-        const result = await runAiFeature<SuggestPlatformFeesOutput>('PLATFORM_FEES', {
-            currentOwnerFee: form.getValues('commissionRate'),
-            currentInvestorFee: 2,
-            marketAnalysis: {
-                competitorOwnerFees: [4.5, 5.5, 6],
-                competitorInvestorFees: [1.5, 2.5, 3],
-                platformGrowthRate: 12,
-                averageCampaignSuccessRate: 75,
-            }
-        });
-        setSuggestion(result);
-    } catch (error) {
-        console.error("Failed to get fee suggestion", error);
-        toast({ title: "Prediction Agent Offline", variant: "destructive" });
+      const r = await apiRequest<{ controls: Controls }>('/admin/platform', { method: 'PUT', body: { investmentsPaused, pauseMessage: message } });
+      setData((d) => (d ? { ...d, controls: r.controls } : d));
+      toast({ title: investmentsPaused ? 'New investments paused' : 'New investments open again' });
+    } catch (e) {
+      toast({ title: 'Not saved', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
     } finally {
-        setIsLoadingSuggestion(false);
+      setSaving(false);
     }
   };
 
-  const handleApplyFees = (ownerFee: number) => {
-    form.setValue('commissionRate', ownerFee);
-    toast({ title: "Operational Parameters Updated", description: "Fee recommendations applied." });
-  };
+  if (error) return <p className="panel p-6 text-[#ff8a8a]">{error}</p>;
+  if (!data) return <div className="flex h-48 items-center justify-center"><Loader2 className="animate-spin" /></div>;
+
+  const areas = [...new Set(data.integrations.map((i) => i.area))];
+  const paused = data.controls.investmentsPaused;
 
   return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
+    <div className="space-y-8">
+      <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <CardTitle>Infrastructure Config</CardTitle>
-          <CardDescription>Global OS parameters. Changes are synced to memory instantly.</CardDescription>
+          <p className="eyebrow"><Settings size={13} /> Platform settings</p>
+          <h1 className="font-display mt-2 text-4xl">How the platform is set up</h1>
+          <p className="mt-2 max-w-2xl text-[hsl(var(--lux-muted))]">Connections are read live from the server. Keys and passwords are added in the hosting settings (Vercel → Project → Settings → Environment Variables), then redeploy. They are never shown here.</p>
         </div>
-        <Badge variant="outline" className="flex items-center gap-1">
-            <Save className={cn("h-3 w-3", autosaveStatus === 'saving' && "animate-pulse")} />
-            {autosaveStatus === 'saving' ? 'Syncing...' : 'Synced'}
-        </Badge>
-      </CardHeader>
-      <CardContent>
-        <Form {...form}>
-          <form className="space-y-8">
-            <Card className="bg-primary/5 border-dashed border-primary/20">
-                <CardHeader>
-                    <CardTitle className="text-base flex items-center gap-2"><Sparkles className="text-primary h-4 w-4" /> Strategy Agent: Fee Advisor</CardTitle>
-                </CardHeader>
-                <CardContent>
-                    <Button type="button" onClick={getFeeSuggestion} disabled={isLoadingSuggestion}>
-                        {isLoadingSuggestion ? <Loader2 className="mr-2 animate-spin" /> : <Bot className="mr-2" />}
-                        Run Predictive Market Analysis
-                    </Button>
-                    {suggestion && (
-                        <Alert className="mt-4 border-primary/20">
-                            <AlertTitle>Agent Insight</AlertTitle>
-                            <AlertDescription>
-                                <p className="mb-4 text-xs italic">"{suggestion.reasoning}"</p>
-                                <div className="flex gap-8">
-                                     <div><p className="text-xs font-bold opacity-60">Rec. Owner Fee</p><p className="text-xl font-bold">{suggestion.suggestedOwnerFee}%</p></div>
-                                     <div><p className="text-xs font-bold opacity-60">Rec. Investor Fee</p><p className="text-xl font-bold">{suggestion.suggestedInvestorFee}%</p></div>
-                                </div>
-                                <Button size="sm" type="button" className="mt-4" onClick={() => handleApplyFees(suggestion.suggestedOwnerFee)}>Apply Recommendations</Button>
-                            </AlertDescription>
-                        </Alert>
-                    )}
-                </CardContent>
-            </Card>
+        <button type="button" onClick={load} className="btn-ghost !h-10"><RefreshCw size={15} /> Refresh</button>
+      </header>
 
-            <div className="grid md:grid-cols-2 gap-8">
-                <div className="space-y-4">
-                    <h3 className="text-xs font-bold text-muted-foreground">Commercial Parameters</h3>
-                    <FormField control={form.control} name="aiMarkupMultiplier" render={({ field }) => (<FormItem><FormLabel>AI Monetisation Multiplier</FormLabel><FormControl><Input type="number" {...field} /></FormControl><FormDescription>Multiplier applied to actual AI provider cost (Default 3x).</FormDescription></FormItem>)} />
-                    <FormField control={form.control} name="commissionRate" render={({ field }) => (<FormItem><FormLabel>Asset Success Fee (%)</FormLabel><FormControl><Input type="number" {...field} /></FormControl></FormItem>)} />
+      <section className="panel space-y-4 p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-semibold">New investments</h2>
+            <p className="text-sm text-[hsl(var(--lux-muted))]">Pause during maintenance or an incident. Existing investments, payouts and refunds carry on.</p>
+          </div>
+          <span className={`inline-flex items-center gap-1.5 font-semibold ${paused ? 'text-[#f2b84b]' : 'text-[#5ee6a0]'}`}>
+            {paused ? <PauseCircle size={16} /> : <PlayCircle size={16} />} {paused ? 'Paused' : 'Open'}
+          </span>
+        </div>
+        <label className="block text-sm">
+          <span className="text-[hsl(var(--lux-muted))]">Message investors see while paused (optional)</span>
+          <input value={message} onChange={(e) => setMessage(e.target.value)} maxLength={300} placeholder="New investments are paused for a short while. Please try again later." className="mt-1 w-full rounded-xl border hairline bg-transparent px-3 py-2" />
+        </label>
+        <button type="button" disabled={saving} onClick={() => setPaused(!paused)} className={paused ? 'btn-primary' : 'btn-ghost'}>
+          {saving ? <Loader2 size={15} className="animate-spin" /> : paused ? <PlayCircle size={15} /> : <PauseCircle size={15} />}
+          {paused ? 'Open new investments' : 'Pause new investments'}
+        </button>
+      </section>
+
+      {areas.map((area) => (
+        <section key={area} className="space-y-3">
+          <h2 className="text-lg font-semibold">{area}</h2>
+          <div className="panel divide-y divide-[hsl(var(--lux-line))]">
+            {data.integrations.filter((i) => i.area === area).map((i) => (
+              <div key={i.name} className="flex flex-wrap items-start justify-between gap-3 p-4">
+                <div className="min-w-0">
+                  <p className="font-semibold">{i.name}</p>
+                  <p className="text-sm text-[hsl(var(--lux-muted))]">{i.detail}</p>
+                  <p className="mt-1 break-all font-mono text-[11px] text-[hsl(var(--lux-faint))]">{i.settings}</p>
                 </div>
-                <div className="space-y-4">
-                    <h3 className="text-xs font-bold text-muted-foreground">Compliance Guardrails</h3>
-                    <FormField control={form.control} name="maxAiRiskScoreForAutoRelease" render={({ field }) => (<FormItem><FormLabel>Max Risk Score (Auto-Release)</FormLabel><FormControl><Input type="number" {...field} /></FormControl></FormItem>)} />
-                    <FormField control={form.control} name="max_single_unverified_amount" render={({ field }) => (<FormItem><FormLabel>Max Unverified Threshold</FormLabel><FormControl><Input type="number" {...field} /></FormControl></FormItem>)} />
-                </div>
-            </div>
-            
-            <Separator />
+                <span className={`inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold ${i.on ? 'text-[#5ee6a0]' : 'text-[hsl(var(--lux-muted))]'}`}>
+                  {i.on ? <CheckCircle2 size={15} /> : <CircleDashed size={15} />} {i.on ? 'On' : 'Not set up'}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      ))}
 
-            <FormField control={form.control} name="maintenanceMode" render={({ field }) => (
-                <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4 bg-secondary/10">
-                    <div className="space-y-0.5"><FormLabel>Infrastructure Maintenance</FormLabel><FormDescription>Disables all public capital entry.</FormDescription></div>
-                    <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl>
-                </FormItem>
-            )} />
-
-            <Button type="button" disabled variant="secondary" className="w-full text-xs font-bold">Settings are managed by the AI</Button>
-          </form>
-        </Form>
-      </CardContent>
-    </Card>
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold">Fixed rules</h2>
+        <p className="text-sm text-[hsl(var(--lux-muted))]">These are part of the Terms and are enforced by the server on every deal. Changing them is a code and Terms change, not a switch.</p>
+        <div className="panel divide-y divide-[hsl(var(--lux-line))]">
+          {data.rules.map(([k, v]) => (
+            <div key={k} className="flex flex-wrap justify-between gap-2 p-4 text-sm"><span className="text-[hsl(var(--lux-muted))]">{k}</span><span className="font-semibold">{v}</span></div>
+          ))}
+        </div>
+      </section>
+    </div>
   );
 }

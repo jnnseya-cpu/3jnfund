@@ -1,86 +1,97 @@
-// src/app/dashboard/admin/audit/page.tsx
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { Badge } from '@/components/ui/badge';
-import { Loader2, ShieldCheck, User, Clock, Fingerprint } from 'lucide-react';
-import { adminGetAuditLogs } from '@/lib/api-frontend-services';
-import { format } from 'date-fns';
+import { useEffect, useMemo, useState } from 'react';
+import { Loader2, Search, ShieldCheck } from 'lucide-react';
+import { apiRequest } from '@/lib/api-client';
 
+type Log = {
+  id: string;
+  action: string;
+  entityType: string;
+  entityId: string | null;
+  details: Record<string, unknown> | null;
+  ip: string | null;
+  actor: { id: string; name: string | null; email: string | null; role: string | null } | null;
+  timestamp: string;
+};
+
+const time = (iso: string) => new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+const label = (action: string) => action.replace(/[._]/g, ' ');
+const SENSITIVE = /(fail|reject|suspend|refund|revok|dispute|override|delete|grant|manual)/i;
+
+/** Record of important actions: who did what, to which record, and when. */
 export default function AuditLogsPage() {
-  const [logs, setLogs] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [logs, setLogs] = useState<Log[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [q, setQ] = useState('');
+  const [open, setOpen] = useState<string | null>(null);
 
   useEffect(() => {
-    async function load() {
-        try {
-            const data = await adminGetAuditLogs();
-            setLogs(data.logs || []);
-        } catch (e) {
-            console.error(e);
-        } finally {
-            setLoading(false);
-        }
-    }
-    load();
+    apiRequest<{ logs: Log[] }>('/admin/audit/logs')
+      .then((r) => setLogs(r.logs ?? []))
+      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load the audit log.'));
   }, []);
 
-  return (
-    <div className="space-y-10">
-      <CardHeader className="p-0">
-        <div className="flex items-center gap-3 mb-2">
-            <ShieldCheck className="text-primary h-5 w-5" />
-            <span className="text-xs font-bold text-primary"></span>
-        </div>
-        <CardTitle className="text-4xl font-bold">Audit log</CardTitle>
-        <CardDescription className="text-xs font-bold opacity-60">Immutable digital ledger of all high-alpha platform mutations.</CardDescription>
-      </CardHeader>
+  const shown = useMemo(() => {
+    const term = q.trim().toLowerCase();
+    if (!logs || !term) return logs ?? [];
+    return logs.filter((l) => [l.action, l.entityType, l.entityId, l.actor?.name, l.actor?.email, l.ip].some((v) => v?.toLowerCase().includes(term)));
+  }, [logs, q]);
 
-      <Card className="border-primary/10 shadow-2xl">
-        <CardContent className="p-0">
-            <Table>
-                <TableHeader className="bg-muted/50"><TableRow>
-                    <TableHead className="text-xs font-bold pl-8">Timestamp</TableHead>
-                    <TableHead className="text-xs font-bold">Actor</TableHead>
-                    <TableHead className="text-xs font-bold">Action</TableHead>
-                    <TableHead className="text-xs font-bold text-center pr-8">Risk</TableHead>
-                </TableRow></TableHeader>
-                <TableBody>
-                    {loading ? (
-                        <TableRow><TableCell colSpan={4} className="text-center h-48"><Loader2 className="animate-spin mx-auto text-primary" /></TableCell></TableRow>
-                    ) : logs.length > 0 ? logs.map((log) => (
-                        <TableRow key={log.id} className="hover:bg-primary/5 transition-colors">
-                            <TableCell className="pl-8 py-4">
-                                <div className="flex items-center gap-2 text-muted-foreground">
-                                    <Clock size={12} />
-                                    <span className="text-xs font-bold">{log.timestamp ? format(new Date(log.timestamp), 'MMM dd, HH:mm:ss') : 'LIVE'}</span>
-                                </div>
-                            </TableCell>
-                            <TableCell>
-                                <div className="flex items-center gap-2">
-                                    <User size={12} className="text-primary" />
-                                    <span className="text-xs font-bold">{log.actorUid.slice(0, 12)}</span>
-                                </div>
-                            </TableCell>
-                            <TableCell>
-                                <div className="space-y-1">
-                                    <p className="text-xs font-bold">{log.action.replace(/_/g, ' ')}</p>
-                                    <p className="text-xs font-bold text-muted-foreground opacity-60">{log.entityType}: {log.entityId.slice(0,12)}</p>
-                                </div>
-                            </TableCell>
-                            <TableCell className="text-center pr-8">
-                                <Badge variant={log.riskLevel === 'HIGH' ? 'destructive' : 'outline'} className="text-xs font-bold h-5">
-                                    {log.riskLevel || 'LOW'}
-                                </Badge>
-                            </TableCell>
-                        </TableRow>
-                    )) : (<TableRow><TableCell colSpan={4} className="h-48 text-center text-xs font-bold opacity-30">ledger empty.</TableCell></TableRow>)}
-                </TableBody>
-            </Table>
-        </CardContent>
-      </Card>
+  return (
+    <div className="space-y-6">
+      <header>
+        <p className="eyebrow"><ShieldCheck size={13} /> Audit log</p>
+        <h1 className="font-display mt-2 text-4xl">Who did what, and when.</h1>
+        <p className="mt-2 max-w-2xl text-[hsl(var(--lux-muted))]">The latest 500 important actions: sign-ins, verification and listing decisions, payments, refunds, credit grants and settings changes.</p>
+      </header>
+
+      <label className="relative block max-w-md">
+        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[hsl(var(--lux-muted))]" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search action, person, email, record or IP" className="field w-full !pl-9" aria-label="Search the audit log" />
+      </label>
+
+      {error ? (
+        <p className="panel p-6 text-[#ff8a8a]">{error}</p>
+      ) : !logs ? (
+        <div className="flex h-48 items-center justify-center"><Loader2 className="animate-spin" /></div>
+      ) : shown.length === 0 ? (
+        <p className="panel p-6 text-[hsl(var(--lux-muted))]">{logs.length ? 'Nothing matches your search.' : 'No actions recorded yet.'}</p>
+      ) : (
+        <div className="panel overflow-x-auto">
+          <table className="stack-sm w-full text-sm">
+            <thead className="text-left text-xs uppercase tracking-wider text-[hsl(var(--lux-faint))]">
+              <tr><th className="px-4 py-3">When</th><th className="px-4 py-3">Who</th><th className="px-4 py-3">Action</th><th className="px-4 py-3">Record</th></tr>
+            </thead>
+            <tbody>
+              {shown.map((l) => (
+                <tr key={l.id} className="cursor-pointer border-t hairline align-top hover:bg-white/[0.03]" onClick={() => setOpen(open === l.id ? null : l.id)}>
+                  <td className="tnum whitespace-nowrap px-4 py-3 text-[hsl(var(--lux-muted))]" data-label="When">{time(l.timestamp)}</td>
+                  <td className="px-4 py-3" data-label="Who">
+                    {l.actor ? (
+                      <>
+                        <span className="font-semibold">{l.actor.name ?? 'Unknown'}</span>
+                        <span className="block text-xs text-[hsl(var(--lux-muted))]">{l.actor.email}{l.actor.role ? ` · ${l.actor.role.toLowerCase().replace(/_/g, ' ')}` : ''}</span>
+                      </>
+                    ) : (
+                      <span className="text-[hsl(var(--lux-muted))]">System or AI agent</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3" data-label="Action">
+                    <span className={SENSITIVE.test(l.action) ? 'font-semibold text-[#f2b84b]' : 'font-semibold'}>{label(l.action)}</span>
+                    {open === l.id && l.details && Object.keys(l.details).length > 0 && (
+                      <pre className="mt-2 max-w-xl overflow-x-auto whitespace-pre-wrap rounded-lg bg-black/30 p-3 text-xs text-[hsl(var(--lux-muted))]">{JSON.stringify(l.details, null, 2)}</pre>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 text-[hsl(var(--lux-muted))]" data-label="Record">
+                    {l.entityType}{l.entityId ? ` · ${l.entityId.slice(0, 12)}` : ''}{l.ip ? <span className="block text-xs">IP {l.ip}</span> : null}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }

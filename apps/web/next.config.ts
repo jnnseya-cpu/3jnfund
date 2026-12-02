@@ -40,8 +40,23 @@ const nextConfig: NextConfig = {
         permanent: false,
       }))
     );
+    // Old Firebase-era addresses now live under /dashboard.
+    const legacy = [
+      ['/admin/kyc', '/dashboard/admin/approvals'],
+      ['/investor/portfolio', '/dashboard/portfolio'],
+      ['/project-owner/projects/create', '/dashboard/create-project'],
+      ['/super-admin/:path*', '/dashboard/admin/settings'],
+      ['/super-admin', '/dashboard/admin/settings'],
+      ['/admin/:path*', '/dashboard'],
+      ['/admin', '/dashboard'],
+      ['/investor/:path*', '/dashboard'],
+      ['/investor', '/dashboard'],
+      ['/project-owner/:path*', '/dashboard'],
+      ['/project-owner', '/dashboard'],
+    ].map(([source, destination]) => ({ source, destination, permanent: true }));
     return [
-      ...signIn,
+      ...signIn.filter((r) => r.source.startsWith('/dashboard') || r.source.startsWith('/kyc')),
+      ...legacy,
     ];
   },
   // /api/* is forwarded to the backend service by src/app/api/[...path]/route.ts,

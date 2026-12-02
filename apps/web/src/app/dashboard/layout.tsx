@@ -127,6 +127,10 @@ function Shell({ children }: { children: React.ReactNode }) {
   const items = NAV.filter((i) => i.roles === 'all' || i.roles.includes(role) || (role === 'SUPER_ADMIN' && i.roles.includes('ADMIN')));
   const groups = items.reduce<Record<string, NavItem[]>>((acc, i) => ((acc[i.group ?? ''] ??= []).push(i), acc), {});
   const current = [...items].sort((a, b) => b.href.length - a.href.length).find((i) => pathname === i.href || pathname.startsWith(`${i.href}/`));
+  // Pages are shown only to the roles that may use them (the API enforces the same rules).
+  const allows = (roles: UserRole[] | 'all') => roles === 'all' || roles.includes(role) || (role === 'SUPER_ADMIN' && roles.includes('ADMIN'));
+  const owner = [...NAV].sort((a, b) => b.href.length - a.href.length).find((i) => i.href !== '/dashboard' && (pathname === i.href || pathname.startsWith(`${i.href}/`)));
+  const denied = user ? (owner ? !allows(owner.roles) : pathname.startsWith('/dashboard/admin') && !STAFF.includes(role)) : false;
   const initials = (user?.name ?? '?').split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase();
 
   const nav = (
@@ -201,7 +205,7 @@ function Shell({ children }: { children: React.ReactNode }) {
             </span>
           </Link>
         </header>
-        <main className="w-full min-w-0 max-w-[1500px] flex-1 px-4 py-8 sm:px-6 lg:px-10"><Suspense><ProviderReturn /></Suspense>{children}</main>
+        <main className="w-full min-w-0 max-w-[1500px] flex-1 px-4 py-8 sm:px-6 lg:px-10"><Suspense><ProviderReturn /></Suspense>{denied ? <NoAccess /> : children}</main>
       </div>
       <Concierge />
     </div>
@@ -213,5 +217,17 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     <AuthWrapper>
       <Shell>{children}</Shell>
     </AuthWrapper>
+  );
+}
+
+/** Shown instead of a page this account cannot use. */
+function NoAccess() {
+  return (
+    <div className="panel mx-auto max-w-lg p-8 text-center">
+      <ShieldCheck size={40} className="mx-auto text-[hsl(var(--lux-muted))]" />
+      <h1 className="font-display mt-4 text-2xl">This page is not available to your account.</h1>
+      <p className="mt-2 text-sm text-[hsl(var(--lux-muted))]">It belongs to another type of account (for example founders or the 3JN Fund team).</p>
+      <Link href="/dashboard" className="btn-gold mt-6">Back to your dashboard</Link>
+    </div>
   );
 }

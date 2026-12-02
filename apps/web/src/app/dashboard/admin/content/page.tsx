@@ -107,7 +107,7 @@ export default function ContentManagementPage() {
             slug: slugify(result.title, { lower: true, strict: true }),
             ...result,
             keywords: result.primary_keyword ? [result.primary_keyword, ...result.secondary_keywords] : result.secondary_keywords,
-            hero_image_url: 'https://picsum.photos/seed/new-post/600/400',
+            hero_image_url: '/images/placeholder.png',
             hero_image_hint: 'blog abstract',
             status: 'draft',
             language: data.language,

@@ -1,3 +1,4 @@
+import { assertInvestmentsOpen } from '@3jn/backend/platform';
 import { z } from 'zod';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { EQUITY_RULES, equityStakeFor, maxInvestmentFor } from '@3jn/shared/deal-terms';
@@ -19,6 +20,7 @@ const body = z.object({
 export const POST = route(async (req) => {
   const user = await requireUser();
   rateLimit(`invest:${user.id}`, 20, 60 * 60_000);
+  await assertInvestmentsOpen();
   const input = await readJson(req, body);
 
   if (isStaff(user)) throw new ApiError(403, 'Staff accounts cannot invest.', 'FORBIDDEN');
