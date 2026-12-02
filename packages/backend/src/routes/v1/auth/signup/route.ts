@@ -5,8 +5,9 @@ import { route, json, readJson, rateLimitIp, clientIp, ApiError } from '@3jn/bac
 import { createSession, hashPassword, toPublicUser } from '@3jn/backend/auth';
 import { adjustAcu, WELCOME_BONUS_ACU } from '@3jn/backend/wallet';
 import { audit } from '@3jn/backend/audit';
-import { emit } from '@3jn/backend/comms';
+import { emit, L } from '@3jn/backend/comms';
 import { emailSchema, passwordSchema, countrySchema } from '@3jn/backend/validation';
+import { requestLang } from '@3jn/backend/request-lang';
 
 const body = z.object({
   email: emailSchema,
@@ -39,6 +40,8 @@ export const POST = route(async (req) => {
         role: input.role,
         country: input.country ?? null,
         phone: input.phone || null,
+        // Emails and notices follow the language the person signed up in.
+        preferredLanguage: requestLang(req),
       })
       .returning();
     if (WELCOME_BONUS_ACU > 0) {
@@ -53,7 +56,7 @@ export const POST = route(async (req) => {
 
   await createSession(user.id);
   await audit({ actorId: user.id, action: 'user.signup', entityType: 'user', entityId: user.id, details: { role: user.role }, ip: clientIp(req) });
-  await emit('account.welcome', user.id, 'Welcome to 3JN Fund', 'Complete identity verification to start investing or raising.', '/kyc');
+  await emit('account.welcome', user.id, L('Welcome to 3JN Fund', 'Bienvenue sur 3JN Fund'), L('Complete identity verification to start investing or raising.', 'Vérifiez votre identité pour commencer à investir ou à lever des fonds.'), '/kyc');
 
   const [fresh] = await db.select().from(schema.users).where(eq(schema.users.id, user.id));
   return json({ user: toPublicUser(fresh) }, 201);

@@ -21,7 +21,7 @@ export const POST = route(async (req) => {
   rateLimit(`pwreset-email:${email}`, 3, 60 * 60_000);
 
   const db = getDb();
-  const [user] = await db.select({ id: schema.users.id, name: schema.users.name, status: schema.users.accountStatus, role: schema.users.role }).from(schema.users).where(eq(schema.users.email, email)).limit(1);
+  const [user] = await db.select({ id: schema.users.id, name: schema.users.name, status: schema.users.accountStatus, role: schema.users.role, lang: schema.users.preferredLanguage }).from(schema.users).where(eq(schema.users.email, email)).limit(1);
   if (user && user.status === 'ACTIVE' && emailEnabled()) {
     // Only the newest link works.
     await db.update(schema.passwordResets).set({ usedAt: new Date() }).where(and(eq(schema.passwordResets.userId, user.id), isNull(schema.passwordResets.usedAt)));
@@ -32,12 +32,27 @@ export const POST = route(async (req) => {
       expiresAt: new Date(Date.now() + VALID_MINUTES * 60_000),
     });
     const href = `${siteUrl()}/reset-password?token=${token}`;
-    const text = `Hello ${user.name.split(' ')[0]},\n\nSomeone asked to reset the password of your 3JN Fund account. If it was you, choose a new password with the link below. It works once, for ${VALID_MINUTES} minutes.\n\nIf you did not ask for this, ignore this email: your password stays the same.`;
+    const first = user.name.split(' ')[0];
+    const m = user.lang === 'fr'
+      ? {
+          text: `Bonjour ${first},\n\nQuelqu’un a demandé à réinitialiser le mot de passe de votre compte 3JN Fund. Si c’était vous, choisissez un nouveau mot de passe avec le lien ci-dessous. Il fonctionne une seule fois, pendant ${VALID_MINUTES} minutes.\n\nSi vous n’avez rien demandé, ignorez cet e-mail : votre mot de passe reste le même.`,
+          subject: 'Réinitialisez votre mot de passe 3JN Fund',
+          heading: 'Réinitialiser votre mot de passe',
+          button: 'Choisir un nouveau mot de passe',
+          footer: 'Vous recevez cet e-mail parce que vous avez un compte sur 3JN Fund.',
+        }
+      : {
+          text: `Hello ${first},\n\nSomeone asked to reset the password of your 3JN Fund account. If it was you, choose a new password with the link below. It works once, for ${VALID_MINUTES} minutes.\n\nIf you did not ask for this, ignore this email: your password stays the same.`,
+          subject: 'Reset your 3JN Fund password',
+          heading: 'Reset your password',
+          button: 'Choose a new password',
+          footer: undefined,
+        };
     await sendEmail({
       to: email,
-      subject: 'Reset your 3JN Fund password',
-      text: `${text}\n\n${href}`,
-      html: emailHtml({ heading: 'Reset your password', body: text, button: { label: 'Choose a new password', href } }),
+      subject: m.subject,
+      text: `${m.text}\n\n${href}`,
+      html: emailHtml({ heading: m.heading, body: m.text, button: { label: m.button, href }, footer: m.footer, lang: user.lang }),
       replyTo: replyToFor(user.role),
     });
     await audit({ actorId: user.id, action: 'auth.password_reset_requested', entityType: 'user', entityId: user.id });

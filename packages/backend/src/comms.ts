@@ -1,6 +1,7 @@
 import 'server-only';
 import { eq, inArray } from 'drizzle-orm';
 import { siteUrl } from '@3jn/shared/site';
+import { isLang, type Lang } from '@3jn/shared/i18n';
 import { channelsFor, eventDef, type Channel, type NotificationPrefs } from '@3jn/shared/comms';
 import { getDb, schema } from './db';
 import { background } from './context';
@@ -30,6 +31,20 @@ export function channelStatus(): Record<Channel, { wired: boolean; provider: str
   };
 }
 
+/**
+ * Message text: plain English, or both languages with L(en, fr). Each person
+ * receives it in the language on their account (in-app, email, SMS, WhatsApp).
+ */
+export type Text = string | { en: string; fr: string };
+export const L = (en: string, fr: string): Text => ({ en, fr });
+export const pick = (text: Text, lang: Lang) => (typeof text === 'string' ? text : text[lang] ?? text.en);
+const langOf = (v: unknown): Lang => (isLang(v) ? v : 'en');
+
+const EMAIL_WORDS = {
+  en: { hello: (n: string) => `Hello ${n},`, open: 'Open 3JN Fund', footer: 'You receive this email because you have an account on 3JN Fund.' },
+  fr: { hello: (n: string) => `Bonjour ${n},`, open: 'Ouvrir 3JN Fund', footer: 'Vous recevez cet e-mail parce que vous avez un compte sur 3JN Fund.' },
+} as const;
+
 const maskEmail = (e: string) => e.replace(/^(.)[^@]*(@.*)$/, '$1***$2');
 const maskPhone = (p: string) => (p.length > 4 ? `${p.slice(0, 3)} ••• ${p.slice(-4)}` : '•••');
 /** E.164 for SMS/WhatsApp: keeps + and digits. */
@@ -38,7 +53,7 @@ const e164 = (p: string) => {
   return d.startsWith('+') ? d : d.startsWith('00') ? `+${d.slice(2)}` : null;
 };
 
-type Recipient = { id: string; email: string; name: string; role: string; phone: string | null; notificationPrefs: unknown };
+type Recipient = { id: string; email: string; name: string; role: string; phone: string | null; notificationPrefs: unknown; preferredLanguage: string };
 type Delivery = { status: 'sent' | 'delivered' | 'sandbox' | 'opted_out' | 'skipped' | 'failed'; provider?: string; recipient?: string; error?: string };
 
 async function log(key: string, channel: Channel, userId: string, subject: string, d: Delivery, isTest: boolean) {
@@ -84,12 +99,13 @@ async function deliver(channel: Channel, u: Recipient, title: string, body: stri
   switch (channel) {
     case 'email': {
       if (!emailEnabled()) return { status: 'sandbox', provider: 'none', recipient: maskEmail(u.email) };
-      const greeting = `Hello ${u.name.split(' ')[0]},\n\n${body}`;
+      const w = EMAIL_WORDS[langOf(u.preferredLanguage)];
+      const greeting = `${w.hello(u.name.split(' ')[0])}\n\n${body}`;
       const ok = await sendEmail({
         to: u.email,
         subject: `${title} | 3JN Fund`,
-        text: `${greeting}\n\nOpen 3JN Fund: ${href}`,
-        html: emailHtml({ heading: title, body: greeting, button: { label: 'Open 3JN Fund', href } }),
+        text: `${greeting}\n\n${w.open}: ${href}`,
+        html: emailHtml({ heading: title, body: greeting, button: { label: w.open, href }, footer: w.footer, lang: langOf(u.preferredLanguage) }),
         replyTo: replyToFor(u.role),
       });
       return { status: ok ? 'sent' : 'failed', provider: emailProvider() ?? 'none', recipient: maskEmail(u.email), ...(ok ? {} : { error: 'The mail server did not accept the message (see logs).' }) };
@@ -115,13 +131,17 @@ async function deliver(channel: Channel, u: Recipient, title: string, body: stri
  * The in-app notice is written before this returns; other channels are
  * delivered in the background so the request is not slowed down.
  */
-export async function emit(key: string, userId: string, title: string, description = '', link?: string, opts: { test?: boolean } = {}) {
+export async function emit(key: string, userId: string, titleText: Text, descriptionText: Text = '', link?: string, opts: { test?: boolean } = {}) {
   const ev = eventDef(key);
   if (!ev) {
     console.error(`[comms] unknown event "${key}"`);
     return;
   }
   const db = getDb();
+  const [who] = await db.select({ lang: schema.users.preferredLanguage }).from(schema.users).where(eq(schema.users.id, userId));
+  const lang = langOf(who?.lang);
+  const title = pick(titleText, lang);
+  const description = pick(descriptionText, lang);
   try {
     await db.insert(schema.notifications).values({ userId, title, description, link: link ?? null });
     await log(key, 'inapp', userId, title, { status: 'delivered', provider: 'database' }, Boolean(opts.test));
@@ -132,7 +152,7 @@ export async function emit(key: string, userId: string, title: string, descripti
   if (!outbound.length) return;
   const run = async () => {
     const [u] = await db
-      .select({ id: schema.users.id, email: schema.users.email, name: schema.users.name, role: schema.users.role, phone: schema.users.phone, notificationPrefs: schema.users.notificationPrefs })
+      .select({ id: schema.users.id, email: schema.users.email, name: schema.users.name, role: schema.users.role, phone: schema.users.phone, notificationPrefs: schema.users.notificationPrefs, preferredLanguage: schema.users.preferredLanguage })
       .from(schema.users)
       .where(eq(schema.users.id, userId));
     if (!u) return;
@@ -149,7 +169,7 @@ export async function emit(key: string, userId: string, title: string, descripti
 }
 
 /** The same event to every staff member with one of these roles. */
-export async function emitToStaff(key: string, title: string, description: string, link: string, roles: string[] = ['ADMIN', 'SUPER_ADMIN', 'COMPLIANCE_OFFICER']) {
+export async function emitToStaff(key: string, title: Text, description: Text, link: string, roles: string[] = ['ADMIN', 'SUPER_ADMIN', 'COMPLIANCE_OFFICER']) {
   const staff = await getDb()
     .select({ id: schema.users.id })
     .from(schema.users)

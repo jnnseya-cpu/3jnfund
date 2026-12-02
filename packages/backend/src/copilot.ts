@@ -9,7 +9,7 @@ import { FEATURES } from './ai-gateway';
 import { adjustAcu } from './wallet';
 import { ApiError } from './http';
 import { audit } from './audit';
-import { emit } from './comms';
+import { emit, L } from './comms';
 import { createProject, updateDraft } from './project-create';
 import { publicTargetFor } from './projects';
 import { EQUITY_RULES, ROYALTY_RULES, maxInvestmentFor, termsProblem } from '@3jn/shared/deal-terms';
@@ -345,7 +345,7 @@ async function runStage(s: Session, stage: Exclude<StageKey, 'assemble' | 'risk'
   const [u] = await db.select({ paid: schema.users.acuPaidBalance, promo: schema.users.acuPromoBalance }).from(schema.users).where(eq(schema.users.id, payer.id));
   if ((u?.paid ?? 0) + (u?.promo ?? 0) < price) {
     await save(s.id, { status: 'NEEDS_CREDITS', creditsNeeded: price });
-    await emit('wallet.topup_needed', payer.id, 'Top up to continue your raise', `The next step (${STAGES.find((x) => x.key === stage)!.label}) needs ${price} AI credits.`, `/dashboard/copilot?session=${s.id}`);
+    await emit('wallet.topup_needed', payer.id, L('Top up to continue your raise', 'Rechargez pour poursuivre votre levée'), L(`The next step (${STAGES.find((x) => x.key === stage)!.label}) needs ${price} AI credits.`, `L’étape suivante nécessite ${price} crédits IA.`), `/dashboard/copilot?session=${s.id}`);
     return null;
   }
 
@@ -399,7 +399,7 @@ export async function runChain(sessionId: string) {
       const done = await runStage(s, 'niches', payer);
       if (done) {
         await save(s.id, { status: 'CHOOSE_NICHE' });
-        await emit('copilot.ideas_ready', owner.id, 'Your business ideas are ready', 'Pick one and the Launch Copilot will build the rest of your raise.', `/dashboard/copilot?session=${s.id}`);
+        await emit('copilot.ideas_ready', owner.id, L('Your business ideas are ready', 'Vos idées d’entreprise sont prêtes'), L('Pick one and the Launch Copilot will build the rest of your raise.', 'Choisissez-en une et le Copilote de lancement construira le reste de votre levée.'), `/dashboard/copilot?session=${s.id}`);
       }
       return;
     }
@@ -427,7 +427,7 @@ export async function runChain(sessionId: string) {
         return;
       }
       await save(s.id, { risk: { ...assessment, assessedAt: new Date().toISOString() }, stage: 'done', status: 'READY', steps: [...s.steps, { stage: 'risk', status: 'DONE', credits: 0, provider: run.provider, at: new Date().toISOString() }] });
-      await emit('copilot.raise_ready', owner.id, 'Your raise is ready to review', 'The Launch Copilot has prepared your full raise and its risk assessment. Add a picture, review it and submit when you are happy.', `/dashboard/copilot?session=${s.id}`);
+      await emit('copilot.raise_ready', owner.id, L('Your raise is ready to review', 'Votre levée est prête à être relue'), L('The Launch Copilot has prepared your full raise and its risk assessment. Add a picture, review it and submit when you are happy.', 'Le Copilote de lancement a préparé votre levée complète et son évaluation des risques. Ajoutez une image, relisez-la et soumettez-la quand vous êtes prêt.'), `/dashboard/copilot?session=${s.id}`);
       await audit({ actorId: owner.id, action: 'copilot.ready', entityType: 'project', entityId: s.projectId, details: { sessionId: s.id, credits: s.creditsSpent, riskLevel: assessment.level } });
       return;
     }

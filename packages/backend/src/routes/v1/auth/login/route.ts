@@ -5,7 +5,8 @@ import { getDb, schema } from '@3jn/backend/db';
 import { route, json, readJson, rateLimit, rateLimitIp, clientIp, ApiError } from '@3jn/backend/http';
 import { createSession, getDummyHash, toPublicUser, verifyPassword } from '@3jn/backend/auth';
 import { audit } from '@3jn/backend/audit';
-import { emit } from '@3jn/backend/comms';
+import { emit, L } from '@3jn/backend/comms';
+import { savedLang } from '@3jn/backend/request-lang';
 import { emailSchema } from '@3jn/backend/validation';
 
 const body = z.object({ email: emailSchema, password: z.string().min(1, 'Enter your password.').max(200) });
@@ -37,10 +38,12 @@ export const POST = route(async (req) => {
     .limit(1);
 
   await createSession(user.id);
-  const [updated] = await db.update(schema.users).set({ lastLoginAt: new Date() }).where(eq(schema.users.id, user.id)).returning();
+  // A language picked on this device becomes the account's language for emails and notices.
+  const lang = savedLang(req);
+  const [updated] = await db.update(schema.users).set({ lastLoginAt: new Date(), ...(lang ? { preferredLanguage: lang } : {}) }).where(eq(schema.users.id, user.id)).returning();
   await audit({ actorId: user.id, action: 'auth.login', entityType: 'user', entityId: user.id, ip, details: { device } });
   if (!known && user.lastLoginAt) {
-    await emit('security.new_sign_in', user.id, 'New sign-in to your account', `Your account was signed in from a new device or browser (${describeDevice(ua)}). If this was not you, reset your password now.`, '/forgot-password');
+    await emit('security.new_sign_in', user.id, L('New sign-in to your account', 'Nouvelle connexion à votre compte'), L(`Your account was signed in from a new device or browser (${describeDevice(ua)}). If this was not you, reset your password now.`, `Une connexion à votre compte a eu lieu depuis un nouvel appareil ou navigateur (${describeDevice(ua)}). Si ce n’était pas vous, réinitialisez votre mot de passe maintenant.`), '/forgot-password');
   }
   return json({ user: toPublicUser(updated) });
 });

@@ -4,7 +4,7 @@ import { and, eq, inArray, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import { getDb, schema } from './db';
 import { ApiError } from './http';
 import { audit } from './audit';
-import { emit, emitToStaff } from './comms';
+import { emit, emitToStaff, L } from './comms';
 import { AGREEMENT_KINDS, REQUEST_DUE_DAYS, SIGN_DUE_DAYS, STANDARD_FOUNDER_DOCS, docKind, type AgreementKind, type DocKind } from '@3jn/shared/documents';
 import { TEMPLATE_VERSION, renderAgreement, type TemplateFacts } from './agreement-templates';
 import { payoutSplit } from './lifecycle-math';
@@ -28,7 +28,7 @@ export async function requestStandardFounderDocs(projectId: string) {
     .onConflictDoNothing()
     .returning({ id: schema.documentRequests.id });
   if (created.length) {
-    await emit('documents.requested', project.ownerId, 'Company documents needed', `To list and pay out ${project.title}, please upload ${created.length} company documents in Documents.`, '/dashboard/documents');
+    await emit('documents.requested', project.ownerId, L('Company documents needed', 'Documents de l’entreprise requis'), L(`To list and pay out ${project.title}, please upload ${created.length} company documents in Documents.`, `Pour publier ${project.title} et vous verser les fonds, veuillez envoyer ${created.length} documents de l’entreprise dans Documents.`), '/dashboard/documents');
   }
   return created.length;
 }
@@ -65,7 +65,7 @@ export async function createRequest(by: string, input: { userId: string; project
     })
     .returning();
   await audit({ actorId: by, action: 'documents.requested', entityType: 'document_request', entityId: row.id, details: { userId: input.userId, kind: input.kind } });
-  await emit('documents.requested', input.userId, `Document needed: ${title}`, values.message || 'Please upload it in Documents.', '/dashboard/documents');
+  await emit('documents.requested', input.userId, L(`Document needed: ${title}`, `Document requis : ${title}`), values.message || L('Please upload it in Documents.', 'Veuillez l’envoyer dans Documents.'), '/dashboard/documents');
   return row;
 }
 
@@ -87,7 +87,7 @@ export async function submitRequest(userId: string, requestId: string, fileIds: 
     .where(eq(schema.documentRequests.id, requestId))
     .returning();
   await audit({ actorId: userId, action: 'documents.submitted', entityType: 'document_request', entityId: requestId, details: { files: ids.length } });
-  await emitToStaff('documents.submitted', `Document to check: ${r.title}`, 'A user uploaded a requested document.', '/dashboard/admin/documents');
+  await emitToStaff('documents.submitted', L(`Document to check: ${r.title}`, `Document à vérifier : ${r.title}`), L('A user uploaded a requested document.', 'Un utilisateur a envoyé un document demandé.'), '/dashboard/admin/documents');
   return row;
 }
 
@@ -105,8 +105,8 @@ export async function reviewRequest(by: string, requestId: string, decision: 'AC
     .where(eq(schema.documentRequests.id, requestId))
     .returning();
   await audit({ actorId: by, action: `documents.${status.toLowerCase()}`, entityType: 'document_request', entityId: requestId, details: { note } });
-  if (status === 'ACCEPTED') await emit('documents.accepted', r.userId, `Document accepted: ${r.title}`, 'Thank you. Nothing more is needed for this document.', '/dashboard/documents');
-  else await emit('documents.rejected', r.userId, `Please upload again: ${r.title}`, note!.trim(), '/dashboard/documents');
+  if (status === 'ACCEPTED') await emit('documents.accepted', r.userId, L(`Document accepted: ${r.title}`, `Document accepté : ${r.title}`), L('Thank you. Nothing more is needed for this document.', 'Merci. Rien de plus n’est nécessaire pour ce document.'), '/dashboard/documents');
+  else await emit('documents.rejected', r.userId, L(`Please upload again: ${r.title}`, `Veuillez renvoyer : ${r.title}`), note!.trim(), '/dashboard/documents');
   return row;
 }
 
@@ -125,6 +125,13 @@ export async function cancelRequest(by: string, requestId: string) {
 /* -------------------------------------------------------------------------- */
 /* Agreements                                                                  */
 /* -------------------------------------------------------------------------- */
+
+const AGREEMENT_KINDS_FR: Record<AgreementKind, string> = {
+  ISSUER_EQUITY: 'accord d’émetteur (émission d’actions)',
+  ISSUER_REVENUE_SHARE: 'accord d’émetteur (partage de revenus)',
+  INVESTOR_SUBSCRIPTION: 'accord de souscription',
+  INVESTOR_REVENUE_SHARE: 'accord de partage de revenus',
+};
 
 const issuerKind = (type: string): AgreementKind => (type === 'Royalty' ? 'ISSUER_REVENUE_SHARE' : 'ISSUER_EQUITY');
 const investorKind = (type: string): AgreementKind => (type === 'Royalty' ? 'INVESTOR_REVENUE_SHARE' : 'INVESTOR_SUBSCRIPTION');
@@ -181,10 +188,10 @@ export async function createRaiseAgreements(projectId: string) {
     await emit(
       'agreement.ready_to_sign',
       it.partyId,
-      `Please sign: ${AGREEMENT_KINDS[it.kind]}`,
+      L(`Please sign: ${AGREEMENT_KINDS[it.kind]}`, `À signer : ${AGREEMENT_KINDS_FR[it.kind]}`),
       it.investmentId
-        ? `${p.title} reached its goal. Sign your agreement within ${SIGN_DUE_DAYS} days so your rights are recorded.`
-        : `${p.title} reached its goal. Sign the issuer agreement so we can send your funds.`,
+        ? L(`${p.title} reached its goal. Sign your agreement within ${SIGN_DUE_DAYS} days so your rights are recorded.`, `${p.title} a atteint son objectif. Signez votre accord sous ${SIGN_DUE_DAYS} jours pour que vos droits soient enregistrés.`)
+        : L(`${p.title} reached its goal. Sign the issuer agreement so we can send your funds.`, `${p.title} a atteint son objectif. Signez l’accord d’émetteur pour que nous puissions vous verser les fonds.`),
       `/dashboard/documents/agreements/${a.id}`
     );
   }
@@ -261,14 +268,14 @@ export async function runDocumentChores(now = new Date()) {
     .set({ remindedAt: now })
     .where(and(inArray(schema.documentRequests.status, ['REQUESTED', 'REJECTED']), lt(schema.documentRequests.dueAt, now), or(isNull(schema.documentRequests.remindedAt), lt(schema.documentRequests.remindedAt, weekAgo))))
     .returning({ userId: schema.documentRequests.userId, title: schema.documentRequests.title });
-  for (const r of overdue) await emit('documents.overdue', r.userId, `Reminder: ${r.title}`, 'This document is overdue. Please upload it in Documents.', '/dashboard/documents');
+  for (const r of overdue) await emit('documents.overdue', r.userId, L(`Reminder: ${r.title}`, `Rappel : ${r.title}`), L('This document is overdue. Please upload it in Documents.', 'Ce document est en retard. Veuillez l’envoyer dans Documents.'), '/dashboard/documents');
 
   const unsigned = await db
     .update(schema.agreements)
     .set({ remindedAt: now })
     .where(and(eq(schema.agreements.status, 'PENDING_SIGNATURE'), lt(schema.agreements.createdAt, new Date(now.getTime() - 3 * DAY)), or(isNull(schema.agreements.remindedAt), lt(schema.agreements.remindedAt, new Date(now.getTime() - 3 * DAY)))))
     .returning({ id: schema.agreements.id, partyId: schema.agreements.partyId, title: schema.agreements.title });
-  for (const a of unsigned) await emit('agreement.reminder', a.partyId, `Reminder: please sign ${a.title}`, 'Your signature is still needed.', `/dashboard/documents/agreements/${a.id}`);
+  for (const a of unsigned) await emit('agreement.reminder', a.partyId, L(`Reminder: please sign ${a.title}`, `Rappel : veuillez signer ${a.title}`), L('Your signature is still needed.', 'Votre signature est toujours nécessaire.'), `/dashboard/documents/agreements/${a.id}`);
 
   return { agreementsCreated, requestReminders: overdue.length, signatureReminders: unsigned.length };
 }

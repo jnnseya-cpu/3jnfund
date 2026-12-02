@@ -175,6 +175,7 @@ export function toPublicUser(u: UserRow) {
     country: u.country ?? undefined,
     /** Amounts are always USD; this is the currency the user sees equivalents and pays by card in. */
     preferredCurrency: u.preferredCurrency ?? currencyForCountry(u.country),
+    preferredLanguage: u.preferredLanguage,
     phone: u.phone ?? undefined,
     bio: u.bio ?? undefined,
     avatarUrl: u.avatarUrl ?? undefined,

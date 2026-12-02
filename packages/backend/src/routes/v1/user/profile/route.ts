@@ -21,6 +21,7 @@ const body = z
     coverImageUrl: z.string().trim().max(2000),
     risk_tolerance: z.enum(['low', 'medium', 'high']),
     preferredCurrency: z.string().trim().toUpperCase().refine(isCurrency, 'Choose a supported currency.'),
+    preferredLanguage: z.enum(['en', 'fr']),
   })
   .partial();
 
@@ -37,6 +38,7 @@ const PATCH_OR_PUT = route(async (req) => {
     ...(input.coverImageUrl !== undefined && { coverImageUrl: input.coverImageUrl || null }),
     ...(input.risk_tolerance !== undefined && { riskTolerance: input.risk_tolerance }),
     ...(input.preferredCurrency !== undefined && { preferredCurrency: input.preferredCurrency }),
+    ...(input.preferredLanguage !== undefined && { preferredLanguage: input.preferredLanguage }),
   };
   const merged = { ...user, ...update };
   const complete = Boolean(merged.name && merged.country && merged.phone);

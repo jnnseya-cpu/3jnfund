@@ -4,7 +4,7 @@ import { getDb, schema } from '@3jn/backend/db';
 import { route, json, readJson, ApiError } from '@3jn/backend/http';
 import { requireRole } from '@3jn/backend/auth';
 import { audit } from '@3jn/backend/audit';
-import { emit } from '@3jn/backend/comms';
+import { emit, L } from '@3jn/backend/comms';
 
 type Ctx = { params: Promise<{ id: string }> };
 const body = z.object({ reference: z.string().trim().min(3, 'Enter the mobile-money transaction reference of the refund.').max(120) });
@@ -30,8 +30,11 @@ export const POST = route<Ctx>(async (req, { params }) => {
       await emit(
         'investment.refunded',
         inv.investorId,
-        'Investment refunded',
-        `${p?.title ?? 'The raise'} did not reach its minimum, so your $${total.toLocaleString('en-US')} payment (including fees) has been refunded in full to your mobile-money account (reference ${reference}).`,
+        L('Investment refunded', 'Investissement remboursé'),
+        L(
+          `${p?.title ?? 'The raise'} did not reach its minimum, so your $${total.toLocaleString('en-US')} payment (including fees) has been refunded in full to your mobile-money account (reference ${reference}).`,
+          `${p?.title ?? 'La levée'} n’a pas atteint son minimum : votre paiement de ${total.toLocaleString('fr-FR')} $ (frais compris) a été intégralement remboursé sur votre compte mobile money (référence ${reference}).`
+        ),
         '/dashboard/portfolio'
       );
     }

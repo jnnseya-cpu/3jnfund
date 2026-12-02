@@ -79,6 +79,8 @@ export const users = pgTable(
     country: varchar('country', { length: 80 }),
     /** Currency the user prefers to see equivalents and pay in. Amounts themselves are always USD. */
     preferredCurrency: varchar('preferred_currency', { length: 3 }),
+    /** Language for emails, SMS and in-app notices: en | fr. Follows the device at sign-up and the language picker after. */
+    preferredLanguage: varchar('preferred_language', { length: 5 }).notNull().default('en'),
     /** Notification channel opt-outs: { [category]: { email?: false, sms?: false, push?: false, whatsapp?: true } }. */
     notificationPrefs: jsonb('notification_prefs').notNull().default({}),
     phone: varchar('phone', { length: 40 }),

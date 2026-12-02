@@ -3,7 +3,7 @@ import { eq } from 'drizzle-orm';
 import { getDb, schema } from './db';
 import { ApiError } from './http';
 import { audit } from './audit';
-import { emit } from './comms';
+import { emit, L } from './comms';
 
 /**
  * Decisions shared by staff endpoints and AI agents, so both follow exactly
@@ -30,8 +30,8 @@ export async function reviewKyc(opts: { applicationId: string; status: 'APPROVED
   await emit(
     status === 'APPROVED' ? 'kyc.approved' : 'kyc.rejected',
     updated.userId,
-    status === 'APPROVED' ? 'Identity verified' : 'Verification needs attention',
-    status === 'APPROVED' ? 'You can now invest and raise on 3JN Fund.' : notes ?? '',
+    status === 'APPROVED' ? L('Identity verified', 'Identité vérifiée') : L('Verification needs attention', 'Votre vérification demande une action'),
+    status === 'APPROVED' ? L('You can now invest and raise on 3JN Fund.', 'Vous pouvez maintenant investir et lever des fonds sur 3JN Fund.') : notes ?? '',
     '/kyc'
   );
   await audit({
@@ -78,9 +78,9 @@ export async function decideProject(opts: {
     .returning();
 
   const msg = {
-    LIVE: ['Your project is live', `${updated.title} is now open to investors.`],
-    REJECTED: ['Your project was not approved', notes ?? ''],
-    REVISION_REQUESTED: ['Changes requested on your project', notes ?? ''],
+    LIVE: [L('Your project is live', 'Votre projet est en ligne'), L(`${updated.title} is now open to investors.`, `${updated.title} est maintenant ouvert aux investisseurs.`)],
+    REJECTED: [L('Your project was not approved', "Votre projet n'a pas été approuvé"), notes ?? ''],
+    REVISION_REQUESTED: [L('Changes requested on your project', 'Modifications demandées sur votre projet'), notes ?? ''],
   }[decision];
   const event = { LIVE: 'raise.live', REJECTED: 'raise.rejected', REVISION_REQUESTED: 'raise.changes_requested' }[decision];
   await emit(event, updated.ownerId, msg[0], msg[1], `/projects/${updated.slug}`);

@@ -3,7 +3,7 @@ import { and, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import { getDb, schema } from './db';
 import { getStripe, isStripeConfigured } from '@3jn/backend/stripe';
 import { audit } from './audit';
-import { emit, emitToStaff } from './comms';
+import { emit, emitToStaff, L } from './comms';
 import { isMobileProvider, refund as refundMobile } from './mobile-money';
 import { royaltyActivation } from './royalty';
 import { createRaiseAgreements, payoutBlockers } from './documents';
@@ -51,7 +51,7 @@ async function attemptPayout(payoutId: string) {
     if (payout.status !== status) {
       await db.update(schema.payouts).set({ status, updatedAt: new Date() }).where(eq(schema.payouts.id, payout.id));
       if (status === 'WAITING_FOR_DOCUMENTS') {
-        await emit('payout.waiting_for_documents', owner.id, 'Documents needed before your payout', `${row.title} was funded. We still need: ${blockers.documents.join(', ')}.`, '/dashboard/documents');
+        await emit('payout.waiting_for_documents', owner.id, L('Documents needed before your payout', 'Documents requis avant votre versement'), L(`${row.title} was funded. We still need: ${blockers.documents.join(', ')}.`, `${row.title} est financé. Il nous manque encore : ${blockers.documents.join(', ')}.`), '/dashboard/documents');
       }
     }
     return;
@@ -65,7 +65,7 @@ async function attemptPayout(payoutId: string) {
   } else if (!owner.stripeAccountId || owner.stripeConnectStatus !== 'COMPLETED') {
     if (payout.status !== 'WAITING_FOR_ACCOUNT') {
       await db.update(schema.payouts).set({ status: 'WAITING_FOR_ACCOUNT', updatedAt: new Date() }).where(eq(schema.payouts.id, payout.id));
-      await emit('payout.connect_account', owner.id, 'Connect your payout account', `${row.title} was funded. Connect your bank account to receive your funds.`, '/dashboard/account?tab=payouts');
+      await emit('payout.connect_account', owner.id, L('Connect your payout account', 'Connectez votre compte de versement'), L(`${row.title} was funded. Connect your bank account to receive your funds.`, `${row.title} est financé. Connectez votre compte bancaire pour recevoir vos fonds.`), '/dashboard/account?tab=payouts');
     }
     return;
   } else {
@@ -81,7 +81,7 @@ async function attemptPayout(payoutId: string) {
       return;
     }
   }
-  await emit('payout.sent', owner.id, 'Funds sent', `Your payout for ${row.title} is on its way to your bank account.`, '/dashboard');
+  await emit('payout.sent', owner.id, L('Funds sent', 'Fonds envoyés'), L(`Your payout for ${row.title} is on its way to your bank account.`, `Votre versement pour ${row.title} est en route vers votre compte bancaire.`), '/dashboard');
   await audit({ action: 'payout.paid', entityType: 'payout', entityId: payout.id, details: { net: payout.netAmount, fee: payout.successFee } });
 }
 
@@ -102,8 +102,11 @@ async function refundInvestment(inv: typeof schema.investments.$inferSelect, tit
       await db.update(schema.investments).set({ status: 'HELD', updatedAt: new Date() }).where(eq(schema.investments.id, inv.id));
       await emitToStaff(
         'payments.manual_refund_needed',
-        'Refund an investor by mobile money',
-        `${title} did not reach its minimum. Refund $${total.toLocaleString('en-US')} to the investor's mobile-money account (KODA payment ${intentId}), then mark it refunded.`,
+        L('Refund an investor by mobile money', 'Rembourser un investisseur par mobile money'),
+        L(
+          `${title} did not reach its minimum. Refund $${total.toLocaleString('en-US')} to the investor's mobile-money account (KODA payment ${intentId}), then mark it refunded.`,
+          `${title} n’a pas atteint son minimum. Remboursez ${total.toLocaleString('fr-FR')} $ sur le compte mobile money de l’investisseur (paiement KODA ${intentId}), puis marquez-le comme remboursé.`
+        ),
         '/dashboard/admin/payouts',
         ['ADMIN', 'SUPER_ADMIN', 'ACCOUNTING_OPERATOR']
       );
@@ -118,7 +121,7 @@ async function refundInvestment(inv: typeof schema.investments.$inferSelect, tit
     await getStripe().refunds.create({ payment_intent: paymentIntent, metadata: { investmentId: inv.id } }, { idempotencyKey: `refund-${inv.id}` });
   }
   await db.update(schema.investments).set({ status: 'REFUNDED', updatedAt: new Date() }).where(eq(schema.investments.id, inv.id));
-  await emit('investment.refunded', inv.investorId, 'Investment refunded', `${title} did not reach its minimum, so your ${total.toLocaleString('en-GB')} payment (including fees) has been refunded in full.`, '/dashboard/portfolio');
+  await emit('investment.refunded', inv.investorId, L('Investment refunded', 'Investissement remboursé'), L(`${title} did not reach its minimum, so your ${total.toLocaleString('en-GB')} payment (including fees) has been refunded in full.`, `${title} n’a pas atteint son minimum : votre paiement de ${total.toLocaleString('fr-FR')} (frais compris) vous a été intégralement remboursé.`), '/dashboard/portfolio');
 }
 
 export async function runLifecycle(now = new Date()) {
@@ -146,12 +149,12 @@ export async function runLifecycle(now = new Date()) {
       });
       summary.closedSuccess++;
       await createRaiseAgreements(project.id);
-      await emit('raise.succeeded', project.ownerId, 'Your raise succeeded', `${project.title} raised ${project.raisedAmount.toLocaleString('en-GB')} ${project.currency}. We are sending you ${split.net.toLocaleString('en-GB')} ${project.currency} after the ${split.successFee.toLocaleString('en-GB')} success fee.`, '/dashboard');
+      await emit('raise.succeeded', project.ownerId, L('Your raise succeeded', 'Votre levée a réussi'), L(`${project.title} raised ${project.raisedAmount.toLocaleString('en-GB')} ${project.currency}. We are sending you ${split.net.toLocaleString('en-GB')} ${project.currency} after the ${split.successFee.toLocaleString('en-GB')} success fee.`, `${project.title} a levé ${project.raisedAmount.toLocaleString('fr-FR')} ${project.currency}. Nous vous verserons ${split.net.toLocaleString('fr-FR')} ${project.currency} après la commission de succès de ${split.successFee.toLocaleString('fr-FR')}.`), '/dashboard');
       await audit({ action: 'raise.succeeded', entityType: 'project', entityId: project.id, details: { ...split } });
     } else {
       await db.update(p).set({ status: 'CLOSED', outcome: 'FAILED', closedAt: now, updatedAt: now }).where(eq(p.id, project.id));
       summary.closedFailed++;
-      await emit('raise.failed', project.ownerId, 'Your raise has closed', `${project.title} did not reach its minimum, so all investors are being refunded. You can relaunch with new terms.`, '/dashboard');
+      await emit('raise.failed', project.ownerId, L('Your raise has closed', 'Votre levée est clôturée'), L(`${project.title} did not reach its minimum, so all investors are being refunded. You can relaunch with new terms.`, `${project.title} n’a pas atteint son minimum : tous les investisseurs sont remboursés. Vous pouvez relancer avec de nouvelles conditions.`), '/dashboard');
       await audit({ action: 'raise.failed', entityType: 'project', entityId: project.id, details: { raised: project.raisedAmount } });
     }
   }

@@ -5,7 +5,7 @@ import { getDb, schema } from '@3jn/backend/db';
 import { route, json, readJson, rateLimitIp, ApiError } from '@3jn/backend/http';
 import { createSession, destroyAllSessionsForUser, hashPassword, toPublicUser } from '@3jn/backend/auth';
 import { audit } from '@3jn/backend/audit';
-import { emit } from '@3jn/backend/comms';
+import { emit, L } from '@3jn/backend/comms';
 import { passwordSchema } from '@3jn/backend/validation';
 
 const body = z.object({ token: z.string().min(20).max(200), password: passwordSchema });
@@ -35,6 +35,6 @@ export const POST = route(async (req) => {
   await destroyAllSessionsForUser(user.id);
   await createSession(user.id);
   await audit({ actorId: user.id, action: 'auth.password_reset', entityType: 'user', entityId: user.id });
-  await emit('security.password_reset', user.id, 'Your password was reset', 'Your password was reset with an emailed link and every device was signed out. If this was not you, contact support@3jncrowdfunding.com.', '/dashboard/account');
+  await emit('security.password_reset', user.id, L('Your password was reset', 'Votre mot de passe a été réinitialisé'), L('Your password was reset with an emailed link and every device was signed out. If this was not you, contact support@3jncrowdfunding.com.', 'Votre mot de passe a été réinitialisé avec un lien envoyé par e-mail et tous vos appareils ont été déconnectés. Si ce n’était pas vous, contactez support@3jncrowdfunding.com.'), '/dashboard/account');
   return json({ user: toPublicUser(user) });
 });

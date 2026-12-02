@@ -7,7 +7,7 @@ import { getStripe, isStripeConfigured } from '@3jn/backend/stripe';
 import { ApiError } from './http';
 import { adjustAcu } from './wallet';
 import { audit } from './audit';
-import { emit } from './comms';
+import { emit, L } from './comms';
 import { createIntent, fetchStatus, isMobileProvider, providerEnabled, MOBILE_PROVIDERS, type MobileProvider } from './mobile-money';
 
 /** How someone pays: card (Stripe) or mobile money (BitriPay, KODA). */
@@ -225,8 +225,8 @@ export async function confirmInvestment(investmentId: string, paymentReference: 
 
   if (result) {
     const { inv, project } = result;
-    await emit('investment.confirmed', inv.investorId, 'Investment confirmed', `Your investment in ${project.title} is confirmed.`, '/dashboard/portfolio');
-    await emit('raise.investment_received', project.ownerId, 'New investment received', `${project.title} received a new investment.`, '/dashboard');
+    await emit('investment.confirmed', inv.investorId, L('Investment confirmed', 'Investissement confirmé'), L(`Your investment in ${project.title} is confirmed.`, `Votre investissement dans ${project.title} est confirmé.`), '/dashboard/portfolio');
+    await emit('raise.investment_received', project.ownerId, L('New investment received', 'Nouvel investissement reçu'), L(`${project.title} received a new investment.`, `${project.title} a reçu un nouvel investissement.`), '/dashboard');
     await audit({ actorId: inv.investorId, action: 'investment.paid', entityType: 'investment', entityId: inv.id, details: { amount: inv.amount, projectId: project.id, paymentReference } });
   }
   return result;

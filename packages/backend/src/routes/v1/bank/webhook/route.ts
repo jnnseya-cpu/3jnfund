@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { getDb, schema } from '@3jn/backend/db';
 import { route, json, ApiError } from '@3jn/backend/http';
-import { emit } from '@3jn/backend/comms';
+import { emit, L } from '@3jn/backend/comms';
 import { verifyPlaidWebhook } from '@3jn/backend/plaid';
 import { requirePlaid } from '@3jn/backend/bank';
 
@@ -29,9 +29,9 @@ export const POST = route(async (req) => {
   if (!link) return json({ ok: true, ignored: true });
   await db.update(schema.bankLinks).set({ lastEvent: code.slice(0, 80), ...(status ? { status } : {}), updatedAt: new Date() }).where(eq(schema.bankLinks.id, link.id));
   if (status === 'LOGIN_REQUIRED' && link.status !== 'LOGIN_REQUIRED') {
-    await emit('bank.reconnect_needed', link.userId, 'Reconnect your bank', `Your link to ${link.institutionName ?? 'your bank'} needs you to sign in again.`, '/dashboard/account');
+    await emit('bank.reconnect_needed', link.userId, L('Reconnect your bank', 'Reconnectez votre banque'), L(`Your link to ${link.institutionName ?? 'your bank'} needs you to sign in again.`, `Votre lien avec ${link.institutionName ?? 'votre banque'} nécessite une nouvelle connexion.`), '/dashboard/account');
   } else if (status === 'REVOKED' && link.status !== 'REVOKED') {
-    await emit('bank.access_revoked', link.userId, 'Bank link removed', `Access to ${link.institutionName ?? 'your bank'} was withdrawn at your bank.`, '/dashboard/account');
+    await emit('bank.access_revoked', link.userId, L('Bank link removed', 'Lien bancaire supprimé'), L(`Access to ${link.institutionName ?? 'your bank'} was withdrawn at your bank.`, `L’accès à ${link.institutionName ?? 'votre banque'} a été retiré depuis votre banque.`), '/dashboard/account');
   }
   return json({ ok: true });
 });

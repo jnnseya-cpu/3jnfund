@@ -35,6 +35,8 @@ export function I18nProvider({ lang: initial, children }: { lang: Lang; children
       setLangState(l);
       document.documentElement.lang = l;
       router.refresh(); // server-rendered text follows
+      // Signed in: emails and notices switch too (signed out, this is simply refused).
+      fetch('/api/v1/user/profile', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ preferredLanguage: l }), credentials: 'same-origin' }).catch(() => undefined);
     },
     [router]
   );

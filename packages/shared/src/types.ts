@@ -31,6 +31,8 @@ export interface User {
   country?: string;
   /** Currency for local equivalents and card payments; all amounts are USD. */
   preferredCurrency?: string;
+  /** en | fr: language of emails and notices. */
+  preferredLanguage?: string;
   phone?: string;
   avatarUrl?: string;
   avatarHint?: string;
