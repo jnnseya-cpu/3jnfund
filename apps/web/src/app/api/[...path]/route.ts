@@ -29,7 +29,7 @@ async function handle(req: Request): Promise<Response> {
     } catch (e) {
       // The backend could not load (missing setting, file or package): say so instead of an empty 500.
       console.error('[api] backend failed to load', e);
-      return Response.json({ error: 'The service could not start. Please try again shortly.', code: 'BACKEND_LOAD_FAILED', detail: errorLine(e) }, { status: 500 });
+      return Response.json({ error: 'The service could not start. Please try again shortly.', code: 'BACKEND_LOAD_FAILED', detail: errorLine(e), where: stackFrames(e) }, { status: 500 });
     }
     try {
       return await handleRequest(req);
@@ -39,6 +39,15 @@ async function handle(req: Request): Promise<Response> {
     }
   }
   return proxy(req);
+}
+
+/** Top stack frames (file and function names only), to locate a start-up failure. */
+function stackFrames(e: unknown) {
+  const stack = e instanceof Error ? e.stack ?? '' : '';
+  return stack
+    .split('\n')
+    .slice(1, 9)
+    .map((l) => l.trim().replace(/[a-z]+:\/\/[^\s'"]+/gi, '<url>').slice(0, 200));
 }
 
 /** First line of an error, without secrets such as connection strings. */
