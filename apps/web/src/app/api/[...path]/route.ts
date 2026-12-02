@@ -23,10 +23,28 @@ const HOP = ['connection', 'keep-alive', 'transfer-encoding', 'upgrade', 'proxy-
 
 async function handle(req: Request): Promise<Response> {
   if (!process.env.BACKEND_URL) {
-    const { handleRequest } = await import('@3jn/backend/router');
-    return handleRequest(req);
+    let handleRequest: (r: Request) => Promise<Response>;
+    try {
+      ({ handleRequest } = await import('@3jn/backend/router'));
+    } catch (e) {
+      // The backend could not load (missing setting, file or package): say so instead of an empty 500.
+      console.error('[api] backend failed to load', e);
+      return Response.json({ error: 'The service could not start. Please try again shortly.', code: 'BACKEND_LOAD_FAILED', detail: errorLine(e) }, { status: 500 });
+    }
+    try {
+      return await handleRequest(req);
+    } catch (e) {
+      console.error('[api] unhandled error', new URL(req.url).pathname, e);
+      return Response.json({ error: 'Something went wrong. Please try again.', code: 'INTERNAL', detail: errorLine(e) }, { status: 500 });
+    }
   }
   return proxy(req);
+}
+
+/** First line of an error, without secrets such as connection strings. */
+function errorLine(e: unknown) {
+  const msg = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
+  return msg.split('\n')[0].replace(/[a-z]+:\/\/[^\s'"]+/gi, '<url>').slice(0, 300);
 }
 
 async function proxy(req: Request): Promise<Response> {
