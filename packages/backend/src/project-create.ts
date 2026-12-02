@@ -2,7 +2,7 @@ import { BASE_CURRENCY } from '@3jn/shared/currency';
 import 'server-only';
 import { z } from 'zod';
 import { and, eq } from 'drizzle-orm';
-import { EQUITY_RULES, termsProblem } from '@3jn/shared/deal-terms';
+import { CAMPAIGN_RULES, EQUITY_RULES, clampCampaignDays, termsProblem } from '@3jn/shared/deal-terms';
 import { getDb, schema } from './db';
 import { ApiError } from './http';
 import { uniqueSlug, publicTargetFor, SUCCESS_FEE_RATE } from './projects';
@@ -38,7 +38,12 @@ export const projectInput = z.object({
   minimumInvestmentAmount: num().default(0),
   maximumInvestmentAmount: num().default(0),
   maximumInvestorCap: num(1e7).default(0),
-  campaignDurationDays: z.coerce.number().int().min(7).max(365).default(60),
+  campaignDurationDays: z.coerce
+    .number()
+    .int()
+    .min(CAMPAIGN_RULES.minDays, 'A raise must stay open for at least 1 month (30 days).')
+    .max(CAMPAIGN_RULES.maxDays, 'A raise can stay open for at most 3 months (90 days).')
+    .default(CAMPAIGN_RULES.defaultDays),
   founderOwnershipRetained: num(100).default(0),
   investorEquityPool: num(100).default(0),
   equityOffered: num(100).default(0),
@@ -182,6 +187,8 @@ export async function updateDraft(ownerId: string, projectId: string, patch: Par
   if (!['DRAFT', 'REVISION_REQUESTED'].includes(current.status)) throw new ApiError(409, 'This raise has already been submitted.', 'ALREADY_SUBMITTED');
   const merged = projectInput.parse({
     ...current,
+    // Drafts saved before the 1-3 month rule are brought within it.
+    campaignDurationDays: clampCampaignDays(current.campaignDurationDays),
     fundingType: current.type,
     imageUrl: current.imageUrl ?? undefined,
     videoUrl: current.videoUrl ?? undefined,

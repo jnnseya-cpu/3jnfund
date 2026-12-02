@@ -444,4 +444,6 @@ export const fr_adminOps: Record<string, string> = {
   'Refund transaction reference': 'Référence de la transaction de remboursement',
   'Refund reference for {name}': 'Référence de remboursement pour {name}',
   'Mark refunded': 'Marquer comme remboursé',
+  'How long a raise stays open': 'Durée d’ouverture d’une levée',
+  '30 to 90 days (1 to 3 months)': '30 à 90 jours (1 à 3 mois)',
 };

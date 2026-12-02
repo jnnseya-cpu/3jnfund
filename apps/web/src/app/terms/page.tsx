@@ -37,7 +37,7 @@ export default function TermsPage() {
             <>Investing in early-stage businesses is high risk. You could lose all of the money you invest, you may not be able to sell your investment, and returns are never guaranteed. Read the <Link href="/risks" className="underline">risk warning</Link> before investing.</>,
             'Nothing on 3JN Fund is investment, legal or tax advice. AI risk assessments, scores and summaries are information to help your own decision, not a recommendation.',
             'All amounts are in US dollars. Equivalents in other currencies are approximate. You can pay by card or, where offered, by mobile money; your payment provider may convert the amount at its own rate.',
-            'A raise succeeds only if it reaches its minimum by its closing date. If it does not, every investor is refunded in full, including the processing fee.',
+            'A raise stays open for between 1 and 3 months (30 to 90 days), as set by the founder. It succeeds only if it reaches its minimum by its closing date. If it does not, every investor is refunded in full, including the processing fee.',
           ]}
         />
       </Block>

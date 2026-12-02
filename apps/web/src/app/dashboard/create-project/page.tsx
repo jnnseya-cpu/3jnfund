@@ -37,7 +37,7 @@ import { useRouter } from 'next/navigation';
 import { useKycGate } from '@/hooks/useKycGate';
 import { useAutosave } from '@/hooks/use-autosave';
 import { formatCurrency, calculateProjectFundingNode, cn } from '@/lib/utils';
-import { EQUITY_RULES, ROYALTY_RULES, PAYOUT_BASES, PAYOUT_FREQUENCIES, offerSummary, periodWord, termsProblem } from '@3jn/shared/deal-terms';
+import { CAMPAIGN_RULES, EQUITY_RULES, ROYALTY_RULES, PAYOUT_BASES, PAYOUT_FREQUENCIES, offerSummary, periodWord, termsProblem } from '@3jn/shared/deal-terms';
 import { DEAL_TYPES } from '@3jn/shared/project-options';
 import { createProject } from '@/lib/api-frontend-services';
 import { useI18n, useT } from '@/lib/i18n';
@@ -57,7 +57,7 @@ const projectSchema = z.object({
   shortSummary: z.string().min(20).max(200),
   fullDescription: z.string().min(100),
   fundingRequestAmount: z.coerce.number().min(10),
-  campaignDurationDays: z.coerce.number().min(7).max(90),
+  campaignDurationDays: z.coerce.number().int().min(CAMPAIGN_RULES.minDays, 'A raise must stay open for at least 1 month (30 days).').max(CAMPAIGN_RULES.maxDays, 'A raise can stay open for at most 3 months (90 days).'),
   /** Percentage of the target the raise must reach to succeed (sent to the server as an amount). */
   minimumFundingThreshold: z.coerce.number().min(1, 'At least 1%.').max(100, 'At most 100%.'),
   useOfFunds: z.string().min(50),
@@ -137,7 +137,7 @@ function StepFunding({ form }: { form: any }) {
                     )} />
                     <div className="grid grid-cols-2 gap-6">
                          <FormField control={form.control} name="campaignDurationDays" render={({ field }) => (
-                            <FormItem><FormLabel className="text-xs font-bold">{t('Duration (Days)')}</FormLabel><FormControl><Input type="number" {...field} className="h-11 border-2" /></FormControl></FormItem>
+                            <FormItem><FormLabel className="text-xs font-bold">{t('Duration (Days)')}</FormLabel><FormControl><Input type="number" min={CAMPAIGN_RULES.minDays} max={CAMPAIGN_RULES.maxDays} step={1} {...field} className="h-11 border-2" /></FormControl><p className="text-xs text-muted-foreground">{t('Between 30 days (1 month) and 90 days (3 months).')}</p><FormMessage /></FormItem>
                         )} />
                          <FormField control={form.control} name="minimumFundingThreshold" render={({ field }) => (
                             <FormItem><FormLabel className="text-xs font-bold">{t('Raise succeeds at (% of target)')}</FormLabel><FormControl><Input type="number" {...field} className="h-11 border-2" /></FormControl></FormItem>

@@ -4,6 +4,7 @@ import { getDb, schema } from './db';
 import { ApiError } from './http';
 import { audit } from './audit';
 import { emit, L } from './comms';
+import { clampCampaignDays } from '@3jn/shared/deal-terms';
 
 /**
  * Decisions shared by staff endpoints and AI agents, so both follow exactly
@@ -72,7 +73,7 @@ export async function decideProject(opts: {
       reviewNotes: notes ?? null,
       reviewedBy: reviewerId,
       updatedAt: now,
-      ...(decision === 'LIVE' && { launchedAt: now, endDate: new Date(now.getTime() + row.project.campaignDurationDays * 86400_000) }),
+      ...(decision === 'LIVE' && { launchedAt: now, endDate: new Date(now.getTime() + clampCampaignDays(row.project.campaignDurationDays) * 86400_000), campaignDurationDays: clampCampaignDays(row.project.campaignDurationDays) }),
     })
     .where(eq(schema.projects.id, projectId))
     .returning();

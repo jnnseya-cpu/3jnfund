@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { EQUITY_RULES, ROYALTY_RULES } from '@3jn/shared/deal-terms';
+import { CAMPAIGN_RULES, EQUITY_RULES, ROYALTY_RULES } from '@3jn/shared/deal-terms';
 import { route, json, readJson } from '@3jn/backend/http';
 import { requireRole } from '@3jn/backend/auth';
 import { audit } from '@3jn/backend/audit';
@@ -21,6 +21,7 @@ export const GET = route(async () => {
       ['Investors together at most', `${EQUITY_RULES.investorPoolMaxPct}%`],
       ['One investor at most', `${EQUITY_RULES.singleInvestorMaxPct}% (a connected group ${EQUITY_RULES.groupMaxPct}%)`],
       ['Revenue share paid to investors', `at most ${ROYALTY_RULES.revenueShareMaxPct}% of revenue`],
+      ['How long a raise stays open', `${CAMPAIGN_RULES.minDays} to ${CAMPAIGN_RULES.maxDays} days (1 to 3 months)`],
       ['AI credits', '100 credits = $1; packs of $10, $20 and $30'],
     ],
   });

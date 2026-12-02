@@ -21,6 +21,11 @@ export const EQUITY_RULES = {
   groupMaxPct: 6,
 } as const;
 
+/** How long a raise stays open to investors: at least 1 month, at most 3 months. */
+export const CAMPAIGN_RULES = { minDays: 30, maxDays: 90, defaultDays: 60 } as const;
+export const clampCampaignDays = (days: number) =>
+  Math.min(CAMPAIGN_RULES.maxDays, Math.max(CAMPAIGN_RULES.minDays, Math.round(days || CAMPAIGN_RULES.defaultDays)));
+
 export const ROYALTY_RULES = {
   /** One person may hold at most 2.5/49 of the investor payout pool, mirroring the equity limit. */
   individualPoolShare: { num: 25, den: 490 },

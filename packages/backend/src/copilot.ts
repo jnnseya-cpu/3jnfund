@@ -12,7 +12,7 @@ import { audit } from './audit';
 import { emit, L } from './comms';
 import { createProject, updateDraft } from './project-create';
 import { publicTargetFor } from './projects';
-import { EQUITY_RULES, ROYALTY_RULES, maxInvestmentFor, termsProblem } from '@3jn/shared/deal-terms';
+import { EQUITY_RULES, ROYALTY_RULES, clampCampaignDays, maxInvestmentFor, termsProblem } from '@3jn/shared/deal-terms';
 import { runAgent } from './agents/core';
 import { riskAssessorAgent } from './agents/defs';
 import { payoutSplit } from './lifecycle';
@@ -140,7 +140,7 @@ const TermsOut = z.object({
   termMonths: z.number().describe('Royalty only: 12 to 120'),
   frequency: z.enum(['MONTHLY', 'QUARTERLY', 'ANNUALLY']),
   minimumInvestment: z.number().describe('Smallest investment in US dollars; keep it low so ordinary people can take part'),
-  campaignDays: z.number().describe('30 to 90'),
+  campaignDays: z.number().describe('30 to 90 (1 to 3 months)'),
   successThresholdPct: z.number().describe('% of the target needed for the raise to go ahead, 50 to 100'),
   alternative: z.string().describe('The other deal type in one sentence, and when it would suit better'),
   sources: z.array(z.object({ title: z.string(), url: z.string() })).max(12).default([]).describe('Research sources this relies on, copied exactly from the research brief'),
@@ -204,7 +204,7 @@ export function normaliseTerms(t: z.output<typeof TermsOut>, intake: Intake) {
     termMonths: Math.round(clamp(t.termMonths, ROYALTY_RULES.termMonthsMin, ROYALTY_RULES.termMonthsMax)),
     frequency: t.frequency,
     minimumInvestment: Math.round(clamp(t.minimumInvestment, 10, 1000)),
-    campaignDays: Math.round(clamp(t.campaignDays, 30, 90)),
+    campaignDays: clampCampaignDays(t.campaignDays),
     successThresholdPct: Math.round(clamp(t.successThresholdPct, 50, 100)),
   };
   const maximumInvestment = maxInvestmentFor({ type, fundingTarget: out.fundingTarget, equityOffered: out.equityOffered, profitShareOffered: out.revenueSharePct });

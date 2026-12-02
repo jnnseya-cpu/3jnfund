@@ -434,4 +434,7 @@ export const fr_founderAi: Record<string, string> = {
   'Water Treatment & Purification': "Traitement et purification de l'eau",
   'Women-founded': 'Fondée par des femmes',
   'Women-led Enterprises': 'Entreprises dirigées par des femmes',
+  'A raise must stay open for at least 1 month (30 days).': 'Une levée doit rester ouverte au moins 1 mois (30 jours).',
+  'A raise can stay open for at most 3 months (90 days).': 'Une levée peut rester ouverte au maximum 3 mois (90 jours).',
+  'Between 30 days (1 month) and 90 days (3 months).': 'Entre 30 jours (1 mois) et 90 jours (3 mois).',
 };
