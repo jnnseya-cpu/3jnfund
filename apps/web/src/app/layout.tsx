@@ -14,8 +14,8 @@ import { siteUrl } from '@3jn/shared/site';
 export const metadata: Metadata = {
   // Makes share links and preview images absolute: https://3jncrowdfunding.com/...
   metadataBase: new URL(siteUrl()),
-  title: '3JN Fund: Equity crowdfunding for every investor',
-  description: 'Invest in vetted private businesses and own real equity. 3JN Fund connects founders with individual, professional and institutional investors.',
+  title: '3JN Fund: Back it early. Own it for real.',
+  description: 'Own real shares or a cut of the revenue in vetted businesses across Africa and beyond. Small tickets welcome. Founders: turn your believers into backers.',
 };
 
 const PIXEL_ID = process.env.NEXT_PUBLIC_FACEBOOK_PIXEL_ID;

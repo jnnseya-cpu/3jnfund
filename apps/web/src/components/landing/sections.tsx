@@ -136,7 +136,7 @@ export function LuxHowItWorks() {
   return (
     <section className="relative border-t hairline py-24 lg:py-32">
       <div className={container}>
-        <SectionHeading eyebrow="How it works" title={<>From first look to <span className="text-grad">ownership.</span></>} align="center" />
+        <SectionHeading eyebrow="How it works" title={<>Discover. Back. <span className="text-grad">Own.</span></>} align="center" />
         <div className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {steps.map((s, i) => (
             <Reveal key={s.title} delay={i * 0.08} className="panel group relative overflow-hidden p-7">
@@ -185,11 +185,11 @@ export function LuxAudiences() {
   return (
     <section className="relative border-t hairline py-24 lg:py-32">
       <div className={container}>
-        <SectionHeading eyebrow="For everyone" title={<>From your first $50 <span className="text-grad">to a full allocation.</span></>} align="center" />
+        <SectionHeading eyebrow="For everyone" title={<>Small cheque. <span className="text-grad">Serious ownership.</span></>} align="center" />
         <div className="mt-14 grid gap-4 lg:grid-cols-2">
           <AudiencePanel
             eyebrow="For investors"
-            title="Invest at the size that suits you."
+            title="Don't just watch the next big thing. Own a piece."
             image="/images/landing/closing-city.jpg"
             accent="var(--viz-1)"
             points={[
@@ -201,7 +201,7 @@ export function LuxAudiences() {
           />
           <AudiencePanel
             eyebrow="For founders"
-            title="Raise from people who believe in you."
+            title="Turn your believers into backers."
             image="/images/landing/founder.jpg"
             accent="var(--viz-2)"
             points={[
@@ -233,7 +233,7 @@ export function LuxProtection() {
     <section className="relative border-t hairline py-24 lg:py-32">
       <div className={`${container} grid gap-12 lg:grid-cols-12`}>
         <div className="lg:col-span-4">
-          <SectionHeading eyebrow="Trust" title={<>Built to protect <span className="text-grad">investors.</span></>} />
+          <SectionHeading eyebrow="Trust" title={<>Bold deals. <span className="text-grad">Zero shortcuts.</span></>} />
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:col-span-8">
           {protections.map((p, i) => (
@@ -281,7 +281,7 @@ export function LuxClosing() {
       <div className={`${container} py-32 text-center lg:py-44`}>
         <Reveal>
           <h2 className="font-display mx-auto max-w-4xl text-5xl leading-[0.98] sm:text-6xl lg:text-8xl">
-            The next great company is <span className="text-grad">raising today.</span>
+            Get in before <span className="text-grad">everyone else does.</span>
           </h2>
           <div className="mt-12 flex flex-col justify-center gap-3 sm:flex-row">
             <Link href="/signup" className="btn-gold justify-center">Create your free account <ArrowRight size={18} /></Link>

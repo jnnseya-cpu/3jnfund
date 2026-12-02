@@ -106,25 +106,25 @@ export function LuxHero({ stats }: { stats: MarketplaceStats | null }) {
 
       <div className="mx-auto grid w-full max-w-7xl items-center gap-14 px-6 pb-20 pt-36 lg:grid-cols-[1.15fr_0.85fr] lg:px-10 lg:pb-28 lg:pt-44">
         <div>
-          <motion.p className="eyebrow" {...up(0.1)}>Equity &amp; share crowdfunding</motion.p>
+          <motion.p className="eyebrow" {...up(0.1)}>Equity · Revenue share · Africa &amp; beyond</motion.p>
           <motion.h1 className="font-display mt-6 text-[3rem] leading-[0.95] sm:text-7xl lg:text-[5.4rem]" {...up(0.2)}>
-            Invest in real businesses.
-            <span className="text-grad block">Own real shares.</span>
+            Back it early.
+            <span className="text-grad block">Own it for real.</span>
           </motion.h1>
           <motion.p className="mt-8 max-w-xl text-lg leading-relaxed text-[hsl(var(--lux-text)/0.8)]" {...up(0.35)}>
-            Back vetted companies across Africa and beyond by owning shares or earning a share of their revenue. Start small or go big,
-            and watch every milestone from your dashboard.
+            Tomorrow&apos;s big names are raising today. Buy real shares or a cut of the revenue in vetted businesses across Africa and beyond.
+            No gatekeepers. No millions needed. Just you, early.
           </motion.p>
           <motion.div className="mt-10 flex flex-col gap-3 sm:flex-row" {...up(0.5)}>
             <Link href="#opportunities" className="btn-gold justify-center">
-              Browse opportunities <ArrowRight size={18} />
+              Find your next deal <ArrowRight size={18} />
             </Link>
             <Link href="/signup?role=owner" className="btn-ghost justify-center">
               Raise capital
             </Link>
           </motion.div>
           <motion.div className="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold text-[hsl(var(--lux-text)/0.7)]" {...up(0.6)}>
-            {['Identity-verified investors', 'Every company reviewed', 'Payments by Stripe'].map((t) => (
+            {['Every deal vetted', 'Every member ID-checked', 'Secure payments'].map((t) => (
               <span key={t} className="inline-flex items-center gap-2">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#3fae6c]" aria-hidden /> {t}
               </span>
