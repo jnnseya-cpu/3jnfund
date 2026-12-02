@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: '/',
     name: '3JN Fund',
     short_name: '3JN Fund',
-    description: 'Own real shares or a cut of the revenue in vetted businesses across Africa and beyond.',
+    description: 'The worldwide crowdfunding platform: own real shares or a cut of the revenue in vetted, AI risk-rated businesses.',
     start_url: '/dashboard?source=app',
     scope: '/',
     display: 'standalone',

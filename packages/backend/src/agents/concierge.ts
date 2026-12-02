@@ -78,6 +78,8 @@ function tools(user: UserRow | null): Tool[] {
           Royalty: 'Royalty / revenue-based profit share: investors get an agreed % of revenue, paid monthly, quarterly or yearly, until they have received an agreed multiple (1.1x to 3x) of their money or the term ends. No shares change hands.',
         },
         aiCredits: '100 AI credits = $1. All amounts on 3JN Fund are in US dollars; users can choose a preferred currency to see local equivalents and pay by card in it. New accounts get 100 free credits for AI tools.',
+        askAi: 'Ask AI (this assistant) is free to try without an account, up to US$0.20 of AI use per visitor; after that the visitor must sign up. Signed-in users pay 5 AI credits (5 US cents) per answer from their wallet; failed answers are not charged.',
+        reach: '3JN Fund is a worldwide crowdfunding platform: businesses and investors from any country can take part, subject to identity checks and local rules.',
         risk: 'Capital at risk. Investments are illiquid, may not pay dividends and can be diluted. Only invest money you can afford to lose.',
         pages: { opportunities: '/#opportunities', signup: '/signup', raise: '/signup?role=owner', fees: '/fee-policy', risks: '/risks', wallet: '/dashboard/wallet', verification: '/kyc' },
       }),
@@ -140,5 +142,5 @@ export async function askConcierge(opts: { user: UserRow | null; message: string
   });
   // Only keep in-site links.
   const links = res.output.links.filter((l) => l.href.startsWith('/') && !l.href.startsWith('//')).slice(0, 3);
-  return { ...res.output, links, provider: res.provider };
+  return { ...res.output, links, provider: res.provider, costUsd: res.costUsd };
 }

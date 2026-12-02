@@ -111,13 +111,13 @@ export function LuxHero({ stats }: { stats: MarketplaceStats | null }) {
 
       <div className="mx-auto grid w-full max-w-7xl items-center gap-14 px-6 pb-20 pt-36 lg:grid-cols-[1.15fr_0.85fr] lg:px-10 lg:pb-28 lg:pt-44">
         <div>
-          <motion.p className="eyebrow" {...up(0.1)}>{t('Equity · Revenue share · Africa & beyond')}</motion.p>
+          <motion.p className="eyebrow" {...up(0.1)}>{t('Crowdfunding platform · Equity · Revenue share · Worldwide')}</motion.p>
           <motion.h1 className="font-display mt-6 text-[3rem] leading-[0.95] sm:text-7xl lg:text-[5.4rem]" {...up(0.2)}>
             {t('Back it early.')}
             <span className="text-grad block">{t('Own it for real.')}</span>
           </motion.h1>
           <motion.p className="mt-8 max-w-xl text-lg leading-relaxed text-[hsl(var(--lux-text)/0.8)]" {...up(0.35)}>
-            {t("Tomorrow's big names are raising today. Own real shares or take a cut of the revenue in vetted businesses across Africa and beyond, each one risk-rated by an independent AI analyst. No gatekeepers. No millions needed. Just you, early.")}
+            {t("Tomorrow's big names are raising today, all over the world. 3JN Fund is the crowdfunding platform where you own real shares or take a cut of the revenue in vetted businesses, each one risk-rated by an independent AI analyst. No gatekeepers. No millions needed. Just you, early.")}
           </motion.p>
           <motion.div className="mt-10 flex flex-col gap-3 sm:flex-row" {...up(0.5)}>
             <Link href="#opportunities" className="btn-gold justify-center">

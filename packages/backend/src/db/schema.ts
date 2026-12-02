@@ -580,6 +580,18 @@ export type RiskAssessmentRow = typeof riskAssessments.$inferSelect;
  * most of a server request's time; when the answer that follows is cut off, the next attempt reuses the
  * brief instead of researching again, so it finishes.
  */
+/**
+ * Ask AI use by people who are not signed in, in US dollars of AI cost. Keyed by a browser cookie
+ * ("c:...") and by a hashed network address per day ("ip:...:YYYY-MM-DD") so the free allowance
+ * cannot be renewed just by clearing cookies.
+ */
+export const anonAiUsage = pgTable('anon_ai_usage', {
+  visitorKey: varchar('visitor_key', { length: 100 }).primaryKey(),
+  costUsd: doublePrecision('cost_usd').notNull().default(0),
+  messages: integer('messages').notNull().default(0),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
 export const aiResearchBriefs = pgTable('ai_research_briefs', {
   cacheKey: varchar('cache_key', { length: 64 }).primaryKey(),
   task: varchar('task', { length: 80 }).notNull(),

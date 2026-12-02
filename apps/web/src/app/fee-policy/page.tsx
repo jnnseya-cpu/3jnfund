@@ -31,6 +31,7 @@ export default async function FeesPage() {
     [t('Financial projections'), '100'],
     [t('Financials writer (Start a raise)'), '100'],
     [t('Raise autopilot (Start a raise)'), '150'],
+    [t('Ask AI, per answer (signed in)'), '5'],
   ];
   return (
     <ContentPage
@@ -58,7 +59,7 @@ export default async function FeesPage() {
         </div>
       </Block>
 
-      <Block title={t('AI credits')} intro={t("Founders' AI tools use credits. Every account starts with 100 free credits, and the Ask AI assistant is free.")}>
+      <Block title={t('AI credits')} intro={t("Founders' AI tools use credits, and every account starts with 100 free. Ask AI is free to try without an account (up to US$0.20 of AI use); once signed in, each answer costs 5 credits.")}>
         <div className="grid gap-4 md:grid-cols-2">
           <div className="panel p-5">
             <p className="font-bold">{t('Credit packs')}</p>

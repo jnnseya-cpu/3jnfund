@@ -6,7 +6,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const t = await getT();
   return {
     title: t('About | 3JN Fund'),
-    description: t('3JN Fund connects investors with growing businesses across Africa, South Asia, South America and diaspora communities, through equity and revenue-share crowdfunding.'),
+    description: t('3JN Fund is a worldwide crowdfunding platform connecting investors with growing businesses in every country, through equity and revenue-share crowdfunding.'),
   };
 }
 
@@ -23,7 +23,7 @@ export default async function AboutPage() {
     <ContentPage
       eyebrow={t('About')}
       title={t('Capital for real businesses, from people everywhere.')}
-      intro={t('3JN Fund lets anyone back growing businesses, especially across Africa, South Asia, South America and diaspora communities, by owning shares or sharing in their revenue.')}
+      intro={t('3JN Fund is a worldwide crowdfunding platform: anyone, anywhere can back growing businesses by owning shares or sharing in their revenue, including in the fast-growing markets that traditional finance overlooks.')}
     >
       <Block title={t('Why we exist')}>
         <div className="space-y-4 text-lg leading-relaxed text-[hsl(var(--lux-text)/0.86)]">

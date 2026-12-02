@@ -6,6 +6,7 @@ import ReactMarkdown from 'react-markdown';
 import { ArrowUp, Loader2, MessageCircle, Sparkles, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useT } from '@/lib/i18n';
+import { useAuth } from '@/lib/auth';
 
 type Msg = { role: 'user' | 'assistant'; content: string; links?: { label: string; href: string }[] };
 
@@ -18,6 +19,16 @@ export function Concierge() {
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
+  const { user, refreshUser } = useAuth();
+  // What Ask AI costs this person: free to try without an account, then credits per answer.
+  const [pricing, setPricing] = useState<{ signedIn: boolean; creditsPerAnswer?: number; signUpNeeded?: boolean } | null>(null);
+  useEffect(() => {
+    if (!open) return;
+    fetch('/api/v1/assistant', { credentials: 'same-origin' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((p) => p && setPricing(p))
+      .catch(() => undefined);
+  }, [open, user?.id]);
   // On phones the button waits until the visitor scrolls, so it never covers a page's main buttons on arrival.
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -47,8 +58,17 @@ export function Concierge() {
         body: JSON.stringify({ message, history }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error ?? 'The assistant is unavailable right now.');
+      if (!res.ok) {
+        // Out of free use, or out of credits: say so, with the way forward (sign up, or top up).
+        if (data.details?.links) {
+          setMessages((m) => [...m, { role: 'assistant', content: t(data.error), links: data.details.links.map((l: { label: string; href: string }) => ({ ...l, label: t(l.label) })) }]);
+          if (data.code === 'SIGNUP_REQUIRED') setPricing((p) => (p ? { ...p, signUpNeeded: true } : p));
+          return;
+        }
+        throw new Error(data.error ?? 'The assistant is unavailable right now.');
+      }
       setMessages((m) => [...m, { role: 'assistant', content: data.answer, links: data.links }]);
+      if (data.creditsCharged > 0) refreshUser().catch(() => undefined);
     } catch (e) {
       setMessages((m) => [...m, { role: 'assistant', content: e instanceof Error ? t(e.message) : t('Something went wrong. Please try again.') }]);
     } finally {
@@ -71,7 +91,15 @@ export function Concierge() {
               </span>
               <div>
                 <p className="text-sm font-bold">3JN Concierge</p>
-                <p className="text-xs text-[#9aa6c4]">{t('AI assistant · answers in seconds')}</p>
+                <p className="text-xs text-[#9aa6c4]">
+                  {!pricing
+                    ? t('AI assistant · answers in seconds')
+                    : pricing.signedIn
+                      ? pricing.creditsPerAnswer
+                        ? t('{n} AI credits per answer', { n: pricing.creditsPerAnswer })
+                        : t('AI assistant · answers in seconds')
+                      : t('Free to try, no account needed')}
+                </p>
               </div>
             </div>
             <button onClick={() => setOpen(false)} className="rounded-full p-1.5 text-[#9aa6c4] hover:bg-white/10 hover:text-white" aria-label={t('Close assistant')}>

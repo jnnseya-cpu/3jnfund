@@ -15,12 +15,12 @@ import { dirOf } from '@3jn/shared/i18n';
 import { PwaRegister } from '@/components/pwa-register';
 
 const META = {
-  en: { title: '3JN Fund: Back it early. Own it for real.', description: 'Own real shares or a cut of the revenue in vetted, AI risk-rated businesses across Africa and beyond. Small tickets welcome, full refund if a raise falls short. Founders: turn your believers into backers.' },
-  es: { title: '3JN Fund: Apuesta pronto. Sé dueño de verdad.', description: 'Compra acciones reales o una parte de los ingresos de empresas verificadas y calificadas por riesgo con IA en África y más allá. Inversiones pequeñas bienvenidas y reembolso total si una ronda no alcanza su meta. Fundadores: conviertan a quienes creen en ustedes en inversores.' },
-  pt: { title: '3JN Fund: Aposte cedo. Seja dono de verdade.', description: 'Compre ações reais ou uma parte das receitas de empresas verificadas e avaliadas quanto ao risco por IA em África e não só. Pequenos investimentos bem-vindos e reembolso total se uma angariação não atingir a meta. Fundadores: transformem quem acredita em vocês em investidores.' },
-  sw: { title: '3JN Fund: Wekeza mapema. Miliki kweli.', description: 'Nunua hisa halisi au sehemu ya mapato ya biashara zilizohakikiwa na kupimwa hatari na AI barani Afrika na kwingineko. Uwekezaji mdogo unakaribishwa, na unarejeshewa pesa zote uchangishaji usipofikia lengo. Waanzilishi: wageuzeni wanaowaamini kuwa wawekezaji.' },
-  ar: { title: '3JN Fund: استثمر مبكرًا. وامتلك حقًا.', description: 'اشترِ أسهمًا حقيقية أو حصة من إيرادات شركات موثّقة ومقيّمة المخاطر بالذكاء الاصطناعي في أفريقيا وخارجها. الاستثمارات الصغيرة مرحّب بها، واسترداد كامل إذا لم تبلغ الحملة هدفها. أيها المؤسسون: حوّلوا من يؤمنون بكم إلى مستثمرين.' },
-  fr: { title: '3JN Fund : Misez tôt. Possédez pour de vrai.', description: "Possédez de vraies actions ou une part du chiffre d'affaires d'entreprises vérifiées et notées par une IA d'analyse des risques, en Afrique et au-delà. Petits tickets bienvenus, remboursement intégral si une levée n'atteint pas son objectif. Fondateurs : transformez ceux qui croient en vous en investisseurs." },
+  en: { title: "3JN Fund: Worldwide Equity & Revenue-Share Crowdfunding", description: "The crowdfunding platform to own real shares or a cut of the revenue in vetted, AI risk-rated businesses worldwide. Full refund if a raise falls short." },
+  fr: { title: "3JN Fund : financement participatif en capital, monde entier", description: "La plateforme de financement participatif pour détenir des actions ou une part des revenus d'entreprises vérifiées et notées par IA, partout dans le monde." },
+  es: { title: "3JN Fund: crowdfunding de capital e ingresos, todo el mundo", description: "La plataforma de crowdfunding para ser accionista o recibir parte de los ingresos de empresas verificadas y calificadas por IA en todo el mundo." },
+  pt: { title: "3JN Fund: crowdfunding de capital e receitas, todo o mundo", description: "A plataforma de crowdfunding para deter ações ou parte das receitas de empresas verificadas e avaliadas por IA em todo o mundo. Reembolso total se falhar." },
+  sw: { title: "3JN Fund: Uchangishaji wa pamoja wa hisa na mapato duniani", description: "Jukwaa la uchangishaji wa pamoja la kumiliki hisa au sehemu ya mapato ya biashara zilizohakikiwa na kupimwa hatari na AI duniani kote." },
+  ar: { title: "3JN Fund: تمويل جماعي بالحصص والإيرادات حول العالم", description: "منصة التمويل الجماعي لامتلاك أسهم أو حصة من إيرادات شركات موثّقة ومقيّمة المخاطر بالذكاء الاصطناعي حول العالم. استرداد كامل إذا لم تبلغ الحملة هدفها." },
 } as const;
 
 export async function generateMetadata(): Promise<Metadata> {

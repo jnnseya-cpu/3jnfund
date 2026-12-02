@@ -316,7 +316,7 @@ export function LuxFooter() {
           <div className="lg:col-span-4">
             <Wordmark />
             <p className="mt-5 max-w-xs text-sm leading-relaxed text-[hsl(var(--lux-muted))]">
-              {t('Own a piece of the businesses shaping Africa and beyond. Equity and revenue-share crowdfunding for everyone.')}
+              {t('Own a piece of the businesses shaping tomorrow, worldwide. The equity and revenue-share crowdfunding platform for everyone.')}
             </p>
           </div>
           {footerCols.map((c) => (

@@ -165,6 +165,42 @@ describe('support concierge', () => {
     const [log] = await sql(`select provider, status from ai_requests where feature = 'agent:support-concierge' order by created_at desc limit 1`);
     expect(log.status).toBe('SUCCESS');
   });
+
+  it('is free for visitors up to the allowance, then asks them to sign up', async () => {
+    const visitor = '11111111-2222-4333-8444-' + String(Date.now()).slice(-12).padStart(12, '0');
+    const as = { Cookie: `jn_visitor=${visitor}` };
+    const c = new Client();
+    const price = await c.req('GET', '/api/v1/assistant', undefined, as);
+    expect(price.data).toMatchObject({ signedIn: false, signUpNeeded: false, freeAllowanceUsd: 0.2 });
+    const ok = await c.req('POST', '/api/v1/assistant', { message: 'What are the fees?' }, as);
+    expect(ok.status).toBe(200);
+    expect(ok.data.creditsCharged).toBe(0);
+    const [used] = await sql(`select messages from anon_ai_usage where visitor_key = $1`, [`c:${visitor}`]);
+    expect(used.messages).toBe(1);
+
+    // Allowance used up: the visitor is asked to sign up, with the links to do it.
+    await sql(`update anon_ai_usage set cost_usd = 0.25 where visitor_key = $1`, [`c:${visitor}`]);
+    const stop = await c.req('POST', '/api/v1/assistant', { message: 'And the risks?' }, as);
+    expect(stop.status).toBe(402);
+    expect(stop.data.code).toBe('SIGNUP_REQUIRED');
+    expect(stop.data.details.links.map((l: any) => l.href)).toEqual(['/signup', '/login']);
+    expect((await c.req('GET', '/api/v1/assistant', undefined, as)).data.signUpNeeded).toBe(true);
+  });
+
+  it('charges signed-in people 5 credits per answer, and stops when the wallet is empty', async () => {
+    const { c, user } = await signup('INVESTOR');
+    expect((await c.get('/api/v1/assistant')).data).toMatchObject({ signedIn: true, creditsPerAnswer: 5 });
+    const r = await c.post('/api/v1/assistant', { message: 'What are the fees?' });
+    expect(r.status).toBe(200);
+    expect(r.data.creditsCharged).toBe(5);
+    expect((await c.get('/api/v1/wallet')).data.balance.total).toBe(95);
+
+    await sql(`update users set acu_paid_balance = 0, acu_promo_balance = 3 where id = $1`, [user.id]);
+    const empty = await c.post('/api/v1/assistant', { message: 'Hello' });
+    expect(empty.status).toBe(402);
+    expect(empty.data.code).toBe('INSUFFICIENT_CREDITS');
+    expect((await c.get('/api/v1/wallet')).data.balance.total).toBe(3);
+  });
 });
 
 describe('AI features gateway', () => {

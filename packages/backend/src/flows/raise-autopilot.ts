@@ -50,7 +50,7 @@ const Draft = z.object({
   campaignRiskNote: z.string().describe('The main risks for investors in plain words, honest and specific.'),
 });
 
-const SYSTEM = `You help founders on 3JN Fund, a crowdfunding platform for businesses in Africa and beyond, prepare their raise.
+const SYSTEM = `You help founders on 3JN Fund, a worldwide equity and revenue-share crowdfunding platform, prepare their raise.
 From the founder's own description of their business, draft every remaining part of the raise for the founder to review.
 Rules you must follow: amounts in US dollars; equity deals leave the founder at least ${EQUITY_RULES.founderMinPct}% (investors together at most ${EQUITY_RULES.investorPoolMaxPct}%);
 revenue share at most ${ROYALTY_RULES.revenueShareMaxPct}% of revenue, repaid up to ${ROYALTY_RULES.repaymentCapMin}-${ROYALTY_RULES.repaymentCapMax}x within ${ROYALTY_RULES.termMonthsMin}-${ROYALTY_RULES.termMonthsMax} months;
