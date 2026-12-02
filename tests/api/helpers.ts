@@ -1,3 +1,6 @@
+import os from 'node:os';
+import path from 'node:path';
+import { readFileSync } from 'node:fs';
 import { Pool } from 'pg';
 
 export const BASE = 'http://localhost:3100';
@@ -79,3 +82,16 @@ export async function approveKyc(userId: string) {
 
 /** Smallest valid PNG (1x1). */
 export const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
+
+/** Emails the test servers "send" are written here (EMAIL_OUTBOX_FILE). */
+export const OUTBOX = path.join(os.tmpdir(), '3jn-test-outbox.jsonl');
+export type SentEmail = { to: string; subject: string; text: string; html?: string; replyTo?: string; from: string };
+export function sentEmails(to?: string): SentEmail[] {
+  let lines: string[] = [];
+  try {
+    lines = readFileSync(OUTBOX, 'utf8').split('\n').filter(Boolean);
+  } catch {
+    return [];
+  }
+  return lines.map((l) => JSON.parse(l) as SentEmail).filter((m) => !to || m.to === to);
+}

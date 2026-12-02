@@ -1,7 +1,9 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
+import { writeFileSync } from 'node:fs';
 import { Pool } from 'pg';
+import { OUTBOX } from './helpers';
 
 export const TEST_PORT = 3100;
 export const WEB_PORT = 3101;
@@ -16,6 +18,7 @@ export async function setup() {
   await pool.query('drop schema if exists public cascade; create schema public; drop schema if exists drizzle cascade;');
   await migrate(drizzle(pool), { migrationsFolder: './packages/backend/drizzle' });
   await pool.end();
+  writeFileSync(OUTBOX, '');
 
   const env = {
       ...process.env,
@@ -23,6 +26,7 @@ export async function setup() {
       PAYMENTS_SIMULATE: 'true',
       AI_FAKE_PROVIDER_FILE: new URL('./ai-fixtures.json', import.meta.url).pathname,
       FX_RATES_FILE: new URL('./fx-rates.json', import.meta.url).pathname,
+      EMAIL_OUTBOX_FILE: OUTBOX,
       ANTHROPIC_API_KEY: '',
       OPENAI_API_KEY: '',
       CRON_SECRET: 'test-cron-secret',

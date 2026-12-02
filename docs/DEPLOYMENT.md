@@ -19,19 +19,52 @@ Three ready-made set-ups are included. Pick one.
 
 On Vercel the website runs the backend inside itself, so there is a single project. Everything is configured in the root `vercel.json`; nothing needs changing on the import screen.
 
-1. **Add New › Project**, import `3jnfund`, keep Root Directory `./`, click **Deploy**. (Optionally add `CRON_SECRET`, an AI key such as `ANTHROPIC_API_KEY`, and `PAYMENTS_SIMULATE=true` first, or later under Settings › Environment Variables.)
-2. The site goes live. Until a database is connected, pages load but sign-up and data do not work.
-3. **Storage › Create Database › Neon**, connect it to the project, then **Deployments › ⋯ › Redeploy**. The redeploy creates the database tables.
-4. Create your admin account from your computer, using `DATABASE_URL` from **Storage › your database › .env.local**:
-   ```bash
-   DATABASE_URL="<paste it here>" npm run create-admin -- --email you@example.com --name "Your Name"
-   ```
+1. **Add New › Project**, import `3jnfund`, keep Root Directory `./`, click **Deploy**. The site goes live; until a database is connected, pages load but sign-up and data do not work.
+2. **Storage › Create Database › Neon**, connect it to the project.
+3. **Settings › Environment Variables:** fill in [`docs/vercel.env`](vercel.env) and paste it (see *Settings* below). This includes your admin login.
+4. **Deployments › ⋯ › Redeploy.** The redeploy creates the database tables and your admin account. Sign in at `/login` with `ADMIN_EMAIL` and `ADMIN_PASSWORD`.
+
+### Settings
+
+All settings are in [`docs/vercel.env`](vercel.env), ready to fill in and paste into **Settings › Environment Variables**. Delete lines you leave empty. Redeploy after any change.
+
+| Setting | What it does | Where to get it |
+|---|---|---|
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | Your super-admin login, created on the next deploy. Later deploys never overwrite a password you changed on the site. | You choose them (password: 8+ characters, a letter and a number) |
+| `CRON_SECRET` | Protects the daily job that closes raises, pays founders and refunds investors | Any long random text |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Sends email: password resets, and every notification (raise funded, payment received, verification result…) | [resend.com](https://resend.com) › API Keys |
+| `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` | AI tools and agents; any or all (the platform fails over between them) | console.anthropic.com, platform.openai.com, aistudio.google.com |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Real payments and payouts | Stripe dashboard (see *Payments* below) |
+| `PAYMENTS_SIMULATE=true` | Lets people try investing without being charged, until Stripe is set up | Remove before taking real money |
+| `DATABASE_URL` | The database | Added automatically by the Neon connection |
+
+### Email
+
+1. Create a free account at [resend.com](https://resend.com) and add an API key (`RESEND_API_KEY`).
+2. **Domains › Add Domain:** `3jncrowdfunding.com`. Add the DNS records Resend shows (at the same place as your website's DNS records) and wait for "Verified". Until then Resend only sends to your own address.
+3. Emails come from `no-reply@3jncrowdfunding.com` (change with `EMAIL_FROM`). Replies go to the right team automatically: **investors@** for investors, **founders@** for founders, **support@** for everyone else.
+4. **Contact addresses:** the site lists six addresses. Create them at your email provider (Google Workspace, Zoho, Microsoft 365…) as aliases of the main inbox, so everything arrives in one place:
+
+   | Address | For |
+   |---|---|
+   | info@3jncrowdfunding.com | Main inbox |
+   | investors@3jncrowdfunding.com | Investors |
+   | founders@3jncrowdfunding.com | Founders |
+   | support@3jncrowdfunding.com | Account and technical help |
+   | compliance@3jncrowdfunding.com | Identity checks, complaints, regulation |
+   | partners@3jncrowdfunding.com | Partners and press |
+
+   To rename one, edit `CONTACTS` in `packages/shared/src/site.ts`.
+
+### Admin login
+
+Set `ADMIN_EMAIL` and `ADMIN_PASSWORD`, redeploy, and sign in at `/login`. If someone had already signed up with that email, that account is taken over: it becomes the admin with your password and is signed out everywhere. Forgot the admin password? Use **Forgot your password?** on the sign-in page (needs email set up).
 
 **Your domain:** **Settings › Domains**, add `3jncrowdfunding.com` and `www.3jncrowdfunding.com`, and add the DNS records Vercel shows (usually an A record `@` → `76.76.21.21` and a CNAME `www` → `cname.vercel-dns.com`; use exactly what Vercel displays). Vercel issues HTTPS automatically. The site address is already `https://3jncrowdfunding.com` in the code; to use another, set `NEXT_PUBLIC_BASE_URL` and redeploy.
 
 **What is different on Vercel**
 - **Uploads** are limited to about 4 MB each (a Vercel limit). The site says so before uploading; founders add videos as YouTube or Vimeo links.
-- **The scheduled job** runs once a day (06:07 UTC), the most Vercel's Hobby plan allows. On a Pro plan, change `"7 6 * * *"` in `apps/web/vercel.json` to `"7 * * * *"` for hourly.
+- **The scheduled job** runs once a day (06:07 UTC), which works on every plan. On Pro, change `"7 6 * * *"` in the root `vercel.json` to `"7 * * * *"` for hourly.
 - **Long AI steps** can run up to 5 minutes per request on Hobby. If research steps time out, the Pro plan allows up to 13 minutes: raise `maxDuration` in `apps/web/src/app/api/[...path]/route.ts` to `800`.
 
 ---

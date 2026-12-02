@@ -43,6 +43,7 @@ function LoginForm() {
       <div>
         <label htmlFor="password" className={luxLabel}>Password</label>
         <input id="password" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} className={luxInput} />
+        <Link href="/forgot-password" className="mt-2 inline-block text-xs text-[hsl(var(--lux-muted))] hover:text-white hover:underline">Forgot your password?</Link>
       </div>
 
       {error && (

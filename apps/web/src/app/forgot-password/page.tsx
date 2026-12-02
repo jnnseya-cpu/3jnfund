@@ -1,0 +1,55 @@
+'use client';
+
+import Link from 'next/link';
+import { useState } from 'react';
+import { ArrowRight, Loader2 } from 'lucide-react';
+import { contactEmail } from '@3jn/shared/site';
+import { apiRequest } from '@/lib/api-client';
+import { AuthShell, luxInput, luxLabel } from '@/components/landing/auth-shell';
+
+export default function ForgotPasswordPage() {
+  const [email, setEmail] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState<null | { emailEnabled: boolean }>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      setSent(await apiRequest<{ ok: boolean; emailEnabled: boolean }>('/auth/forgot-password', { method: 'POST', body: { email } }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <AuthShell title="Forgot your password?" subtitle="We will email you a link to choose a new one." image="/images/landing/hero-towers.jpg" quote={<>Patient capital, <span className="italic text-[hsl(var(--lux-gold-soft))]">well placed.</span></>}>
+      {sent ? (
+        <div className="space-y-6">
+          {sent.emailEnabled ? (
+            <p className="leading-relaxed">If <strong>{email}</strong> has an account, a reset link is on its way. It works once, for 60 minutes. Check your spam folder if it does not arrive.</p>
+          ) : (
+            <p className="leading-relaxed">Email is not switched on for this site yet, so no link could be sent. Please contact <a className="text-[hsl(var(--lux-gold))] underline" href={`mailto:${contactEmail('support')}`}>{contactEmail('support')}</a>.</p>
+          )}
+          <Link href="/login" className="text-sm text-[hsl(var(--lux-gold))] hover:underline">Back to sign in</Link>
+        </div>
+      ) : (
+        <form onSubmit={onSubmit} className="space-y-8" noValidate>
+          <div>
+            <label htmlFor="email" className={luxLabel}>Email</label>
+            <input id="email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} className={luxInput} placeholder="you@example.com" />
+          </div>
+          {error && <p role="alert" className="border-l-2 border-[hsl(var(--lux-danger))] pl-4 text-sm text-[hsl(var(--lux-danger))]">{error}</p>}
+          <button type="submit" disabled={busy || !email} className="btn-gold w-full justify-center disabled:opacity-50">
+            {busy ? <Loader2 className="animate-spin" size={16} /> : <>Email me a link <ArrowRight size={16} /></>}
+          </button>
+          <p className="text-sm text-[hsl(var(--lux-muted))]">Remembered it? <Link href="/login" className="text-[hsl(var(--lux-gold))] hover:underline">Sign in</Link></p>
+        </form>
+      )}
+    </AuthShell>
+  );
+}

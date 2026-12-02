@@ -1,0 +1,70 @@
+'use client';
+
+import Link from 'next/link';
+import { Suspense, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { ArrowRight, Loader2 } from 'lucide-react';
+import { apiRequest } from '@/lib/api-client';
+import { useAuth } from '@/lib/auth';
+import { AuthShell, luxInput, luxLabel } from '@/components/landing/auth-shell';
+
+function ResetForm() {
+  const token = useSearchParams().get('token') ?? '';
+  const router = useRouter();
+  const { refreshUser } = useAuth();
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (!token) {
+    return <p>This page needs the link from your email. <Link href="/forgot-password" className="text-[hsl(var(--lux-gold))] underline">Ask for a new link</Link>.</p>;
+  }
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (password !== confirm) return setError('The two passwords do not match.');
+    setBusy(true);
+    setError(null);
+    try {
+      await apiRequest('/auth/reset-password', { method: 'POST', body: { token, password } });
+      await refreshUser();
+      router.replace('/dashboard');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+      setBusy(false);
+    }
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="space-y-8" noValidate>
+      <div>
+        <label htmlFor="password" className={luxLabel}>New password</label>
+        <input id="password" type="password" autoComplete="new-password" required value={password} onChange={(e) => setPassword(e.target.value)} className={luxInput} />
+        <p className="mt-2 text-xs text-[hsl(var(--lux-muted))]">At least 8 characters, with a letter and a number.</p>
+      </div>
+      <div>
+        <label htmlFor="confirm" className={luxLabel}>Type it again</label>
+        <input id="confirm" type="password" autoComplete="new-password" required value={confirm} onChange={(e) => setConfirm(e.target.value)} className={luxInput} />
+      </div>
+      {error && (
+        <p role="alert" className="border-l-2 border-[hsl(var(--lux-danger))] pl-4 text-sm text-[hsl(var(--lux-danger))]">
+          {error} {/expired|already used/.test(error) && <Link href="/forgot-password" className="underline">Ask for a new link</Link>}
+        </p>
+      )}
+      <button type="submit" disabled={busy || !password || !confirm} className="btn-gold w-full justify-center disabled:opacity-50">
+        {busy ? <Loader2 className="animate-spin" size={16} /> : <>Save and sign in <ArrowRight size={16} /></>}
+      </button>
+    </form>
+  );
+}
+
+export default function ResetPasswordPage() {
+  return (
+    <AuthShell title="Choose a new password." subtitle="You will be signed out everywhere else." image="/images/landing/hero-towers.jpg" quote={<>Patient capital, <span className="italic text-[hsl(var(--lux-gold-soft))]">well placed.</span></>}>
+      <Suspense>
+        <ResetForm />
+      </Suspense>
+    </AuthShell>
+  );
+}

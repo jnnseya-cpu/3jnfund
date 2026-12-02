@@ -1,78 +1,48 @@
+import type { Metadata } from 'next';
+import { Mail, MapPin, Phone } from 'lucide-react';
+import { CONTACTS } from '@3jn/shared/site';
+import { Block, ContentPage } from '@/components/landing/content-page';
 
-import Header from "@/components/header";
-import Footer from "@/components/footer";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Mail, MapPin, Phone } from "lucide-react";
+export const metadata: Metadata = {
+  title: 'Contact | 3JN Fund',
+  description: 'Contact 3JN Fund: investors, founders, support, compliance, partners and press.',
+};
 
 export default function ContactPage() {
   return (
-    <div className="flex flex-col min-h-screen">
-      <Header />
-      <main className="flex-grow">
-        <section className="py-20 md:py-32 bg-card text-center">
-          <div className="container mx-auto px-4">
-            <h1 className="text-4xl md:text-5xl font-bold font-headline">Get in Touch</h1>
-            <p className="text-muted-foreground max-w-2xl mx-auto mt-4">
-              We're here to help. Reach out to us with any questions or inquiries.
+    <ContentPage eyebrow="Contact" title="Talk to us." intro="Write to the team that can help fastest. We usually reply within one working day.">
+      <Block title="Email">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {CONTACTS.map((c) => (
+            <a key={c.key} href={`mailto:${c.email}`} className="panel block p-5 transition-colors hover:border-white/30">
+              <p className="flex items-center gap-2 font-bold"><Mail size={16} className="text-[#7cc4ff]" />{c.label}</p>
+              <p className="mt-1 break-all text-sm text-[#7cc4ff]">{c.email}</p>
+              <p className="mt-2 text-sm text-[hsl(var(--lux-muted))]">{c.for}</p>
+            </a>
+          ))}
+        </div>
+      </Block>
+
+      <Block title="Office and phone">
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="panel p-5">
+            <p className="flex items-center gap-2 font-bold"><MapPin size={16} className="text-[#7cc4ff]" />Address</p>
+            <address className="mt-2 not-italic leading-relaxed text-[hsl(var(--lux-muted))]">
+              3JN CrowdFunding C/S GPS Smart<br />
+              Av du port N°17 immeuble SNCC, 1ère Niveau<br />
+              Kinshasa, Commune de la Gombe<br />
+              DR Congo
+            </address>
+          </div>
+          <div className="panel p-5">
+            <p className="flex items-center gap-2 font-bold"><Phone size={16} className="text-[#7cc4ff]" />Phone</p>
+            <p className="mt-2 leading-relaxed text-[hsl(var(--lux-muted))]">
+              <a href="tel:+447493216101" className="hover:text-white">+44 (0) 7493 216101</a><br />
+              <a href="tel:+243818112309" className="hover:text-white">+243 (0) 818 112309</a>
             </p>
           </div>
-        </section>
-
-        <section className="py-20 md:py-24">
-          <div className="container mx-auto px-4">
-            <div className="grid md:grid-cols-3 gap-8">
-              <Card>
-                <CardHeader className="items-center text-center">
-                  <div className="bg-primary/10 rounded-full p-4 mb-4">
-                    <MapPin className="w-8 h-8 text-primary" />
-                  </div>
-                  <CardTitle>Our Address</CardTitle>
-                </CardHeader>
-                <CardContent className="text-center text-muted-foreground">
-                  <p>3JN CrowdFunding C/S GPS Smart</p>
-                  <p>Av du port N°17 immeuble SNCC, 1ère Niveau</p>
-                  <p>Kinshasa-Commune de la Gombe</p>
-                  <p>RD. Congo</p>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader className="items-center text-center">
-                  <div className="bg-primary/10 rounded-full p-4 mb-4">
-                    <Mail className="w-8 h-8 text-primary" />
-                  </div>
-                  <CardTitle>Email Us</CardTitle>
-                </CardHeader>
-                <CardContent className="text-center text-muted-foreground">
-                  <a href="mailto:info@3jncrowdfunding.com" className="hover:text-primary">
-                    info@3jncrowdfunding.com
-                  </a>
-                </CardContent>
-              </Card>
-              <Card>
-                <CardHeader className="items-center text-center">
-                   <div className="bg-primary/10 rounded-full p-4 mb-4">
-                    <Phone className="w-8 h-8 text-primary" />
-                  </div>
-                  <CardTitle>Call Us</CardTitle>
-                </CardHeader>
-                <CardContent className="text-center text-muted-foreground space-y-1">
-                  <p>
-                    <a href="tel:+447493216101" className="hover:text-primary">
-                      +44 (0) 7493216101
-                    </a>
-                  </p>
-                  <p>
-                    <a href="tel:+243818112309" className="hover:text-primary">
-                      +243 (0) 818112309
-                    </a>
-                  </p>
-                </CardContent>
-              </Card>
-            </div>
-          </div>
-        </section>
-      </main>
-      <Footer />
-    </div>
+        </div>
+      </Block>
+    </ContentPage>
   );
 }

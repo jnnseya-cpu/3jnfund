@@ -50,6 +50,16 @@ services:
         sync: false
       - key: STRIPE_WEBHOOK_SECRET
         sync: false
+      # First admin login, created on deploy (see docs/DEPLOYMENT.md).
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      # Email through Resend: password resets and notifications.
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        value: 3JN Fund <no-reply@3jncrowdfunding.com>
       # AI providers: at least one for the AI tools and agents.
       - key: ANTHROPIC_API_KEY
         sync: false
