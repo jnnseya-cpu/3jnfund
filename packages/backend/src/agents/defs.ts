@@ -259,7 +259,7 @@ export const listingReviewAgent: AgentDef = {
     const tools = listingReviewTools(p, row.ownerKyc, row.ownerCreated);
     const listing = projectForAi(p);
 
-    const ai = await agentAi(ctx, this, { system: LISTING_SYSTEM, user: `Submitted listing:\n${JSON.stringify(listing, null, 2)}`, tools, output: ListingVerdict, effort: 'high', research: { maxSearches: 6, focus: 'whether the claims, market and figures in this listing hold up against public evidence for this country and sector' } });
+    const ai = await agentAi(ctx, this, { system: LISTING_SYSTEM, user: `Submitted listing:\n${JSON.stringify(listing, null, 2)}`, tools, output: ListingVerdict, effort: 'high', research: { maxSearches: 10, focus: 'whether every claim, market figure, price and competitor in this listing holds up against public evidence for this city, country and sector' } });
     const v = ai.output;
     // The readiness score is advisory and always saved for the founder and reviewers.
     await db.update(schema.projects).set({ aiReadinessScore: v.readinessScore }).where(eq(schema.projects.id, p.id));
@@ -473,7 +473,7 @@ export const riskAssessorAgent: AgentDef = {
       output: RiskOutput,
       effort: 'high',
       // Risk must be judged on evidence about this business, sector and country, not general knowledge.
-      research: { maxSearches: 10, focus: 'country and currency risk, sector conditions, regulation, competitors and failure patterns for this exact business' },
+      research: { maxSearches: 14, focus: 'country and currency risk, sector conditions, regulation and licences, named competitors, input costs and failure patterns of comparable businesses for this exact business and location' },
     });
     const v = ai.output;
     // Exactly one score per dimension; a missing dimension counts as high risk.

@@ -196,13 +196,29 @@ export interface RunResult<O> {
 }
 
 const RESEARCH_SYSTEM = `You are a meticulous research analyst preparing evidence for an investment platform.
-Research the question below in depth before writing anything: run several targeted web searches and read the most relevant pages.
+Research the question below exhaustively before writing anything. Use your whole search budget: run many narrow, targeted
+searches (not one broad one), open and read the most relevant pages in full rather than relying on search snippets, and follow
+leads from one source to the next.
+- Search in the country's own languages as well as English (for example French, Portuguese, Arabic, Swahili, Spanish), because
+  local prices, regulators, trade bodies and news are often published only in them.
+- Look at this exact city or region first, then the country, then neighbouring markets as a comparison, and say which level
+  each figure comes from.
 - Prefer primary and local sources: national statistics offices, central banks, regulators and licensing bodies, industry associations, local news, company websites, published price lists, credible reports. Note each source's publication date and prefer the last two years.
 - Find concrete, location-specific facts: prices and costs in local currency (with a USD conversion and the rate used), wages, rents, demand indicators, named competitors, required licences and permits, taxes, import duties, seasonality, infrastructure constraints.
 - Cross-check important figures across at least two sources; say when sources disagree.
 - Do not search for private individuals or personal data.
 Write a structured research brief with headings: Key findings (each with its figure and source URL), Competitors, Regulation and licences, Costs and prices, Demand signals, Risks, and Gaps (what you could not verify).
-Never fill a gap with generic statements that would apply to any business anywhere; say plainly that the evidence was not found.`;
+Never fill a gap with generic statements that would apply to any business anywhere; say plainly that the evidence was not found.
+The brief is only useful if it is specific: figures with units, dates and sources; named companies, regulators, laws and places.`;
+
+/**
+ * Added to every AI request on the platform. The user's standard: deep, specific work, never generic filler.
+ */
+const SPECIFICITY_RULES = `Quality standard (applies to everything you write):
+- Think the problem through in depth before answering: work out the numbers, test them against each other and against the evidence, and consider what a sceptical expert in this sector and country would challenge.
+- Be specific to this exact case: name the business, its city or country, its sector, its customers, competitors, suppliers, regulators and laws where relevant, and give figures with units, currency and the period they cover.
+- Before you answer, delete every sentence that would be equally true for a different business in a different country (for example "competition is a risk", "marketing is important", "the market is growing"). Replace it with the specific fact, or say plainly what is not known.
+- Never invent facts, figures, names or sources. Label estimates as estimates and state the assumption behind each.`;
 
 /** Appended to every answer built on research. */
 const GROUNDED_RULES = `Use only facts from the research brief above, or clearly labelled assumptions. Be specific to this case: generic advice that would fit any business anywhere is not acceptable. If the brief has no evidence for something, say so. Where the answer has a "sources" field, list the URLs you relied on, copied exactly from the brief.`;
@@ -364,6 +380,7 @@ export async function runAi<T extends ZodTypeAny | undefined = undefined>(
 ): Promise<RunResult<T extends ZodTypeAny ? z.output<T> : string>> {
   const candidates = await providerOrder(opts.task, opts.preferred);
   if (!candidates.length) throw new AiNotConfiguredError();
+  opts = { ...opts, system: `${opts.system}\n\n${SPECIFICITY_RULES}` };
 
   const errors: string[] = [];
   for (const { adapter, model } of candidates) {

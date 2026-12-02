@@ -11,20 +11,28 @@ import type { Project, InvestmentNode, Notification, User, KycApplication, Admin
 
 // ==== AI Gateway Node ====
 
+/**
+ * Deep research can run past the server's time limit. Credits are only charged on success and the
+ * research is kept on the server, so one automatic retry picks up from it and usually finishes quickly.
+ */
+async function aiGateway<T>(body: unknown): Promise<T> {
+  try {
+    return await apiRequest<T>("/ai-gateway", { method: "POST", body });
+  } catch (e) {
+    const status = (e as { status?: number }).status;
+    if (status === 504 || status === 408) return apiRequest<T>("/ai-gateway", { method: "POST", body });
+    throw e;
+  }
+}
+
 /** Runs an AI feature through the authenticated, credit-charged gateway and returns its parsed result. */
 export async function runAiFeature<T>(feature: string, context: unknown, projectId?: string): Promise<T> {
-  const res = await apiRequest<{ result: string; acuCharged: number }>("/ai-gateway", {
-    method: "POST",
-    body: { feature, context, ...(projectId ? { projectId } : {}) },
-  });
+  const res = await aiGateway<{ result: string; acuCharged: number }>({ feature, context, ...(projectId ? { projectId } : {}) });
   return JSON.parse(res.result) as T;
 }
 
 export async function callAiGateway(payload: { feature: string; prompt: string; context?: any }) {
-  return apiRequest<{ result: string; acuCharged: number; requestId: string }>("/ai-gateway", {
-    method: "POST",
-    body: payload,
-  });
+  return aiGateway<{ result: string; acuCharged: number; requestId: string }>(payload);
 }
 
 // ==== Admin Command Modules ====

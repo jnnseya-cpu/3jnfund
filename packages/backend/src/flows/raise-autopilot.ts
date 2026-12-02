@@ -66,7 +66,14 @@ export async function raiseAutopilot(raw: unknown) {
   const user = `The founder's business:\n${JSON.stringify(input, null, 2)}\n\n${
     input.fundingType ? `The founder chose a ${input.fundingType === 'Equity' ? 'equity' : 'revenue-share (royalty)'} deal: keep it.` : 'Choose the deal type that suits this business best.'
   }${input.fundingRequestAmount ? `\nThe founder needs about $${input.fundingRequestAmount}: stay within 25% of it.` : ''}`;
-  const r = await runAi({ task: 'raise-autopilot', system: SYSTEM, user, output: Draft, effort: 'high' });
+  const r = await runAi({
+    task: 'raise-autopilot',
+    system: SYSTEM,
+    user,
+    output: Draft,
+    effort: 'high',
+    research: { maxSearches: 10, focus: 'this business in this location: local prices, volumes, costs, wages, rents, taxes, named competitors, comparable raises and regulation' },
+  });
   const d = r.output;
 
   // Hold every term to the platform rules, whatever the AI suggested.
@@ -143,6 +150,13 @@ export async function raiseFinancials(raw: unknown) {
   const user = `The founder's raise so far:\n${JSON.stringify(input, null, 2)}\n\nThe offer: ${offer}\n
 Write the financial section of the raise: revenue, expenses, profit, cash flow, break-even, and what an investor of $1,000 could receive under this exact offer.
 Use the amount and the use of funds above, and keep every figure consistent across the six texts.`;
-  const r = await runAi({ task: 'raise-financials', system: SYSTEM, user, output: FinancialsDraft, effort: 'medium' });
+  const r = await runAi({
+    task: 'raise-financials',
+    system: SYSTEM,
+    user,
+    output: FinancialsDraft,
+    effort: 'high',
+    research: { maxSearches: 10, focus: 'local selling prices, volumes, input costs, wages, rents, taxes, inflation and exchange rates for this exact business' },
+  });
   return r.output;
 }
