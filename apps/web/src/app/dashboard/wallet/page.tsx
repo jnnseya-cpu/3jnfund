@@ -126,7 +126,7 @@ export default function WalletPage() {
             <Card className="md:col-span-2 border-primary/10 bg-card shadow-md relative">
                 <CardHeader>
                     <CardTitle className="text-xs font-bold">{t('Top up')}</CardTitle>
-                    <CardDescription className="text-xs font-bold">{t('100 credits = $1. Bigger packs include bonus credits.')}</CardDescription>
+                    <CardDescription className="text-xs font-bold">{t("100 credits = $1. Bigger packs include bonus credits. The card or mobile-money provider's fee is added on top.")}</CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-wrap gap-4">
                     <PayMethodPicker methods={pay.methods} value={pay.method} onChange={pay.setMethod} className="lux w-full rounded-xl bg-transparent" />

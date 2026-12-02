@@ -84,7 +84,7 @@ export default async function TermsPage() {
           items={[
             t("Investors pay a processing fee of 2% on top of the amount they invest, plus the card or mobile-money provider's fee. Both are shown before you pay. The 2% is refunded if the raise fails; the provider's fee is not."),
             t('Founders pay a success fee of 5% of the amount they need, added to their public target. It is kept only if the raise succeeds.'),
-            <>{rich(t('AI tools are paid with AI credits (100 credits = $1), bought in packs of $10, $20 or $30. Each tool shows its price before it runs. See the {link}.'), { link: <Link href="/fee-policy" className="underline">{t('fees page')}</Link> })}</>,
+            <>{rich(t("AI tools are paid with AI credits (100 credits = $1), bought in packs of $10, $20 or $30, plus the card or mobile-money provider's fee shown before you pay. Each tool shows its price before it runs. See the {link}."), { link: <Link href="/fee-policy" className="underline">{t('fees page')}</Link> })}</>,
             t('Revenue-share payments are calculated exactly, to the cent, and rounded down for each investor so nobody is overpaid.'),
           ]}
         />

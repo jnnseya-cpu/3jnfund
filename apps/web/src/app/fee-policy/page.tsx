@@ -9,7 +9,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     alternates: { canonical: '/fee-policy' },
     title: t('Fees | 3JN Fund'),
-    description: t('What investors and founders pay on 3JN Fund: a 2% investor processing fee, a 5% founder success fee charged only on success, and optional AI credits.'),
+    description: t("What investors and founders pay on 3JN Fund: a 2% investor processing fee, a 5% founder success fee charged only on success, optional AI credits, and the card or mobile-money provider's fee on top of any payment."),
   };
 }
 
@@ -43,7 +43,7 @@ export default async function FeesPage() {
       <TranslationNotice />
       <Block title={t('Investors')}>
         <div className="grid gap-4 md:grid-cols-2">
-          <Sum title={t('Investing $500')} rows={[[t('Investment (counts towards the raise)'), '$500.00'], [t('Processing fee (2%)'), '$10.00'], [t('Card fee (Stripe, 1.5%)'), '$7.77'], [t('Total you pay'), '$517.77']]} />
+          <Sum title={t('Investing $500')} rows={[[t('Investment (counts towards the raise)'), '$500.00'], [t('Processing fee (2%)'), '$10.00'], [t('Card fee (Stripe, 4.4% + $0.30)'), '$23.79'], [t('Total you pay'), '$533.79']]} />
           <div className="panel p-5 text-sm leading-relaxed text-[hsl(var(--lux-muted))]">
             <p className="font-bold text-white">{t('When the fee is refunded')}</p>
             <p className="mt-2">{t('If a raise closes without reaching its goal, every investor is refunded in full, investment and fee.')}</p>
@@ -69,6 +69,7 @@ export default async function FeesPage() {
                 <li key={p.price} className="flex justify-between gap-3"><span>{p.price}</span><span className="text-[hsl(var(--lux-muted))]">{t('{n} credits', { n: p.credits })}{p.extra && ` · ${p.extra}`}</span></li>
               ))}
             </ul>
+            <p className="mt-3 text-xs text-[hsl(var(--lux-muted))]">{t("Plus the card or mobile-money provider's fee, shown before you pay (card 4.4% + $0.30; mobile money 3.5%).")}</p>
           </div>
           <div className="panel p-5">
             <p className="font-bold">{t('Cost per use')}</p>
@@ -86,7 +87,7 @@ export default async function FeesPage() {
             { q: t('Are there any monthly or account fees?'), a: t('No. Creating an account and browsing are free.') },
             { q: t('Can I pay in my own currency?'), a: t("Every amount on 3JN Fund is in US dollars, and that is what is recorded. You can choose your own currency to see approximate equivalents next to dollar amounts, and where your card supports it checkout can charge you in that currency at the payment provider's rate.") },
             { q: t('How are amounts rounded?'), a: t('Every amount is in US dollars. Investments are in whole dollars. Revenue-share payments are calculated exactly in cents, always rounding down for each investor so nobody is overpaid.') },
-            { q: t('Do card fees come on top?'), a: t("Yes. The card (Stripe) or mobile-money (BitriPay, KODA) provider's fee is added on top of your payment and shown before you pay. It goes to the provider, not to 3JN Fund, and it is not refunded if a raise fails, because the provider keeps it.") },
+            { q: t('Do card fees come on top?'), a: t("Yes, on every payment: investments, AI credit packs and revenue-share payments. Card (Stripe): 4.4% + $0.30. Mobile money (BitriPay or KODA): 3.5%. The exact amount is shown before you pay. It goes to the payment provider, not to 3JN Fund, and it is not refunded if a raise fails, because the provider keeps it.") },
             { q: t('Can fees change?'), a: <>{rich(t('Any change applies only to new raises, never to money already committed. See the {link}.'), { link: <Link href="/terms" className="text-[#d9c99f] underline">{t('terms')}</Link> })}</> },
           ]}
         />

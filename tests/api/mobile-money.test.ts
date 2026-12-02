@@ -177,7 +177,7 @@ describe('mobile money with BitriPay and KODA (on only when their keys are set)'
     expect(r.status).toBe(201);
     expect(r.data.checkoutUrl).toMatch(/^https:\/\/pay\.bitripay\.test\/c\/pi_test_/);
     const intentId = r.data.checkoutUrl.split('/').pop();
-    expect(bitripay.intents.get(intentId)!.amount).toBe(51386); // $500 + 2% + the BitriPay fee (0.75%, grossed up)
+    expect(bitripay.intents.get(intentId)!.amount).toBe(52850); // $500 + 2% + the BitriPay fee (3.5%, grossed up)
 
     // Unsigned, wrongly signed and stale notices are refused.
     expect(await bitripayWebhook({ type: 'payment_intent.succeeded', data: { object: { id: intentId } } }, { badSig: true })).toBe(400);
@@ -260,7 +260,7 @@ describe('mobile money with BitriPay and KODA (on only when their keys are set)'
     // Staff (on the main test server, same database) mark the KODA refund done.
     const list = (await admin.get('/api/v1/admin/payments/manual-refunds')).data.refunds;
     const mine = list.find((r: { intentId: string }) => r.intentId === koId);
-    expect(mine.amountMinor).toBe(42062); // $400 + 2% + the mobile-money operator fee on KODA payments (3%, grossed up)
+    expect(mine.amountMinor).toBe(42280); // $400 + 2% + the mobile-money fee on KODA payments (3.5%, grossed up)
     expect((await admin.post(`/api/v1/admin/payments/${mine.id}/refunded`, { reference: 'MP240101.1234.A00001' })).status).toBe(200);
     const [after] = await sql('select status from investments where id = $1', [viaKoda.data.investmentId]);
     expect(after.status).toBe('REFUNDED');

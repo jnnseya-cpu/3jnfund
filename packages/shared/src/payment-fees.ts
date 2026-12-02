@@ -9,13 +9,14 @@ export type ProviderFeeRate = { pct: number; fixed: number };
 export type ProviderFees = Record<FeeMethod, ProviderFeeRate>;
 
 /**
- * The platform's rates (staff can change them in Platform settings): Stripe about 1.5%; BitriPay 0.75%; KODA only
- * verifies the payment and charges nothing, but the mobile-money operator behind it charges 3%.
+ * The platform's rates, chosen to cover the worst common case so a payment never costs 3JN Fund money: Stripe's
+ * standard card rate plus its international-card surcharge (2.9% + 1.5%, plus $0.30), and 3.5% for mobile money
+ * (BitriPay, and the mobile-money operator behind KODA). Staff can change them in Platform settings.
  */
 export const DEFAULT_PROVIDER_FEES: ProviderFees = {
-  card: { pct: 1.5, fixed: 0 },
-  bitripay: { pct: 0.75, fixed: 0 },
-  koda: { pct: 3, fixed: 0 },
+  card: { pct: 4.4, fixed: 0.3 },
+  bitripay: { pct: 3.5, fixed: 0 },
+  koda: { pct: 3.5, fixed: 0 },
 };
 
 export const PROVIDER_FEE_LABEL: Record<FeeMethod, string> = {
