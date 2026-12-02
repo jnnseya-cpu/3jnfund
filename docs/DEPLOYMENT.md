@@ -48,6 +48,8 @@ All settings are in [`docs/vercel.env`](vercel.env), ready to fill in and paste 
 2. Fill in `SMTP_HOST`, `SMTP_PORT` (465 for SSL, 587 for STARTTLS), `SMTP_USER` (the mailbox) and `SMTP_PASSWORD` from your provider's SMTP settings. For Google Workspace or Microsoft 365, use an app password.
 3. Emails come from `EMAIL_FROM`. Replies go to the right team automatically: **investors@** for investors, **founders@** for founders, **support@** for everyone else.
 4. For good delivery (not spam), make sure your domain has the SPF, DKIM and DMARC records your email provider gives you.
+
+**With Hostinger:** `SMTP_HOST=smtp.hostinger.com`, `SMTP_PORT=465`, `SMTP_USER` = the full mailbox address (e.g. `no-reply@3jncrowdfunding.com`), `SMTP_PASSWORD` = its password. Create that mailbox in hPanel › Emails first; `EMAIL_FROM` must use the same address. If the domain's DNS is not managed by Hostinger, copy the SPF, DKIM and DMARC records from hPanel › Emails › DNS settings to wherever the DNS is (for example, Vercel if the domain's nameservers point there).
 5. **Contact addresses:** the site lists six addresses. Create them at your email provider (Google Workspace, Zoho, Microsoft 365…) as aliases of the main inbox, so everything arrives in one place:
 
    | Address | For |
