@@ -134,6 +134,13 @@
       "when": 1796238039981,
       "tag": "0018_blog_and_seo",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796238843823,
+      "tag": "0019_partner_handoffs",
+      "breakpoints": true
     }
   ]
 }

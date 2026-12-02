@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { ArrowRight, CheckCircle2, ChevronDown, ChevronUp, Circle, Landmark, Loader2, PlusCircle, Rocket, ShieldAlert, Sparkles } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ChevronDown, ChevronUp, Circle, Download, ExternalLink, Landmark, Loader2, PlusCircle, Rocket, ShieldAlert, Sparkles } from 'lucide-react';
 import { apiRequest } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth';
 import { AreaLine, DEAL_COLORS, ProgressRing, StatTile, formatMoney } from '@/components/charts';
@@ -42,6 +42,48 @@ function Step({ done, label, href, cta }: { done: boolean; label: string; href: 
       <span className={cn('flex-1 text-sm', done && 'text-[hsl(var(--lux-muted))] line-through')}>{t(label)}</span>
       {!done && <Link href={href} className="text-sm font-semibold text-[#d9c99f] hover:underline">{t(cta)}</Link>}
     </li>
+  );
+}
+
+/**
+ * After a successful raise: continue on Niche Finder (nichefinderhq.com), which turns the funded plan into action.
+ * The founder chooses to carry the raise over; we open Niche Finder with a one-time link it can read the raise from.
+ */
+function NextStepsNicheFinder({ r }: { r: Raise }) {
+  const { t } = useI18n();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function go() {
+    setBusy(true);
+    setError(null);
+    // Opened straight away so the browser does not block it; pointed at the link once it is ready.
+    const win = window.open('about:blank', '_blank');
+    try {
+      const { url } = await apiRequest<{ url: string }>('/partners/nichefinder/handoff', { method: 'POST', body: { projectId: r.id } });
+      if (win) win.location.href = url;
+      else window.location.href = url;
+    } catch (e) {
+      win?.close();
+      setError(e instanceof Error ? t(e.message) : t('Please try again.'));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="mt-4 rounded-2xl border border-[#d9c99f]/30 bg-[#d9c99f]/[0.06] p-5">
+      <p className="flex items-center gap-2 font-bold"><Rocket size={16} className="text-[#d9c99f]" /> {t('Next: turn your raise into results')}</p>
+      <p className="mt-2 text-sm text-[hsl(var(--lux-text)/0.85)]">
+        {t('Niche Finder helps you put the funded plan into action: who to win first, what to charge, where the margin is and how to reach your first 100 customers, with every figure grounded in your country\'s data.')}
+      </p>
+      <p className="mt-2 text-xs text-[hsl(var(--lux-muted))]">{t('Carrying your raise over shares your business details, plan, forecasts, terms, results and risk assessment, with your name and email, with Niche Finder.')}</p>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button type="button" onClick={go} disabled={busy} className="btn-gold !h-10 !px-4 !text-sm disabled:opacity-50">
+          {busy ? <Loader2 size={14} className="animate-spin" /> : <ExternalLink size={14} />} {t('Continue on Niche Finder')}
+        </button>
+        <a href={`/api/v1/partners/nichefinder/pack?projectId=${r.id}`} className="btn-ghost !h-10 !px-4 !text-sm"><Download size={14} /> {t('Download your raise pack')}</a>
+      </div>
+      {error && <p role="alert" className="mt-2 text-sm text-[#ff8a8a]">{error}</p>}
+    </div>
   );
 }
 
@@ -133,6 +175,7 @@ function RaiseCard({ r }: { r: Raise }) {
         ) : r.status !== 'DRAFT' ? (
           <p className="mt-4 flex items-center gap-2 text-sm text-[hsl(var(--lux-muted))]"><ShieldAlert size={15} /> {t('The AI risk assessment of your raise is being prepared. It appears here when ready.')}</p>
         ) : null}
+        {(r.status === 'FUNDED' || r.outcome === 'SUCCESS') && <NextStepsNicheFinder r={r} />}
       </div>
     </div>
   );

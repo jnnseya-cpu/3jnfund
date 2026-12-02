@@ -498,4 +498,10 @@ export const fr_founderAi: Record<string, string> = {
   "Try the risk assessment again": "Relancer l’évaluation des risques",
   "To lower the risk, go back and answer the key risks in your pitch, financials and risk note; the assessment runs again when you return here.": "Pour réduire le risque, revenez en arrière et répondez aux principaux risques dans votre présentation, vos données financières et votre note sur les risques ; l’évaluation est relancée quand vous revenez ici.",
   "The risk assessment did not finish. Please try again; it is free.": "L’évaluation des risques n’a pas abouti. Veuillez réessayer ; c’est gratuit.",
+  "Next: turn your raise into results": "Prochaine étape : transformer votre levée en résultats",
+  "Niche Finder helps you put the funded plan into action: who to win first, what to charge, where the margin is and how to reach your first 100 customers, with every figure grounded in your country's data.": "Niche Finder vous aide à mettre en œuvre le plan financé : qui convaincre en premier, quel prix fixer, où se trouve la marge et comment atteindre vos 100 premiers clients, avec chaque chiffre fondé sur les données de votre pays.",
+  "Carrying your raise over shares your business details, plan, forecasts, terms, results and risk assessment, with your name and email, with Niche Finder.": "Transférer votre levée partage avec Niche Finder les informations sur votre entreprise, votre plan, vos prévisions, vos conditions, vos résultats et votre évaluation des risques, ainsi que votre nom et votre e-mail.",
+  "Continue on Niche Finder": "Continuer sur Niche Finder",
+  "Download your raise pack": "Télécharger le dossier de votre levée",
+  "Only a successful raise can be carried over to Niche Finder.": "Seule une levée réussie peut être transférée vers Niche Finder.",
 };

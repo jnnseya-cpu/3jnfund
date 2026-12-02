@@ -152,6 +152,23 @@ export async function runLifecycle(now = new Date()) {
       await createRaiseAgreements(project.id);
       await emit('raise.succeeded', project.ownerId, L('Your raise succeeded', 'Votre levée a réussi', { es: 'Su ronda de financiación tuvo éxito', pt: 'A sua angariação foi bem-sucedida', sw: 'Uchangishaji wako umefanikiwa', ar: 'نجحت حملة جمع التمويل الخاصة بك' }), L(`${project.title} raised ${project.raisedAmount.toLocaleString('en-GB')} ${project.currency}. We are sending you ${split.net.toLocaleString('en-GB')} ${project.currency} after the ${split.successFee.toLocaleString('en-GB')} success fee.`, `${project.title} a levé ${project.raisedAmount.toLocaleString('fr-FR')} ${project.currency}. Nous vous verserons ${split.net.toLocaleString('fr-FR')} ${project.currency} après la commission de succès de ${split.successFee.toLocaleString('fr-FR')}.`, { es: `${project.title} recaudó ${project.raisedAmount.toLocaleString('es-ES')} ${project.currency}. Le enviaremos ${split.net.toLocaleString('es-ES')} ${project.currency} tras descontar la comisión de éxito de ${split.successFee.toLocaleString('es-ES')}.`, pt: `${project.title} angariou ${project.raisedAmount.toLocaleString('pt-PT')} ${project.currency}. Vamos transferir-lhe ${split.net.toLocaleString('pt-PT')} ${project.currency} após a comissão de sucesso de ${split.successFee.toLocaleString('pt-PT')}.`, sw: `${project.title} imechangisha ${project.raisedAmount.toLocaleString('sw-KE')} ${project.currency}. Tunakutumia ${split.net.toLocaleString('sw-KE')} ${project.currency} baada ya ada ya mafanikio ya ${split.successFee.toLocaleString('sw-KE')}.`, ar: `جمع ${project.title} مبلغ ${project.raisedAmount.toLocaleString('en-US')} ${project.currency}. سنرسل إليك ${split.net.toLocaleString('en-US')} ${project.currency} بعد خصم رسوم النجاح البالغة ${split.successFee.toLocaleString('en-US')}.` }), '/dashboard');
       await audit({ action: 'raise.succeeded', entityType: 'project', entityId: project.id, details: { ...split } });
+      // What comes next: Niche Finder turns the funded plan into action; the raise carries over from the dashboard.
+      await emit(
+        'raise.next_steps',
+        project.ownerId,
+        L('Turn your raise into results', 'Transformez votre levée en résultats', { es: 'Convierta su ronda en resultados', pt: 'Transforme a sua angariação em resultados', sw: 'Geuza uchangishaji wako kuwa matokeo', ar: 'حوّل حملتك إلى نتائج' }),
+        L(
+          `Congratulations on funding ${project.title}. Niche Finder (nichefinderhq.com) helps you put the plan into action: who to win first, what to charge and how to reach your first 100 customers, grounded in your country's data. Carry your raise over in one click from your dashboard.`,
+          `Félicitations pour le financement de ${project.title}. Niche Finder (nichefinderhq.com) vous aide à passer à l'action : qui convaincre en premier, quel prix fixer et comment atteindre vos 100 premiers clients, à partir des données de votre pays. Transférez votre levée en un clic depuis votre tableau de bord.`,
+          {
+            es: `Enhorabuena por financiar ${project.title}. Niche Finder (nichefinderhq.com) le ayuda a poner el plan en marcha: a quién conquistar primero, qué precio fijar y cómo llegar a sus primeros 100 clientes, con datos de su país. Lleve su ronda allí con un clic desde su panel.`,
+            pt: `Parabéns pelo financiamento de ${project.title}. O Niche Finder (nichefinderhq.com) ajuda-o a pôr o plano em prática: quem conquistar primeiro, que preço cobrar e como chegar aos primeiros 100 clientes, com dados do seu país. Leve a sua angariação para lá com um clique a partir do seu painel.`,
+            sw: `Hongera kwa kufadhili ${project.title}. Niche Finder (nichefinderhq.com) inakusaidia kutekeleza mpango: nani wa kumpata kwanza, bei ya kuweka na jinsi ya kufikia wateja wako 100 wa kwanza, kwa takwimu za nchi yako. Hamisha uchangishaji wako kwa kubofya mara moja kwenye dashibodi yako.`,
+            ar: `تهانينا على تمويل ${project.title}. يساعدك Niche Finder (nichefinderhq.com) على تنفيذ الخطة: من تستهدف أولًا، وكم تسعّر، وكيف تصل إلى أول 100 عميل، اعتمادًا على بيانات بلدك. انقل حملتك إليه بنقرة واحدة من لوحة التحكم.`,
+          }
+        ),
+        '/dashboard'
+      );
     } else {
       await db.update(p).set({ status: 'CLOSED', outcome: 'FAILED', closedAt: now, updatedAt: now }).where(eq(p.id, project.id));
       summary.closedFailed++;

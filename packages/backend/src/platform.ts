@@ -51,6 +51,7 @@ export function integrationStatus() {
     { area: 'AI', name: 'Claude (Anthropic)', on: has('ANTHROPIC_API_KEY'), detail: 'Models and order: AI Control Centre', settings: 'ANTHROPIC_API_KEY' },
     { area: 'AI', name: 'ChatGPT (OpenAI)', on: has('OPENAI_API_KEY'), detail: 'Models and order: AI Control Centre', settings: 'OPENAI_API_KEY' },
     { area: 'AI', name: 'Gemini (Google)', on: has('GEMINI_API_KEY') || has('GOOGLE_GENAI_API_KEY'), detail: 'Models and order: AI Control Centre', settings: 'GEMINI_API_KEY' },
+    { area: 'Partners', name: 'Niche Finder hand-off', on: Boolean(process.env.NICHEFINDER_API_KEY), detail: 'Funded founders can carry their raise over to nichefinderhq.com; Niche Finder reads it with this shared key.', settings: 'NICHEFINDER_API_KEY (the same secret on Niche Finder), NICHEFINDER_URL (optional)' },
     { area: 'Banking', name: 'Bank linking (Plaid)', on: plaidEnabled(), detail: `Environment: ${process.env.PLAID_ENV ?? 'sandbox'}`, settings: 'PLAID_CLIENT_ID, PLAID_SECRET, PLAID_ENV' },
     { area: 'Operations', name: 'Scheduled job (closes raises, payouts, refunds)', on: has('CRON_SECRET'), detail: 'Runs daily on Vercel', settings: 'CRON_SECRET' },
     { area: 'Operations', name: 'Exchange rates for local equivalents', on: true, detail: process.env.FX_RATES_URL ? 'Custom source' : 'open.er-api.com (default)', settings: 'FX_RATES_URL' },

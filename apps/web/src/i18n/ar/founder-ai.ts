@@ -446,4 +446,10 @@ export const ar_founderAi: Record<string, string> = {
   "Try the risk assessment again": "إعادة محاولة تقييم المخاطر",
   "To lower the risk, go back and answer the key risks in your pitch, financials and risk note; the assessment runs again when you return here.": "لتخفيض المخاطر، ارجع وأجب عن المخاطر الرئيسية في عرضك وبياناتك المالية وملاحظة المخاطر؛ ويُعاد التقييم عند عودتك إلى هنا.",
   "The risk assessment did not finish. Please try again; it is free.": "لم يكتمل تقييم المخاطر. يرجى المحاولة مرة أخرى؛ إنه مجاني.",
+  "Next: turn your raise into results": "الخطوة التالية: حوّل حملتك إلى نتائج",
+  "Niche Finder helps you put the funded plan into action: who to win first, what to charge, where the margin is and how to reach your first 100 customers, with every figure grounded in your country's data.": "يساعدك Niche Finder على تنفيذ الخطة الممولة: من تستهدف أولًا، وكم تسعّر، وأين الهامش، وكيف تصل إلى أول 100 عميل، مع استناد كل رقم إلى بيانات بلدك.",
+  "Carrying your raise over shares your business details, plan, forecasts, terms, results and risk assessment, with your name and email, with Niche Finder.": "نقل حملتك يشارك مع Niche Finder تفاصيل نشاطك وخطتك وتوقعاتك وشروطك ونتائجك وتقييم المخاطر، مع اسمك وبريدك الإلكتروني.",
+  "Continue on Niche Finder": "المتابعة على Niche Finder",
+  "Download your raise pack": "تنزيل ملف حملتك",
+  "Only a successful raise can be carried over to Niche Finder.": "لا يمكن نقل إلا الحملة الناجحة إلى Niche Finder.",
 };

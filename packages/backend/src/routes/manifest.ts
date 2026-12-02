@@ -84,34 +84,37 @@ import * as r81 from './v1/kyc/status/route';
 import * as r82 from './v1/kyc/submit/route';
 import * as r83 from './v1/notifications/read/route';
 import * as r84 from './v1/notifications/route';
-import * as r85 from './v1/payments/bitripay/webhook/route';
-import * as r86 from './v1/payments/koda/webhook/route';
-import * as r87 from './v1/payments/methods/route';
-import * as r88 from './v1/payments/provider/[id]/sync/route';
-import * as r89 from './v1/payments/stripe/confirm/route';
-import * as r90 from './v1/projects/[slug]/route';
-import * as r91 from './v1/projects/drafts/[id]/submit/route';
-import * as r92 from './v1/projects/facets/route';
-import * as r93 from './v1/projects/risk-check/route';
-import * as r94 from './v1/projects/route';
-import * as r95 from './v1/projects/stats/route';
-import * as r96 from './v1/royalty/mine/route';
-import * as r97 from './v1/royalty/periods/[id]/approve/route';
-import * as r98 from './v1/royalty/periods/[id]/dispute/route';
-import * as r99 from './v1/royalty/periods/[id]/evidence/route';
-import * as r100 from './v1/royalty/periods/[id]/pay/route';
-import * as r101 from './v1/sitemap/route';
-import * as r102 from './v1/stripe/create-connected-account/route';
-import * as r103 from './v1/stripe/refresh-status/route';
-import * as r104 from './v1/stripe/webhook/route';
-import * as r105 from './v1/user/campaigns/route';
-import * as r106 from './v1/user/investments/route';
-import * as r107 from './v1/user/notifications/route';
-import * as r108 from './v1/user/profile/route';
-import * as r109 from './v1/version/route';
-import * as r110 from './v1/wallet/reconcile/route';
-import * as r111 from './v1/wallet/route';
-import * as r112 from './v1/wallet/topup/route';
+import * as r85 from './v1/partners/nichefinder/handoff/[token]/route';
+import * as r86 from './v1/partners/nichefinder/handoff/route';
+import * as r87 from './v1/partners/nichefinder/pack/route';
+import * as r88 from './v1/payments/bitripay/webhook/route';
+import * as r89 from './v1/payments/koda/webhook/route';
+import * as r90 from './v1/payments/methods/route';
+import * as r91 from './v1/payments/provider/[id]/sync/route';
+import * as r92 from './v1/payments/stripe/confirm/route';
+import * as r93 from './v1/projects/[slug]/route';
+import * as r94 from './v1/projects/drafts/[id]/submit/route';
+import * as r95 from './v1/projects/facets/route';
+import * as r96 from './v1/projects/risk-check/route';
+import * as r97 from './v1/projects/route';
+import * as r98 from './v1/projects/stats/route';
+import * as r99 from './v1/royalty/mine/route';
+import * as r100 from './v1/royalty/periods/[id]/approve/route';
+import * as r101 from './v1/royalty/periods/[id]/dispute/route';
+import * as r102 from './v1/royalty/periods/[id]/evidence/route';
+import * as r103 from './v1/royalty/periods/[id]/pay/route';
+import * as r104 from './v1/sitemap/route';
+import * as r105 from './v1/stripe/create-connected-account/route';
+import * as r106 from './v1/stripe/refresh-status/route';
+import * as r107 from './v1/stripe/webhook/route';
+import * as r108 from './v1/user/campaigns/route';
+import * as r109 from './v1/user/investments/route';
+import * as r110 from './v1/user/notifications/route';
+import * as r111 from './v1/user/profile/route';
+import * as r112 from './v1/version/route';
+import * as r113 from './v1/wallet/reconcile/route';
+import * as r114 from './v1/wallet/route';
+import * as r115 from './v1/wallet/topup/route';
 
 export const ROUTES: { pattern: string; mod: Record<string, unknown> }[] = [
   { pattern: '/api/ai-gateway', mod: r0 },
@@ -199,32 +202,35 @@ export const ROUTES: { pattern: string; mod: Record<string, unknown> }[] = [
   { pattern: '/api/v1/kyc/submit', mod: r82 },
   { pattern: '/api/v1/notifications/read', mod: r83 },
   { pattern: '/api/v1/notifications', mod: r84 },
-  { pattern: '/api/v1/payments/bitripay/webhook', mod: r85 },
-  { pattern: '/api/v1/payments/koda/webhook', mod: r86 },
-  { pattern: '/api/v1/payments/methods', mod: r87 },
-  { pattern: '/api/v1/payments/provider/[id]/sync', mod: r88 },
-  { pattern: '/api/v1/payments/stripe/confirm', mod: r89 },
-  { pattern: '/api/v1/projects/[slug]', mod: r90 },
-  { pattern: '/api/v1/projects/drafts/[id]/submit', mod: r91 },
-  { pattern: '/api/v1/projects/facets', mod: r92 },
-  { pattern: '/api/v1/projects/risk-check', mod: r93 },
-  { pattern: '/api/v1/projects', mod: r94 },
-  { pattern: '/api/v1/projects/stats', mod: r95 },
-  { pattern: '/api/v1/royalty/mine', mod: r96 },
-  { pattern: '/api/v1/royalty/periods/[id]/approve', mod: r97 },
-  { pattern: '/api/v1/royalty/periods/[id]/dispute', mod: r98 },
-  { pattern: '/api/v1/royalty/periods/[id]/evidence', mod: r99 },
-  { pattern: '/api/v1/royalty/periods/[id]/pay', mod: r100 },
-  { pattern: '/api/v1/sitemap', mod: r101 },
-  { pattern: '/api/v1/stripe/create-connected-account', mod: r102 },
-  { pattern: '/api/v1/stripe/refresh-status', mod: r103 },
-  { pattern: '/api/v1/stripe/webhook', mod: r104 },
-  { pattern: '/api/v1/user/campaigns', mod: r105 },
-  { pattern: '/api/v1/user/investments', mod: r106 },
-  { pattern: '/api/v1/user/notifications', mod: r107 },
-  { pattern: '/api/v1/user/profile', mod: r108 },
-  { pattern: '/api/v1/version', mod: r109 },
-  { pattern: '/api/v1/wallet/reconcile', mod: r110 },
-  { pattern: '/api/v1/wallet', mod: r111 },
-  { pattern: '/api/v1/wallet/topup', mod: r112 },
+  { pattern: '/api/v1/partners/nichefinder/handoff/[token]', mod: r85 },
+  { pattern: '/api/v1/partners/nichefinder/handoff', mod: r86 },
+  { pattern: '/api/v1/partners/nichefinder/pack', mod: r87 },
+  { pattern: '/api/v1/payments/bitripay/webhook', mod: r88 },
+  { pattern: '/api/v1/payments/koda/webhook', mod: r89 },
+  { pattern: '/api/v1/payments/methods', mod: r90 },
+  { pattern: '/api/v1/payments/provider/[id]/sync', mod: r91 },
+  { pattern: '/api/v1/payments/stripe/confirm', mod: r92 },
+  { pattern: '/api/v1/projects/[slug]', mod: r93 },
+  { pattern: '/api/v1/projects/drafts/[id]/submit', mod: r94 },
+  { pattern: '/api/v1/projects/facets', mod: r95 },
+  { pattern: '/api/v1/projects/risk-check', mod: r96 },
+  { pattern: '/api/v1/projects', mod: r97 },
+  { pattern: '/api/v1/projects/stats', mod: r98 },
+  { pattern: '/api/v1/royalty/mine', mod: r99 },
+  { pattern: '/api/v1/royalty/periods/[id]/approve', mod: r100 },
+  { pattern: '/api/v1/royalty/periods/[id]/dispute', mod: r101 },
+  { pattern: '/api/v1/royalty/periods/[id]/evidence', mod: r102 },
+  { pattern: '/api/v1/royalty/periods/[id]/pay', mod: r103 },
+  { pattern: '/api/v1/sitemap', mod: r104 },
+  { pattern: '/api/v1/stripe/create-connected-account', mod: r105 },
+  { pattern: '/api/v1/stripe/refresh-status', mod: r106 },
+  { pattern: '/api/v1/stripe/webhook', mod: r107 },
+  { pattern: '/api/v1/user/campaigns', mod: r108 },
+  { pattern: '/api/v1/user/investments', mod: r109 },
+  { pattern: '/api/v1/user/notifications', mod: r110 },
+  { pattern: '/api/v1/user/profile', mod: r111 },
+  { pattern: '/api/v1/version', mod: r112 },
+  { pattern: '/api/v1/wallet/reconcile', mod: r113 },
+  { pattern: '/api/v1/wallet', mod: r114 },
+  { pattern: '/api/v1/wallet/topup', mod: r115 },
 ];

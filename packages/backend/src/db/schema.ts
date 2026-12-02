@@ -617,6 +617,26 @@ export const blogPosts = pgTable(
 );
 export type BlogPostRow = typeof blogPosts.$inferSelect;
 
+/**
+ * One-time links that carry a funded raise over to a partner platform (Niche Finder). Only the token's
+ * hash is stored; the partner's server fetches the raise with its API key while the link is valid.
+ */
+export const partnerHandoffs = pgTable(
+  'partner_handoffs',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    partner: varchar('partner', { length: 40 }).notNull(),
+    tokenHash: varchar('token_hash', { length: 64 }).notNull(),
+    projectId: uuid('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    firstReadAt: timestamp('first_read_at', { withTimezone: true }),
+    readCount: integer('read_count').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => ({ tokenIdx: uniqueIndex('partner_handoffs_token_idx').on(t.tokenHash) })
+);
+
 export const aiResearchBriefs = pgTable('ai_research_briefs', {
   cacheKey: varchar('cache_key', { length: 64 }).primaryKey(),
   task: varchar('task', { length: 80 }).notNull(),

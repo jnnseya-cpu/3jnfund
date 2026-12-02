@@ -37,6 +37,7 @@ export async function setup() {
       ANTHROPIC_API_KEY: '',
       OPENAI_API_KEY: '',
       CRON_SECRET: 'test-cron-secret',
+      NICHEFINDER_API_KEY: 'test-nichefinder-key',
       STRIPE_SECRET_KEY: '',
       GEMINI_API_KEY: '',
       WELCOME_BONUS_ACU: '100',

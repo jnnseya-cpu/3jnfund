@@ -446,4 +446,10 @@ export const sw_founderAi: Record<string, string> = {
   "Try the risk assessment again": "Jaribu tathmini ya hatari tena",
   "To lower the risk, go back and answer the key risks in your pitch, financials and risk note; the assessment runs again when you return here.": "Ili kupunguza hatari, rudi nyuma ujibu hatari kuu katika maelezo, takwimu za fedha na dokezo la hatari; tathmini itafanyika tena ukirudi hapa.",
   "The risk assessment did not finish. Please try again; it is free.": "Tathmini ya hatari haikukamilika. Tafadhali jaribu tena; ni bure.",
+  "Next: turn your raise into results": "Hatua inayofuata: geuza uchangishaji wako kuwa matokeo",
+  "Niche Finder helps you put the funded plan into action: who to win first, what to charge, where the margin is and how to reach your first 100 customers, with every figure grounded in your country's data.": "Niche Finder inakusaidia kutekeleza mpango uliofadhiliwa: nani wa kumpata kwanza, bei ya kuweka, faida iko wapi na jinsi ya kufikia wateja wako 100 wa kwanza, kila takwimu ikitokana na data za nchi yako.",
+  "Carrying your raise over shares your business details, plan, forecasts, terms, results and risk assessment, with your name and email, with Niche Finder.": "Kuhamisha uchangishaji wako kunashiriki na Niche Finder taarifa za biashara yako, mpango, makadirio, masharti, matokeo na tathmini ya hatari, pamoja na jina lako na barua pepe.",
+  "Continue on Niche Finder": "Endelea kwenye Niche Finder",
+  "Download your raise pack": "Pakua kifurushi cha uchangishaji wako",
+  "Only a successful raise can be carried over to Niche Finder.": "Uchangishaji uliofanikiwa pekee ndio unaweza kuhamishiwa Niche Finder.",
 };
