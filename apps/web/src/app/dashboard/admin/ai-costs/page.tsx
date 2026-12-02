@@ -9,6 +9,9 @@ import { Loader2, Zap, Cpu, DollarSign, Activity } from 'lucide-react';
 import { adminGetAiMetrics } from '@/lib/api-frontend-services';
 import type { AiRequestNode } from '@3jn/shared/types';
 import { formatCurrency } from '@/lib/utils';
+
+/** AI calls cost fractions of a cent to a few cents: show them precisely, not rounded to whole dollars. */
+const usd = (v: number, digits: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: digits }).format(v || 0);
 import { useI18n } from '@/lib/i18n';
 import { localeOf } from '@3jn/shared/i18n';
 
@@ -54,7 +57,7 @@ export default function AiCostsPage() {
           </Card>
           <Card className="border-primary/10 p-8">
               <p className="text-xs font-bold opacity-40 mb-4 text-muted-foreground">{t('Provider Overhead')}</p>
-              <div className="text-4xl font-bold text-red-600">{formatCurrency(totalCost)}</div>
+              <div className="text-4xl font-bold text-red-600">{usd(totalCost, 2)}</div>
               <p className="text-xs font-bold text-red-600 mt-2">{t('100% WHOLE NUMBER NODES')}</p>
           </Card>
           <Card className="border-primary/10 p-8">
@@ -88,7 +91,7 @@ export default function AiCostsPage() {
                             </TableCell>
                             <TableCell><Badge variant="outline" className="border-primary/20 text-xs font-bold">{req.model}</Badge></TableCell>
                             <TableCell className="text-right font-mono text-xs font-bold">{req.inputTokens} / {req.outputTokens}</TableCell>
-                            <TableCell className="text-right font-bold text-xs text-red-600">{formatCurrency(req.providerCost)}</TableCell>
+                            <TableCell className="text-right font-bold text-xs text-red-600">{usd(req.providerCost, 4)}</TableCell>
                             <TableCell className="text-right pr-8 font-bold text-xs text-primary">{req.acuCharged.toLocaleString(locale)}</TableCell>
                         </TableRow>
                     )) : (<TableRow><TableCell colSpan={5} className="h-48 text-center text-xs font-bold opacity-30">{t('No intelligence consumed.')}</TableCell></TableRow>)}

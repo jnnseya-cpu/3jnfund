@@ -67,7 +67,11 @@ export async function getAiSettings(): Promise<AiSettings> {
   let value = DEFAULT_AI_SETTINGS;
   try {
     const [row] = await getDb().select().from(schema.settings).where(eq(schema.settings.key, 'ai'));
-    if (row) value = { ...DEFAULT_AI_SETTINGS, ...(row.value as Partial<AiSettings>) };
+    if (row) {
+      const saved = row.value as Partial<AiSettings>;
+      // Saved prices add to (or override) the built-in list prices; they never wipe them out.
+      value = { ...DEFAULT_AI_SETTINGS, ...saved, pricing: { ...DEFAULT_AI_SETTINGS.pricing, ...(saved.pricing ?? {}) } };
+    }
   } catch {
     // Fall back to defaults if the database is unavailable.
   }
