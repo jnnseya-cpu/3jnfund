@@ -40,6 +40,7 @@ import { formatCurrency, calculateProjectFundingNode, cn } from '@/lib/utils';
 import { EQUITY_RULES, ROYALTY_RULES, PAYOUT_BASES, PAYOUT_FREQUENCIES, offerSummary, periodWord, termsProblem } from '@3jn/shared/deal-terms';
 import { DEAL_TYPES } from '@3jn/shared/project-options';
 import { createProject } from '@/lib/api-frontend-services';
+import { useI18n, useT } from '@/lib/i18n';
 
 /**
  * @fileOverview Institutional Project Deployment Wizard V60.
@@ -91,37 +92,39 @@ type ProjectFormValues = z.infer<typeof projectSchema>;
 
 function StepBasic({ form }: { form: any }) {
     const { nextStep } = useStepper();
+    const t = useT();
     return (
         <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2">
             <div className="grid md:grid-cols-2 gap-8">
                 <FormField control={form.control} name="title" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs font-bold">Project Name</FormLabel><FormControl><Input {...field} className="h-12 border-2" /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel className="text-xs font-bold">{t('Project Name')}</FormLabel><FormControl><Input {...field} className="h-12 border-2" /></FormControl><FormMessage /></FormItem>
                 )} />
                 <FormField control={form.control} name="category" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs font-bold">Sector focus</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-12 border-2"><SelectValue placeholder="Choose a sector" /></SelectTrigger></FormControl><SelectContent>{projectCategories.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></FormItem>
+                    <FormItem><FormLabel className="text-xs font-bold">{t('Sector focus')}</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-12 border-2"><SelectValue placeholder={t('Choose a sector')} /></SelectTrigger></FormControl><SelectContent>{projectCategories.map(c => <SelectItem key={c} value={c}>{t(c)}</SelectItem>)}</SelectContent></Select></FormItem>
                 )} />
             </div>
             <div className="grid md:grid-cols-2 gap-8">
                 <FormField control={form.control} name="location" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs font-bold">Country</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-12 border-2"><SelectValue placeholder="Select Country" /></SelectTrigger></FormControl><SelectContent>{countries.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></FormItem>
+                    <FormItem><FormLabel className="text-xs font-bold">{t('Country')}</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-12 border-2"><SelectValue placeholder={t('Select Country')} /></SelectTrigger></FormControl><SelectContent>{countries.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></FormItem>
                 )} />
                 <FormField control={form.control} name="founderName" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs font-bold">Founder</FormLabel><FormControl><Input {...field} className="h-12 border-2" /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel className="text-xs font-bold">{t('Founder')}</FormLabel><FormControl><Input {...field} className="h-12 border-2" /></FormControl><FormMessage /></FormItem>
                 )} />
             </div>
             <FormField control={form.control} name="founderProfile" render={({ field }) => (
-                <FormItem><FormLabel className="text-xs font-bold">Founder profile</FormLabel><FormControl><Textarea rows={4} {...field} className="border-2" /></FormControl><FormMessage /></FormItem>
+                <FormItem><FormLabel className="text-xs font-bold">{t('Founder profile')}</FormLabel><FormControl><Textarea rows={4} {...field} className="border-2" /></FormControl><FormMessage /></FormItem>
             )} />
             <FormField control={form.control} name="shortSummary" render={({ field }) => (
-                <FormItem><FormLabel className="text-xs font-bold">Short summary (up to 200 characters)</FormLabel><FormControl><Textarea {...field} className="border-2" /></FormControl><FormMessage /></FormItem>
+                <FormItem><FormLabel className="text-xs font-bold">{t('Short summary (up to 200 characters)')}</FormLabel><FormControl><Textarea {...field} className="border-2" /></FormControl><FormMessage /></FormItem>
             )} />
-            <div className="flex justify-end"><Button onClick={nextStep} className="h-12 px-8 font-bold text-xs">Continue <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
+            <div className="flex justify-end"><Button onClick={nextStep} className="h-12 px-8 font-bold text-xs">{t('Continue')} <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
         </div>
     );
 }
 
 function StepFunding({ form }: { form: any }) {
     const { nextStep } = useStepper();
+    const t = useT();
     const requestAmount = useWatch({ control: form.control, name: 'fundingRequestAmount' }) || 0;
     const { successFee, publicTarget } = calculateProjectFundingNode(requestAmount);
 
@@ -130,38 +133,39 @@ function StepFunding({ form }: { form: any }) {
             <div className="grid md:grid-cols-2 gap-10">
                 <div className="space-y-6">
                     <FormField control={form.control} name="fundingRequestAmount" render={({ field }) => (
-                        <FormItem><FormLabel className="text-xs font-bold">Requested Capital</FormLabel><FormControl><Input type="number" {...field} className="h-14 border-2 font-bold text-xl" /></FormControl><FormMessage /></FormItem>
+                        <FormItem><FormLabel className="text-xs font-bold">{t('Requested Capital')}</FormLabel><FormControl><Input type="number" {...field} className="h-14 border-2 font-bold text-xl" /></FormControl><FormMessage /></FormItem>
                     )} />
                     <div className="grid grid-cols-2 gap-6">
                          <FormField control={form.control} name="campaignDurationDays" render={({ field }) => (
-                            <FormItem><FormLabel className="text-xs font-bold">Duration (Days)</FormLabel><FormControl><Input type="number" {...field} className="h-11 border-2" /></FormControl></FormItem>
+                            <FormItem><FormLabel className="text-xs font-bold">{t('Duration (Days)')}</FormLabel><FormControl><Input type="number" {...field} className="h-11 border-2" /></FormControl></FormItem>
                         )} />
                          <FormField control={form.control} name="minimumFundingThreshold" render={({ field }) => (
-                            <FormItem><FormLabel className="text-xs font-bold">Raise succeeds at (% of target)</FormLabel><FormControl><Input type="number" {...field} className="h-11 border-2" /></FormControl></FormItem>
+                            <FormItem><FormLabel className="text-xs font-bold">{t('Raise succeeds at (% of target)')}</FormLabel><FormControl><Input type="number" {...field} className="h-11 border-2" /></FormControl></FormItem>
                         )} />
                     </div>
                 </div>
                 <Card className="bg-[#020617] text-white p-8 space-y-6">
-                    <h4 className="text-xs font-bold text-primary flex items-center gap-2"><Calculator size={14}/> Capital breakdown</h4>
+                    <h4 className="text-xs font-bold text-primary flex items-center gap-2"><Calculator size={14}/> {t('Capital breakdown')}</h4>
                     <div className="space-y-3">
-                        <div className="flex justify-between text-xs font-bold opacity-60"><span>Base Request</span><span>{formatCurrency(requestAmount)}</span></div>
-                        <div className="flex justify-between text-xs font-bold text-primary"><span>Platform Success Fee (5%)</span><span>+{formatCurrency(successFee)}</span></div>
+                        <div className="flex justify-between text-xs font-bold opacity-60"><span>{t('Base Request')}</span><span>{formatCurrency(requestAmount)}</span></div>
+                        <div className="flex justify-between text-xs font-bold text-primary"><span>{t('Platform Success Fee (5%)')}</span><span>+{formatCurrency(successFee)}</span></div>
                         <Separator className="bg-white/10" />
-                        <div className="flex justify-between items-center"><span className="text-xs font-bold">Public Target</span><span className="text-2xl font-bold text-primary">{formatCurrency(publicTarget)}</span></div>
+                        <div className="flex justify-between items-center"><span className="text-xs font-bold">{t('Public Target')}</span><span className="text-2xl font-bold text-primary">{formatCurrency(publicTarget)}</span></div>
                     </div>
-                    <Alert className="bg-white/5 border-white/10 mt-6"><Info className="h-4 w-4 text-primary" /><AlertDescription className="text-xs font-bold text-white/60">Target includes platform success fee. You receive your base request in full upon success.</AlertDescription></Alert>
+                    <Alert className="bg-white/5 border-white/10 mt-6"><Info className="h-4 w-4 text-primary" /><AlertDescription className="text-xs font-bold text-white/60">{t('Target includes platform success fee. You receive your base request in full upon success.')}</AlertDescription></Alert>
                 </Card>
             </div>
             <FormField control={form.control} name="useOfFunds" render={({ field }) => (
-                <FormItem><FormLabel className="text-xs font-bold">How the money will be used</FormLabel><FormControl><Textarea rows={5} {...field} className="border-2" /></FormControl><FormMessage /></FormItem>
+                <FormItem><FormLabel className="text-xs font-bold">{t('How the money will be used')}</FormLabel><FormControl><Textarea rows={5} {...field} className="border-2" /></FormControl><FormMessage /></FormItem>
             )} />
-            <div className="flex justify-between"><StepperPrevious className="">Back</StepperPrevious><Button onClick={nextStep} className="h-12 px-8 font-bold text-xs">Continue <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
+            <div className="flex justify-between"><StepperPrevious className="">{t('Back')}</StepperPrevious><Button onClick={nextStep} className="h-12 px-8 font-bold text-xs">{t('Continue')} <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
         </div>
     );
 }
 
 function StepTerms({ form }: { form: any }) {
     const { nextStep } = useStepper();
+    const { t, lang } = useI18n();
     const type = useWatch({ control: form.control, name: 'fundingType' }) as 'Equity' | 'Royalty';
     const equity = Number(useWatch({ control: form.control, name: 'equityOffered' }) || 0);
     const revenue = Number(useWatch({ control: form.control, name: 'profitShareOffered' }) || 0);
@@ -172,7 +176,7 @@ function StepTerms({ form }: { form: any }) {
 
     return (
         <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2">
-            <div role="radiogroup" aria-label="Type of offer" className="grid gap-4 md:grid-cols-2">
+            <div role="radiogroup" aria-label={t('Type of offer')} className="grid gap-4 md:grid-cols-2">
                 {DEAL_TYPES.map((d) => (
                     <button
                         key={d.value}
@@ -182,8 +186,8 @@ function StepTerms({ form }: { form: any }) {
                         onClick={() => form.setValue('fundingType', d.value, { shouldDirty: true })}
                         className={cn('rounded-2xl border-2 p-6 text-left transition-colors', type === d.value ? 'border-primary bg-primary/10' : 'border-border hover:border-primary/40')}
                     >
-                        <p className="flex items-center gap-2 text-lg font-bold"><span className="h-3 w-3 rounded-full" style={{ background: d.value === 'Equity' ? '#338ced' : '#e76624' }} />{d.label}</p>
-                        <p className="mt-1.5 text-sm text-muted-foreground">{d.blurb}</p>
+                        <p className="flex items-center gap-2 text-lg font-bold"><span className="h-3 w-3 rounded-full" style={{ background: d.value === 'Equity' ? '#338ced' : '#e76624' }} />{t(d.label)}</p>
+                        <p className="mt-1.5 text-sm text-muted-foreground">{t(d.blurb)}</p>
                     </button>
                 ))}
             </div>
@@ -191,165 +195,174 @@ function StepTerms({ form }: { form: any }) {
             {type === 'Equity' ? (
                 <div className="grid gap-6 md:grid-cols-3">
                     <FormField control={form.control} name="equityOffered" render={({ field }) => (
-                        <FormItem><FormLabel className="text-xs font-bold">Share of the company offered to investors (%)</FormLabel><FormControl><Input type="number" step="0.1" {...field} className="h-12 border-2 font-bold" /></FormControl><FormDescription className="text-xs">Up to {EQUITY_RULES.investorPoolMaxPct}%.</FormDescription><FormMessage /></FormItem>
+                        <FormItem><FormLabel className="text-xs font-bold">{t('Share of the company offered to investors (%)')}</FormLabel><FormControl><Input type="number" step="0.1" {...field} className="h-12 border-2 font-bold" /></FormControl><FormDescription className="text-xs">{t('Up to {n}%.', { n: EQUITY_RULES.investorPoolMaxPct })}</FormDescription><FormMessage /></FormItem>
                     )} />
-                    <div className="rounded-2xl border-2 p-4"><p className="text-xs font-bold text-muted-foreground">You keep</p><p className="mt-1 text-3xl font-extrabold">{Math.max(0, 100 - equity)}%</p><p className="text-xs text-muted-foreground">Always at least {EQUITY_RULES.founderMinPct}%, so you keep control.</p></div>
-                    <div className="rounded-2xl border-2 p-4"><p className="text-xs font-bold text-muted-foreground">Most any one investor can own</p><p className="mt-1 text-3xl font-extrabold">{EQUITY_RULES.singleInvestorMaxPct}%</p><p className="text-xs text-muted-foreground">Set by the platform for every equity raise.</p></div>
+                    <div className="rounded-2xl border-2 p-4"><p className="text-xs font-bold text-muted-foreground">{t('You keep')}</p><p className="mt-1 text-3xl font-extrabold">{Math.max(0, 100 - equity)}%</p><p className="text-xs text-muted-foreground">{t('Always at least {n}%, so you keep control.', { n: EQUITY_RULES.founderMinPct })}</p></div>
+                    <div className="rounded-2xl border-2 p-4"><p className="text-xs font-bold text-muted-foreground">{t('Most any one investor can own')}</p><p className="mt-1 text-3xl font-extrabold">{EQUITY_RULES.singleInvestorMaxPct}%</p><p className="text-xs text-muted-foreground">{t('Set by the platform for every equity raise.')}</p></div>
                 </div>
             ) : (
                 <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
                     <FormField control={form.control} name="royaltyPayoutBasis" render={({ field }) => (
-                        <FormItem className="md:col-span-2 lg:col-span-4"><FormLabel className="text-xs font-bold">What investors' share is paid from</FormLabel>
+                        <FormItem className="md:col-span-2 lg:col-span-4"><FormLabel className="text-xs font-bold">{t("What investors' share is paid from")}</FormLabel>
                             <div role="radiogroup" className="grid gap-3 md:grid-cols-2">
                                 {PAYOUT_BASES.map((b) => (
                                     <button key={b.value} type="button" role="radio" aria-checked={field.value === b.value} onClick={() => field.onChange(b.value)} className={cn('rounded-xl border-2 p-4 text-left text-sm', field.value === b.value ? 'border-primary bg-primary/10' : 'border-border')}>
-                                        <span className="font-bold">{b.label}</span>
-                                        <span className="mt-1 block text-xs text-muted-foreground">{b.value === 'NET_COLLECTED_REVENUE' ? 'Cash actually collected, less tax collected for authorities, refunds and chargebacks. Simple to verify.' : 'Project profit after the allowable costs set out in the agreement. Needs clear accounting rules and is reviewed separately.'}</span>
+                                        <span className="font-bold">{t(b.label)}</span>
+                                        <span className="mt-1 block text-xs text-muted-foreground">{b.value === 'NET_COLLECTED_REVENUE' ? t('Cash actually collected, less tax collected for authorities, refunds and chargebacks. Simple to verify.') : t('Project profit after the allowable costs set out in the agreement. Needs clear accounting rules and is reviewed separately.')}</span>
                                     </button>
                                 ))}
                             </div>
                         </FormItem>
                     )} />
                     <FormField control={form.control} name="profitShareOffered" render={({ field }) => (
-                        <FormItem><FormLabel className="text-xs font-bold">Share of revenue paid to investors (%)</FormLabel><FormControl><Input type="number" step="0.1" {...field} className="h-12 border-2 font-bold" /></FormControl><FormDescription className="text-xs">Up to {ROYALTY_RULES.revenueShareMaxPct}%.</FormDescription><FormMessage /></FormItem>
+                        <FormItem><FormLabel className="text-xs font-bold">{t('Share of revenue paid to investors (%)')}</FormLabel><FormControl><Input type="number" step="0.1" {...field} className="h-12 border-2 font-bold" /></FormControl><FormDescription className="text-xs">{t('Up to {n}%.', { n: ROYALTY_RULES.revenueShareMaxPct })}</FormDescription><FormMessage /></FormItem>
                     )} />
                     <FormField control={form.control} name="royaltyRepaymentCap" render={({ field }) => (
-                        <FormItem><FormLabel className="text-xs font-bold">Repay investors until they get (× their money)</FormLabel><FormControl><Input type="number" step="0.1" {...field} className="h-12 border-2 font-bold" /></FormControl><FormDescription className="text-xs">Between {ROYALTY_RULES.repaymentCapMin}× and {ROYALTY_RULES.repaymentCapMax}×.</FormDescription><FormMessage /></FormItem>
+                        <FormItem><FormLabel className="text-xs font-bold">{t('Repay investors until they get (× their money)')}</FormLabel><FormControl><Input type="number" step="0.1" {...field} className="h-12 border-2 font-bold" /></FormControl><FormDescription className="text-xs">{t('Between {min}× and {max}×.', { min: ROYALTY_RULES.repaymentCapMin, max: ROYALTY_RULES.repaymentCapMax })}</FormDescription><FormMessage /></FormItem>
                     )} />
                     <FormField control={form.control} name="royaltyTermMonths" render={({ field }) => (
-                        <FormItem><FormLabel className="text-xs font-bold">Longest term (months)</FormLabel><FormControl><Input type="number" {...field} className="h-12 border-2 font-bold" /></FormControl><FormDescription className="text-xs">Payments stop at the cap or this date.</FormDescription><FormMessage /></FormItem>
+                        <FormItem><FormLabel className="text-xs font-bold">{t('Longest term (months)')}</FormLabel><FormControl><Input type="number" {...field} className="h-12 border-2 font-bold" /></FormControl><FormDescription className="text-xs">{t('Payments stop at the cap or this date.')}</FormDescription><FormMessage /></FormItem>
                     )} />
                     <FormField control={form.control} name="royaltyPayoutFrequency" render={({ field }) => (
-                        <FormItem><FormLabel className="text-xs font-bold">How often you pay</FormLabel>
+                        <FormItem><FormLabel className="text-xs font-bold">{t('How often you pay')}</FormLabel>
                             <Select onValueChange={field.onChange} value={field.value}>
                                 <FormControl><SelectTrigger className="h-12 border-2 font-bold"><SelectValue /></SelectTrigger></FormControl>
-                                <SelectContent>{PAYOUT_FREQUENCIES.map((f) => <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>)}</SelectContent>
+                                <SelectContent>{PAYOUT_FREQUENCIES.map((f) => <SelectItem key={f.value} value={f.value}>{t(f.label)}</SelectItem>)}</SelectContent>
                             </Select>
                         </FormItem>
                     )} />
                     <FormField control={form.control} name="royaltyCommencementMonths" render={({ field }) => (
-                        <FormItem><FormLabel className="text-xs font-bold">First period starts (months after funding)</FormLabel><FormControl><Input type="number" min={0} max={24} {...field} className="h-12 border-2 font-bold" /></FormControl><FormDescription className="text-xs">0 to start straight away; up to 24.</FormDescription><FormMessage /></FormItem>
+                        <FormItem><FormLabel className="text-xs font-bold">{t('First period starts (months after funding)')}</FormLabel><FormControl><Input type="number" min={0} max={24} {...field} className="h-12 border-2 font-bold" /></FormControl><FormDescription className="text-xs">{t('0 to start straight away; up to 24.')}</FormDescription><FormMessage /></FormItem>
                     )} />
                     <FormField control={form.control} name="royaltyGraceDays" render={({ field }) => (
-                        <FormItem><FormLabel className="text-xs font-bold">Days to report and pay after each period</FormLabel><FormControl><Input type="number" min={7} max={90} {...field} className="h-12 border-2 font-bold" /></FormControl><FormDescription className="text-xs">After this, the report is overdue.</FormDescription><FormMessage /></FormItem>
+                        <FormItem><FormLabel className="text-xs font-bold">{t('Days to report and pay after each period')}</FormLabel><FormControl><Input type="number" min={7} max={90} {...field} className="h-12 border-2 font-bold" /></FormControl><FormDescription className="text-xs">{t('After this, the report is overdue.')}</FormDescription><FormMessage /></FormItem>
                     )} />
                     <p className="text-sm text-muted-foreground md:col-span-2 lg:col-span-4">
-                        Example: on $100 of {type === 'Royalty' && form.getValues('royaltyPayoutBasis') === 'ADJUSTED_PROJECT_PROFIT' ? 'profit' : 'revenue'} you pay investors ${revenue.toFixed(2)} every {periodWord(freq)}. Someone who invests $1,000 is repaid until they have received ${Math.round(1000 * cap).toLocaleString('en-GB')}, or for {term} months, whichever comes first. You keep 100% of your shares.
+                        {t('Example: on $100 of {basis} you pay investors ${amount} every {period}. Someone who invests $1,000 is repaid until they have received ${total}, or for {months} months, whichever comes first. You keep 100% of your shares.', {
+                            basis: type === 'Royalty' && form.getValues('royaltyPayoutBasis') === 'ADJUSTED_PROJECT_PROFIT' ? t('profit') : t('revenue'),
+                            amount: revenue.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+                            period: t(periodWord(freq)),
+                            total: Math.round(1000 * cap).toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-GB'),
+                            months: term,
+                        })}
                     </p>
                 </div>
             )}
 
             <div className="grid gap-6 md:grid-cols-2">
                 <FormField control={form.control} name="minimumInvestmentAmount" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs font-bold">Minimum investment ($)</FormLabel><FormControl><Input type="number" {...field} className="h-12 border-2" /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel className="text-xs font-bold">{t('Minimum investment ($)')}</FormLabel><FormControl><Input type="number" {...field} className="h-12 border-2" /></FormControl><FormMessage /></FormItem>
                 )} />
                 <FormField control={form.control} name="maximumInvestmentAmount" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs font-bold">Maximum investment per person ($)</FormLabel><FormControl><Input type="number" {...field} className="h-12 border-2" /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel className="text-xs font-bold">{t('Maximum investment per person ($)')}</FormLabel><FormControl><Input type="number" {...field} className="h-12 border-2" /></FormControl><FormMessage /></FormItem>
                 )} />
             </div>
 
             {problem && (
                 <Alert variant="destructive">
                     <ShieldCheck className="h-4 w-4" />
-                    <AlertDescription className="text-xs font-bold">{problem}</AlertDescription>
+                    <AlertDescription className="text-xs font-bold">{t(problem)}</AlertDescription>
                 </Alert>
             )}
 
-            <div className="flex justify-between pt-4 border-t"><StepperPrevious className="">Back</StepperPrevious><Button onClick={nextStep} disabled={!!problem} className="h-12 px-8 font-bold text-xs">Continue <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
+            <div className="flex justify-between pt-4 border-t"><StepperPrevious className="">{t('Back')}</StepperPrevious><Button onClick={nextStep} disabled={!!problem} className="h-12 px-8 font-bold text-xs">{t('Continue')} <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
         </div>
     );
 }
 
 function StepFinancials({ form }: { form: any }) {
     const { nextStep } = useStepper();
+    const t = useT();
     return (
         <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2">
             <div className="grid md:grid-cols-2 gap-8">
                 <FormField control={form.control} name="revenueForecast" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs font-bold">Revenue Forecast</FormLabel><FormControl><Textarea rows={4} {...field} className="border-2" /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel className="text-xs font-bold">{t('Revenue Forecast')}</FormLabel><FormControl><Textarea rows={4} {...field} className="border-2" /></FormControl><FormMessage /></FormItem>
                 )} />
                 <FormField control={form.control} name="expenseForecast" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs font-bold">Expense Forecast</FormLabel><FormControl><Textarea rows={4} {...field} className="border-2" /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel className="text-xs font-bold">{t('Expense Forecast')}</FormLabel><FormControl><Textarea rows={4} {...field} className="border-2" /></FormControl><FormMessage /></FormItem>
                 )} />
             </div>
             <div className="grid md:grid-cols-2 gap-8">
                 <FormField control={form.control} name="profitForecast" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs font-bold">Profitability analytics</FormLabel><FormControl><Textarea rows={4} {...field} className="border-2" /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel className="text-xs font-bold">{t('Profitability analytics')}</FormLabel><FormControl><Textarea rows={4} {...field} className="border-2" /></FormControl><FormMessage /></FormItem>
                 )} />
                 <FormField control={form.control} name="cashFlowForecast" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs font-bold">Cashflow velocity</FormLabel><FormControl><Textarea rows={4} {...field} className="border-2" /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel className="text-xs font-bold">{t('Cashflow velocity')}</FormLabel><FormControl><Textarea rows={4} {...field} className="border-2" /></FormControl><FormMessage /></FormItem>
                 )} />
             </div>
             <div className="grid md:grid-cols-2 gap-8">
                 <FormField control={form.control} name="breakEvenAnalysis" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs font-bold">Break-even</FormLabel><FormControl><Input {...field} className="h-12 border-2" /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel className="text-xs font-bold">{t('Break-even')}</FormLabel><FormControl><Input {...field} className="h-12 border-2" /></FormControl><FormMessage /></FormItem>
                 )} />
                 <FormField control={form.control} name="investorReturnSimulation" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs font-bold">ROI Simulation</FormLabel><FormControl><Input {...field} className="h-12 border-2" /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel className="text-xs font-bold">{t('ROI Simulation')}</FormLabel><FormControl><Input {...field} className="h-12 border-2" /></FormControl><FormMessage /></FormItem>
                 )} />
             </div>
-            <div className="flex justify-between pt-4 border-t"><StepperPrevious className="">Back</StepperPrevious><Button onClick={nextStep} className="h-12 px-8 font-bold text-xs">Continue <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
+            <div className="flex justify-between pt-4 border-t"><StepperPrevious className="">{t('Back')}</StepperPrevious><Button onClick={nextStep} className="h-12 px-8 font-bold text-xs">{t('Continue')} <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
         </div>
     );
 }
 
 function StepPitch({ form }: { form: any }) {
     const { nextStep } = useStepper();
+    const t = useT();
     return (
         <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2">
             <FormField control={form.control} name="campaignHeadline" render={({ field }) => (
-                <FormItem><FormLabel className="text-xs font-bold">Campaign headline</FormLabel><FormControl><Input placeholder="Compelling discovery hook..." {...field} className="h-14 border-2 font-bold text-lg" /></FormControl><FormMessage /></FormItem>
+                <FormItem><FormLabel className="text-xs font-bold">{t('Campaign headline')}</FormLabel><FormControl><Input placeholder={t('Compelling discovery hook...')} {...field} className="h-14 border-2 font-bold text-lg" /></FormControl><FormMessage /></FormItem>
             )} />
             <FormField control={form.control} name="campaignShortPitch" render={({ field }) => (
-                <FormItem><FormLabel className="text-xs font-bold">Short discovery pitch (120)</FormLabel><FormControl><Textarea rows={3} {...field} className="border-2" /></FormControl><FormMessage /></FormItem>
+                <FormItem><FormLabel className="text-xs font-bold">{t('Short discovery pitch (120)')}</FormLabel><FormControl><Textarea rows={3} {...field} className="border-2" /></FormControl><FormMessage /></FormItem>
             )} />
             <FormField control={form.control} name="campaignFullPitch" render={({ field }) => (
-                <FormItem><FormLabel className="text-xs font-bold">Full pitch</FormLabel><FormControl><Textarea rows={10} {...field} className="border-2" /></FormControl><FormMessage /></FormItem>
+                <FormItem><FormLabel className="text-xs font-bold">{t('Full pitch')}</FormLabel><FormControl><Textarea rows={10} {...field} className="border-2" /></FormControl><FormMessage /></FormItem>
             )} />
             <div className="grid md:grid-cols-2 gap-8">
                  <FormField control={form.control} name="investorFaq" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs font-bold">Investor FAQ</FormLabel><FormControl><Textarea rows={5} {...field} className="border-2" /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel className="text-xs font-bold">{t('Investor FAQ')}</FormLabel><FormControl><Textarea rows={5} {...field} className="border-2" /></FormControl><FormMessage /></FormItem>
                 )} />
                  <FormField control={form.control} name="campaignRiskNote" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs font-bold">Campaign Risk</FormLabel><FormControl><Textarea rows={5} {...field} className="border-2" /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel className="text-xs font-bold">{t('Campaign Risk')}</FormLabel><FormControl><Textarea rows={5} {...field} className="border-2" /></FormControl><FormMessage /></FormItem>
                 )} />
             </div>
-            <div className="flex justify-between pt-4 border-t"><StepperPrevious className="">Back</StepperPrevious><Button onClick={nextStep} className="h-12 px-8 font-bold text-xs">Continue <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
+            <div className="flex justify-between pt-4 border-t"><StepperPrevious className="">{t('Back')}</StepperPrevious><Button onClick={nextStep} className="h-12 px-8 font-bold text-xs">{t('Continue')} <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
         </div>
     );
 }
 
 function StepCompliance({ form }: { form: any }) {
     const { nextStep } = useStepper();
+    const t = useT();
     return (
         <div className="space-y-10 animate-in fade-in slide-in-from-bottom-2">
             <header className="p-8 bg-[#020617] text-white space-y-4">
-                <div className="flex items-center gap-3 text-primary"><ShieldCheck size={24}/> <span className="text-xs font-bold">Before you submit</span></div>
-                <p className="text-sm font-bold leading-relaxed opacity-60">Authorize declarations to finalize asset deployment.</p>
+                <div className="flex items-center gap-3 text-primary"><ShieldCheck size={24}/> <span className="text-xs font-bold">{t('Before you submit')}</span></div>
+                <p className="text-sm font-bold leading-relaxed opacity-60">{t('Authorize declarations to finalize asset deployment.')}</p>
             </header>
 
             <div className="space-y-6">
                 <FormField control={form.control} name="founderDeclaration" render={({ field }) => (
                     <FormItem className="flex flex-row items-start space-x-4 space-y-0 p-6 border-2 border-primary/5 bg-secondary">
                         <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} className="mt-1" /></FormControl>
-                        <div className="space-y-1"><FormLabel className="text-xs font-bold">Declaration</FormLabel><FormDescription className="text-xs font-bold">I confirm the information and figures I have provided are accurate and can be verified.</FormDescription></div>
+                        <div className="space-y-1"><FormLabel className="text-xs font-bold">{t('Declaration')}</FormLabel><FormDescription className="text-xs font-bold">{t('I confirm the information and figures I have provided are accurate and can be verified.')}</FormDescription></div>
                     </FormItem>
                 )} />
                 <FormField control={form.control} name="riskDisclosureAccepted" render={({ field }) => (
                     <FormItem className="flex flex-row items-start space-x-4 space-y-0 p-6 border-2 border-primary/5 bg-secondary">
                         <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} className="mt-1" /></FormControl>
-                        <div className="space-y-1"><FormLabel className="text-xs font-bold">Risk Acknowledgement</FormLabel><FormDescription className="text-xs font-bold">I have reviewed the risk statement in the Pitch step.</FormDescription></div>
+                        <div className="space-y-1"><FormLabel className="text-xs font-bold">{t('Risk Acknowledgement')}</FormLabel><FormDescription className="text-xs font-bold">{t('I have reviewed the risk statement in the Pitch step.')}</FormDescription></div>
                     </FormItem>
                 )} />
                 <FormField control={form.control} name="termsAccepted" render={({ field }) => (
                     <FormItem className="flex flex-row items-start space-x-4 space-y-0 p-6 border-2 border-primary/5 bg-secondary">
                         <FormControl><Checkbox checked={field.value} onCheckedChange={field.onChange} className="mt-1" /></FormControl>
-                        <div className="space-y-1"><FormLabel className="text-xs font-bold">I accept the terms</FormLabel><FormDescription className="text-xs font-bold">I agree to the 3JN Fund Terms of Service and the 5% success fee, charged only if the raise succeeds.</FormDescription></div>
+                        <div className="space-y-1"><FormLabel className="text-xs font-bold">{t('I accept the terms')}</FormLabel><FormDescription className="text-xs font-bold">{t('I agree to the 3JN Fund Terms of Service and the 5% success fee, charged only if the raise succeeds.')}</FormDescription></div>
                     </FormItem>
                 )} />
             </div>
 
-            <div className="flex justify-between pt-8 border-t"><StepperPrevious className="">Back</StepperPrevious><Button onClick={nextStep} className="h-12 px-8 font-bold text-xs">Submit for review <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
+            <div className="flex justify-between pt-8 border-t"><StepperPrevious className="">{t('Back')}</StepperPrevious><Button onClick={nextStep} className="h-12 px-8 font-bold text-xs">{t('Submit for review')} <ArrowRight className="ml-2 h-4 w-4"/></Button></div>
         </div>
     );
 }
@@ -359,6 +372,7 @@ function StepFinal({ form }: { form: any }) {
     const { user } = useAuth();
     const router = useRouter();
     const { toast } = useToast();
+    const t = useT();
     const values = form.getValues();
     const { publicTarget } = calculateProjectFundingNode(values.fundingRequestAmount);
 
@@ -380,10 +394,10 @@ function StepFinal({ form }: { form: any }) {
                 // The form collects a percentage; the server stores the amount the raise must reach.
                 minimumFundingThreshold: Math.ceil((publicTarget * values.minimumFundingThreshold) / 100),
             });
-            toast({ title: 'Submitted for review', description: 'Our AI reviewers and team are checking your raise. We will notify you.' });
+            toast({ title: t('Submitted for review'), description: t('Our AI reviewers and team are checking your raise. We will notify you.') });
             router.push('/dashboard/portfolio');
         } catch (e: any) {
-            toast({ variant: 'destructive', title: 'Could not submit', description: e.message });
+            toast({ variant: 'destructive', title: t('Could not submit'), description: t(e.message) });
             setIsLoading(false);
         }
     };
@@ -392,30 +406,30 @@ function StepFinal({ form }: { form: any }) {
         <div className="space-y-10 py-10 animate-in fade-in zoom-in-95">
             <div className="text-center space-y-6 max-w-xl mx-auto">
                 <CheckCircle2 className="h-20 w-20 text-primary mx-auto animate-pulse" />
-                <h3 className="text-3xl font-bold leading-none">Ready to submit</h3>
+                <h3 className="text-3xl font-bold leading-none">{t('Ready to submit')}</h3>
                 <p className="text-xs font-bold text-muted-foreground leading-loose">
-                    Submit your raise for review. Our AI reviewers check it first, usually within minutes, and you will be notified of the decision.
+                    {t('Submit your raise for review. Our AI reviewers check it first, usually within minutes, and you will be notified of the decision.')}
                 </p>
             </div>
 
             <Card className="border-2 border-primary/20 shadow-2xl bg-card overflow-hidden">
                 <CardHeader className="bg-secondary/10 border-b py-6 px-10">
-                    <CardTitle className="text-xs font-bold">Summary</CardTitle>
+                    <CardTitle className="text-xs font-bold">{t('Summary')}</CardTitle>
                 </CardHeader>
                 <CardContent className="p-10">
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-                        <div><p className="text-xs font-bold opacity-40 mb-1">Target</p><p className="text-xl font-bold">{formatCurrency(publicTarget)}</p></div>
-                        <div><p className="text-xs font-bold opacity-40 mb-1">Offer</p><p className="text-xl font-bold">{offerSummary({ ...values, type: values.fundingType, fundingTarget: publicTarget })}</p></div>
-                        <div><p className="text-xs font-bold opacity-40 mb-1">Duration</p><p className="text-xl font-bold">{values.campaignDurationDays} DAYS</p></div>
-                        <div><p className="text-xs font-bold opacity-40 mb-1">Status</p><Badge className="bg-primary h-6 text-xs font-bold">PENDING_REVIEW</Badge></div>
+                        <div><p className="text-xs font-bold opacity-40 mb-1">{t('Target')}</p><p className="text-xl font-bold">{formatCurrency(publicTarget)}</p></div>
+                        <div><p className="text-xs font-bold opacity-40 mb-1">{t('Offer')}</p><p className="text-xl font-bold">{offerSummary({ ...values, type: values.fundingType, fundingTarget: publicTarget })}</p></div>
+                        <div><p className="text-xs font-bold opacity-40 mb-1">{t('Duration')}</p><p className="text-xl font-bold">{t('{n} DAYS', { n: values.campaignDurationDays })}</p></div>
+                        <div><p className="text-xs font-bold opacity-40 mb-1">{t('Status')}</p><Badge className="bg-primary h-6 text-xs font-bold">PENDING_REVIEW</Badge></div>
                     </div>
                 </CardContent>
             </Card>
 
             <div className="flex justify-between pt-10 border-t">
-                <StepperPrevious className="">Back</StepperPrevious>
+                <StepperPrevious className="">{t('Back')}</StepperPrevious>
                 <Button onClick={handleDeploy} disabled={isLoading} className="h-16 px-16 bg-primary text-primary-foreground font-bold text-sm shadow-2xl shadow-primary/30">
-                    {isLoading ? <Loader2 className="mr-2 animate-spin h-5 w-5" /> : 'Submit for review'}
+                    {isLoading ? <Loader2 className="mr-2 animate-spin h-5 w-5" /> : t('Submit for review')}
                 </Button>
             </div>
         </div>
@@ -436,6 +450,7 @@ export default function CreateProjectPage() {
     },
   });
 
+  const t = useT();
   const formData = useWatch({ control: form.control });
   const { debouncedSave, status: autosaveStatus } = useAutosave({
       collection: 'projectDrafts',
@@ -449,14 +464,14 @@ export default function CreateProjectPage() {
     <div className="max-w-6xl mx-auto space-y-12 pb-20">
       <header className="flex items-center justify-between border-b pb-8">
         <div className="space-y-2">
-            <div className="flex items-center gap-3 text-primary"><Zap size={20}/><span className="text-xs font-bold">Start a raise</span></div>
-            <h1 className="text-4xl font-bold sm:text-5xl">Tell investors about your business</h1>
+            <div className="flex items-center gap-3 text-primary"><Zap size={20}/><span className="text-xs font-bold">{t('Start a raise')}</span></div>
+            <h1 className="text-4xl font-bold sm:text-5xl">{t('Tell investors about your business')}</h1>
         </div>
         <Badge variant="outline" className="h-8 px-4 flex items-center gap-2 border-primary/20 bg-card">
             <Save className={cn("h-3 w-3 text-primary", autosaveStatus === 'saving' && "animate-pulse")} />
             <span className="text-xs font-bold">
-                {autosaveStatus === 'saving' ? 'Ingesting...' : 
-                 autosaveStatus === 'error' ? 'Sync Fault' : 'Draft saved'}
+                {autosaveStatus === 'saving' ? t('Ingesting...') : 
+                 autosaveStatus === 'error' ? t('Sync Fault') : t('Draft saved')}
             </span>
         </Badge>
       </header>
@@ -465,13 +480,13 @@ export default function CreateProjectPage() {
         <CardContent className="p-12">
           <Form {...form}>
             <Stepper initialStep={0} clickable={false}>
-                <StepperItem label="About"><StepBasic form={form} /></StepperItem>
-                <StepperItem label="Funding"><StepFunding form={form} /></StepperItem>
-                <StepperItem label="Offer terms"><StepTerms form={form} /></StepperItem>
-                <StepperItem label="Financials"><StepFinancials form={form} /></StepperItem>
-                <StepperItem label="Pitch"><StepPitch form={form} /></StepperItem>
-                <StepperItem label="Declarations"><StepCompliance form={form} /></StepperItem>
-                <StepperItem label="Submit"><StepFinal form={form} /></StepperItem>
+                <StepperItem label={t('About')}><StepBasic form={form} /></StepperItem>
+                <StepperItem label={t('Funding')}><StepFunding form={form} /></StepperItem>
+                <StepperItem label={t('Offer terms')}><StepTerms form={form} /></StepperItem>
+                <StepperItem label={t('Financials')}><StepFinancials form={form} /></StepperItem>
+                <StepperItem label={t('Pitch')}><StepPitch form={form} /></StepperItem>
+                <StepperItem label={t('Declarations')}><StepCompliance form={form} /></StepperItem>
+                <StepperItem label={t('Submit')}><StepFinal form={form} /></StepperItem>
             </Stepper>
           </Form>
         </CardContent>
@@ -480,7 +495,7 @@ export default function CreateProjectPage() {
       <div className="flex items-center gap-6 p-8 border-2 border-dashed border-primary/10 opacity-30">
           <Lock className="text-primary h-8 w-8" />
           <p className="text-xs font-bold leading-relaxed max-w-2xl">
-              Founder protection: The 3JN Smart Founder Protection Model™ is enforced throughout this wizard. Persistence engine is monitoring every data in real-time.
+              {t('Founder protection: The 3JN Smart Founder Protection Model™ is enforced throughout this wizard. Persistence engine is monitoring every data in real-time.')}
           </p>
       </div>
     </div>

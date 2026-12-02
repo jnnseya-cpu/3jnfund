@@ -165,7 +165,7 @@ export const fr_founderTools: Record<string, string> = {
   'Anything unusual this period': 'Tout élément inhabituel sur cette période',
   'Submit for review': 'Soumettre pour vérification',
   'Upload failed.': "L'envoi a échoué.",
-  'Could not submit.': "L'envoi de la déclaration a échoué.",
+  'Could not submit.': "L'envoi a échoué.",
   'Payment failed.': 'Le paiement a échoué.',
   '{pct}% of {basis} · {frequency} · ceiling {cap}×': '{pct} % des {basis} · {frequency} · plafond {cap}×',
   '{n} investors · contract {start} to {end}': '{n} investisseurs · contrat du {start} au {end}',
