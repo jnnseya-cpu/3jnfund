@@ -3,20 +3,49 @@ import { appendFileSync } from 'node:fs';
 import { contactEmail, siteUrl } from '@3jn/shared/site';
 
 /**
- * Transactional email through Resend (https://resend.com), over its HTTP API.
+ * Transactional email through your own mail server (SMTP).
  *
  * Settings:
- *   RESEND_API_KEY   turns email on
- *   EMAIL_FROM       sender, e.g. "3JN Fund <no-reply@3jncrowdfunding.com>" (the domain must be verified in Resend)
+ *   SMTP_HOST        e.g. mail.3jncrowdfunding.com or smtp.gmail.com — turns email on
+ *   SMTP_PORT        465 (SSL) or 587 (STARTTLS); default 587
+ *   SMTP_USER        the mailbox login, e.g. no-reply@3jncrowdfunding.com
+ *   SMTP_PASSWORD    its password (or app password)
+ *   SMTP_SECURE      optional: true/false; default true on port 465, otherwise STARTTLS
+ *   EMAIL_FROM       sender, e.g. "3JN Fund <no-reply@3jncrowdfunding.com>"; defaults to SMTP_USER
  *   EMAIL_REPLY_TO   optional: one reply address for every email (by default replies go to
  *                    investors@ for investors, founders@ for founders, support@ otherwise)
+ *   RESEND_API_KEY   alternative to SMTP (used only when SMTP_HOST is not set)
  *   EMAIL_OUTBOX_FILE  tests only: write emails to this file instead of sending
  *
- * Without RESEND_API_KEY nothing is sent and in-app notifications still work.
+ * Without SMTP settings nothing is sent and in-app notifications still work.
  */
-export const emailEnabled = () => Boolean(process.env.RESEND_API_KEY || process.env.EMAIL_OUTBOX_FILE);
+const smtpConfigured = () => Boolean(process.env.SMTP_HOST);
+export const emailProvider = () =>
+  process.env.EMAIL_OUTBOX_FILE ? 'outbox' : smtpConfigured() ? 'smtp' : process.env.RESEND_API_KEY ? 'resend' : null;
+export const emailEnabled = () => emailProvider() !== null;
 
-const FROM = () => process.env.EMAIL_FROM || '3JN Fund <no-reply@3jncrowdfunding.com>';
+let transport: { key: string; t: import('nodemailer').Transporter } | null = null;
+/** One reusable connection per set of SMTP settings (a changed password gets a new one). */
+async function smtp() {
+  const port = Number(process.env.SMTP_PORT || 587);
+  const secure = process.env.SMTP_SECURE ? process.env.SMTP_SECURE === 'true' : port === 465;
+  const key = [process.env.SMTP_HOST, port, secure, process.env.SMTP_USER, process.env.SMTP_PASSWORD].join('|');
+  if (transport?.key === key) return transport.t;
+  const nodemailer = (await import('nodemailer')).default;
+  const t = nodemailer.createTransport({
+    host: process.env.SMTP_HOST,
+    port,
+    secure,
+    ...(process.env.SMTP_USER ? { auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD ?? '' } } : {}),
+    connectionTimeout: 15_000,
+    greetingTimeout: 15_000,
+    socketTimeout: 30_000,
+  });
+  transport = { key, t };
+  return t;
+}
+
+const FROM = () => process.env.EMAIL_FROM || (process.env.SMTP_USER?.includes('@') ? `3JN Fund <${process.env.SMTP_USER}>` : '3JN Fund <no-reply@3jncrowdfunding.com>');
 
 export type Email = { to: string; subject: string; text: string; html?: string; replyTo?: string };
 
@@ -49,20 +78,23 @@ export async function sendEmail(msg: Email): Promise<boolean> {
     appendFileSync(outbox, JSON.stringify({ ...msg, from: FROM(), at: new Date().toISOString() }) + '\n');
     return true;
   }
+  const replyTo = msg.replyTo ?? replyToFor(null);
+  if (smtpConfigured()) {
+    try {
+      await (await smtp()).sendMail({ from: FROM(), to: msg.to, subject: msg.subject, text: msg.text, html: msg.html, replyTo });
+      return true;
+    } catch (e) {
+      console.error('[email] SMTP send failed:', e instanceof Error ? e.message : e);
+      return false;
+    }
+  }
   const key = process.env.RESEND_API_KEY;
   if (!key) return false;
   try {
     const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
-      body: JSON.stringify({
-        from: FROM(),
-        to: [msg.to],
-        subject: msg.subject,
-        text: msg.text,
-        html: msg.html,
-        reply_to: msg.replyTo ?? replyToFor(null),
-      }),
+      body: JSON.stringify({ from: FROM(), to: [msg.to], subject: msg.subject, text: msg.text, html: msg.html, reply_to: replyTo }),
       signal: AbortSignal.timeout(15_000),
     });
     if (!res.ok) {
@@ -73,5 +105,16 @@ export async function sendEmail(msg: Email): Promise<boolean> {
   } catch (e) {
     console.error('[email] could not send', e instanceof Error ? e.message : e);
     return false;
+  }
+}
+
+/** Checks the SMTP login without sending anything (admin "test connection"). */
+export async function verifySmtp(): Promise<{ ok: boolean; error?: string }> {
+  if (!smtpConfigured()) return { ok: false, error: 'SMTP_HOST is not set.' };
+  try {
+    await (await smtp()).verify();
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
 }

@@ -32,7 +32,7 @@ All settings are in [`docs/vercel.env`](vercel.env), ready to fill in and paste 
 |---|---|---|
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME` | Your super-admin login, created on the next deploy. Later deploys never overwrite a password you changed on the site. | You choose them (password: 8+ characters, a letter and a number) |
 | `CRON_SECRET` | Protects the daily job that closes raises, pays founders and refunds investors | Any long random text |
-| `RESEND_API_KEY`, `EMAIL_FROM` | Sends email: password resets, and every notification (raise funded, payment received, verification result…) | [resend.com](https://resend.com) › API Keys |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `EMAIL_FROM` | Sends email from your own mail server: password resets, and every notification (raise funded, payment received, verification result…) | Your email provider's SMTP settings |
 | `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY` | AI tools and agents; any or all (the platform fails over between them) | console.anthropic.com, platform.openai.com, aistudio.google.com |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Real payments and payouts | Stripe dashboard (see *Payments* below) |
 | `PLAID_CLIENT_ID`, `PLAID_SECRET`, `PLAID_ENV` | Optional bank linking: users confirm they own a bank account; compliance sees the result. Off unless both keys are set. | dashboard.plaid.com › Developers › Keys (`sandbox` to test, `production` when approved by Plaid) |
@@ -41,10 +41,11 @@ All settings are in [`docs/vercel.env`](vercel.env), ready to fill in and paste 
 
 ### Email
 
-1. Create a free account at [resend.com](https://resend.com) and add an API key (`RESEND_API_KEY`).
-2. **Domains › Add Domain:** `3jncrowdfunding.com`. Add the DNS records Resend shows (at the same place as your website's DNS records) and wait for "Verified". Until then Resend only sends to your own address.
-3. Emails come from `no-reply@3jncrowdfunding.com` (change with `EMAIL_FROM`). Replies go to the right team automatically: **investors@** for investors, **founders@** for founders, **support@** for everyone else.
-4. **Contact addresses:** the site lists six addresses. Create them at your email provider (Google Workspace, Zoho, Microsoft 365…) as aliases of the main inbox, so everything arrives in one place:
+1. Create a mailbox for sending, e.g. `no-reply@3jncrowdfunding.com`, at your email provider.
+2. Fill in `SMTP_HOST`, `SMTP_PORT` (465 for SSL, 587 for STARTTLS), `SMTP_USER` (the mailbox) and `SMTP_PASSWORD` from your provider's SMTP settings. For Google Workspace or Microsoft 365, use an app password.
+3. Emails come from `EMAIL_FROM`. Replies go to the right team automatically: **investors@** for investors, **founders@** for founders, **support@** for everyone else.
+4. For good delivery (not spam), make sure your domain has the SPF, DKIM and DMARC records your email provider gives you.
+5. **Contact addresses:** the site lists six addresses. Create them at your email provider (Google Workspace, Zoho, Microsoft 365…) as aliases of the main inbox, so everything arrives in one place:
 
    | Address | For |
    |---|---|

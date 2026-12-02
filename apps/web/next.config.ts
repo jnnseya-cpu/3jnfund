@@ -22,7 +22,7 @@ const nextConfig: NextConfig = {
   outputFileTracingRoot: repoRoot,
   // When the backend runs inside this app (Vercel), load this one at runtime
   // instead of bundling it (its loader hooks are not webpack-compatible).
-  serverExternalPackages: ['handlebars'],
+  serverExternalPackages: ['handlebars', 'nodemailer'],
   // Vercel rejects request bodies over 4.5 MB, so uploads are checked in the browser first.
   env: { NEXT_PUBLIC_UPLOAD_LIMIT_MB: process.env.VERCEL ? '4' : '' },
   // www vs. bare domain is left to the host's domain settings (on Vercel: Settings > Domains).

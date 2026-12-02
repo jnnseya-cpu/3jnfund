@@ -11,7 +11,10 @@ import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';
 
 async function main() {
-  const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  // Migrations use the direct connection when the host provides one (Neon's pooler can
+  // interfere with the locks migrations take); the app itself uses the pooled DATABASE_URL.
+  const url =
+    process.env.DATABASE_URL_UNPOOLED || process.env.POSTGRES_URL_NON_POOLING || process.env.DATABASE_URL || process.env.POSTGRES_URL;
   if (!url) {
     if (process.env.VERCEL) {
       // Let the first deployment succeed; tables are created on the next deployment after a database is connected.
