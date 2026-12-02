@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { route, json, readJson, rateLimit } from '@3jn/backend/http';
 import { requireUser } from '@3jn/backend/auth';
 import { resolveMethod, createCheckout, confirmTopup } from '@3jn/backend/payments';
+import { providerFeeLine } from '@3jn/backend/payment-fees';
 
 /** Price (USD) -> AI credits. Larger packages include bonus credits. Shown on the wallet page. */
 const PACKAGES: Record<number, number> = { 10: 1000, 20: 2200, 30: 3520 };
@@ -24,13 +25,14 @@ export const POST = route(async (req) => {
     return json({ simulated: true, credited: acu });
   }
 
+  const provider = await providerFeeLine(mode, package_usd);
   const session = await createCheckout({
     req,
     kind: 'topup',
     refId: `${user.id}:${acu}`,
     userEmail: user.email,
     currency: BASE_CURRENCY,
-    lines: [{ name: `${acu.toLocaleString()} AI credits`, amount: package_usd }],
+    lines: [{ name: `${acu.toLocaleString()} AI credits`, amount: package_usd }, { name: provider.name, amount: provider.amount }],
     successPath: '/dashboard/wallet?topup=success',
     cancelPath: '/dashboard/wallet?topup=cancelled',
     method: mode,

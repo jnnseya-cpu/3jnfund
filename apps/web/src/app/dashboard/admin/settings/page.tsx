@@ -5,10 +5,11 @@ import { CheckCircle2, CircleDashed, Loader2, PauseCircle, PlayCircle, RefreshCw
 import { apiRequest } from '@/lib/api-client';
 import { useToast } from '@/hooks/use-toast';
 import { useT } from '@/lib/i18n';
+import { providerFeeFor, PROVIDER_FEE_LABEL, type FeeMethod, type ProviderFees } from '@3jn/shared/payment-fees';
 
 type Integration = { area: string; name: string; on: boolean; detail: string; settings: string };
 type Controls = { investmentsPaused: boolean; pauseMessage: string };
-type Data = { controls: Controls; integrations: Integration[]; rules: [string, string][] };
+type Data = { controls: Controls; integrations: Integration[]; rules: [string, string][]; providerFees: ProviderFees };
 
 /**
  * Platform settings: what is really connected (read live from the server),
@@ -81,6 +82,8 @@ export default function PlatformSettingsPage() {
         </button>
       </section>
 
+      <ProviderFeesEditor initial={data.providerFees} />
+
       {areas.map((area) => (
         <section key={area} className="space-y-3">
           <h2 className="text-lg font-semibold">{t(area)}</h2>
@@ -111,5 +114,47 @@ export default function PlatformSettingsPage() {
         </div>
       </section>
     </div>
+  );
+}
+
+/** The card and mobile-money rates added on top of every payment, so provider fees never come out of 3JN's 2%. */
+function ProviderFeesEditor({ initial }: { initial: ProviderFees }) {
+  const t = useT();
+  const { toast } = useToast();
+  const [fees, setFees] = useState<ProviderFees>(initial);
+  const [saving, setSaving] = useState(false);
+  const set = (m: FeeMethod, k: 'pct' | 'fixed', v: string) => setFees((f) => ({ ...f, [m]: { ...f[m], [k]: Number(v) } }));
+  const save = async () => {
+    setSaving(true);
+    try {
+      const r = await apiRequest<{ providerFees: ProviderFees }>('/admin/platform', { method: 'PATCH', body: fees });
+      setFees(r.providerFees);
+      toast({ title: t('Provider fees saved') });
+    } catch (e) {
+      toast({ title: t('Not saved'), description: e instanceof Error ? t(e.message) : String(e), variant: 'destructive' });
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <section className="panel space-y-4 p-6">
+      <div>
+        <h2 className="text-lg font-semibold">{t('Card and mobile-money fees')}</h2>
+        <p className="text-sm text-[hsl(var(--lux-muted))]">{t("Added on top of every payment (investments, AI credits and revenue-share payments), so the provider's fee never comes out of the 2%. Enter the rates from your Stripe, BitriPay and KODA contracts. They are not refunded if a raise fails.")}</p>
+      </div>
+      <div className="grid gap-3 md:grid-cols-3">
+        {(Object.keys(PROVIDER_FEE_LABEL) as FeeMethod[]).map((m) => (
+          <div key={m} className="rounded-2xl bg-white/[0.03] p-4 text-sm">
+            <p className="font-semibold">{t(PROVIDER_FEE_LABEL[m])}</p>
+            <div className="mt-3 flex gap-2">
+              <label className="flex-1"><span className="text-xs text-[hsl(var(--lux-muted))]">{t('Percent')}</span><input type="number" step="0.01" min={0} max={20} value={fees[m].pct} onChange={(e) => set(m, 'pct', e.target.value)} className="mt-1 w-full rounded-xl border hairline bg-transparent px-3 py-2" /></label>
+              <label className="flex-1"><span className="text-xs text-[hsl(var(--lux-muted))]">{t('Fixed (USD)')}</span><input type="number" step="0.01" min={0} max={5} value={fees[m].fixed} onChange={(e) => set(m, 'fixed', e.target.value)} className="mt-1 w-full rounded-xl border hairline bg-transparent px-3 py-2" /></label>
+            </div>
+            <p className="mt-2 text-xs text-[hsl(var(--lux-faint))]">{t('On a $510 payment: + ${fee}', { fee: providerFeeFor(510, fees[m]).toFixed(2) })}</p>
+          </div>
+        ))}
+      </div>
+      <button type="button" disabled={saving} onClick={save} className="btn-primary">{saving ? <Loader2 size={15} className="animate-spin" /> : null} {t('Save fees')}</button>
+    </section>
   );
 }

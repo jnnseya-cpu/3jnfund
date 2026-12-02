@@ -96,7 +96,8 @@ async function refundInvestment(inv: typeof schema.investments.$inferSelect, tit
     const pp = schema.providerPayments;
     const [row] = await db.select().from(pp).where(and(eq(pp.provider, providerName), eq(pp.intentId, intentId)));
     if (!row) throw new Error(`No mobile-money payment for investment ${inv.id}`);
-    const r = await refundMobile(providerName, intentId, row.id, `${title} did not reach its minimum`);
+    // The investment and the 2% are refunded; the provider's fee is not (the provider keeps it).
+    const r = await refundMobile(providerName, intentId, row.id, `${title} did not reach its minimum`, inv.providerFeeMinor ? Math.round(total * 100) : undefined);
     if (!r.automatic) {
       await db.update(pp).set({ status: 'REFUND_MANUAL', updatedAt: new Date() }).where(eq(pp.id, row.id));
       // HELD: money to be returned by hand; staff mark it refunded (and the investor is told) once done.
@@ -119,10 +120,11 @@ async function refundInvestment(inv: typeof schema.investments.$inferSelect, tit
     // The webhook stores the PaymentIntent id; older rows may hold the Checkout Session id.
     const paymentIntent = ref.startsWith('pi_') ? ref : ref.startsWith('cs_') ? String((await getStripe().checkout.sessions.retrieve(ref)).payment_intent) : null;
     if (!paymentIntent) throw new Error(`No payment reference for investment ${inv.id}`);
-    await getStripe().refunds.create({ payment_intent: paymentIntent, metadata: { investmentId: inv.id } }, { idempotencyKey: `refund-${inv.id}` });
+    // The investment and the 2% are refunded; Stripe does not return its own fee, so the card fee is not refunded.
+    await getStripe().refunds.create({ payment_intent: paymentIntent, ...(inv.providerFeeMinor ? { amount: Math.round(total * 100) } : {}), metadata: { investmentId: inv.id } }, { idempotencyKey: `refund-${inv.id}` });
   }
   await db.update(schema.investments).set({ status: 'REFUNDED', updatedAt: new Date() }).where(eq(schema.investments.id, inv.id));
-  await emit('investment.refunded', inv.investorId, L('Investment refunded', 'Investissement remboursé', { es: 'Inversión reembolsada', pt: 'Investimento reembolsado', sw: 'Uwekezaji umerejeshwa', ar: 'تم استرداد الاستثمار' }), L(`${title} did not reach its minimum, so your ${total.toLocaleString('en-GB')} payment (including fees) has been refunded in full.`, `${title} n’a pas atteint son minimum : votre paiement de ${total.toLocaleString('fr-FR')} (frais compris) vous a été intégralement remboursé.`, { es: `${title} no alcanzó su mínimo, por lo que se le ha reembolsado íntegramente su pago de ${total.toLocaleString('es-ES')} (comisiones incluidas).`, pt: `${title} não atingiu o seu mínimo, pelo que o seu pagamento de ${total.toLocaleString('pt-PT')} (taxas incluídas) foi reembolsado na totalidade.`, sw: `Kiwango cha chini cha ${title} hakikufikiwa, kwa hivyo malipo yako ya ${total.toLocaleString('sw-KE')} (pamoja na ada) yamerejeshwa kikamilifu.`, ar: `لم يبلغ ${title} حده الأدنى، لذا تم رد دفعتك البالغة ${total.toLocaleString('en-US')} (شاملة الرسوم) بالكامل.` }), '/dashboard/portfolio');
+  await emit('investment.refunded', inv.investorId, L('Investment refunded', 'Investissement remboursé', { es: 'Inversión reembolsada', pt: 'Investimento reembolsado', sw: 'Uwekezaji umerejeshwa', ar: 'تم استرداد الاستثمار' }), L(`${title} did not reach its minimum, so your investment and the 2% processing fee (${total.toLocaleString('en-GB')}) have been refunded. The card or mobile-money provider's fee is not refundable.`, `${title} n’a pas atteint son minimum : votre investissement et les frais de traitement de 2 % (${total.toLocaleString('fr-FR')}) vous ont été remboursés. Les frais du prestataire de carte ou de mobile money ne sont pas remboursables.`, { es: `${title} no alcanzó su mínimo, por lo que se le han reembolsado su inversión y la comisión de procesamiento del 2 % (${total.toLocaleString('es-ES')}). La comisión del proveedor de tarjeta o dinero móvil no es reembolsable.`, pt: `${title} não atingiu o seu mínimo, pelo que o seu investimento e a taxa de processamento de 2% (${total.toLocaleString('pt-PT')}) foram reembolsados. A taxa do fornecedor do cartão ou do dinheiro móvel não é reembolsável.`, sw: `Kiwango cha chini cha ${title} hakikufikiwa, kwa hivyo uwekezaji wako na ada ya uchakataji ya 2% (${total.toLocaleString('sw-KE')}) vimerejeshwa. Ada ya mtoa huduma wa kadi au pesa kwa simu hairejeshwi.`, ar: `لم يبلغ ${title} حده الأدنى، لذا تم رد استثمارك ورسوم المعالجة البالغة 2% (${total.toLocaleString('en-US')}). رسوم مزوّد البطاقة أو محفظة الهاتف المحمول غير قابلة للاسترداد.` }), '/dashboard/portfolio');
 }
 
 export async function runLifecycle(now = new Date()) {

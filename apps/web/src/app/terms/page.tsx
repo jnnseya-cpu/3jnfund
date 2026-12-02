@@ -49,7 +49,7 @@ export default async function TermsPage() {
             <>{rich(t('Investing in early-stage businesses is high risk. You could lose all of the money you invest, you may not be able to sell your investment, and returns are never guaranteed. Read the {link} before investing.'), { link: <Link href="/risks" className="underline">{t('risk warning')}</Link> })}</>,
             t('Nothing on 3JN Fund is investment, legal or tax advice. AI risk assessments, scores and summaries are information to help your own decision, not a recommendation.'),
             t('All amounts are in US dollars. Equivalents in other currencies are approximate. You can pay by card or, where offered, by mobile money; your payment provider may convert the amount at its own rate.'),
-            t('A raise stays open for between 1 and 3 months (30 to 90 days), as set by the founder. It succeeds only if it reaches its minimum by its closing date. If it does not, every investor is refunded in full, including the processing fee.'),
+            t("A raise stays open for between 1 and 3 months (30 to 90 days), as set by the founder. It succeeds only if it reaches its minimum by its closing date. If it does not, every investor is refunded their investment and the processing fee. The card or mobile-money provider's fee is not refunded."),
           ]}
         />
       </Block>
@@ -82,7 +82,7 @@ export default async function TermsPage() {
       <Block title={t('5. Fees')}>
         <List
           items={[
-            t('Investors pay a processing fee of 2% on top of the amount they invest. It is shown before you pay and refunded if the raise fails.'),
+            t("Investors pay a processing fee of 2% on top of the amount they invest, plus the card or mobile-money provider's fee. Both are shown before you pay. The 2% is refunded if the raise fails; the provider's fee is not."),
             t('Founders pay a success fee of 5% of the amount they need, added to their public target. It is kept only if the raise succeeds.'),
             <>{rich(t('AI tools are paid with AI credits (100 credits = $1), bought in packs of $10, $20 or $30. Each tool shows its price before it runs. See the {link}.'), { link: <Link href="/fee-policy" className="underline">{t('fees page')}</Link> })}</>,
             t('Revenue-share payments are calculated exactly, to the cent, and rounded down for each investor so nobody is overpaid.'),

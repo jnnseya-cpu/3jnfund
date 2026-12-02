@@ -8,6 +8,7 @@ import { requireUser, isStaff } from '@3jn/backend/auth';
 import { investorFeeFor } from '@3jn/backend/projects';
 import { resolveMethod, createCheckout, confirmInvestment } from '@3jn/backend/payments';
 import { audit } from '@3jn/backend/audit';
+import { providerFeeLine } from '@3jn/backend/payment-fees';
 
 const body = z.object({
   projectId: z.string().uuid(),
@@ -48,6 +49,8 @@ export const POST = route(async (req) => {
 
   const mode = resolveMethod(input.method); // Throws a clear 503 if payments are not set up.
   const fee = investorFeeFor(input.amount);
+  // The card or mobile-money provider's fee is paid by the investor on top, so the 2% is never eaten by it.
+  const provider = await providerFeeLine(mode, input.amount + fee);
   // Concentration limits (spec): one person may hold at most 2.5% of an equity issuer,
   // or 2.5/49 of a royalty payout pool. Counts paid and in-flight investments.
   const [held] = await db
@@ -79,6 +82,7 @@ export const POST = route(async (req) => {
       projectId: project.id,
       amount: input.amount,
       processingFee: fee,
+      providerFeeMinor: Math.round(provider.amount * 100),
       equityPercentage: Math.round(equityPercentage * 10000) / 10000,
       status: 'PAYMENT_PENDING',
     })
@@ -99,6 +103,7 @@ export const POST = route(async (req) => {
     lines: [
       { name: `Investment in ${project.title}`, amount: input.amount },
       { name: 'Processing fee (2%)', amount: fee },
+      { name: provider.name, amount: provider.amount },
     ],
     successPath: `/dashboard/portfolio?investment=${inv.id}`,
     cancelPath: `/projects/${project.slug}?cancelled=1`,

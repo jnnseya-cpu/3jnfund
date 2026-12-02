@@ -1,5 +1,6 @@
 import { route, json } from '@3jn/backend/http';
 import { availableMethods } from '@3jn/backend/payments';
+import { providerFees } from '@3jn/backend/payment-fees';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,6 +12,8 @@ const LABELS = {
 
 /** Payment methods this site offers right now. Empty when payments are simulated. */
 export const GET = route(async () => {
-  const methods = availableMethods().map((id) => ({ id, ...LABELS[id] }));
+  const fees = await providerFees();
+  // fee: the provider's rate, added on top of every payment made this way.
+  const methods = availableMethods().map((id) => ({ id, ...LABELS[id], fee: fees[id] }));
   return json({ methods, simulated: !methods.length && process.env.PAYMENTS_SIMULATE === 'true' });
 });

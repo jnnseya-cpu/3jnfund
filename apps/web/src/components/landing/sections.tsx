@@ -232,7 +232,7 @@ const protections = [
   { icon: RotateCcw, color: 'var(--viz-2)', title: 'Money back if it falls short', body: 'If a raise misses its goal, every investor is refunded in full: investment and fee.' },
   { icon: CreditCard, color: 'var(--viz-1)', title: 'Secure payments', body: 'Card payments run through Stripe. We never see or store your card number.' },
   { icon: FileText, color: 'var(--viz-7)', title: 'Signed agreements', body: 'Every investment comes with a signed agreement you can download and keep.' },
-  { icon: Receipt, color: 'var(--viz-4)', title: 'Transparent fees', body: 'A 2% processing fee for investors and 5% success fee for founders. Nothing hidden.', href: '/fee-policy' },
+  { icon: Receipt, color: 'var(--viz-4)', title: 'Transparent fees', body: 'A 2% processing fee for investors plus the payment provider\'s fee, and a 5% success fee for founders. All shown before you pay.', href: '/fee-policy' },
 ];
 
 export function LuxProtection() {

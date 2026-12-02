@@ -114,9 +114,10 @@ export async function fetchStatus(p: MobileProvider, intentId: string): Promise<
 }
 
 /** BitriPay refunds the payer automatically; KODA payments need a person to refund them. */
-export async function refund(p: MobileProvider, intentId: string, rowId: string, reason: string): Promise<{ automatic: boolean; reference?: string }> {
+export async function refund(p: MobileProvider, intentId: string, rowId: string, reason: string, amountMinor?: number): Promise<{ automatic: boolean; reference?: string }> {
   if (p === 'koda') return { automatic: false };
-  const r = await call(p, 'POST', '/refunds', { payment_intent: intentId, reason: reason.slice(0, 200) }, `3jn-refund-${rowId}`);
+  // amount_minor: a partial refund (the provider's fee is not refunded); the whole payment when not given.
+  const r = await call(p, 'POST', '/refunds', { payment_intent: intentId, reason: reason.slice(0, 200), ...(amountMinor ? { amount_minor: amountMinor } : {}) }, `3jn-refund-${rowId}`);
   const data = obj(r.data) ?? r;
   return { automatic: true, reference: str(data.id) };
 }

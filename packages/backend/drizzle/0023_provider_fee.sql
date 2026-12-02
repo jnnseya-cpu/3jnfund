@@ -1,0 +1,1 @@
+ALTER TABLE "investments" ADD COLUMN "provider_fee_minor" bigint DEFAULT 0 NOT NULL;

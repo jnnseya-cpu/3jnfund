@@ -218,7 +218,7 @@ export default async function ProjectPage({ params }: Props) {
                     singleMax: EQUITY_RULES.singleInvestorMaxPct,
                   })}
             </p>
-            <p className="mt-4 text-xs text-[hsl(var(--lux-faint))]">{t('Investors pay a 2% processing fee on top of their investment. The 5% founder success fee is already included in the target.')}</p>
+            <p className="mt-4 text-xs text-[hsl(var(--lux-faint))]">{t("Investors pay a 2% processing fee and the card or mobile-money provider's fee on top of their investment. The 5% founder success fee is already included in the target.")}</p>
           </Section>
 
           {(funds || project.useOfFunds) && (

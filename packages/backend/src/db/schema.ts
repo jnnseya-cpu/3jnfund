@@ -316,6 +316,8 @@ export const investments = pgTable(
     projectId: uuid('project_id').notNull().references(() => projects.id, { onDelete: 'restrict' }),
     amount: bigint('amount', { mode: 'number' }).notNull(),
     processingFee: bigint('processing_fee', { mode: 'number' }).notNull().default(0),
+    /** The card or mobile-money provider's fee the investor paid on top (cents). Not refundable. */
+    providerFeeMinor: bigint('provider_fee_minor', { mode: 'number' }).notNull().default(0),
     equityPercentage: doublePrecision('equity_percentage').notNull().default(0),
     status: investmentStatus('status').notNull().default('CREATED'),
     paymentReference: varchar('payment_reference', { length: 120 }),

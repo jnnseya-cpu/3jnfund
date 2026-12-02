@@ -140,6 +140,7 @@ export default function WalletPage() {
                             {loadingTopup === pkg.usd ? <Loader2 className="h-4 w-4 animate-spin mb-1" /> : <PlusCircle className="h-4 w-4 text-primary mb-1" />}
                             <span className="font-bold text-xs">{t(pkg.label)}</span>
                             <span className="font-mono text-xs font-bold">{pkg.acu.toLocaleString(locale)} ACU / {formatCurrency(pkg.usd, 'USD')}</span>
+                            {pay.feeFor(pkg.usd) > 0 && <span className="text-[10px] opacity-60">{t('+ {fee} provider fee', { fee: formatCurrency(pay.feeFor(pkg.usd), 'USD') })}</span>}
                         </Button>
                     ))}
                 </CardContent>

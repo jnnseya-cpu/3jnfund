@@ -48,6 +48,8 @@ export function InvestPanel({ project }: { project: Project }) {
   const isOwner = user?.id === project.ownerId;
 
   const pay = usePayMethods();
+  const providerFee = pay.feeFor((amount || 0) + fee);
+  const total = Math.round(((amount || 0) + fee + providerFee) * 100) / 100;
 
   async function invest() {
     setBusy(true);
@@ -116,7 +118,8 @@ export function InvestPanel({ project }: { project: Project }) {
           <dl className="tnum mt-5 space-y-2 border-t hairline pt-4 text-sm">
             <div className="flex justify-between"><dt className="text-[hsl(var(--lux-muted))]">{t('Your investment')}</dt><dd className="font-semibold">{formatMoney(amount || 0, cur)}</dd></div>
             <div className="flex justify-between"><dt className="text-[hsl(var(--lux-muted))]">{t('Processing fee (2%)')}</dt><dd className="font-semibold">{formatMoney(fee, cur)}</dd></div>
-            <div className="flex justify-between border-t hairline pt-2 text-base"><dt className="font-bold">{t('Total to pay')}</dt><dd className="text-right font-extrabold">{formatMoney((amount || 0) + fee, cur)}<Approx usd={(amount || 0) + fee} className="block" /></dd></div>
+            {providerFee > 0 && <div className="flex justify-between"><dt className="text-[hsl(var(--lux-muted))]">{t(pay.feeLabel)}</dt><dd className="font-semibold">{formatMoney(providerFee, cur)}</dd></div>}
+            <div className="flex justify-between border-t hairline pt-2 text-base"><dt className="font-bold">{t('Total to pay')}</dt><dd className="text-right font-extrabold">{formatMoney(total, cur)}<Approx usd={total} className="block" /></dd></div>
             {ownership > 0 && <div className="flex justify-between text-xs"><dt className="text-[hsl(var(--lux-muted))]">{t('Your share of the company')}</dt><dd>{t('{pct}%', { pct: pctFmt(ownership, 3) })}</dd></div>}
             {revenueShare > 0 && (
               <>
@@ -149,7 +152,7 @@ export function InvestPanel({ project }: { project: Project }) {
               </label>
               {error && <p role="alert" className="mt-3 text-sm text-[#ff8a8a]">{error}</p>}
               <button onClick={invest} disabled={busy || !accepted || tooLow || tooHigh || !amount} className="btn-gold mt-4 w-full justify-center disabled:opacity-40">
-                {busy ? <Loader2 size={16} className="animate-spin" /> : <>{t('Invest {amount}', { amount: formatMoney((amount || 0) + fee, cur) })} <ArrowRight size={16} /></>}
+                {busy ? <Loader2 size={16} className="animate-spin" /> : <>{t('Invest {amount}', { amount: formatMoney(total, cur) })} <ArrowRight size={16} /></>}
               </button>
               <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-[hsl(var(--lux-faint))]"><ShieldCheck size={13} /> {pay.method === 'bitripay' ? t('Secure payment by BitriPay') : pay.method === 'koda' ? t('Mobile-money payment verified by KODA') : t('Secure payment by Stripe')}</p>
             </>

@@ -38,12 +38,12 @@ export default async function FeesPage() {
     <ContentPage
       eyebrow={t('Fees')}
       title={t('Simple fees, shown before you pay.')}
-      intro={t('Investors pay 2% on top of what they invest. Founders pay 5%, and only if their raise succeeds. Nothing else is charged on investments.')}
+      intro={t("Investors pay 2% on top of what they invest, plus the card or mobile-money provider's fee, shown before paying. Founders pay 5%, and only if their raise succeeds.")}
     >
       <TranslationNotice />
       <Block title={t('Investors')}>
         <div className="grid gap-4 md:grid-cols-2">
-          <Sum title={t('Investing $500')} rows={[[t('Investment (counts towards the raise)'), '$500.00'], [t('Processing fee (2%)'), '$10.00'], [t('Total you pay'), '$510.00']]} />
+          <Sum title={t('Investing $500')} rows={[[t('Investment (counts towards the raise)'), '$500.00'], [t('Processing fee (2%)'), '$10.00'], [t('Card fee (example: 4.4% + $0.30)'), '$23.79'], [t('Total you pay'), '$533.79']]} />
           <div className="panel p-5 text-sm leading-relaxed text-[hsl(var(--lux-muted))]">
             <p className="font-bold text-white">{t('When the fee is refunded')}</p>
             <p className="mt-2">{t('If a raise closes without reaching its goal, every investor is refunded in full, investment and fee.')}</p>
@@ -86,7 +86,7 @@ export default async function FeesPage() {
             { q: t('Are there any monthly or account fees?'), a: t('No. Creating an account and browsing are free.') },
             { q: t('Can I pay in my own currency?'), a: t("Every amount on 3JN Fund is in US dollars, and that is what is recorded. You can choose your own currency to see approximate equivalents next to dollar amounts, and where your card supports it checkout can charge you in that currency at the payment provider's rate.") },
             { q: t('How are amounts rounded?'), a: t('Every amount is in US dollars. Investments are in whole dollars. Revenue-share payments are calculated exactly in cents, always rounding down for each investor so nobody is overpaid.') },
-            { q: t('Do card fees come on top?'), a: t('No. Card processing costs are paid by 3JN Fund out of the 2% fee.') },
+            { q: t('Do card fees come on top?'), a: t("Yes. The card (Stripe) or mobile-money (BitriPay, KODA) provider's fee is added on top of your payment and shown before you pay. It goes to the provider, not to 3JN Fund, and it is not refunded if a raise fails, because the provider keeps it.") },
             { q: t('Can fees change?'), a: <>{rich(t('Any change applies only to new raises, never to money already committed. See the {link}.'), { link: <Link href="/terms" className="text-[#d9c99f] underline">{t('terms')}</Link> })}</> },
           ]}
         />

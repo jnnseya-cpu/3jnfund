@@ -71,6 +71,7 @@ function tools(user: UserRow | null): Tool[] {
       parameters: obj(),
       run: async () => ({
         investorProcessingFee: `${INVESTOR_FEE_RATE * 100}% of each investment, added at checkout`,
+        paymentProviderFee: 'The card (Stripe) or mobile-money (BitriPay, KODA) provider fee is added on top at checkout and shown before paying; it is not refunded if a raise fails',
         founderSuccessFee: `${SUCCESS_FEE_RATE * 100}% of the amount raised, added to the public target`,
         verification: 'Identity verification (passport, national ID or driving licence plus a selfie) is required before investing or raising.',
         dealTypes: {

@@ -5,9 +5,10 @@ import { CreditCard, Smartphone } from 'lucide-react';
 import { apiRequest } from '@/lib/api-client';
 import { cn } from '@/lib/utils';
 import { useT } from '@/lib/i18n';
+import { describeRate, providerFeeFor, PROVIDER_FEE_LABEL, type ProviderFeeRate } from '@3jn/shared/payment-fees';
 
 export type PayMethod = 'card' | 'bitripay' | 'koda';
-type Method = { id: PayMethod; label: string; description: string };
+type Method = { id: PayMethod; label: string; description: string; fee?: ProviderFeeRate };
 
 /** The payment methods switched on for this site (card and/or mobile money). */
 export function usePayMethods() {
@@ -21,7 +22,10 @@ export function usePayMethods() {
       })
       .catch(() => setMethods([]));
   }, []);
-  return { methods: methods ?? [], method, setMethod, loading: methods === null };
+  const chosen = methods?.find((m) => m.id === method);
+  /** The provider's fee for paying `base` with the chosen method (added on top, as at checkout). */
+  const feeFor = (base: number) => providerFeeFor(base, chosen?.fee);
+  return { methods: methods ?? [], method, setMethod, loading: methods === null, feeFor, feeLabel: method ? PROVIDER_FEE_LABEL[method] : '' };
 }
 
 /** "Pay with" choice. Renders nothing when there is only one way to pay. */
@@ -38,6 +42,7 @@ export function PayMethodPicker({ methods, value, onChange, className }: { metho
           <span>
             <span className="block font-semibold">{t(m.label)}</span>
             <span className="block text-xs text-[hsl(var(--lux-muted))]">{t(m.description)}</span>
+            {m.fee && (m.fee.pct > 0 || m.fee.fixed > 0) && <span className="block text-xs text-[hsl(var(--lux-faint))]">{t('Provider fee {rate}, added on top', { rate: describeRate(m.fee) })}</span>}
           </span>
         </label>
       ))}

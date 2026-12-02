@@ -162,6 +162,7 @@ function ContractCard({ c, reload }: { c: Contract; reload: () => void }) {
 
         <div className="mt-6 overflow-x-auto">
           {c.periods.some((p) => p.status === 'PAYABLE') && <PayMethodPicker methods={methods.methods} value={methods.method} onChange={methods.setMethod} className="mb-4 max-w-md" />}
+          {c.periods.some((p) => p.status === 'PAYABLE') && <p className="mb-4 text-xs text-[hsl(var(--lux-faint))]">{t('Investors receive the full amount. The card or mobile-money fee is added on top of what you pay.')}</p>}
           <table className="stack-sm w-full min-w-[760px] text-sm">
             <thead className="text-left text-xs text-[hsl(var(--lux-muted))]">
               <tr className="border-b hairline"><th className="py-2 pr-3 font-semibold">{t('Period')}</th><th className="px-3 font-semibold">{t('Due by')}</th><th className="px-3 font-semibold">{t('Status')}</th><th className="px-3 text-right font-semibold">{t('Reported')}</th><th className="px-3 text-right font-semibold">{t('To investors')}</th><th className="py-2 pl-3 text-right font-semibold">{t('Action')}</th></tr>
@@ -183,7 +184,7 @@ function ContractCard({ c, reload }: { c: Contract; reload: () => void }) {
                     <td data-l={t('To investors')} className="tnum px-3 py-3 text-right font-semibold">{p.fundingMinor ? formatMinor(p.fundingMinor, p.currency) : '—'}</td>
                     <td className="full py-3 pl-3 text-right">
                       {p.status === 'PAYABLE' ? (
-                        <button type="button" onClick={() => pay(p)} disabled={paying === p.id} className="btn-gold !h-9 !px-4 !text-sm">{paying === p.id ? <Loader2 size={14} className="animate-spin" /> : t('Pay {amount}', { amount: formatMinor(p.fundingMinor, p.currency) })}</button>
+                        <button type="button" onClick={() => pay(p)} disabled={paying === p.id} className="btn-gold !h-9 !px-4 !text-sm">{paying === p.id ? <Loader2 size={14} className="animate-spin" /> : t('Pay {amount}', { amount: formatMinor(Number(p.fundingMinor) + Math.round(methods.feeFor(Number(p.fundingMinor) / 100) * 100), p.currency) })}</button>
                       ) : canReport ? (
                         <button type="button" onClick={() => setOpen(open === p.id ? null : p.id)} className="btn-ghost !h-9 !px-4 !text-sm">{p.basisMinor ? t('Update report') : t('Report')}</button>
                       ) : p.status === 'SETTLED' ? (

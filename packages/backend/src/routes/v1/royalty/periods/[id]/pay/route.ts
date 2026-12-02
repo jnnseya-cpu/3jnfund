@@ -4,6 +4,7 @@ import { route, json, readJson, ApiError, rateLimit } from '@3jn/backend/http';
 import { requireRole } from '@3jn/backend/auth';
 import { z } from 'zod';
 import { resolveMethod, createCheckout } from '@3jn/backend/payments';
+import { providerFeeLine } from '@3jn/backend/payment-fees';
 import { confirmRoyaltyFunding, periodView } from '@3jn/backend/royalty';
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -33,13 +34,16 @@ export const POST = route<Ctx>(async (req, { params }) => {
     const [updated] = await db.select().from(schema.royaltyPeriods).where(eq(schema.royaltyPeriods.id, period.id));
     return json({ period: periodView(updated), simulated: true });
   }
+  // Investors receive the full amount; the founder pays the provider's fee on top.
+  const due = Number(period.fundingMinor) / 100;
+  const provider = await providerFeeLine(mode, due);
   const session = await createCheckout({
     req,
     kind: 'royalty',
     refId: period.id,
     userEmail: owner.email,
     currency: period.currency,
-    lines: [{ name: `${project.title}: revenue-share payment, period ${period.index + 1}`, amount: Number(period.fundingMinor) / 100 }],
+    lines: [{ name: `${project.title}: revenue-share payment, period ${period.index + 1}`, amount: due }, { name: provider.name, amount: provider.amount }],
     successPath: '/dashboard/royalties?paid=1',
     cancelPath: '/dashboard/royalties',
     method: mode,
