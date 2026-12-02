@@ -1,6 +1,6 @@
 import 'server-only';
 import { GoogleGenAI, ApiError, FinishReason, type Content, type Part } from '@google/genai';
-import type { ConversationRequest, Conversation, ProviderAdapter, ToolResult, TurnResult } from '../types';
+import type { ConversationRequest, Conversation, ProviderAdapter, ToolResult, TurnResult, UserPart } from '../types';
 import { ProviderRefusalError, ProviderUnavailableError } from '../types';
 
 /**
@@ -21,6 +21,9 @@ function mapError(e: unknown): never {
   throw new ProviderUnavailableError('gemini', 'Could not reach Gemini.', true);
 }
 
+/** One message part as Gemini expects it: text, or inline data (images and PDFs alike). */
+export const geminiPart = (p: UserPart): Part => (p.type === 'text' ? { text: p.text } : { inlineData: { mimeType: p.mediaType, data: p.data } });
+
 export const geminiAdapter: ProviderAdapter = {
   id: 'gemini',
   isConfigured: () => Boolean(apiKey()),
@@ -30,7 +33,7 @@ export const geminiAdapter: ProviderAdapter = {
     const contents: Content[] = [
       {
         role: 'user',
-        parts: req.user.map((p): Part => (p.type === 'text' ? { text: p.text } : { inlineData: { mimeType: p.mediaType, data: p.data } })),
+        parts: req.user.map(geminiPart),
       },
     ];
     const functionDeclarations = req.tools?.map((t) => ({ name: t.name, description: t.description, parametersJsonSchema: t.parameters }));

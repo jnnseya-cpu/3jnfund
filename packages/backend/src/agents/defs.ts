@@ -55,8 +55,11 @@ async function loadKycImages(ids: (string | null)[]): Promise<{ parts: UserPart[
     }
     const [f] = await db.select().from(schema.files).where(eq(schema.files.id, id));
     if (!f) notes.push(`${labels[i]}: file missing`);
-    else if (f.contentType === 'application/pdf') notes.push(`${labels[i]}: PDF provided (not viewable by you; a human must check it)`);
-    else if (f.size > 4.5 * 1024 * 1024) notes.push(`${labels[i]}: image too large to analyse automatically`);
+    else if (f.contentType === 'application/pdf') {
+      // PDFs (scanned passports, statements) are read directly by the model; 10 MB is the upload limit.
+      parts.push({ type: 'text', text: `${labels[i]} (PDF):` });
+      parts.push({ type: 'document', mediaType: 'application/pdf', data: f.data.toString('base64'), filename: f.filename || `${labels[i]}.pdf` });
+    } else if (f.size > 4.5 * 1024 * 1024) notes.push(`${labels[i]}: image too large to analyse automatically`);
     else {
       parts.push({ type: 'text', text: `${labels[i]}:` });
       parts.push({ type: 'image', mediaType: f.contentType as 'image/jpeg', data: f.data.toString('base64') });

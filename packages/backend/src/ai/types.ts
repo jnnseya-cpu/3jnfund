@@ -15,7 +15,9 @@ export type Effort = 'low' | 'medium' | 'high';
 
 export type UserPart =
   | { type: 'text'; text: string }
-  | { type: 'image'; mediaType: 'image/jpeg' | 'image/png' | 'image/webp'; data: string /* base64 */ };
+  | { type: 'image'; mediaType: 'image/jpeg' | 'image/png' | 'image/webp'; data: string /* base64 */ }
+  /** A PDF the model reads directly (scanned passports, statements). */
+  | { type: 'document'; mediaType: 'application/pdf'; data: string /* base64 */; filename: string };
 
 export interface ToolDef {
   name: string;

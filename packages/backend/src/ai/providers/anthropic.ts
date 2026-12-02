@@ -1,6 +1,6 @@
 import 'server-only';
 import Anthropic from '@anthropic-ai/sdk';
-import type { ConversationRequest, Conversation, ProviderAdapter, ToolResult, TurnResult } from '../types';
+import type { ConversationRequest, Conversation, ProviderAdapter, ToolResult, TurnResult, UserPart } from '../types';
 import { ProviderRefusalError, ProviderUnavailableError } from '../types';
 
 /**
@@ -24,6 +24,14 @@ function mapError(e: unknown): never {
   throw e;
 }
 
+/** One message part as Claude expects it: text, an image, or a PDF document it reads directly. */
+export const anthropicContent = (p: UserPart): Anthropic.Beta.BetaContentBlockParam =>
+  p.type === 'text'
+    ? { type: 'text', text: p.text }
+    : p.type === 'document'
+      ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: p.data }, title: p.filename }
+      : { type: 'image', source: { type: 'base64', media_type: p.mediaType, data: p.data } };
+
 export const anthropicAdapter: ProviderAdapter = {
   id: 'anthropic',
   isConfigured: () => Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN),
@@ -33,11 +41,7 @@ export const anthropicAdapter: ProviderAdapter = {
     const messages: Anthropic.Beta.BetaMessageParam[] = [
       {
         role: 'user',
-        content: req.user.map((p): Anthropic.Beta.BetaContentBlockParam =>
-          p.type === 'text'
-            ? { type: 'text', text: p.text }
-            : { type: 'image', source: { type: 'base64', media_type: p.mediaType, data: p.data } }
-        ),
+        content: req.user.map(anthropicContent),
       },
     ];
     const custom: Anthropic.Beta.BetaToolUnion[] = (req.tools ?? []).map((t) => ({

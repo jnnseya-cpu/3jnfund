@@ -1,6 +1,6 @@
 import 'server-only';
 import OpenAI from 'openai';
-import type { ConversationRequest, Conversation, ProviderAdapter, ToolResult, TurnResult } from '../types';
+import type { ConversationRequest, Conversation, ProviderAdapter, ToolResult, TurnResult, UserPart } from '../types';
 import { ProviderRefusalError, ProviderUnavailableError } from '../types';
 
 /**
@@ -25,6 +25,14 @@ function mapError(e: unknown): never {
   throw e;
 }
 
+/** One message part as ChatGPT expects it: text, an image, or a PDF sent as a file. */
+export const openaiContent = (p: UserPart): OpenAI.Responses.ResponseInputContent =>
+  p.type === 'text'
+    ? { type: 'input_text', text: p.text }
+    : p.type === 'document'
+      ? { type: 'input_file', filename: p.filename, file_data: `data:application/pdf;base64,${p.data}` }
+      : { type: 'input_image', image_url: `data:${p.mediaType};base64,${p.data}`, detail: 'high' };
+
 export const openaiAdapter: ProviderAdapter = {
   id: 'openai',
   isConfigured: () => Boolean(process.env.OPENAI_API_KEY),
@@ -34,11 +42,7 @@ export const openaiAdapter: ProviderAdapter = {
     const input: OpenAI.Responses.ResponseInputItem[] = [
       {
         role: 'user',
-        content: req.user.map((p): OpenAI.Responses.ResponseInputContent =>
-          p.type === 'text'
-            ? { type: 'input_text', text: p.text }
-            : { type: 'input_image', image_url: `data:${p.mediaType};base64,${p.data}`, detail: 'high' }
-        ),
+        content: req.user.map(openaiContent),
       },
     ];
     const tools: OpenAI.Responses.Tool[] = [
