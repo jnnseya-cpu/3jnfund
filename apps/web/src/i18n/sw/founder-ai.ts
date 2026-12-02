@@ -430,4 +430,13 @@ export const sw_founderAi: Record<string, string> = {
   "Saved to your account: your next raise starts with it filled in.": "Imehifadhiwa kwenye akaunti yako: uchangishaji wako ujao utaanza ukiwa umejazwa tayari.",
   "Saved to your account, so you only write it once. You can change it in Account settings.": "Huhifadhiwa kwenye akaunti yako, kwa hiyo unaandika mara moja tu. Unaweza kuubadilisha kwenye mipangilio ya akaunti.",
   "Founders: this is your founder profile. It fills in automatically when you start a raise.": "Waanzilishi: huu ni wasifu wako wa mwanzilishi. Hujazwa wenyewe unapoanzisha uchangishaji.",
+  "Replace your financial texts with a new AI draft?": "Badilisha maandishi yako ya fedha kwa rasimu mpya ya AI?",
+  "Financials drafted": "Takwimu za fedha zimeandaliwa",
+  "The AI wrote {n} of your financial texts. Check the figures and change anything that is not right.": "AI imeandika maandishi {n} ya fedha. Kagua takwimu na ubadilishe kisicho sahihi.",
+  "The AI could not draft your financials": "AI haikuweza kuandaa takwimu zako za fedha",
+  "Let the AI write your financials": "Acha AI iandike takwimu zako za fedha",
+  "Using your business, the amount and the offer terms you entered, the AI drafts all six texts below with consistent figures. It fills only empty boxes.": "Kwa kutumia biashara yako, kiasi na masharti ya ofa uliyoweka, AI inaandaa maandishi yote sita hapa chini kwa takwimu zinazolingana. Inajaza visanduku vitupu tu.",
+  "The AI is writing your financials…": "AI inaandika takwimu zako za fedha…",
+  "Rewrite with AI ({n} credits)": "Andika upya kwa AI (krediti {n})",
+  "Fill in with AI ({n} credits)": "Jaza kwa AI (krediti {n})",
 };

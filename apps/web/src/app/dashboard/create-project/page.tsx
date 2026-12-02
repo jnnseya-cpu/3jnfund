@@ -109,6 +109,10 @@ const FORM_DEFAULTS: ProjectFormValues = {
 
 /** Credits the raise autopilot costs (RAISE_AUTOPILOT in the AI gateway). */
 const AUTOPILOT_ACU = 150;
+/** Credits the financials autopilot costs (RAISE_FINANCIALS in the AI gateway). */
+const FINANCIALS_ACU = 100;
+/** The six texts of step 4 (Financials). */
+const FINANCIAL_FIELDS = ['revenueForecast', 'expenseForecast', 'profitForecast', 'cashFlowForecast', 'breakEvenAnalysis', 'investorReturnSimulation'] as const;
 /** Step 1 fields the autopilot needs before it can draft the rest. */
 const BASIC_FIELDS = ['title', 'category', 'location', 'founderName', 'founderProfile', 'shortSummary'] as const;
 /** Fields of steps 2 to 5 that the autopilot drafts. Declarations and submission stay with the founder. */
@@ -478,8 +482,69 @@ function StepTerms({ form }: { form: any }) {
 function StepFinancials({ form }: { form: any }) {
     const { nextStep } = useStepper();
     const t = useT();
+    const { refreshUser } = useAuth();
+    const { toast } = useToast();
+    const [drafting, setDrafting] = useState(false);
+    const values = useWatch({ control: form.control, name: FINANCIAL_FIELDS as unknown as string[] }) as string[];
+    const empty = FINANCIAL_FIELDS.filter((_, i) => !String(values?.[i] ?? '').trim());
+    const allFilled = empty.length === 0;
+
+    /** The AI writes the financial texts from the business, the amount and the offer terms already entered. */
+    const draftFinancials = async () => {
+        if (allFilled && !window.confirm(t('Replace your financial texts with a new AI draft?'))) return;
+        const v = form.getValues() as ProjectFormValues;
+        const num = (x: unknown) => (Number.isFinite(Number(x)) ? Number(x) : undefined);
+        setDrafting(true);
+        try {
+            const draft = await runAiFeature<Partial<Record<(typeof FINANCIAL_FIELDS)[number], string>>>('RAISE_FINANCIALS', {
+                title: v.title,
+                category: v.category || undefined,
+                location: v.location || undefined,
+                shortSummary: v.shortSummary.trim(),
+                fullDescription: v.fullDescription?.trim() || undefined,
+                fundingRequestAmount: num(v.fundingRequestAmount),
+                fundingType: v.fundingType,
+                equityOffered: num(v.equityOffered),
+                profitShareOffered: num(v.profitShareOffered),
+                royaltyRepaymentCap: num(v.royaltyRepaymentCap),
+                royaltyTermMonths: num(v.royaltyTermMonths),
+                royaltyPayoutFrequency: v.royaltyPayoutFrequency,
+                minimumInvestmentAmount: num(v.minimumInvestmentAmount),
+                useOfFunds: v.useOfFunds?.trim() || undefined,
+            });
+            const targets = allFilled ? FINANCIAL_FIELDS : empty;
+            let filled = 0;
+            for (const k of targets) {
+                const text = draft[k];
+                if (typeof text === 'string' && text.trim()) {
+                    form.setValue(k, text.trim(), { shouldDirty: true, shouldValidate: true });
+                    filled++;
+                }
+            }
+            toast({ title: t('Financials drafted'), description: t('The AI wrote {n} of your financial texts. Check the figures and change anything that is not right.', { n: filled }) });
+        } catch (e: any) {
+            toast({ variant: 'destructive', title: t('The AI could not draft your financials'), description: t(e?.message || 'Please try again.') });
+        } finally {
+            setDrafting(false);
+            refreshUser().catch(() => undefined);
+        }
+    };
+
     return (
         <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2">
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-primary/20 p-6">
+                <div className="space-y-1">
+                    <p className="flex items-center gap-2 text-sm font-bold"><Bot className="h-4 w-4 text-primary" /> {t('Let the AI write your financials')}</p>
+                    <p className="max-w-xl text-xs text-muted-foreground">{t('Using your business, the amount and the offer terms you entered, the AI drafts all six texts below with consistent figures. It fills only empty boxes.')}</p>
+                </div>
+                <Button type="button" onClick={draftFinancials} disabled={drafting} className="h-12 px-6 font-bold text-xs">
+                    {drafting
+                        ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> {t('The AI is writing your financials…')}</>
+                        : allFilled
+                            ? t('Rewrite with AI ({n} credits)', { n: FINANCIALS_ACU })
+                            : t('Fill in with AI ({n} credits)', { n: FINANCIALS_ACU })}
+                </Button>
+            </div>
             <div className="grid md:grid-cols-2 gap-8">
                 <FormField control={form.control} name="revenueForecast" render={({ field }) => (
                     <FormItem><FormLabel className="text-xs font-bold">{t('Revenue Forecast')}</FormLabel><FormControl><Textarea rows={4} {...field} className="border-2" /></FormControl><FormMessage /></FormItem>
@@ -498,10 +563,10 @@ function StepFinancials({ form }: { form: any }) {
             </div>
             <div className="grid md:grid-cols-2 gap-8">
                 <FormField control={form.control} name="breakEvenAnalysis" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs font-bold">{t('Break-even')}</FormLabel><FormControl><Input {...field} className="h-12 border-2" /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel className="text-xs font-bold">{t('Break-even')}</FormLabel><FormControl><Textarea rows={4} {...field} className="border-2" /></FormControl><FormMessage /></FormItem>
                 )} />
                 <FormField control={form.control} name="investorReturnSimulation" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs font-bold">{t('ROI Simulation')}</FormLabel><FormControl><Input {...field} className="h-12 border-2" /></FormControl><FormMessage /></FormItem>
+                    <FormItem><FormLabel className="text-xs font-bold">{t('ROI Simulation')}</FormLabel><FormControl><Textarea rows={4} {...field} className="border-2" /></FormControl><FormMessage /></FormItem>
                 )} />
             </div>
             <div className="flex justify-between pt-4 border-t"><StepperPrevious className="">{t('Back')}</StepperPrevious><Button onClick={nextStep} className="h-12 px-8 font-bold text-xs">{t('Continue')} <ArrowRight className="ml-2 h-4 w-4"/></Button></div>

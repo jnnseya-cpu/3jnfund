@@ -430,4 +430,13 @@ export const ar_founderAi: Record<string, string> = {
   "Saved to your account: your next raise starts with it filled in.": "حُفظ في حسابك: ستبدأ حملتك القادمة وهذا النص معبأ مسبقًا.",
   "Saved to your account, so you only write it once. You can change it in Account settings.": "يُحفظ في حسابك، فتكتبه مرة واحدة فقط. يمكنك تغييره من إعدادات الحساب.",
   "Founders: this is your founder profile. It fills in automatically when you start a raise.": "للمؤسسين: هذا ملفك التعريفي كمؤسس، ويُملأ تلقائيًا عند بدء حملة.",
+  "Replace your financial texts with a new AI draft?": "هل تريد استبدال نصوصك المالية بمسودة جديدة من الذكاء الاصطناعي؟",
+  "Financials drafted": "تمت صياغة البيانات المالية",
+  "The AI wrote {n} of your financial texts. Check the figures and change anything that is not right.": "كتب الذكاء الاصطناعي {n} من نصوصك المالية. راجع الأرقام وعدّل ما ليس صحيحًا.",
+  "The AI could not draft your financials": "تعذّر على الذكاء الاصطناعي صياغة بياناتك المالية",
+  "Let the AI write your financials": "دع الذكاء الاصطناعي يكتب بياناتك المالية",
+  "Using your business, the amount and the offer terms you entered, the AI drafts all six texts below with consistent figures. It fills only empty boxes.": "استنادًا إلى نشاطك والمبلغ وشروط العرض التي أدخلتها، يصوغ الذكاء الاصطناعي النصوص الستة أدناه بأرقام متسقة. يملأ الخانات الفارغة فقط.",
+  "The AI is writing your financials…": "يكتب الذكاء الاصطناعي بياناتك المالية…",
+  "Rewrite with AI ({n} credits)": "إعادة الكتابة بالذكاء الاصطناعي ({n} رصيد)",
+  "Fill in with AI ({n} credits)": "املأ بالذكاء الاصطناعي ({n} رصيد)",
 };

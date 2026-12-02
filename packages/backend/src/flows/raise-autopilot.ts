@@ -101,3 +101,48 @@ export async function raiseAutopilot(raw: unknown) {
     campaignHeadline: d.campaignHeadline.slice(0, 120),
   };
 }
+
+/**
+ * Financials autopilot: drafts the six financial texts of step 4 of "Start a raise" from what the
+ * founder has already entered (the business, the amount, the offer terms and the use of funds),
+ * so the forecasts and the investor return match the offer.
+ */
+export const RaiseFinancialsInput = z.object({
+  title: z.string().trim().min(3).max(200),
+  category: z.string().trim().max(120).optional(),
+  location: z.string().trim().max(120).optional(),
+  shortSummary: z.string().trim().min(20).max(1000),
+  fullDescription: z.string().trim().max(10_000).optional(),
+  fundingRequestAmount: z.number().positive().max(100_000_000),
+  fundingType: z.enum(['Equity', 'Royalty']),
+  equityOffered: z.number().min(0).max(100).optional(),
+  profitShareOffered: z.number().min(0).max(100).optional(),
+  royaltyRepaymentCap: z.number().min(0).max(10).optional(),
+  royaltyTermMonths: z.number().min(0).max(600).optional(),
+  royaltyPayoutFrequency: z.string().max(20).optional(),
+  minimumInvestmentAmount: z.number().min(0).optional(),
+  useOfFunds: z.string().trim().max(5000).optional(),
+});
+export type RaiseFinancialsInput = z.infer<typeof RaiseFinancialsInput>;
+
+const FinancialsDraft = Draft.pick({
+  revenueForecast: true,
+  expenseForecast: true,
+  profitForecast: true,
+  cashFlowForecast: true,
+  breakEvenAnalysis: true,
+  investorReturnSimulation: true,
+});
+
+export async function raiseFinancials(raw: unknown) {
+  const input = RaiseFinancialsInput.parse(raw);
+  const offer =
+    input.fundingType === 'Equity'
+      ? `Equity: investors together get ${input.equityOffered ?? '?'}% of the company for $${input.fundingRequestAmount}.`
+      : `Revenue share: investors get ${input.profitShareOffered ?? '?'}% of revenue, paid ${input.royaltyPayoutFrequency?.toLowerCase() ?? 'quarterly'}, until they have received ${input.royaltyRepaymentCap ?? '?'}x their money or ${input.royaltyTermMonths ?? '?'} months have passed.`;
+  const user = `The founder's raise so far:\n${JSON.stringify(input, null, 2)}\n\nThe offer: ${offer}\n
+Write the financial section of the raise: revenue, expenses, profit, cash flow, break-even, and what an investor of $1,000 could receive under this exact offer.
+Use the amount and the use of funds above, and keep every figure consistent across the six texts.`;
+  const r = await runAi({ task: 'raise-financials', system: SYSTEM, user, output: FinancialsDraft, effort: 'medium' });
+  return r.output;
+}

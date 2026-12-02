@@ -430,4 +430,13 @@ export const es_founderAi: Record<string, string> = {
   "Saved to your account: your next raise starts with it filled in.": "Guardado en su cuenta: su próxima ronda empezará con esto ya completado.",
   "Saved to your account, so you only write it once. You can change it in Account settings.": "Se guarda en su cuenta, así que solo lo escribe una vez. Puede cambiarlo en la configuración de la cuenta.",
   "Founders: this is your founder profile. It fills in automatically when you start a raise.": "Fundadores: este es su perfil de fundador. Se completa automáticamente al iniciar una ronda.",
+  "Replace your financial texts with a new AI draft?": "¿Reemplazar sus textos financieros por un nuevo borrador de la IA?",
+  "Financials drafted": "Finanzas redactadas",
+  "The AI wrote {n} of your financial texts. Check the figures and change anything that is not right.": "La IA redactó {n} de sus textos financieros. Revise las cifras y cambie lo que no sea correcto.",
+  "The AI could not draft your financials": "La IA no pudo redactar sus finanzas",
+  "Let the AI write your financials": "Deje que la IA redacte sus finanzas",
+  "Using your business, the amount and the offer terms you entered, the AI drafts all six texts below with consistent figures. It fills only empty boxes.": "Con su negocio, el importe y las condiciones de la oferta que introdujo, la IA redacta los seis textos de abajo con cifras coherentes. Solo completa las casillas vacías.",
+  "The AI is writing your financials…": "La IA está redactando sus finanzas…",
+  "Rewrite with AI ({n} credits)": "Reescribir con IA ({n} créditos)",
+  "Fill in with AI ({n} credits)": "Completar con IA ({n} créditos)",
 };
