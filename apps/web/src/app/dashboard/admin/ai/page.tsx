@@ -7,6 +7,9 @@ import { AuthWrapper } from '@/lib/auth';
 import { useToast } from '@/hooks/use-toast';
 import { Donut, Legend, StatTile } from '@/components/charts';
 import { cn } from '@/lib/utils';
+import { useI18n, useT } from '@/lib/i18n';
+
+type Translate = ReturnType<typeof useT>;
 
 type ProviderId = 'anthropic' | 'openai' | 'gemini';
 type Provider = { id: ProviderId; label: string; configured: boolean; enabled: boolean; model: string };
@@ -34,6 +37,8 @@ const STATUS_STYLE: Record<string, string> = {
 const label = (s: string) => s.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
 
 function DailyChart({ daily }: { daily: Overview['daily'] }) {
+  const { lang } = useI18n();
+  const locale = lang === 'fr' ? 'fr-FR' : 'en-GB';
   const [tip, setTip] = useState<{ day: string; x: number } | null>(null);
   const days = useMemo(() => {
     const out: string[] = [];
@@ -63,11 +68,11 @@ function DailyChart({ daily }: { daily: Overview['daily'] }) {
         })}
       </div>
       <div className="mt-2 flex gap-3 text-center text-[0.7rem] text-[hsl(var(--lux-muted))]">
-        {days.map((d) => <span key={d} className="flex-1">{new Date(d).toLocaleDateString('en-GB', { weekday: 'short' })}</span>)}
+        {days.map((d) => <span key={d} className="flex-1">{new Date(d).toLocaleDateString(locale, { weekday: 'short' })}</span>)}
       </div>
       {tip && (
         <div className="pointer-events-none absolute -top-2 z-10 -translate-x-1/2 rounded-xl border border-white/10 bg-[#0b1122] px-3 py-2 text-xs shadow-xl" style={{ left: `${((tip.x + 0.5) / 7) * 100}%` }}>
-          <p className="font-semibold">{new Date(tip.day).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })}</p>
+          <p className="font-semibold">{new Date(tip.day).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'short' })}</p>
           {providers.map((p) => <p key={p} className="tnum text-[hsl(var(--lux-muted))]">{PROVIDER_SHORT[p]}: {val(tip.day, p)}</p>)}
         </div>
       )}
@@ -76,6 +81,7 @@ function DailyChart({ daily }: { daily: Overview['daily'] }) {
 }
 
 function RunDetails({ run }: { run: Run }) {
+  const t = useT();
   const o = run.output ?? {};
   return (
     <div className="mt-4 grid gap-4 border-t hairline pt-4 text-sm lg:grid-cols-2">
@@ -85,7 +91,7 @@ function RunDetails({ run }: { run: Run }) {
           <ul className="space-y-1.5">
             {o.checks.map((c: any, i: number) => (
               <li key={i} className="flex gap-2">
-                <span className={cn('mt-0.5 shrink-0 rounded px-1.5 text-[0.65rem] font-bold uppercase', c.result === 'pass' ? 'bg-[#0aac23]/25 text-[#53c556]' : c.result === 'fail' ? 'bg-[#eb6263]/25 text-[#ff8a8a]' : 'bg-[#d28e05]/25 text-[#f2b84b]')}>{c.result}</span>
+                <span className={cn('mt-0.5 shrink-0 rounded px-1.5 text-[0.65rem] font-bold uppercase', c.result === 'pass' ? 'bg-[#0aac23]/25 text-[#53c556]' : c.result === 'fail' ? 'bg-[#eb6263]/25 text-[#ff8a8a]' : 'bg-[#d28e05]/25 text-[#f2b84b]')}>{t(String(c.result))}</span>
                 <span><strong>{c.check}.</strong> <span className="text-[hsl(var(--lux-muted))]">{c.detail}</span></span>
               </li>
             ))}
@@ -94,21 +100,21 @@ function RunDetails({ run }: { run: Run }) {
         {Array.isArray(o.issues) && o.issues.length > 0 && (
           <ul className="space-y-1.5">
             {o.issues.map((x: any, i: number) => (
-              <li key={i}><strong className="capitalize">{x.severity}</strong> · {x.field}: {x.problem} <span className="text-[hsl(var(--lux-muted))]">Fix: {x.fix}</span></li>
+              <li key={i}><strong className="capitalize">{x.severity}</strong> · {x.field}: {x.problem} <span className="text-[hsl(var(--lux-muted))]">{t('Fix:')} {x.fix}</span></li>
             ))}
           </ul>
         )}
-        {Array.isArray(o.riskFlags) && o.riskFlags.length > 0 && <p className="text-[#f2b84b]">Flags: {o.riskFlags.join(' · ')}</p>}
-        {Array.isArray(o.risks) && <p><strong>Risks:</strong> {o.risks.join(' · ') || 'none'}</p>}
-        {Array.isArray(o.recommendedActions) && <p><strong>Actions:</strong> {o.recommendedActions.join(' · ')}</p>}
+        {Array.isArray(o.riskFlags) && o.riskFlags.length > 0 && <p className="text-[#f2b84b]">{t('Flags:')} {o.riskFlags.join(' · ')}</p>}
+        {Array.isArray(o.risks) && <p><strong>{t('Risks:')}</strong> {o.risks.join(' · ') || t('none')}</p>}
+        {Array.isArray(o.recommendedActions) && <p><strong>{t('Actions:')}</strong> {o.recommendedActions.join(' · ')}</p>}
         {run.error && <p className="text-[#ff8a8a]">{run.error}</p>}
       </div>
       <div className="space-y-2 text-xs text-[hsl(var(--lux-muted))]">
-        <p>Provider: <span className="text-white">{run.provider ? `${PROVIDER_SHORT[run.provider] ?? run.provider} · ${run.model}` : '—'}</span></p>
-        <p>Cost: <span className="tnum text-white">${run.costUsd.toFixed(4)}</span> · Trigger: {run.trigger}</p>
+        <p>{t('Provider:')} <span className="text-white">{run.provider ? `${PROVIDER_SHORT[run.provider] ?? run.provider} · ${run.model}` : '—'}</span></p>
+        <p>{t('Cost:')} <span className="tnum text-white">${run.costUsd.toFixed(4)}</span> · {t('Trigger:')} {run.trigger}</p>
         {run.steps.length > 0 && (
           <div>
-            <p className="mb-1">Tools used:</p>
+            <p className="mb-1">{t('Tools used:')}</p>
             <div className="flex flex-wrap gap-1.5">
               {run.steps.map((s, i) => (
                 <span key={i} className={cn('rounded-full px-2 py-0.5 font-mono', s.ok ? 'bg-white/10 text-white/80' : 'bg-[#eb6263]/20 text-[#ff8a8a]')}>{s.tool} · {s.ms}ms</span>
@@ -116,31 +122,33 @@ function RunDetails({ run }: { run: Run }) {
             </div>
           </div>
         )}
-        {run.proposedAction && <p>Proposed: <span className="text-white">{describeAction(run.proposedAction)}</span></p>}
+        {run.proposedAction && <p>{t('Proposed:')} <span className="text-white">{describeAction(run.proposedAction, t)}</span></p>}
       </div>
     </div>
   );
 }
 
-function describeAction(a: any) {
+function describeAction(a: any, t: Translate) {
   switch (a?.type) {
-    case 'kyc.review': return `${a.status === 'APPROVED' ? 'Approve' : 'Reject'} identity verification`;
-    case 'project.decision': return a.decision === 'LIVE' ? 'Publish the project' : a.decision === 'REJECTED' ? 'Reject the project' : 'Ask the founder for changes';
-    case 'notify.users': return `Notify ${a.userIds?.length ?? 0} investors`;
-    case 'notify.staff': return 'Send the briefing to staff';
-    default: return 'No action';
+    case 'kyc.review': return a.status === 'APPROVED' ? t('Approve identity verification') : t('Reject identity verification');
+    case 'project.decision': return a.decision === 'LIVE' ? t('Publish the project') : a.decision === 'REJECTED' ? t('Reject the project') : t('Ask the founder for changes');
+    case 'notify.users': return t('Notify {n} investors', { n: a.userIds?.length ?? 0 });
+    case 'notify.staff': return t('Send the briefing to staff');
+    default: return t('No action');
   }
 }
 
-function headlineOf(run: Run) {
+function headlineOf(run: Run, t: Translate) {
   const o = run.output ?? {};
-  if (o.recommendation) return `${label(o.recommendation)}${typeof o.confidence === 'number' ? ` · ${Math.round(o.confidence * 100)}% confident` : ''}${typeof o.readinessScore === 'number' ? ` · readiness ${o.readinessScore}/100` : ''}`;
+  if (o.recommendation) return `${t(label(o.recommendation))}${typeof o.confidence === 'number' ? ` · ${t('{n}% confident', { n: Math.round(o.confidence * 100) })}` : ''}${typeof o.readinessScore === 'number' ? ` · ${t('readiness {n}/100', { n: o.readinessScore })}` : ''}`;
   if (o.headline) return o.headline;
-  if (o.status) return `Status: ${o.status}`;
+  if (o.status) return t('Status: {status}', { status: o.status });
   return run.error ?? '—';
 }
 
 function AiControlCentre() {
+  const { t, lang } = useI18n();
+  const locale = lang === 'fr' ? 'fr-FR' : 'en-GB';
   const { toast } = useToast();
   const [data, setData] = useState<Overview | null>(null);
   const [runs, setRuns] = useState<Run[]>([]);
@@ -158,8 +166,8 @@ function AiControlCentre() {
   }, [filter]);
 
   useEffect(() => {
-    load().catch((e) => toast({ variant: 'destructive', title: 'Could not load', description: e.message }));
-  }, [load, toast]);
+    load().catch((e) => toast({ variant: 'destructive', title: t('Could not load'), description: t(e.message) }));
+  }, [load, toast, t]);
 
   async function save(body: unknown, msg: string) {
     try {
@@ -167,7 +175,7 @@ function AiControlCentre() {
       toast({ title: msg });
       await load();
     } catch (e) {
-      toast({ variant: 'destructive', title: 'Not saved', description: e instanceof Error ? e.message : '' });
+      toast({ variant: 'destructive', title: t('Not saved'), description: e instanceof Error ? t(e.message) : '' });
     }
   }
 
@@ -175,10 +183,10 @@ function AiControlCentre() {
     setBusy(run.id);
     try {
       await apiRequest(`/admin/agents/runs/${run.id}/decision`, { method: 'POST', body: { approve } });
-      toast({ title: approve ? 'Approved and applied' : 'Dismissed' });
+      toast({ title: approve ? t('Approved and applied') : t('Dismissed') });
       await load();
     } catch (e) {
-      toast({ variant: 'destructive', title: 'Could not apply', description: e instanceof Error ? e.message : '' });
+      toast({ variant: 'destructive', title: t('Could not apply'), description: e instanceof Error ? t(e.message) : '' });
     } finally {
       setBusy(null);
     }
@@ -188,11 +196,11 @@ function AiControlCentre() {
     setBusy(key);
     try {
       await apiRequest(`/admin/agents/${key}/run`, { method: 'POST', body: {} });
-      toast({ title: 'Agent run finished' });
+      toast({ title: t('Agent run finished') });
       setFilter('');
       await load();
     } catch (e) {
-      toast({ variant: 'destructive', title: 'Run failed', description: e instanceof Error ? e.message : '' });
+      toast({ variant: 'destructive', title: t('Run failed'), description: e instanceof Error ? t(e.message) : '' });
     } finally {
       setBusy(null);
     }
@@ -206,33 +214,33 @@ function AiControlCentre() {
   const move = (i: number, d: -1 | 1) => {
     const next = [...order];
     [next[i], next[i + d]] = [next[i + d], next[i]];
-    save({ defaultOrder: next }, 'Provider order saved');
+    save({ defaultOrder: next }, t('Provider order saved'));
   };
 
   return (
     <div className="lux">
       <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="eyebrow"><Bot size={14} /> AI operations</p>
-          <h1 className="font-display mt-2 text-4xl sm:text-5xl">AI Control Centre</h1>
-          <p className="mt-2 max-w-2xl text-[hsl(var(--lux-muted))]">Agents run the day-to-day work. You decide how much they can do on their own, and approve anything sensitive.</p>
+          <p className="eyebrow"><Bot size={14} /> {t('AI operations')}</p>
+          <h1 className="font-display mt-2 text-4xl sm:text-5xl">{t('AI Control Centre')}</h1>
+          <p className="mt-2 max-w-2xl text-[hsl(var(--lux-muted))]">{t('Agents run the day-to-day work. You decide how much they can do on their own, and approve anything sensitive.')}</p>
         </div>
-        <button onClick={() => load()} className="btn-ghost !h-10 self-start sm:self-auto"><RefreshCw size={15} /> Refresh</button>
+        <button onClick={() => load()} className="btn-ghost !h-10 self-start sm:self-auto"><RefreshCw size={15} /> {t('Refresh')}</button>
       </header>
 
       <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <StatTile label="Waiting for you" value={awaiting} note="Agent proposals to approve" accent="var(--viz-4)" />
-        <StatTile label="AI requests (7 days)" value={totals.requests.toLocaleString()} note={`${totals.failures} failed or fell over to another provider`} accent="var(--viz-1)" />
-        <StatTile label="Agent runs (7 days)" value={data.agents.reduce((s, a) => s + a.runs7d, 0)} note={`${data.agents.reduce((s, a) => s + a.applied7d, 0)} actions applied`} accent="var(--viz-3)" />
-        <StatTile label="AI cost (7 days)" value={`$${totals.cost.toFixed(2)}`} note="Where prices are set" accent="var(--viz-2)" />
+        <StatTile label={t('Waiting for you')} value={awaiting} note={t('Agent proposals to approve')} accent="var(--viz-4)" />
+        <StatTile label={t('AI requests (7 days)')} value={totals.requests.toLocaleString(locale)} note={t('{n} failed or fell over to another provider', { n: totals.failures })} accent="var(--viz-1)" />
+        <StatTile label={t('Agent runs (7 days)')} value={data.agents.reduce((s, a) => s + a.runs7d, 0)} note={t('{n} actions applied', { n: data.agents.reduce((s, a) => s + a.applied7d, 0) })} accent="var(--viz-3)" />
+        <StatTile label={t('AI cost (7 days)')} value={`$${totals.cost.toFixed(2)}`} note={t('Where prices are set')} accent="var(--viz-2)" />
       </div>
 
       {/* Providers */}
       <section className="mt-10 grid gap-4 lg:grid-cols-12">
         <div className="panel p-6 lg:col-span-7">
           <div className="flex items-baseline justify-between">
-            <h2 className="text-lg font-bold">Requests per day by provider</h2>
-            <span className="text-xs text-[hsl(var(--lux-muted))]">Successful requests, last 7 days</span>
+            <h2 className="text-lg font-bold">{t('Requests per day by provider')}</h2>
+            <span className="text-xs text-[hsl(var(--lux-muted))]">{t('Successful requests, last 7 days')}</span>
           </div>
           <div className="mt-6"><DailyChart daily={data.daily} /></div>
           <div className="mt-4 flex flex-wrap gap-4 text-xs">
@@ -245,13 +253,13 @@ function AiControlCentre() {
           <Donut
             size={150}
             thickness={16}
-            label="Share of AI requests by provider"
+            label={t('Share of AI requests by provider')}
             data={(['anthropic', 'openai', 'gemini'] as const).map((p) => ({ key: p, label: PROVIDER_SHORT[p], value: data.usage.find((u) => u.provider === p)?.requests ?? 0, color: PROVIDER_COLOR[p] }))}
-            format={(v) => `${v} requests`}
-            center={<><span className="tnum text-2xl font-extrabold">{totals.requests}</span><span className="text-[0.65rem] font-bold uppercase tracking-wider text-[hsl(var(--lux-muted))]">requests</span></>}
+            format={(v) => t('{n} requests', { n: v })}
+            center={<><span className="tnum text-2xl font-extrabold">{totals.requests}</span><span className="text-[0.65rem] font-bold uppercase tracking-wider text-[hsl(var(--lux-muted))]">{t('requests')}</span></>}
           />
           <div className="flex-1">
-            <h2 className="mb-3 text-lg font-bold">Provider share</h2>
+            <h2 className="mb-3 text-lg font-bold">{t('Provider share')}</h2>
             <Legend items={(['anthropic', 'openai', 'gemini'] as const).map((p) => ({ label: PROVIDER_SHORT[p], color: PROVIDER_COLOR[p], value: String(data.usage.find((u) => u.provider === p)?.requests ?? 0) }))} />
           </div>
         </div>
@@ -267,33 +275,33 @@ function AiControlCentre() {
               <span className="absolute inset-x-0 top-0 h-1" style={{ background: PROVIDER_COLOR[id] }} />
               <div className="flex items-start justify-between">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[hsl(var(--lux-muted))]">Priority {i + 1}</p>
+                  <p className="text-xs font-semibold uppercase tracking-wider text-[hsl(var(--lux-muted))]">{t('Priority {n}', { n: i + 1 })}</p>
                   <h3 className="mt-1 text-xl font-extrabold">{p.label}</h3>
                 </div>
-                <span className={cn('rounded-full px-2.5 py-1 text-xs font-bold', status === 'Connected' ? 'bg-[#0aac23]/20 text-[#53c556]' : 'bg-white/10 text-white/60')}>{status}</span>
+                <span className={cn('rounded-full px-2.5 py-1 text-xs font-bold', status === 'Connected' ? 'bg-[#0aac23]/20 text-[#53c556]' : 'bg-white/10 text-white/60')}>{t(status)}</span>
               </div>
               <label className="mt-4 block text-xs text-[hsl(var(--lux-muted))]">
-                Model
+                {t('Model')}
                 <input
                   defaultValue={p.model}
-                  onBlur={(e) => e.target.value.trim() && e.target.value !== p.model && save({ providers: { [id]: { model: e.target.value.trim() } } }, `${PROVIDER_SHORT[id]} model saved`)}
+                  onBlur={(e) => e.target.value.trim() && e.target.value !== p.model && save({ providers: { [id]: { model: e.target.value.trim() } } }, t('{provider} model saved', { provider: PROVIDER_SHORT[id] }))}
                   className="field mt-1 w-full font-mono !text-sm"
                 />
               </label>
               <dl className="tnum mt-4 grid grid-cols-3 gap-2 text-xs">
-                <div><dt className="text-[hsl(var(--lux-faint))]">Requests</dt><dd className="font-bold">{u?.requests ?? 0}</dd></div>
-                <div><dt className="text-[hsl(var(--lux-faint))]">Failed</dt><dd className="font-bold">{u?.failures ?? 0}</dd></div>
-                <div><dt className="text-[hsl(var(--lux-faint))]">Avg time</dt><dd className="font-bold">{u?.avgLatencyMs ? `${(u.avgLatencyMs / 1000).toFixed(1)}s` : '—'}</dd></div>
+                <div><dt className="text-[hsl(var(--lux-faint))]">{t('Requests')}</dt><dd className="font-bold">{u?.requests ?? 0}</dd></div>
+                <div><dt className="text-[hsl(var(--lux-faint))]">{t('Failed')}</dt><dd className="font-bold">{u?.failures ?? 0}</dd></div>
+                <div><dt className="text-[hsl(var(--lux-faint))]">{t('Avg time')}</dt><dd className="font-bold">{u?.avgLatencyMs ? `${(u.avgLatencyMs / 1000).toFixed(1)}s` : '—'}</dd></div>
               </dl>
               <div className="mt-4 flex items-center justify-between border-t hairline pt-4">
                 <label className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" checked={p.enabled} onChange={(e) => save({ providers: { [id]: { enabled: e.target.checked } } }, e.target.checked ? 'Provider enabled' : 'Provider disabled')} className="h-4 w-4 accent-[#d9c99f]" />
-                  Use this provider
+                  <input type="checkbox" checked={p.enabled} onChange={(e) => save({ providers: { [id]: { enabled: e.target.checked } } }, e.target.checked ? t('Provider enabled') : t('Provider disabled'))} className="h-4 w-4 accent-[#d9c99f]" />
+                  {t('Use this provider')}
                 </label>
                 {order.includes(id) && (
                   <div className="flex gap-1">
-                    <button disabled={i === 0} onClick={() => move(order.indexOf(id), -1)} className="rounded-lg p-1.5 hover:bg-white/10 disabled:opacity-30" aria-label="Move up"><ArrowUp size={15} /></button>
-                    <button disabled={order.indexOf(id) === order.length - 1} onClick={() => move(order.indexOf(id), 1)} className="rounded-lg p-1.5 hover:bg-white/10 disabled:opacity-30" aria-label="Move down"><ArrowDown size={15} /></button>
+                    <button disabled={i === 0} onClick={() => move(order.indexOf(id), -1)} className="rounded-lg p-1.5 hover:bg-white/10 disabled:opacity-30" aria-label={t('Move up')}><ArrowUp size={15} /></button>
+                    <button disabled={order.indexOf(id) === order.length - 1} onClick={() => move(order.indexOf(id), 1)} className="rounded-lg p-1.5 hover:bg-white/10 disabled:opacity-30" aria-label={t('Move down')}><ArrowDown size={15} /></button>
                   </div>
                 )}
               </div>
@@ -301,11 +309,11 @@ function AiControlCentre() {
           );
         })}
       </section>
-      <p className="mt-3 text-xs text-[hsl(var(--lux-muted))]">If a provider is down, rate-limited or has no key, the next one in priority order takes over automatically. API keys are set as server secrets (ANTHROPIC_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY), never stored in the database.</p>
+      <p className="mt-3 text-xs text-[hsl(var(--lux-muted))]">{t('If a provider is down, rate-limited or has no key, the next one in priority order takes over automatically. API keys are set as server secrets (ANTHROPIC_API_KEY, OPENAI_API_KEY, GEMINI_API_KEY), never stored in the database.')}</p>
 
       {/* Agents */}
       <section className="mt-12">
-        <h2 className="font-display text-3xl">Agents</h2>
+        <h2 className="font-display text-3xl">{t('Agents')}</h2>
         <div className="mt-5 grid gap-4 md:grid-cols-2">
           {data.agents.map((a) => (
             <div key={a.key} className="panel p-6">
@@ -313,28 +321,28 @@ function AiControlCentre() {
                 <div>
                   <h3 className="text-xl font-extrabold">{a.name}</h3>
                   <p className="mt-1 text-sm text-[hsl(var(--lux-muted))]">{a.job}</p>
-                  <p className="mt-1 text-xs text-[hsl(var(--lux-faint))]">Runs on: {a.triggers}</p>
+                  <p className="mt-1 text-xs text-[hsl(var(--lux-faint))]">{t('Runs on:')} {a.triggers}</p>
                 </div>
-                {a.awaiting > 0 && <span className="shrink-0 rounded-full bg-[#d28e05]/20 px-2.5 py-1 text-xs font-bold text-[#f2b84b]">{a.awaiting} waiting</span>}
+                {a.awaiting > 0 && <span className="shrink-0 rounded-full bg-[#d28e05]/20 px-2.5 py-1 text-xs font-bold text-[#f2b84b]">{t('{n} waiting', { n: a.awaiting })}</span>}
               </div>
-              <div className="mt-5 flex gap-1 rounded-full border hairline bg-[hsl(var(--lux-ink-3)/0.6)] p-1" role="group" aria-label={`${a.name} autonomy`}>
+              <div className="mt-5 flex gap-1 rounded-full border hairline bg-[hsl(var(--lux-ink-3)/0.6)] p-1" role="group" aria-label={t('{name} autonomy', { name: a.name })}>
                 {(['off', 'recommend', 'auto'] as const).map((m) => (
                   <button
                     key={m}
-                    onClick={() => m !== a.autonomy && save({ agents: { [a.key]: { autonomy: m } } }, `${a.name}: ${m === 'auto' ? 'acts on its own' : m === 'recommend' ? 'recommends, you approve' : 'switched off'}`)}
+                    onClick={() => m !== a.autonomy && save({ agents: { [a.key]: { autonomy: m } } }, m === 'auto' ? t('{name}: acts on its own', { name: a.name }) : m === 'recommend' ? t('{name}: recommends, you approve', { name: a.name }) : t('{name}: switched off', { name: a.name }))}
                     aria-pressed={a.autonomy === m}
                     className={cn('flex-1 rounded-full py-2 text-sm font-bold transition-colors', a.autonomy === m ? 'bg-white text-[#0a0f1e]' : 'text-white/70 hover:text-white')}
                   >
-                    {m === 'off' ? 'Off' : m === 'recommend' ? 'Recommend' : 'Auto'}
+                    {m === 'off' ? t('Off') : m === 'recommend' ? t('Recommend') : t('Auto')}
                   </button>
                 ))}
               </div>
-              <p className="mt-3 text-xs leading-relaxed text-[hsl(var(--lux-muted))]"><ShieldCheck size={12} className="mr-1 inline" />Auto: {a.autoPolicy}</p>
+              <p className="mt-3 text-xs leading-relaxed text-[hsl(var(--lux-muted))]"><ShieldCheck size={12} className="mr-1 inline" />{t('Auto:')} {a.autoPolicy}</p>
               <div className="tnum mt-4 flex items-center justify-between border-t hairline pt-4 text-xs">
-                <span className="text-[hsl(var(--lux-muted))]">7 days: <strong className="text-white">{a.runs7d}</strong> runs · <strong className="text-white">{a.applied7d}</strong> applied · <strong className={a.failed7d ? 'text-[#ff8a8a]' : 'text-white'}>{a.failed7d}</strong> failed</span>
+                <span className="text-[hsl(var(--lux-muted))]">{t('7 days:')} <strong className="text-white">{a.runs7d}</strong> {t('runs')} · <strong className="text-white">{a.applied7d}</strong> {t('applied')} · <strong className={a.failed7d ? 'text-[#ff8a8a]' : 'text-white'}>{a.failed7d}</strong> {t('failed')}</span>
                 {a.key === 'ops-monitor' && (
                   <button onClick={() => runNow(a.key)} disabled={busy === a.key} className="btn-ghost !h-8 !px-3 !text-xs">
-                    {busy === a.key ? <Loader2 size={13} className="animate-spin" /> : <Play size={13} />} Run now
+                    {busy === a.key ? <Loader2 size={13} className="animate-spin" /> : <Play size={13} />} {t('Run now')}
                   </button>
                 )}
               </div>
@@ -346,35 +354,35 @@ function AiControlCentre() {
       {/* Runs */}
       <section className="mt-12">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-display text-3xl">{filter ? 'Waiting for approval' : 'Recent agent work'}</h2>
+          <h2 className="font-display text-3xl">{filter ? t('Waiting for approval') : t('Recent agent work')}</h2>
           <div className="flex gap-2">
-            <button className="chip" aria-pressed={filter === 'AWAITING_APPROVAL'} onClick={() => setFilter('AWAITING_APPROVAL')}>Waiting</button>
-            <button className="chip" aria-pressed={filter === ''} onClick={() => setFilter('')}>All runs</button>
+            <button className="chip" aria-pressed={filter === 'AWAITING_APPROVAL'} onClick={() => setFilter('AWAITING_APPROVAL')}>{t('Waiting')}</button>
+            <button className="chip" aria-pressed={filter === ''} onClick={() => setFilter('')}>{t('All runs')}</button>
           </div>
         </div>
         <div className="mt-5 space-y-3">
-          {runs.length === 0 && <div className="panel p-10 text-center text-[hsl(var(--lux-muted))]">{filter ? 'Nothing waiting. The agents are on top of it.' : 'No agent runs yet.'}</div>}
+          {runs.length === 0 && <div className="panel p-10 text-center text-[hsl(var(--lux-muted))]">{filter ? t('Nothing waiting. The agents are on top of it.') : t('No agent runs yet.')}</div>}
           {runs.map((r) => {
             const agent = data.agents.find((a) => a.key === r.agent);
             return (
               <div key={r.id} className="panel p-5">
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className={cn('rounded-full px-2.5 py-1 text-xs font-bold', STATUS_STYLE[r.status] ?? 'bg-white/10')}>{label(r.status)}</span>
+                  <span className={cn('rounded-full px-2.5 py-1 text-xs font-bold', STATUS_STYLE[r.status] ?? 'bg-white/10')}>{t(label(r.status))}</span>
                   <span className="font-bold">{agent?.name ?? r.agent}</span>
-                  <span className="text-sm text-[hsl(var(--lux-muted))]">{headlineOf(r)}</span>
-                  <span className="ml-auto text-xs text-[hsl(var(--lux-faint))]">{new Date(r.createdAt).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</span>
+                  <span className="text-sm text-[hsl(var(--lux-muted))]">{headlineOf(r, t)}</span>
+                  <span className="ml-auto text-xs text-[hsl(var(--lux-faint))]">{new Date(r.createdAt).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })}</span>
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   {r.status === 'AWAITING_APPROVAL' && (
                     <>
                       <button onClick={() => decide(r, true)} disabled={busy === r.id} className="btn-gold !h-9 !px-4 !text-sm">
-                        {busy === r.id ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />} {describeAction(r.proposedAction)}
+                        {busy === r.id ? <Loader2 size={14} className="animate-spin" /> : <Check size={14} />} {describeAction(r.proposedAction, t)}
                       </button>
-                      <button onClick={() => decide(r, false)} disabled={busy === r.id} className="btn-ghost !h-9 !px-4 !text-sm"><X size={14} /> Dismiss</button>
+                      <button onClick={() => decide(r, false)} disabled={busy === r.id} className="btn-ghost !h-9 !px-4 !text-sm"><X size={14} /> {t('Dismiss')}</button>
                     </>
                   )}
                   <button onClick={() => setOpen(open === r.id ? null : r.id)} className="ml-auto inline-flex items-center gap-1 text-sm font-semibold text-[#d9c99f]">
-                    {open === r.id ? <>Hide details <ChevronUp size={14} /></> : <>Details <ChevronDown size={14} /></>}
+                    {open === r.id ? <>{t('Hide details')} <ChevronUp size={14} /></> : <>{t('Details')} <ChevronDown size={14} /></>}
                   </button>
                 </div>
                 {open === r.id && <RunDetails run={r} />}

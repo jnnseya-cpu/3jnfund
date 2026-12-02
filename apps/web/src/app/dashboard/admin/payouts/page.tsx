@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { Loader2 } from 'lucide-react';
 import { apiRequest } from '@/lib/api-client';
+import { useT } from '@/lib/i18n';
 
 type CampaignRow = {
   id: string;
@@ -29,6 +30,7 @@ export default function PayoutsAdminPage() {
   const [loading, setLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const { toast } = useToast();
+  const t = useT();
 
   async function fetchPending() {
     setLoading(true);
@@ -36,7 +38,7 @@ export default function PayoutsAdminPage() {
       const data = await apiRequest<{ campaigns: any[] }>('/admin/payouts/pending');
       setRows(data.campaigns || []);
     } catch (err) {
-      toast({ title: 'Failed to load pending campaigns', variant: 'destructive' });
+      toast({ title: t('Failed to load pending campaigns'), variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -48,18 +50,23 @@ export default function PayoutsAdminPage() {
   }, []);
 
   async function doAction(id: string, action: 'release' | 'refund') {
-    if (!confirm(`Are you sure you want to ${action} campaign ${id}? This is a stubbed action.`)) return;
+    const question = action === 'release'
+      ? t('Are you sure you want to release campaign {id}? This is a stubbed action.', { id })
+      : t('Are you sure you want to refund campaign {id}? This is a stubbed action.', { id });
+    if (!confirm(question)) return;
     setActionLoading(id + ':' + action);
     try {
       // Stub the action
       await new Promise(resolve => setTimeout(resolve, 1000));
       toast({
-          title: `${action.charAt(0).toUpperCase() + action.slice(1)} Succeeded`,
-          description: `Action '${action}' for campaign ${id} was successful.`
+          title: action === 'release' ? t('Release Succeeded') : t('Refund Succeeded'),
+          description: action === 'release'
+            ? t('Release for campaign {id} was successful.', { id })
+            : t('Refund for campaign {id} was successful.', { id })
       });
       fetchPending();
     } catch (err: any) {
-      toast({ title: `Action failed: ${err.message || err}`, variant: 'destructive'});
+      toast({ title: t('Action failed: {error}', { error: err?.message ? t(err.message) : String(err) }), variant: 'destructive'});
     } finally {
       setActionLoading(null);
     }
@@ -71,9 +78,9 @@ export default function PayoutsAdminPage() {
        <Card>
             <CardHeader className="flex-row items-center justify-between">
                 <div>
-                    <CardTitle>Pending Payouts</CardTitle>
+                    <CardTitle>{t('Pending Payouts')}</CardTitle>
                     <CardDescription>
-                        Review and process payouts for successfully funded campaigns with completed owner onboarding.
+                        {t('Review and process payouts for successfully funded campaigns with completed owner onboarding.')}
                     </CardDescription>
                 </div>
                  <Button
@@ -81,7 +88,7 @@ export default function PayoutsAdminPage() {
                     disabled={loading}
                 >
                     {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    Refresh
+                    {t('Refresh')}
                 </Button>
             </CardHeader>
             <CardContent>
@@ -89,12 +96,12 @@ export default function PayoutsAdminPage() {
                     <Table>
                         <TableHeader>
                         <TableRow>
-                            <TableHead>Campaign</TableHead>
-                            <TableHead>Owner</TableHead>
-                            <TableHead>Onboarding</TableHead>
-                            <TableHead className="text-right">Total Raised</TableHead>
-                            <TableHead className="text-center">Investors</TableHead>
-                            <TableHead className="text-center">Actions</TableHead>
+                            <TableHead>{t('Campaign')}</TableHead>
+                            <TableHead>{t('Owner')}</TableHead>
+                            <TableHead>{t('Onboarding')}</TableHead>
+                            <TableHead className="text-right">{t('Total Raised')}</TableHead>
+                            <TableHead className="text-center">{t('Investors')}</TableHead>
+                            <TableHead className="text-center">{t('Actions')}</TableHead>
                         </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -104,7 +111,7 @@ export default function PayoutsAdminPage() {
                             <TableCell>{r.owner?.email}</TableCell>
                             <TableCell>
                                 <Badge variant={r.owner?.stripe_onboard_status === 'completed' ? 'default' : 'secondary'}>
-                                {r.owner?.stripe_onboard_status || 'pending'}
+                                {t(r.owner?.stripe_onboard_status || 'pending')}
                                 </Badge>
                                 <div className="text-xs text-muted-foreground mt-1 font-mono">{r.owner?.stripeAccountId || '—'}</div>
                             </TableCell>
@@ -117,7 +124,7 @@ export default function PayoutsAdminPage() {
                                 onClick={() => doAction(r.id, 'release')}
                                 disabled={actionLoading !== null || r.owner?.stripe_onboard_status !== 'completed'}
                                 >
-                                {actionLoading === r.id + ':release' ? <Loader2 className="animate-spin" /> : 'Release'}
+                                {actionLoading === r.id + ':release' ? <Loader2 className="animate-spin" /> : t('Release')}
                                 </Button>
                                 <Button
                                 size="sm"
@@ -125,14 +132,14 @@ export default function PayoutsAdminPage() {
                                 onClick={() => doAction(r.id, 'refund')}
                                 disabled={actionLoading !== null}
                                 >
-                                {actionLoading === r.id + ':refund' ? <Loader2 className="animate-spin" /> : 'Refund'}
+                                {actionLoading === r.id + ':refund' ? <Loader2 className="animate-spin" /> : t('Refund')}
                                 </Button>
                             </TableCell>
                             </TableRow>
                         ))}
                         {!rows.length && !loading && (
                             <TableRow>
-                            <TableCell colSpan={6} className="p-6 text-center text-muted-foreground">No pending payouts found.</TableCell>
+                            <TableCell colSpan={6} className="p-6 text-center text-muted-foreground">{t('No pending payouts found.')}</TableCell>
                             </TableRow>
                         )}
                          {loading && (

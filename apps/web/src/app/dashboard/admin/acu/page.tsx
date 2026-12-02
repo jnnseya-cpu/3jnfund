@@ -16,6 +16,7 @@ import { useToast } from '@/hooks/use-toast';
 import { apiRequest } from '@/lib/api-client';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Badge } from '@/components/ui/badge';
+import { useT } from '@/lib/i18n';
 
 const grantAcuSchema = z.object({
   target_uid: z.string().min(1, 'User ID is required.'),
@@ -27,6 +28,7 @@ type GrantAcuFormValues = z.infer<typeof grantAcuSchema>;
 
 export default function AdminAcuPage() {
   const { toast } = useToast();
+  const t = useT();
   const [isLoading, setIsLoading] = useState(false);
   const [searchEmail, setSearchEmail] = useState('');
   const [foundUser, setFoundUser] = useState<any>(null);
@@ -45,10 +47,10 @@ export default function AdminAcuPage() {
             setFoundUser(user);
             form.setValue('target_uid', user.id);
         } else {
-            toast({ title: "User not found", variant: "destructive" });
+            toast({ title: t('User not found'), variant: "destructive" });
         }
     } catch (e) {
-        toast({ title: "Search failed", variant: "destructive" });
+        toast({ title: t('Search failed'), variant: "destructive" });
     } finally {
         setIsLoading(false);
     }
@@ -60,14 +62,14 @@ export default function AdminAcuPage() {
       // In a real implementation, this would call a Cloud Function
       await new Promise(r => setTimeout(r, 1000));
       toast({
-        title: 'Success!',
-        description: `Successfully granted ${data.amount_acu} ACU to user.`,
+        title: t('Success!'),
+        description: t('Successfully granted {n} ACU to user.', { n: data.amount_acu }),
       });
       form.reset();
     } catch (error: any) {
       toast({
-        title: 'Error Granting ACU',
-        description: error.message || 'An unknown error occurred.',
+        title: t('Error Granting ACU'),
+        description: error.message ? t(error.message) : t('An unknown error occurred.'),
         variant: 'destructive',
       });
     } finally {
@@ -80,18 +82,18 @@ export default function AdminAcuPage() {
       <div className="grid lg:grid-cols-2 gap-6">
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2"><Search className="h-5 w-5" /> User Lookup</CardTitle>
-            <CardDescription>Search for a user to adjust credit levels.</CardDescription>
+            <CardTitle className="flex items-center gap-2"><Search className="h-5 w-5" /> {t('User Lookup')}</CardTitle>
+            <CardDescription>{t('Search for a user to adjust credit levels.')}</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex gap-2">
                 <Input 
-                    placeholder="Search by email..." 
+                    placeholder={t('Search by email...')}
                     value={searchEmail} 
                     onChange={e => setSearchEmail(e.target.value)} 
                 />
                 <Button onClick={handleSearch} disabled={isLoading}>
-                    {isLoading ? <Loader2 className="animate-spin h-4 w-4" /> : "Search"}
+                    {isLoading ? <Loader2 className="animate-spin h-4 w-4" /> : t('Search')}
                 </Button>
             </div>
             {foundUser && (
@@ -106,8 +108,8 @@ export default function AdminAcuPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2"><Wallet className="h-5 w-5" /> ACU Adjustment</CardTitle>
-            <CardDescription>Manually grant or deduct credits from the user.</CardDescription>
+            <CardTitle className="flex items-center gap-2"><Wallet className="h-5 w-5" /> {t('ACU Adjustment')}</CardTitle>
+            <CardDescription>{t('Manually grant or deduct credits from the user.')}</CardDescription>
           </CardHeader>
           <CardContent>
             <Form {...form}>
@@ -117,9 +119,9 @@ export default function AdminAcuPage() {
                   name="amount_acu"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>ACU Amount</FormLabel>
+                      <FormLabel>{t('ACU Amount')}</FormLabel>
                       <FormControl>
-                        <Input type="number" placeholder="e.g., 100" {...field} />
+                        <Input type="number" placeholder={t('e.g., 100')} {...field} />
                       </FormControl>
                       <FormDescription>100 ACU = $1.00 USD</FormDescription>
                       <FormMessage />
@@ -131,9 +133,9 @@ export default function AdminAcuPage() {
                   name="reason"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Reason</FormLabel>
+                      <FormLabel>{t('Reason')}</FormLabel>
                       <FormControl>
-                        <Textarea placeholder="Mandatory reason for audit trail..." {...field} />
+                        <Textarea placeholder={t('Mandatory reason for audit trail...')} {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -141,7 +143,7 @@ export default function AdminAcuPage() {
                 />
                 <Button type="submit" disabled={isLoading || !foundUser} className="w-full">
                   {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Finalise Adjustment
+                  {t('Finalise Adjustment')}
                 </Button>
               </form>
             </Form>
@@ -151,13 +153,13 @@ export default function AdminAcuPage() {
 
       <Card>
         <CardHeader>
-            <CardTitle className="flex items-center gap-2"><History className="h-5 w-5" /> Global Monetary Log</CardTitle>
+            <CardTitle className="flex items-center gap-2"><History className="h-5 w-5" /> {t('Global Monetary Log')}</CardTitle>
         </CardHeader>
         <CardContent>
             <Table>
-                <TableHeader><TableRow><TableHead>Date</TableHead><TableHead>User</TableHead><TableHead>Type</TableHead><TableHead className="text-right">Change</TableHead></TableRow></TableHeader>
+                <TableHeader><TableRow><TableHead>{t('Date')}</TableHead><TableHead>{t('User')}</TableHead><TableHead>{t('Type')}</TableHead><TableHead className="text-right">{t('Change')}</TableHead></TableRow></TableHeader>
                 <TableBody>
-                    <TableRow><TableCell colSpan={4} className="h-24 text-center text-muted-foreground">No recent adjustments logged.</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={4} className="h-24 text-center text-muted-foreground">{t('No recent adjustments logged.')}</TableCell></TableRow>
                 </TableBody>
             </Table>
         </CardContent>

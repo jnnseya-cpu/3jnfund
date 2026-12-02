@@ -61,6 +61,7 @@ import { getInitials } from '@/lib/utils';
 import type { User, UserRole } from '@3jn/shared/types';
 import { useToast } from '@/hooks/use-toast';
 import { adminListAllUsers } from '@/lib/api-frontend-services';
+import { useT } from '@/lib/i18n';
 
 /**
  * @fileOverview Institutional Team Management Hub V60.
@@ -81,6 +82,7 @@ export default function UserManagementPage() {
   const [isInviteDialogOpen, setIsInviteDialogOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
+  const t = useT();
 
   async function fetchUsers() {
     setLoading(true);
@@ -102,7 +104,7 @@ export default function UserManagementPage() {
   });
 
   async function handleInvite(data: InviteAdminValues) {
-    toast({ title: 'Invite Queued', description: `${data.name} authorized for ${data.role} access.` });
+    toast({ title: t('Invite Queued'), description: t('{name} authorized for {role} access.', { name: data.name, role: data.role }) });
     setIsInviteDialogOpen(false);
     form.reset();
   }
@@ -112,30 +114,30 @@ export default function UserManagementPage() {
       <CardHeader className="p-0">
         <div className="flex items-center gap-3 mb-2">
             <ShieldCheck className="text-primary h-5 w-5" />
-            <span className="text-xs font-bold text-primary">Identity Management</span>
+            <span className="text-xs font-bold text-primary">{t('Identity Management')}</span>
         </div>
-        <CardTitle className="text-4xl font-bold">Team & Stakeholders</CardTitle>
+        <CardTitle className="text-4xl font-bold">{t('Team & Stakeholders')}</CardTitle>
       </CardHeader>
 
       <Card className="border-primary/10 shadow-2xl overflow-hidden">
         <CardHeader className="border-b bg-secondary/5 py-4 px-8 flex flex-row items-center justify-between">
-            <CardTitle className="text-xs font-bold">Stakeholder Registry</CardTitle>
+            <CardTitle className="text-xs font-bold">{t('Stakeholder Registry')}</CardTitle>
             <Dialog open={isInviteDialogOpen} onOpenChange={setIsInviteDialogOpen}>
-                <DialogTrigger asChild><Button size="sm" className="font-bold text-xs h-9 px-4"><UserPlus className="mr-2 h-4 w-4" /> Invite Admin</Button></DialogTrigger>
+                <DialogTrigger asChild><Button size="sm" className="font-bold text-xs h-9 px-4"><UserPlus className="mr-2 h-4 w-4" /> {t('Invite Admin')}</Button></DialogTrigger>
                 <DialogContent className="max-w-md">
-                    <DialogHeader><DialogTitle className="font-bold">Authorize Admin Access</DialogTitle></DialogHeader>
+                    <DialogHeader><DialogTitle className="font-bold">{t('Authorize Admin Access')}</DialogTitle></DialogHeader>
                     <Form {...form}><form onSubmit={form.handleSubmit(handleInvite)} className="space-y-6 pt-6">
-                        <FormField control={form.control} name="name" render={({ field }) => (<FormItem><FormLabel className="text-xs font-bold">Full Legal Name</FormLabel><FormControl><Input {...field} className="h-11 border-2" /></FormControl><FormMessage /></FormItem>)} />
-                        <FormField control={form.control} name="email" render={({ field }) => (<FormItem><FormLabel className="text-xs font-bold">Email</FormLabel><FormControl><Input {...field} className="h-11 border-2" /></FormControl><FormMessage /></FormItem>)} />
+                        <FormField control={form.control} name="name" render={({ field }) => (<FormItem><FormLabel className="text-xs font-bold">{t('Full Legal Name')}</FormLabel><FormControl><Input {...field} className="h-11 border-2" /></FormControl><FormMessage /></FormItem>)} />
+                        <FormField control={form.control} name="email" render={({ field }) => (<FormItem><FormLabel className="text-xs font-bold">{t('Email')}</FormLabel><FormControl><Input {...field} className="h-11 border-2" /></FormControl><FormMessage /></FormItem>)} />
                         <FormField control={form.control} name="role" render={({ field }) => (
-                            <FormItem><FormLabel className="text-xs font-bold">Role</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger className="h-11 border-2"><SelectValue /></SelectTrigger></FormControl><SelectContent>
+                            <FormItem><FormLabel className="text-xs font-bold">{t('Role')}</FormLabel><Select onValueChange={field.onChange} defaultValue={field.value}><FormControl><SelectTrigger className="h-11 border-2"><SelectValue /></SelectTrigger></FormControl><SelectContent>
                                 <SelectItem value="ADMIN">ADMIN</SelectItem>
                                 <SelectItem value="COMPLIANCE_OFFICER">COMPLIANCE</SelectItem>
                                 <SelectItem value="ACCOUNTING_OPERATOR">ACCOUNTING</SelectItem>
                                 <SelectItem value="SUPPORT">SUPPORT</SelectItem>
                             </SelectContent></Select></FormItem>
                         )} />
-                        <Button type="submit" className="w-full h-12 font-bold text-xs">Deploy Invitation</Button>
+                        <Button type="submit" className="w-full h-12 font-bold text-xs">{t('Deploy Invitation')}</Button>
                     </form></Form>
                 </DialogContent>
             </Dialog>
@@ -143,10 +145,10 @@ export default function UserManagementPage() {
         <CardContent className="p-0">
             <Table>
             <TableHeader className="bg-muted/50"><TableRow>
-                <TableHead className="text-xs font-bold pl-8">Stakeholder</TableHead>
-                <TableHead className="text-xs font-bold">Role Alignment</TableHead>
-                <TableHead className="text-xs font-bold">Identity</TableHead>
-                <TableHead className="text-xs font-bold text-center pr-8">Actions</TableHead>
+                <TableHead className="text-xs font-bold pl-8">{t('Stakeholder')}</TableHead>
+                <TableHead className="text-xs font-bold">{t('Role Alignment')}</TableHead>
+                <TableHead className="text-xs font-bold">{t('Identity')}</TableHead>
+                <TableHead className="text-xs font-bold text-center pr-8">{t('Actions')}</TableHead>
             </TableRow></TableHeader>
             <TableBody>
                 {loading ? (
@@ -171,15 +173,15 @@ export default function UserManagementPage() {
                             <DropdownMenu>
                                 <DropdownMenuTrigger asChild><Button variant="ghost" size="icon"><MoreHorizontal size={16}/></Button></DropdownMenuTrigger>
                                 <DropdownMenuContent align="end" className="border-2 shadow-2xl">
-                                    <DropdownMenuItem className="text-xs font-bold"><Mail className="mr-2 h-3 w-3"/> Re-notify</DropdownMenuItem>
-                                    <DropdownMenuItem className="text-xs font-bold"><ShieldAlert className="mr-2 h-3 w-3"/> Adjust Authorization</DropdownMenuItem>
+                                    <DropdownMenuItem className="text-xs font-bold"><Mail className="mr-2 h-3 w-3"/> {t('Re-notify')}</DropdownMenuItem>
+                                    <DropdownMenuItem className="text-xs font-bold"><ShieldAlert className="mr-2 h-3 w-3"/> {t('Adjust Authorization')}</DropdownMenuItem>
                                     <DropdownMenuSeparator />
-                                    <DropdownMenuItem className="text-xs font-bold text-red-600">Deactivate</DropdownMenuItem>
+                                    <DropdownMenuItem className="text-xs font-bold text-red-600">{t('Deactivate')}</DropdownMenuItem>
                                 </DropdownMenuContent>
                             </DropdownMenu>
                         </TableCell>
                     </TableRow>
-                )) : (<TableRow><TableCell colSpan={4} className="h-48 text-center text-xs font-bold opacity-30">No stakeholder synchronized.</TableCell></TableRow>)}
+                )) : (<TableRow><TableCell colSpan={4} className="h-48 text-center text-xs font-bold opacity-30">{t('No stakeholder synchronized.')}</TableCell></TableRow>)}
             </TableBody>
             </Table>
         </CardContent>

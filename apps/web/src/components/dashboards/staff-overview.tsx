@@ -6,6 +6,7 @@ import { ArrowRight, Bot, Loader2 } from 'lucide-react';
 import { apiRequest } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth';
 import { BarList, DailyBars, Donut, Legend, StatTile, formatMoney } from '@/components/charts';
+import { useI18n } from '@/lib/i18n';
 
 type Analytics = {
   series: { day: string; volume: number; investments: number; signups: number }[];
@@ -21,27 +22,29 @@ const STATUS_LABEL: Record<string, string> = { DRAFT: 'Draft', PENDING_REVIEW: '
 
 export function StaffOverview() {
   const { user } = useAuth();
+  const { t, lang } = useI18n();
+  const locale = lang === 'fr' ? 'fr-FR' : 'en-GB';
   const [a, setA] = useState<Analytics | null>(null);
-  const [t, setT] = useState<Telemetry | null>(null);
+  const [tel, setTel] = useState<Telemetry | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     Promise.all([apiRequest<Analytics>('/admin/analytics'), apiRequest<Telemetry>('/admin/telemetry')])
-      .then(([x, y]) => { setA(x); setT(y); })
-      .catch((e) => setError(e.message));
-  }, []);
+      .then(([x, y]) => { setA(x); setTel(y); })
+      .catch((e) => setError(t(e.message)));
+  }, [t]);
   if (error) return <p className="text-[#ff8a8a]">{error}</p>;
-  if (!a || !t) return <div className="flex h-64 items-center justify-center"><Loader2 className="animate-spin" /></div>;
+  if (!a || !tel) return <div className="flex h-64 items-center justify-center"><Loader2 className="animate-spin" /></div>;
 
   const vol30 = a.series.reduce((s, x) => s + x.volume, 0);
   const signups30 = a.series.reduce((s, x) => s + x.signups, 0);
   const revenue = [
-    { key: 'processing', label: 'Investor processing fees', value: a.revenue.processingFees, color: 'var(--viz-1)' },
-    { key: 'success', label: 'Founder success fees', value: a.revenue.successFees, color: 'var(--viz-2)' },
-    { key: 'ai', label: 'AI credit sales', value: a.revenue.aiCreditSales, color: 'var(--viz-3)' },
+    { key: 'processing', label: t('Investor processing fees'), value: a.revenue.processingFees, color: 'var(--viz-1)' },
+    { key: 'success', label: t('Founder success fees'), value: a.revenue.successFees, color: 'var(--viz-2)' },
+    { key: 'ai', label: t('AI credit sales'), value: a.revenue.aiCreditSales, color: 'var(--viz-3)' },
   ];
   const totalRevenue = revenue.reduce((s, r) => s + r.value, 0);
   const pipeline = Object.entries(
-    a.projectsByStatus.reduce<Record<string, number>>((acc, p) => ((acc[STATUS_LABEL[p.status] ?? p.status] = (acc[STATUS_LABEL[p.status] ?? p.status] ?? 0) + p.n), acc), {})
+    a.projectsByStatus.reduce<Record<string, number>>((acc, p) => ((acc[t(STATUS_LABEL[p.status] ?? p.status)] = (acc[t(STATUS_LABEL[p.status] ?? p.status)] ?? 0) + p.n), acc), {})
   ).map(([label, n]) => ({ key: label, label, value: n }));
   const kycCount = (s: string) => a.kyc.find((k) => k.status === s)?.n ?? 0;
 
@@ -49,52 +52,52 @@ export function StaffOverview() {
     <div className="space-y-6">
       <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="eyebrow">Platform overview</p>
-          <h1 className="font-display mt-2 text-4xl sm:text-5xl">Hello, {user?.name.split(' ')[0]}.</h1>
+          <p className="eyebrow">{t('Platform overview')}</p>
+          <h1 className="font-display mt-2 text-4xl sm:text-5xl">{t('Hello, {name}.', { name: user?.name.split(' ')[0] ?? '' })}</h1>
         </div>
-        <Link href="/dashboard/admin/ai" className="btn-gold self-start"><Bot size={16} /> AI Control Centre</Link>
+        <Link href="/dashboard/admin/ai" className="btn-gold self-start"><Bot size={16} /> {t('AI Control Centre')}</Link>
       </header>
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <StatTile label="Invested (all time)" value={formatMoney(t.totalInvestmentVolume, 'USD', true)} note={`${t.investmentCount.toLocaleString('en-GB')} paid investments`} accent="var(--viz-1)" />
-        <StatTile label="Users" value={t.totalUsers.toLocaleString('en-GB')} note={`${t.totalInvestors} investors · ${t.totalProjectOwners} founders`} accent="var(--viz-3)" />
-        <StatTile label="Live raises" value={t.liveProjects} note={`${t.fundedProjects} funded · ${t.pendingProjects} in review`} accent="var(--viz-2)" />
-        <StatTile label="KYC waiting" value={t.pendingKycCount} note={<Link href="/dashboard/admin/approvals" className="text-[#d9c99f] hover:underline">Open reviews</Link>} accent="var(--viz-4)" />
+        <StatTile label={t('Invested (all time)')} value={formatMoney(tel.totalInvestmentVolume, 'USD', true)} note={t('{n} paid investments', { n: tel.investmentCount.toLocaleString(locale) })} accent="var(--viz-1)" />
+        <StatTile label={t('Users')} value={tel.totalUsers.toLocaleString(locale)} note={t('{investors} investors · {founders} founders', { investors: tel.totalInvestors, founders: tel.totalProjectOwners })} accent="var(--viz-3)" />
+        <StatTile label={t('Live raises')} value={tel.liveProjects} note={t('{funded} funded · {review} in review', { funded: tel.fundedProjects, review: tel.pendingProjects })} accent="var(--viz-2)" />
+        <StatTile label={t('KYC waiting')} value={tel.pendingKycCount} note={<Link href="/dashboard/admin/approvals" className="text-[#d9c99f] hover:underline">{t('Open reviews')}</Link>} accent="var(--viz-4)" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="panel p-6">
-          <div className="flex items-baseline justify-between"><h2 className="text-lg font-bold">Money invested per day</h2><span className="tnum text-sm font-bold">{formatMoney(vol30, 'USD', true)} · 30 days</span></div>
+          <div className="flex items-baseline justify-between"><h2 className="text-lg font-bold">{t('Money invested per day')}</h2><span className="tnum text-sm font-bold">{formatMoney(vol30, 'USD', true)} · {t('30 days')}</span></div>
           <div className="mt-6"><DailyBars data={a.series.map((s) => ({ day: s.day, value: s.volume }))} format={(v) => formatMoney(v, 'USD')} color="var(--viz-1)" /></div>
         </div>
         <div className="panel p-6">
-          <div className="flex items-baseline justify-between"><h2 className="text-lg font-bold">New sign-ups per day</h2><span className="tnum text-sm font-bold">{signups30} · 30 days</span></div>
-          <div className="mt-6"><DailyBars data={a.series.map((s) => ({ day: s.day, value: s.signups }))} format={(v) => `${v} sign-ups`} color="var(--viz-3)" /></div>
+          <div className="flex items-baseline justify-between"><h2 className="text-lg font-bold">{t('New sign-ups per day')}</h2><span className="tnum text-sm font-bold">{signups30} · {t('30 days')}</span></div>
+          <div className="mt-6"><DailyBars data={a.series.map((s) => ({ day: s.day, value: s.signups }))} format={(v) => t('{n} sign-ups', { n: v })} color="var(--viz-3)" /></div>
         </div>
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="panel flex flex-col items-center gap-5 p-6 sm:flex-row lg:flex-col xl:flex-row">
-          <Donut data={revenue} size={140} thickness={15} label="Platform revenue by source" format={(v) => formatMoney(v, 'USD')} center={<><span className="tnum text-lg font-extrabold">{formatMoney(totalRevenue, 'USD', true)}</span><span className="text-[0.6rem] font-bold uppercase tracking-wider text-[hsl(var(--lux-muted))]">revenue</span></>} />
-          <div className="w-full flex-1"><h2 className="mb-3 font-bold">Revenue</h2><Legend items={revenue.map((r) => ({ label: r.label, color: r.color, value: formatMoney(r.value, 'USD', true) }))} /></div>
+          <Donut data={revenue} size={140} thickness={15} label={t('Platform revenue by source')} format={(v) => formatMoney(v, 'USD')} center={<><span className="tnum text-lg font-extrabold">{formatMoney(totalRevenue, 'USD', true)}</span><span className="text-[0.6rem] font-bold uppercase tracking-wider text-[hsl(var(--lux-muted))]">{t('revenue')}</span></>} />
+          <div className="w-full flex-1"><h2 className="mb-3 font-bold">{t('Revenue')}</h2><Legend items={revenue.map((r) => ({ label: r.label, color: r.color, value: formatMoney(r.value, 'USD', true) }))} /></div>
         </div>
         <div className="panel p-6">
-          <h2 className="font-bold">Project pipeline</h2>
+          <h2 className="font-bold">{t('Project pipeline')}</h2>
           <div className="mt-5"><BarList data={pipeline.sort((x, y) => y.value - x.value)} format={(v) => String(v)} color="var(--viz-7)" /></div>
         </div>
         <div className="panel p-6">
-          <h2 className="font-bold">Identity verification</h2>
+          <h2 className="font-bold">{t('Identity verification')}</h2>
           <dl className="tnum mt-5 grid grid-cols-3 gap-3 text-center">
-            <div><dd className="text-3xl font-extrabold text-[#f2b84b]">{kycCount('SUBMITTED')}</dd><dt className="text-xs text-[hsl(var(--lux-muted))]">Waiting</dt></div>
-            <div><dd className="text-3xl font-extrabold text-[#53c556]">{kycCount('APPROVED')}</dd><dt className="text-xs text-[hsl(var(--lux-muted))]">Approved</dt></div>
-            <div><dd className="text-3xl font-extrabold text-[#ff8a8a]">{kycCount('REJECTED')}</dd><dt className="text-xs text-[hsl(var(--lux-muted))]">Rejected</dt></div>
+            <div><dd className="text-3xl font-extrabold text-[#f2b84b]">{kycCount('SUBMITTED')}</dd><dt className="text-xs text-[hsl(var(--lux-muted))]">{t('Waiting')}</dt></div>
+            <div><dd className="text-3xl font-extrabold text-[#53c556]">{kycCount('APPROVED')}</dd><dt className="text-xs text-[hsl(var(--lux-muted))]">{t('Approved')}</dt></div>
+            <div><dd className="text-3xl font-extrabold text-[#ff8a8a]">{kycCount('REJECTED')}</dd><dt className="text-xs text-[hsl(var(--lux-muted))]">{t('Rejected')}</dt></div>
           </dl>
-          <h3 className="mt-6 text-sm font-bold">AI agents · 30 days</h3>
+          <h3 className="mt-6 text-sm font-bold">{t('AI agents · 30 days')}</h3>
           <ul className="mt-2 space-y-1.5 text-sm">
-            {a.agentWork.length === 0 && <li className="text-[hsl(var(--lux-muted))]">No agent runs yet.</li>}
-            {a.agentWork.map((w) => <li key={w.agent} className="flex justify-between"><span>{AGENT_NAMES[w.agent] ?? w.agent}</span><span className="tnum text-[hsl(var(--lux-muted))]">{w.n} runs · {w.applied} actions</span></li>)}
+            {a.agentWork.length === 0 && <li className="text-[hsl(var(--lux-muted))]">{t('No agent runs yet.')}</li>}
+            {a.agentWork.map((w) => <li key={w.agent} className="flex justify-between"><span>{AGENT_NAMES[w.agent] ?? w.agent}</span><span className="tnum text-[hsl(var(--lux-muted))]">{t('{n} runs · {applied} actions', { n: w.n, applied: w.applied })}</span></li>)}
           </ul>
-          <Link href="/dashboard/admin/ai" className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-[#d9c99f] hover:underline">AI Control Centre <ArrowRight size={14} /></Link>
+          <Link href="/dashboard/admin/ai" className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-[#d9c99f] hover:underline">{t('AI Control Centre')} <ArrowRight size={14} /></Link>
         </div>
       </div>
     </div>

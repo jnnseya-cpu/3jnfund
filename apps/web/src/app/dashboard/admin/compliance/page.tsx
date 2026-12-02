@@ -21,6 +21,8 @@ import { Button } from '@/components/ui/button';
 import { Eye, Filter } from 'lucide-react';
 import Link from 'next/link';
 import { format } from 'date-fns';
+import { fr as frDate } from 'date-fns/locale';
+import { useI18n } from '@/lib/i18n';
 
 const formatCurrency = (amount: number, currency = 'USD') => {
     return new Intl.NumberFormat('en-US', {
@@ -63,27 +65,28 @@ const complianceRuns = [
 ];
 
 export default function ComplianceRunsPage() {
+  const { t, lang } = useI18n();
   return (
     <Card>
       <CardHeader className="flex-row items-center justify-between">
         <div>
-            <CardTitle>Compliance Runs</CardTitle>
+            <CardTitle>{t('Compliance Runs')}</CardTitle>
             <CardDescription>
-            Review automated compliance checks for funded projects.
+            {t('Review automated compliance checks for funded projects.')}
             </CardDescription>
         </div>
-        <Button variant="outline"><Filter className="mr-2 h-4 w-4" /> Filter</Button>
+        <Button variant="outline"><Filter className="mr-2 h-4 w-4" /> {t('Filter')}</Button>
       </CardHeader>
       <CardContent>
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Project</TableHead>
-              <TableHead>Run ID</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>AI Score</TableHead>
-              <TableHead>AI Recommendation</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead>{t('Project')}</TableHead>
+              <TableHead>{t('Run ID')}</TableHead>
+              <TableHead>{t('Status')}</TableHead>
+              <TableHead>{t('AI Score')}</TableHead>
+              <TableHead>{t('AI Recommendation')}</TableHead>
+              <TableHead className="text-right">{t('Actions')}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -93,12 +96,12 @@ export default function ComplianceRunsPage() {
                   <Link href={`/projects/${run.projectSlug}`} className="font-medium hover:underline">
                     {run.projectTitle}
                   </Link>
-                   <div className="text-xs text-muted-foreground">{format(run.initiatedAt, 'PPP p')} by {run.initiatedBy}</div>
+                   <div className="text-xs text-muted-foreground">{t('{date} by {name}', { date: format(run.initiatedAt, 'PPP p', lang === 'fr' ? { locale: frDate } : undefined), name: run.initiatedBy })}</div>
                 </TableCell>
                 <TableCell className="font-mono text-xs">{run.id}</TableCell>
                 <TableCell>
                    <Badge variant={run.status === 'completed' ? 'default' : run.status === 'blocked' ? 'destructive' : 'secondary'}>
-                        {run.status}
+                        {t(run.status)}
                     </Badge>
                 </TableCell>
                 <TableCell>
@@ -107,12 +110,12 @@ export default function ComplianceRunsPage() {
                     </Badge>
                 </TableCell>
                  <TableCell>
-                    <Badge variant="outline" className="capitalize">{run.aiRecommendation.replace('_', ' ')}</Badge>
+                    <Badge variant="outline" className="capitalize">{t(run.aiRecommendation.replace('_', ' '))}</Badge>
                 </TableCell>
                 <TableCell className="text-right">
                     <Button asChild variant="outline" size="sm">
                         <Link href={`/dashboard/admin/compliance/${run.id}`}>
-                            <Eye className="mr-2 h-4 w-4" /> View Run
+                            <Eye className="mr-2 h-4 w-4" /> {t('View Run')}
                         </Link>
                     </Button>
                 </TableCell>

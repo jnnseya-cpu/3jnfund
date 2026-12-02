@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { CheckCircle2, CircleDashed, Loader2, PauseCircle, PlayCircle, RefreshCw, Settings } from 'lucide-react';
 import { apiRequest } from '@/lib/api-client';
 import { useToast } from '@/hooks/use-toast';
+import { useT } from '@/lib/i18n';
 
 type Integration = { area: string; name: string; on: boolean; detail: string; settings: string };
 type Controls = { investmentsPaused: boolean; pauseMessage: string };
@@ -16,6 +17,7 @@ type Data = { controls: Controls; integrations: Integration[]; rules: [string, s
  */
 export default function PlatformSettingsPage() {
   const { toast } = useToast();
+  const t = useT();
   const [data, setData] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [message, setMessage] = useState('');
@@ -25,8 +27,8 @@ export default function PlatformSettingsPage() {
     setError(null);
     apiRequest<Data>('/admin/platform')
       .then((d) => { setData(d); setMessage(d.controls.pauseMessage); })
-      .catch((e) => setError(e instanceof Error ? e.message : 'Could not load the settings.'));
-  }, []);
+      .catch((e) => setError(e instanceof Error ? t(e.message) : t('Could not load the settings.')));
+  }, [t]);
   useEffect(() => load(), [load]);
 
   const setPaused = async (investmentsPaused: boolean) => {
@@ -34,9 +36,9 @@ export default function PlatformSettingsPage() {
     try {
       const r = await apiRequest<{ controls: Controls }>('/admin/platform', { method: 'PUT', body: { investmentsPaused, pauseMessage: message } });
       setData((d) => (d ? { ...d, controls: r.controls } : d));
-      toast({ title: investmentsPaused ? 'New investments paused' : 'New investments open again' });
+      toast({ title: investmentsPaused ? t('New investments paused') : t('New investments open again') });
     } catch (e) {
-      toast({ title: 'Not saved', description: e instanceof Error ? e.message : String(e), variant: 'destructive' });
+      toast({ title: t('Not saved'), description: e instanceof Error ? t(e.message) : String(e), variant: 'destructive' });
     } finally {
       setSaving(false);
     }
@@ -52,46 +54,46 @@ export default function PlatformSettingsPage() {
     <div className="space-y-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="eyebrow"><Settings size={13} /> Platform settings</p>
-          <h1 className="font-display mt-2 text-4xl">How the platform is set up</h1>
-          <p className="mt-2 max-w-2xl text-[hsl(var(--lux-muted))]">Connections are read live from the server. Keys and passwords are added in the hosting settings (Vercel → Project → Settings → Environment Variables), then redeploy. They are never shown here.</p>
+          <p className="eyebrow"><Settings size={13} /> {t('Platform settings')}</p>
+          <h1 className="font-display mt-2 text-4xl">{t('How the platform is set up')}</h1>
+          <p className="mt-2 max-w-2xl text-[hsl(var(--lux-muted))]">{t('Connections are read live from the server. Keys and passwords are added in the hosting settings (Vercel → Project → Settings → Environment Variables), then redeploy. They are never shown here.')}</p>
         </div>
-        <button type="button" onClick={load} className="btn-ghost !h-10"><RefreshCw size={15} /> Refresh</button>
+        <button type="button" onClick={load} className="btn-ghost !h-10"><RefreshCw size={15} /> {t('Refresh')}</button>
       </header>
 
       <section className="panel space-y-4 p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold">New investments</h2>
-            <p className="text-sm text-[hsl(var(--lux-muted))]">Pause during maintenance or an incident. Existing investments, payouts and refunds carry on.</p>
+            <h2 className="text-lg font-semibold">{t('New investments')}</h2>
+            <p className="text-sm text-[hsl(var(--lux-muted))]">{t('Pause during maintenance or an incident. Existing investments, payouts and refunds carry on.')}</p>
           </div>
           <span className={`inline-flex items-center gap-1.5 font-semibold ${paused ? 'text-[#f2b84b]' : 'text-[#5ee6a0]'}`}>
-            {paused ? <PauseCircle size={16} /> : <PlayCircle size={16} />} {paused ? 'Paused' : 'Open'}
+            {paused ? <PauseCircle size={16} /> : <PlayCircle size={16} />} {paused ? t('Paused') : t('Open')}
           </span>
         </div>
         <label className="block text-sm">
-          <span className="text-[hsl(var(--lux-muted))]">Message investors see while paused (optional)</span>
-          <input value={message} onChange={(e) => setMessage(e.target.value)} maxLength={300} placeholder="New investments are paused for a short while. Please try again later." className="mt-1 w-full rounded-xl border hairline bg-transparent px-3 py-2" />
+          <span className="text-[hsl(var(--lux-muted))]">{t('Message investors see while paused (optional)')}</span>
+          <input value={message} onChange={(e) => setMessage(e.target.value)} maxLength={300} placeholder={t('New investments are paused for a short while. Please try again later.')} className="mt-1 w-full rounded-xl border hairline bg-transparent px-3 py-2" />
         </label>
         <button type="button" disabled={saving} onClick={() => setPaused(!paused)} className={paused ? 'btn-primary' : 'btn-ghost'}>
           {saving ? <Loader2 size={15} className="animate-spin" /> : paused ? <PlayCircle size={15} /> : <PauseCircle size={15} />}
-          {paused ? 'Open new investments' : 'Pause new investments'}
+          {paused ? t('Open new investments') : t('Pause new investments')}
         </button>
       </section>
 
       {areas.map((area) => (
         <section key={area} className="space-y-3">
-          <h2 className="text-lg font-semibold">{area}</h2>
+          <h2 className="text-lg font-semibold">{t(area)}</h2>
           <div className="panel divide-y divide-[hsl(var(--lux-line))]">
             {data.integrations.filter((i) => i.area === area).map((i) => (
               <div key={i.name} className="flex flex-wrap items-start justify-between gap-3 p-4">
                 <div className="min-w-0">
-                  <p className="font-semibold">{i.name}</p>
-                  <p className="text-sm text-[hsl(var(--lux-muted))]">{i.detail}</p>
+                  <p className="font-semibold">{t(i.name)}</p>
+                  <p className="text-sm text-[hsl(var(--lux-muted))]">{t(i.detail)}</p>
                   <p className="mt-1 break-all font-mono text-[11px] text-[hsl(var(--lux-faint))]">{i.settings}</p>
                 </div>
                 <span className={`inline-flex shrink-0 items-center gap-1.5 text-sm font-semibold ${i.on ? 'text-[#5ee6a0]' : 'text-[hsl(var(--lux-muted))]'}`}>
-                  {i.on ? <CheckCircle2 size={15} /> : <CircleDashed size={15} />} {i.on ? 'On' : 'Not set up'}
+                  {i.on ? <CheckCircle2 size={15} /> : <CircleDashed size={15} />} {i.on ? t('On') : t('Not set up')}
                 </span>
               </div>
             ))}
@@ -100,11 +102,11 @@ export default function PlatformSettingsPage() {
       ))}
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Fixed rules</h2>
-        <p className="text-sm text-[hsl(var(--lux-muted))]">These are part of the Terms and are enforced by the server on every deal. Changing them is a code and Terms change, not a switch.</p>
+        <h2 className="text-lg font-semibold">{t('Fixed rules')}</h2>
+        <p className="text-sm text-[hsl(var(--lux-muted))]">{t('These are part of the Terms and are enforced by the server on every deal. Changing them is a code and Terms change, not a switch.')}</p>
         <div className="panel divide-y divide-[hsl(var(--lux-line))]">
           {data.rules.map(([k, v]) => (
-            <div key={k} className="flex flex-wrap justify-between gap-2 p-4 text-sm"><span className="text-[hsl(var(--lux-muted))]">{k}</span><span className="font-semibold">{v}</span></div>
+            <div key={k} className="flex flex-wrap justify-between gap-2 p-4 text-sm"><span className="text-[hsl(var(--lux-muted))]">{t(k)}</span><span className="font-semibold">{t(v)}</span></div>
           ))}
         </div>
       </section>

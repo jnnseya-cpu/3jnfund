@@ -34,6 +34,7 @@ import {
 } from '@/components/ui/accordion';
 import { useToast } from '@/hooks/use-toast';
 import { useState } from 'react';
+import { useI18n } from '@/lib/i18n';
 
 const mockRunData = {
     id: "run-uuid-123",
@@ -147,21 +148,23 @@ export default function ComplianceRunDetailsPage() {
     const runId = params.runId as string;
     const run = mockRunData; 
     const { toast } = useToast();
+    const { t, lang } = useI18n();
+    const locale = lang === 'fr' ? 'fr-FR' : 'en-GB';
     const [isDecisionRecorded, setIsDecisionRecorded] = useState(false);
     const [auditTrail, setAuditTrail] = useState<AuditEvent[]>(initialAuditTrail);
     const [adminNotes, setAdminNotes] = useState('');
 
     const handleSendKycRequest = (investorName: string) => {
         toast({
-            title: "KYC Request Sent",
-            description: `An automated KYC request has been sent to ${investorName}.`,
+            title: t('KYC Request Sent'),
+            description: t('An automated KYC request has been sent to {name}.', { name: investorName }),
         });
     };
     
     const handleSendSignatures = () => {
         toast({
-            title: "Signature Requests Sent",
-            description: `E-signature requests have been sent to all required parties.`,
+            title: t('Signature Requests Sent'),
+            description: t('E-signature requests have been sent to all required parties.'),
         });
     };
 
@@ -176,8 +179,8 @@ export default function ComplianceRunDetailsPage() {
         };
         setAuditTrail(prev => [...prev, newEvent]);
         toast({
-            title: "Decision Recorded",
-            description: `The decision to '${decision}' has been recorded in the audit trail.`,
+            title: t('Decision Recorded'),
+            description: t("The decision to '{decision}' has been recorded in the audit trail.", { decision: t(decision) }),
         });
     };
     
@@ -185,16 +188,16 @@ export default function ComplianceRunDetailsPage() {
         <div className="space-y-6">
              <div className="flex items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-bold">Compliance Run — {run.project.title}</h1>
+                    <h1 className="text-2xl font-bold">{t('Compliance Run — {title}', { title: run.project.title })}</h1>
                     <div className="text-muted-foreground text-sm">
-                        Run ID: <span className="font-mono">{run.id}</span> | Initiated: {new Date(run.initiated_at).toLocaleString()} | Status: <Badge variant={run.status === 'completed' ? 'default' : run.status === 'blocked' ? 'destructive' : 'secondary'} className="capitalize">{run.status}</Badge>
+                        {t('Run ID:')} <span className="font-mono">{run.id}</span> | {t('Initiated:')} {new Date(run.initiated_at).toLocaleString(locale)} | {t('Status:')} <Badge variant={run.status === 'completed' ? 'default' : run.status === 'blocked' ? 'destructive' : 'secondary'} className="capitalize">{t(run.status)}</Badge>
                     </div>
                 </div>
                  <div className="flex gap-2">
-                    <Button variant="outline"><Download className="mr-2 h-4 w-4" /> Export PDF</Button>
+                    <Button variant="outline"><Download className="mr-2 h-4 w-4" /> {t('Export PDF')}</Button>
                     <Button variant="outline" asChild>
                         <Link href="/dashboard/admin/compliance">
-                            <X className="mr-2 h-4 w-4" /> Close
+                            <X className="mr-2 h-4 w-4" /> {t('Close')}
                         </Link>
                     </Button>
                 </div>
@@ -204,38 +207,38 @@ export default function ComplianceRunDetailsPage() {
             <div className="grid lg:grid-cols-3 gap-6">
                 <Card>
                     <CardHeader>
-                        <CardTitle className="text-lg">Project Snapshot</CardTitle>
+                        <CardTitle className="text-lg">{t('Project Snapshot')}</CardTitle>
                     </CardHeader>
                     <CardContent className="text-sm space-y-2">
-                        <div className="flex justify-between"><span>Project:</span> <Link href={`/projects/${run.project.slug}`} className="font-semibold hover:underline truncate">{run.project.title}</Link></div>
-                        <div className="flex justify-between"><span>Owner:</span> <span className="font-semibold">{run.project.owner.name}</span></div>
-                        <div className="flex justify-between"><span>Raised:</span> <span className="font-semibold">${run.project.raised_amount.toLocaleString()}</span></div>
-                        <div className="flex justify-between"><span>Country:</span> <span className="font-semibold">{run.project.country}</span></div>
+                        <div className="flex justify-between"><span>{t('Project:')}</span> <Link href={`/projects/${run.project.slug}`} className="font-semibold hover:underline truncate">{run.project.title}</Link></div>
+                        <div className="flex justify-between"><span>{t('Owner:')}</span> <span className="font-semibold">{run.project.owner.name}</span></div>
+                        <div className="flex justify-between"><span>{t('Raised:')}</span> <span className="font-semibold">${run.project.raised_amount.toLocaleString(locale)}</span></div>
+                        <div className="flex justify-between"><span>{t('Country:')}</span> <span className="font-semibold">{run.project.country}</span></div>
                     </CardContent>
                 </Card>
                  <Card>
                     <CardHeader>
-                        <CardTitle className="text-lg">Run Status & AI</CardTitle>
+                        <CardTitle className="text-lg">{t('Run Status & AI')}</CardTitle>
                     </CardHeader>
                     <CardContent className="text-center">
                         <p className="text-6xl font-bold" style={{ color: getStatusColor(run.ai_response.ai_risk_score > 70 ? 'rejected' : run.ai_response.ai_risk_score > 40 ? 'manual_review' : 'approved') }}>
                             {run.ai_response.ai_risk_score.toFixed(1)}
                         </p>
-                        <p className="text-sm text-muted-foreground -mt-2">AI Risk Score</p>
+                        <p className="text-sm text-muted-foreground -mt-2">{t('AI Risk Score')}</p>
                         <Badge className="mt-4 text-base capitalize" style={{ backgroundColor: getStatusColor(run.ai_response.ai_recommendation), color: 'white' }}>
-                            {run.ai_response.ai_recommendation.replace('_', ' ')}
+                            {t(run.ai_response.ai_recommendation.replace('_', ' '))}
                         </Badge>
-                         <Button variant="link" size="sm" className="text-xs" asChild><a href="#ai-reasoning">View AI Reasoning</a></Button>
+                         <Button variant="link" size="sm" className="text-xs" asChild><a href="#ai-reasoning">{t('View AI Reasoning')}</a></Button>
                     </CardContent>
                 </Card>
                  <Card>
                     <CardHeader>
-                        <CardTitle className="text-lg">Compliance Quick Stats</CardTitle>
+                        <CardTitle className="text-lg">{t('Compliance Quick Stats')}</CardTitle>
                     </CardHeader>
                      <CardContent className="text-sm space-y-2">
-                        <div className="flex justify-between items-center"><span>Owner KYB:</span> <Badge style={{ backgroundColor: getStatusColor(run.owner_compliance.status), color: 'white' }} className="capitalize">{run.owner_compliance.status}</Badge></div>
-                        <div className="flex justify-between"><span>Investors Verified:</span> <span className="font-semibold">{run.investors_summary.verified_investors} / {run.investors_summary.total_investors}</span></div>
-                        <div className="flex justify-between"><span>Flagged Investors:</span> <Link href="#investors" className="font-semibold text-destructive hover:underline">{run.investors_summary.flagged_investors}</Link></div>
+                        <div className="flex justify-between items-center"><span>{t('Owner KYB:')}</span> <Badge style={{ backgroundColor: getStatusColor(run.owner_compliance.status), color: 'white' }} className="capitalize">{t(run.owner_compliance.status)}</Badge></div>
+                        <div className="flex justify-between"><span>{t('Investors Verified:')}</span> <span className="font-semibold">{run.investors_summary.verified_investors} / {run.investors_summary.total_investors}</span></div>
+                        <div className="flex justify-between"><span>{t('Flagged Investors:')}</span> <Link href="#investors" className="font-semibold text-destructive hover:underline">{run.investors_summary.flagged_investors}</Link></div>
                     </CardContent>
                 </Card>
             </div>
@@ -245,20 +248,20 @@ export default function ComplianceRunDetailsPage() {
                 <div className="lg:col-span-2 space-y-6">
                    <Card>
                         <CardHeader>
-                            <CardTitle>Owner KYB Details</CardTitle>
+                            <CardTitle>{t('Owner KYB Details')}</CardTitle>
                         </CardHeader>
                         <CardContent>
                              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                                <div><p className="text-muted-foreground">Company Name</p><p className="font-semibold">{run.project.title}</p></div>
-                                <div><p className="text-muted-foreground">Reg Number</p><p className="font-semibold">123-ABC-456</p></div>
-                                <div><p className="text-muted-foreground">KYB Result</p><Badge style={{ backgroundColor: getStatusColor(run.owner_compliance.status), color: 'white' }} className="capitalize">{run.owner_compliance.status}</Badge></div>
-                                <div><p className="text-muted-foreground">Beneficial Owners</p><p className="font-semibold">1 / 2 Verified</p></div>
+                                <div><p className="text-muted-foreground">{t('Company Name')}</p><p className="font-semibold">{run.project.title}</p></div>
+                                <div><p className="text-muted-foreground">{t('Reg Number')}</p><p className="font-semibold">123-ABC-456</p></div>
+                                <div><p className="text-muted-foreground">{t('KYB Result')}</p><Badge style={{ backgroundColor: getStatusColor(run.owner_compliance.status), color: 'white' }} className="capitalize">{t(run.owner_compliance.status)}</Badge></div>
+                                <div><p className="text-muted-foreground">{t('Beneficial Owners')}</p><p className="font-semibold">{t('{n} / {total} Verified', { n: 1, total: 2 })}</p></div>
                              </div>
                              <Separator className="my-4"/>
-                             <p className="text-sm font-semibold mb-2">Documents</p>
+                             <p className="text-sm font-semibold mb-2">{t('Documents')}</p>
                               <div className="flex gap-2">
-                                <Button variant="outline" size="sm" asChild><a href="#" target="_blank"><FileText className="mr-2"/> Registration</a></Button>
-                                <Button variant="outline" size="sm" asChild><a href="#" target="_blank"><FileText className="mr-2"/> Bank Statement</a></Button>
+                                <Button variant="outline" size="sm" asChild><a href="#" target="_blank"><FileText className="mr-2"/> {t('Registration')}</a></Button>
+                                <Button variant="outline" size="sm" asChild><a href="#" target="_blank"><FileText className="mr-2"/> {t('Bank Statement')}</a></Button>
                               </div>
                         </CardContent>
                    </Card>
@@ -267,21 +270,21 @@ export default function ComplianceRunDetailsPage() {
                         <Card>
                             <AccordionItem value="item-1">
                                 <AccordionTrigger className="p-6">
-                                    <CardTitle className="flex items-center gap-2"><Sparkles /> AI-Generated Marketing Plan</CardTitle>
+                                    <CardTitle className="flex items-center gap-2"><Sparkles /> {t('AI-Generated Marketing Plan')}</CardTitle>
                                 </AccordionTrigger>
                                 <AccordionContent className="p-6 pt-0">
                                      <h4 className="font-semibold mb-2">{run.marketing_plan.one_liner}</h4>
-                                     <h5 className="font-semibold mt-4 mb-2 text-sm">30-Day Action Plan</h5>
+                                     <h5 className="font-semibold mt-4 mb-2 text-sm">{t('30-Day Action Plan')}</h5>
                                      <ul className="list-disc pl-5 text-sm space-y-1 text-muted-foreground">
                                         {run.marketing_plan['30_day_action_plan'].map(item => (
-                                            <li key={item.day}>Day {item.day}: {item.action}</li>
+                                            <li key={item.day}>{t('Day {n}:', { n: item.day })} {item.action}</li>
                                         ))}
                                      </ul>
                                     <CardFooter className="px-0 pt-4 mt-4 border-t">
                                         <div className="flex gap-2">
-                                            <Button size="sm"><Check className="mr-2" />Approve</Button>
-                                            <Button size="sm" variant="secondary"><Edit className="mr-2" />Edit</Button>
-                                            <Button size="sm" variant="destructive"><X className="mr-2" />Reject</Button>
+                                            <Button size="sm"><Check className="mr-2" />{t('Approve')}</Button>
+                                            <Button size="sm" variant="secondary"><Edit className="mr-2" />{t('Edit')}</Button>
+                                            <Button size="sm" variant="destructive"><X className="mr-2" />{t('Reject')}</Button>
                                         </div>
                                     </CardFooter>
                                 </AccordionContent>
@@ -291,19 +294,19 @@ export default function ComplianceRunDetailsPage() {
                          <Card>
                             <AccordionItem value="item-2">
                                 <AccordionTrigger className="p-6">
-                                    <CardTitle className="flex items-center gap-2"><FileSignature /> AI-Generated Legal Documents</CardTitle>
+                                    <CardTitle className="flex items-center gap-2"><FileSignature /> {t('AI-Generated Legal Documents')}</CardTitle>
                                 </AccordionTrigger>
                                 <AccordionContent className="p-6 pt-0">
                                     <Table>
-                                        <TableHeader><TableRow><TableHead>Document Type</TableHead><TableHead>Recipient</TableHead><TableHead>Status</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
+                                        <TableHeader><TableRow><TableHead>{t('Document Type')}</TableHead><TableHead>{t('Recipient')}</TableHead><TableHead>{t('Status')}</TableHead><TableHead className="text-right">{t('Actions')}</TableHead></TableRow></TableHeader>
                                         <TableBody>
                                              {run.legal_documents.map(doc => (
                                                 <TableRow key={doc.id}>
-                                                    <TableCell>{doc.type}</TableCell>
-                                                    <TableCell>{doc.recipient}</TableCell>
-                                                    <TableCell><Badge variant={doc.status === 'Signed' ? 'default' : 'secondary'}>{doc.status}</Badge></TableCell>
+                                                    <TableCell>{t(doc.type)}</TableCell>
+                                                    <TableCell>{t(doc.recipient)}</TableCell>
+                                                    <TableCell><Badge variant={doc.status === 'Signed' ? 'default' : 'secondary'}>{t(doc.status)}</Badge></TableCell>
                                                     <TableCell className="text-right">
-                                                        <Button variant="ghost" size="sm" asChild><a href={doc.url}>View</a></Button>
+                                                        <Button variant="ghost" size="sm" asChild><a href={doc.url}>{t('View')}</a></Button>
                                                     </TableCell>
                                                 </TableRow>
                                              ))}
@@ -311,8 +314,8 @@ export default function ComplianceRunDetailsPage() {
                                     </Table>
                                     <CardFooter className="px-0 pt-4 mt-4 border-t">
                                         <div className="flex gap-2">
-                                            <Button onClick={handleSendSignatures}><Send className="mr-2"/>Send for Signature</Button>
-                                            <Button variant="secondary"><Edit className="mr-2" />Edit Document</Button>
+                                            <Button onClick={handleSendSignatures}><Send className="mr-2"/>{t('Send for Signature')}</Button>
+                                            <Button variant="secondary"><Edit className="mr-2" />{t('Edit Document')}</Button>
                                         </div>
                                     </CardFooter>
                                 </AccordionContent>
@@ -323,26 +326,26 @@ export default function ComplianceRunDetailsPage() {
                     <Card id="investors">
                         <CardHeader>
                             <div className="flex items-center justify-between">
-                                <CardTitle>Investors</CardTitle>
+                                <CardTitle>{t('Investors')}</CardTitle>
                                 <div className="flex items-center gap-2">
-                                    <Button variant="outline" size="sm"><Filter className="mr-2"/> Filter</Button>
-                                    <Button variant="outline" size="sm"><Download className="mr-2"/> Export List</Button>
+                                    <Button variant="outline" size="sm"><Filter className="mr-2"/> {t('Filter')}</Button>
+                                    <Button variant="outline" size="sm"><Download className="mr-2"/> {t('Export List')}</Button>
                                 </div>
                             </div>
-                            <CardDescription>Review individual investor compliance status.</CardDescription>
+                            <CardDescription>{t('Review individual investor compliance status.')}</CardDescription>
                         </CardHeader>
                         <CardContent>
                             <Table>
-                                <TableHeader><TableRow><TableHead>Investor</TableHead><TableHead>Amount</TableHead><TableHead>KYC Status</TableHead><TableHead>Flags</TableHead><TableHead className="text-right">Actions</TableHead></TableRow></TableHeader>
+                                <TableHeader><TableRow><TableHead>{t('Investor')}</TableHead><TableHead>{t('Amount')}</TableHead><TableHead>{t('KYC Status')}</TableHead><TableHead>{t('Flags')}</TableHead><TableHead className="text-right">{t('Actions')}</TableHead></TableRow></TableHeader>
                                 <TableBody>
                                     {mockInvestors.map(inv => (
                                          <TableRow key={inv.id}>
                                             <TableCell><div>{inv.name}</div><div className="text-xs text-muted-foreground">{inv.email}</div></TableCell>
-                                            <TableCell>${inv.amount.toLocaleString()}</TableCell>
-                                            <TableCell><Badge variant={inv.kyc === 'Verified' ? 'default' : 'secondary'}>{inv.kyc}</Badge></TableCell>
-                                            <TableCell><Badge variant={inv.flags === '-' ? 'outline' : 'destructive'}>{inv.flags}</Badge></TableCell>
+                                            <TableCell>${inv.amount.toLocaleString(locale)}</TableCell>
+                                            <TableCell><Badge variant={inv.kyc === 'Verified' ? 'default' : 'secondary'}>{t(inv.kyc)}</Badge></TableCell>
+                                            <TableCell><Badge variant={inv.flags === '-' ? 'outline' : 'destructive'}>{t(inv.flags)}</Badge></TableCell>
                                             <TableCell className="text-right">
-                                                <Button variant="ghost" size="sm" onClick={() => handleSendKycRequest(inv.name)}>Send KYC Request</Button>
+                                                <Button variant="ghost" size="sm" onClick={() => handleSendKycRequest(inv.name)}>{t('Send KYC Request')}</Button>
                                             </TableCell>
                                          </TableRow>
                                     ))}
@@ -352,7 +355,7 @@ export default function ComplianceRunDetailsPage() {
                     </Card>
                     <Accordion type="single" collapsible>
                         <AccordionItem value="item-1">
-                            <AccordionTrigger>Provider Raw Responses & AI Prompts</AccordionTrigger>
+                            <AccordionTrigger>{t('Provider Raw Responses & AI Prompts')}</AccordionTrigger>
                             <AccordionContent>
                                 <pre className="text-xs bg-secondary p-4 rounded-md overflow-x-auto"><code>{JSON.stringify(run, null, 2)}</code></pre>
                             </AccordionContent>
@@ -362,7 +365,7 @@ export default function ComplianceRunDetailsPage() {
                 {/* Right Column */}
                 <div className="lg:col-span-1 space-y-6 sticky top-24">
                      <Card id="ai-reasoning">
-                        <CardHeader><CardTitle>AI Reasoning & Suggested Actions</CardTitle></CardHeader>
+                        <CardHeader><CardTitle>{t('AI Reasoning & Suggested Actions')}</CardTitle></CardHeader>
                         <CardContent className="space-y-4">
                              <p className="text-sm text-muted-foreground italic">"{run.ai_response.reasoning}"</p>
                              <ul className="space-y-2">
@@ -378,28 +381,28 @@ export default function ComplianceRunDetailsPage() {
                         </CardContent>
                      </Card>
                      <Card>
-                        <CardHeader><CardTitle>Decision Panel</CardTitle></CardHeader>
+                        <CardHeader><CardTitle>{t('Decision Panel')}</CardTitle></CardHeader>
                         <CardContent className="space-y-4">
                            <div>
-                                <Label htmlFor="decision-notes">Admin Notes</Label>
-                                <Textarea id="decision-notes" placeholder="Add notes for this decision..." className="mt-1" value={adminNotes} onChange={(e) => setAdminNotes(e.target.value)} />
+                                <Label htmlFor="decision-notes">{t('Admin Notes')}</Label>
+                                <Textarea id="decision-notes" placeholder={t('Add notes for this decision...')} className="mt-1" value={adminNotes} onChange={(e) => setAdminNotes(e.target.value)} />
                             </div>
                             <div className="flex flex-wrap gap-2">
-                                 <Button onClick={() => handleRecordDecision('Approve Release')}><Check className="mr-2"/> Approve Release</Button>
-                                 <Button variant="destructive" onClick={() => handleRecordDecision('Block & Refund')}><X className="mr-2"/> Block & Refund</Button>
-                                 <Button variant="secondary" onClick={() => handleRecordDecision('Request More Info')}><MessageSquare className="mr-2"/> Request More Info</Button>
+                                 <Button onClick={() => handleRecordDecision('Approve Release')}><Check className="mr-2"/> {t('Approve Release')}</Button>
+                                 <Button variant="destructive" onClick={() => handleRecordDecision('Block & Refund')}><X className="mr-2"/> {t('Block & Refund')}</Button>
+                                 <Button variant="secondary" onClick={() => handleRecordDecision('Request More Info')}><MessageSquare className="mr-2"/> {t('Request More Info')}</Button>
                             </div>
                         </CardContent>
                      </Card>
                      <Card>
-                        <CardHeader><CardTitle>Audit Trail</CardTitle></CardHeader>
+                        <CardHeader><CardTitle>{t('Audit Trail')}</CardTitle></CardHeader>
                         <CardContent>
                              <div className="space-y-4">
                                 {auditTrail.slice().reverse().map(event => (
                                     <div key={event.id} className="flex gap-3 text-sm">
-                                        <div className="flex-shrink-0 w-24 text-muted-foreground text-xs">{event.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+                                        <div className="flex-shrink-0 w-24 text-muted-foreground text-xs">{event.timestamp.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })}</div>
                                         <div className="flex-1">
-                                            <p className="font-semibold capitalize">{event.action.replace(/_/g, ' ').toLowerCase()} by <span className="text-primary">{event.user}</span></p>
+                                            <p className="font-semibold capitalize">{event.action.replace(/_/g, ' ').toLowerCase()} {t('by')} <span className="text-primary">{event.user}</span></p>
                                             <p className="text-muted-foreground text-xs">{event.description}</p>
                                         </div>
                                     </div>

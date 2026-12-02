@@ -10,8 +10,10 @@ import { adminGetInvestmentLedger } from '@/lib/api-frontend-services';
 import { formatCurrency } from '@/lib/utils';
 import type { InvestmentNode } from '@3jn/shared/types';
 import { Input } from '@/components/ui/input';
+import { useT } from '@/lib/i18n';
 
 export default function InvestmentLedgerPage() {
+  const t = useT();
   const [investments, setInvestments] = useState<InvestmentNode[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -40,10 +42,10 @@ export default function InvestmentLedgerPage() {
       <CardHeader className="p-0">
         <div className="flex items-center gap-3 mb-2">
             <div className="h-2 w-2 rounded-full bg-primary animate-pulse" />
-            <span className="text-xs font-bold text-primary">Global Capital Flow Active</span>
+            <span className="text-xs font-bold text-primary">{t('Global Capital Flow Active')}</span>
         </div>
-        <CardTitle className="text-3xl font-bold">Investments</CardTitle>
-        <CardDescription className="text-xs font-bold opacity-60">Immutable record of all sovereign capital payments.</CardDescription>
+        <CardTitle className="text-3xl font-bold">{t('Investments')}</CardTitle>
+        <CardDescription className="text-xs font-bold opacity-60">{t('Immutable record of all sovereign capital payments.')}</CardDescription>
       </CardHeader>
 
       <Card className="border-primary/10 shadow-2xl">
@@ -51,7 +53,7 @@ export default function InvestmentLedgerPage() {
             <div className="flex items-center gap-4 flex-1">
                 <Search className="h-4 w-4 text-muted-foreground" />
                 <Input 
-                    placeholder="Search by Asset or Stakeholder ID..." 
+                    placeholder={t('Search by Asset or Stakeholder ID...')}
                     className="border-none bg-transparent text-xs font-bold max-w-md focus-visible:ring-0"
                     value={search}
                     onChange={(e) => setSearch(e.target.value)}
@@ -61,11 +63,11 @@ export default function InvestmentLedgerPage() {
         <CardContent className="p-0">
             <Table>
                 <TableHeader className="bg-muted/50"><TableRow>
-                    <TableHead className="text-xs font-bold pl-8">Project</TableHead>
-                    <TableHead className="text-xs font-bold">Stakeholder</TableHead>
-                    <TableHead className="text-xs font-bold">Status</TableHead>
-                    <TableHead className="text-xs font-bold text-right">Commitment</TableHead>
-                    <TableHead className="text-xs font-bold text-right pr-8">Fee (2%)</TableHead>
+                    <TableHead className="text-xs font-bold pl-8">{t('Project')}</TableHead>
+                    <TableHead className="text-xs font-bold">{t('Stakeholder')}</TableHead>
+                    <TableHead className="text-xs font-bold">{t('Status')}</TableHead>
+                    <TableHead className="text-xs font-bold text-right">{t('Commitment')}</TableHead>
+                    <TableHead className="text-xs font-bold text-right pr-8">{t('Fee (2%)')}</TableHead>
                 </TableRow></TableHeader>
                 <TableBody>
                     {loading ? (
@@ -73,19 +75,19 @@ export default function InvestmentLedgerPage() {
                     ) : filtered.length > 0 ? filtered.map((inv) => (
                         <TableRow key={inv.id} className="hover:bg-primary/5 transition-colors">
                             <TableCell className="pl-8">
-                                <div className="font-bold text-xs">{inv.project?.title || 'Unknown Asset'}</div>
-                                <div className="text-xs font-bold text-muted-foreground">{inv.project?.type} NODE</div>
+                                <div className="font-bold text-xs">{inv.project?.title || t('Unknown Asset')}</div>
+                                <div className="text-xs font-bold text-muted-foreground">{t('{type} NODE', { type: inv.project?.type ?? '' })}</div>
                             </TableCell>
                             <TableCell>
-                                <div className="text-xs font-bold">ID: {inv.investorId.slice(0,12)}</div>
+                                <div className="text-xs font-bold">{t('ID:')} {inv.investorId.slice(0,12)}</div>
                             </TableCell>
                             <TableCell>
-                                <Badge className="text-xs font-bold">{inv.status}</Badge>
+                                <Badge className="text-xs font-bold">{t(inv.status)}</Badge>
                             </TableCell>
                             <TableCell className="text-right font-bold text-xs">{formatCurrency(inv.investmentAmount)}</TableCell>
                             <TableCell className="text-right pr-8 font-bold text-xs text-muted-foreground">{formatCurrency(inv.investorProcessingFeeAmount ?? 0)}</TableCell>
                         </TableRow>
-                    )) : (<TableRow><TableCell colSpan={5} className="h-48 text-center text-xs font-bold opacity-30">No investment detected.</TableCell></TableRow>)}
+                    )) : (<TableRow><TableCell colSpan={5} className="h-48 text-center text-xs font-bold opacity-30">{t('No investment detected.')}</TableCell></TableRow>)}
                 </TableBody>
             </Table>
         </CardContent>
