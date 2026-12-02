@@ -16,6 +16,8 @@ export function toPublicProject(p: ProjectRow, ownerName = '') {
     title: p.title,
     category: p.category,
     location: p.location,
+    founderCountry: p.founderCountry,
+    tradingMarkets: p.tradingMarkets,
     investmentStage: p.investmentStage,
     type: p.type,
     currency: p.currency,

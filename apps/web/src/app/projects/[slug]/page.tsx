@@ -5,7 +5,7 @@ import { JsonLd, breadcrumbLd } from '@/components/seo/json-ld';
 import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ArrowLeft, Clock, MapPin, Users } from 'lucide-react';
+import { ArrowLeft, Clock, Globe2, MapPin, Users } from 'lucide-react';
 import { backendGet } from '@/lib/backend';
 import { LuxNav } from '@/components/landing/nav';
 import { LuxFooter } from '@/components/landing/sections';
@@ -148,9 +148,19 @@ export default async function ProjectPage({ params }: Props) {
           </div>
           <h1 className="font-display mt-5 max-w-4xl text-5xl leading-[0.98] sm:text-6xl lg:text-7xl">{project.title}</h1>
           <p className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-[hsl(var(--lux-text)/0.75)]">
-            <span className="inline-flex items-center gap-1.5"><MapPin size={15} />{project.location}</span>
+            <span className="inline-flex items-center gap-1.5"><MapPin size={15} />{t('Based in {country}', { country: project.location })}</span>
+            <span className="inline-flex items-center gap-1.5">
+              <Globe2 size={15} />
+              {project.tradingMarkets?.includes('Worldwide')
+                ? t('Sells worldwide')
+                : t('Sells in {countries}', { countries: (project.tradingMarkets?.length ? project.tradingMarkets : [project.location]).join(', ') })}
+            </span>
             <span>{t(project.category)}</span>
-            <span>{t('Founded by {name}', { name: project.founderName || project.ownerName })}</span>
+            <span>
+              {project.founderCountry && project.founderCountry !== project.location
+                ? t('Founded by {name}, based in {country}', { name: project.founderName || project.ownerName, country: project.founderCountry })
+                : t('Founded by {name}', { name: project.founderName || project.ownerName })}
+            </span>
           </p>
           <p className="mt-5 max-w-2xl text-lg leading-relaxed text-[hsl(var(--lux-text)/0.88)]">{project.shortSummary}</p>
         </div>

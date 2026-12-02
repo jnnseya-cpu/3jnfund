@@ -3,6 +3,7 @@ import 'server-only';
 import { z } from 'zod';
 import { and, desc, eq } from 'drizzle-orm';
 import { CAMPAIGN_RULES, EQUITY_RULES, clampCampaignDays, termsProblem } from '@3jn/shared/deal-terms';
+import { MAX_MARKETS, normaliseMarkets, tooManyMarkets } from '@3jn/shared/markets';
 import { getDb, schema } from './db';
 import { ApiError } from './http';
 import { uniqueSlug, publicTargetFor, SUCCESS_FEE_RATE } from './projects';
@@ -21,6 +22,14 @@ export const projectInput = z.object({
   title: z.string().trim().min(3, 'Give your project a title.').max(200),
   category: text(100).default(''),
   location: text(120).default(''),
+  /** Where the founder lives; may differ from where the business is based. */
+  founderCountry: text(120).default(''),
+  /** Where the business sells: up to 5 countries, or ["Worldwide"]. */
+  tradingMarkets: z
+    .array(text(120))
+    .max(20)
+    .default([])
+    .refine((l) => !tooManyMarkets(l), `Choose up to ${MAX_MARKETS} countries where the business sells, or worldwide.`),
   investmentStage: text(80).default(''),
   type: z.enum(['Equity', 'Royalty']).optional(),
   fundingType: z.enum(['Equity', 'Royalty']).optional(),
@@ -105,6 +114,8 @@ export function projectValues(input: ProjectInput) {
     title: input.title,
     category: input.category,
     location: input.location,
+    founderCountry: input.founderCountry ?? '',
+    tradingMarkets: normaliseMarkets(input.tradingMarkets),
     investmentStage: input.investmentStage,
     type,
     currency: input.currency,

@@ -50,6 +50,7 @@ import { RiskBadge, RiskPanel } from '@/components/risk';
 import { ProjectVideo } from '@/components/project/video';
 import { useI18n, useT } from '@/lib/i18n';
 import { localeOf } from '@3jn/shared/i18n';
+import { MAX_MARKETS, WORLDWIDE } from '@3jn/shared/markets';
 import { PersistenceEngine } from '@/lib/persistence/autosave';
 import { JourneySteps, fillEmpty, isJourneyEmpty, oneOf, useFounderJourney, type FounderJourney } from '@/lib/founder-journey';
 
@@ -63,6 +64,10 @@ const projectSchema = z.object({
   title: z.string().min(5, 'Asset title too short.'),
   category: z.string().min(1, 'Choose a sector.'),
   location: z.string().min(2, 'Choose a country.'),
+  /** Where the founder lives (may differ from where the business is based). */
+  founderCountry: z.string().default(''),
+  /** Where the business sells: up to 5 countries, or ["Worldwide"]. */
+  tradingMarkets: z.array(z.string()).max(5, 'Choose up to 5 countries, or worldwide.').default([]),
   founderName: z.string().min(2, "Enter the founder's name."),
   founderProfile: z.string().min(50, 'Tell investors a little more about the founder (at least 50 characters).'),
   shortSummary: z.string().min(20).max(300),
@@ -105,7 +110,7 @@ const projectSchema = z.object({
 type ProjectFormValues = z.infer<typeof projectSchema>;
 
 const FORM_DEFAULTS: ProjectFormValues = {
-    title: '', category: '', location: '', founderName: '', founderProfile: '', shortSummary: '', fullDescription: '',
+    title: '', category: '', location: '', founderCountry: '', tradingMarkets: [], founderName: '', founderProfile: '', shortSummary: '', fullDescription: '',
     fundingRequestAmount: 1000, campaignDurationDays: 30, minimumFundingThreshold: 80, useOfFunds: '',
     fundingType: 'Equity', equityOffered: 10, profitShareOffered: 5, royaltyRepaymentCap: 1.5, royaltyTermMonths: 60, royaltyPayoutFrequency: 'QUARTERLY', royaltyPayoutBasis: 'NET_COLLECTED_REVENUE', royaltyCommencementMonths: 0, royaltyGraceDays: 30, minimumInvestmentAmount: 10, maximumInvestmentAmount: 1000,
     revenueForecast: '', expenseForecast: '', profitForecast: '', cashFlowForecast: '', breakEvenAnalysis: '', investorReturnSimulation: '',
@@ -153,6 +158,8 @@ async function runAutopilot(form: any) {
         shortSummary: v.shortSummary.trim(),
         founderName: v.founderName || undefined,
         founderProfile: v.founderProfile || undefined,
+        founderCountry: v.founderCountry || undefined,
+        tradingMarkets: v.tradingMarkets?.length ? v.tradingMarkets : undefined,
         ...(ownType ? { fundingType: v.fundingType } : {}),
         ...(ownAmount ? { fundingRequestAmount: Number(v.fundingRequestAmount) } : {}),
     });
@@ -258,6 +265,50 @@ function StartChooser({ onManual }: { onManual: () => void }) {
     );
 }
 
+/** Where the business sells: up to 5 countries, or worldwide. */
+function MarketsPicker({ form }: { form: any }) {
+    const t = useT();
+    const markets = (useWatch({ control: form.control, name: 'tradingMarkets' }) as string[]) ?? [];
+    const based = useWatch({ control: form.control, name: 'location' }) as string;
+    const worldwide = markets.includes(WORLDWIDE);
+    const set = (next: string[]) => form.setValue('tradingMarkets', next, { shouldDirty: true, shouldValidate: true });
+    return (
+        <div className="space-y-3">
+            <p className="text-xs font-bold">{t('Where the business sells')}</p>
+            <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={worldwide} onChange={(e) => set(e.target.checked ? [WORLDWIDE] : [])} />
+                {t('Worldwide')}
+            </label>
+            {!worldwide && (
+                <>
+                    <div className="flex flex-wrap gap-2">
+                        {markets.map((m) => (
+                            <span key={m} className="inline-flex items-center gap-1 rounded-full border px-3 py-1 text-xs font-bold">
+                                {m}
+                                <button type="button" aria-label={t('Remove {country}', { country: m })} onClick={() => set(markets.filter((x) => x !== m))} className="ml-1 opacity-60 hover:opacity-100">×</button>
+                            </span>
+                        ))}
+                        {markets.length === 0 && <span className="text-xs text-muted-foreground">{based ? t('Not chosen yet: investors will see where the business is based ({country}).', { country: based }) : t('Not chosen yet.')}</span>}
+                    </div>
+                    {markets.length < MAX_MARKETS ? (
+                        <select
+                            value=""
+                            onChange={(e) => e.target.value && set([...markets, e.target.value])}
+                            className="h-11 w-full rounded-md border-2 bg-transparent px-3 text-sm md:w-80"
+                            aria-label={t('Add a country where the business sells')}
+                        >
+                            <option value="">{t('Add a country ({n} of {max})', { n: markets.length, max: MAX_MARKETS })}</option>
+                            {countries.filter((c) => !markets.includes(c)).map((c) => <option key={c} value={c}>{c}</option>)}
+                        </select>
+                    ) : (
+                        <p className="text-xs text-muted-foreground">{t('Up to {max} countries. Selling in more? Choose worldwide.', { max: MAX_MARKETS })}</p>
+                    )}
+                </>
+            )}
+        </div>
+    );
+}
+
 function StepBasic({ form, onAutopilot }: { form: any; onAutopilot: (filled: number) => void }) {
     const { nextStep } = useStepper();
     const t = useT();
@@ -308,11 +359,17 @@ function StepBasic({ form, onAutopilot }: { form: any; onAutopilot: (filled: num
             </div>
             <div className="grid md:grid-cols-2 gap-8">
                 <FormField control={form.control} name="location" render={({ field }) => (
-                    <FormItem><FormLabel className="text-xs font-bold">{t('Country')}</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-12 border-2"><SelectValue placeholder={t('Select Country')} /></SelectTrigger></FormControl><SelectContent>{countries.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></FormItem>
+                    <FormItem><FormLabel className="text-xs font-bold">{t('Where the business is based')}</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-12 border-2"><SelectValue placeholder={t('Select Country')} /></SelectTrigger></FormControl><SelectContent>{countries.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select></FormItem>
                 )} />
                 <FormField control={form.control} name="founderName" render={({ field }) => (
                     <FormItem><FormLabel className="text-xs font-bold">{t('Founder')}</FormLabel><FormControl><Input {...field} className="h-12 border-2" /></FormControl><FormMessage /></FormItem>
                 )} />
+            </div>
+            <div className="grid md:grid-cols-2 gap-8">
+                <FormField control={form.control} name="founderCountry" render={({ field }) => (
+                    <FormItem><FormLabel className="text-xs font-bold">{t('Where you (the founder) are based')}</FormLabel><Select onValueChange={field.onChange} value={field.value}><FormControl><SelectTrigger className="h-12 border-2"><SelectValue placeholder={t('Select Country')} /></SelectTrigger></FormControl><SelectContent>{countries.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent></Select><FormDescription className="text-xs">{t('It can differ from where the business is based.')}</FormDescription></FormItem>
+                )} />
+                <MarketsPicker form={form} />
             </div>
             <FormField control={form.control} name="founderProfile" render={({ field }) => (
                 <FormItem><FormLabel className="text-xs font-bold">{t('Founder profile')}</FormLabel><FormControl><Textarea rows={4} maxLength={2000} {...field} onBlur={() => { field.onBlur(); void saveProfile(); }} className="border-2" /></FormControl><FormDescription className="text-xs">{profileSaved ? t('Saved to your account: your next raise starts with it filled in.') : t('Saved to your account, so you only write it once. You can change it in Account settings.')}</FormDescription><FormMessage /></FormItem>
@@ -982,11 +1039,12 @@ export default function CreateProjectPage() {
       ...raiseFromPlan(journey),
       // The founder profile saved on the account (written once, reused for every raise).
       ...(account?.name ? { founderName: account.name } : {}),
+      ...((account as { country?: string } | null)?.country ? { founderCountry: (account as { country?: string }).country } : {}),
       ...((account?.bio ?? '').trim().length >= 50 ? { founderProfile: (account?.bio ?? '').trim() } : {}),
     };
     const filled = hasDraft ? fillEmpty(next, fromPlan) : ({ ...next, ...fromPlan } as ProjectFormValues);
-    const usedPlan = Object.keys(fromPlan).some((k) => !['founderName', 'founderProfile'].includes(k) && filled[k as keyof ProjectFormValues] !== next[k as keyof ProjectFormValues]);
-    const usedAccount = (['founderName', 'founderProfile'] as const).some((k) => k in fromPlan && filled[k] !== next[k]);
+    const usedPlan = Object.keys(fromPlan).some((k) => !['founderName', 'founderProfile', 'founderCountry'].includes(k) && filled[k as keyof ProjectFormValues] !== next[k as keyof ProjectFormValues]);
+    const usedAccount = (['founderName', 'founderProfile', 'founderCountry'] as const).some((k) => k in fromPlan && filled[k] !== next[k]);
     if (hasDraft || usedPlan || usedAccount) form.reset(filled);
     setFilledFromPlan(usedPlan);
     let choseManual = false;

@@ -13,6 +13,9 @@ export const RaiseAutopilotInput = z.object({
   category: z.string().trim().min(2).max(120),
   location: z.string().trim().min(2).max(120),
   shortSummary: z.string().trim().min(20).max(300),
+  /** Where the founder lives, and where the business sells (up to 5 countries or "Worldwide"). */
+  founderCountry: z.string().trim().max(120).optional(),
+  tradingMarkets: z.array(z.string().trim().max(120)).max(20).optional(),
   founderName: z.string().trim().max(200).optional(),
   founderProfile: z.string().trim().max(2000).optional(),
   /** What the founder already chose, if anything; the AI picks otherwise. */

@@ -61,6 +61,10 @@ export interface ProjectRisk {
 export interface Project {
   id: string;
   risk?: ProjectRisk;
+  /** Where the founder lives (may differ from where the business is based, `location`). */
+  founderCountry?: string;
+  /** Where the business sells: up to 5 countries, or ["Worldwide"]. Empty means where it is based. */
+  tradingMarkets?: string[];
   /** AI-written search and social-share text (public raise pages). */
   seo?: { title: string; description: string; keywords: string[]; ogTitle: string; ogDescription: string; generatedAt: string } | null;
   ownerId: string;

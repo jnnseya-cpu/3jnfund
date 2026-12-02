@@ -244,7 +244,7 @@ function evidence(...parts: { sources?: { title: string; url: string }[] }[]) {
     .join('\n');
 }
 
-function draftFields(s: typeof schema.copilotSessions.$inferSelect, owner: { name: string; bio?: string | null }) {
+function draftFields(s: typeof schema.copilotSessions.$inferSelect, owner: { name: string; bio?: string | null; country?: string | null }) {
   const intake = s.intake as Intake;
   const plan = s.plan as z.output<typeof PlanOut>;
   const terms = s.terms as ReturnType<typeof normaliseTerms>;
@@ -256,6 +256,9 @@ function draftFields(s: typeof schema.copilotSessions.$inferSelect, owner: { nam
     title: plan.title.slice(0, 200),
     category: plan.category.slice(0, 100),
     location: intake.country,
+    // The founder may live elsewhere; the business sells where it is based until the founder adds markets.
+    founderCountry: owner.country ?? '',
+    tradingMarkets: [intake.country].filter(Boolean),
     investmentStage: plan.investmentStage,
     fundingType: terms.type,
     currency: BASE_CURRENCY,

@@ -150,6 +150,10 @@ type ProjectRowT = typeof schema.projects.$inferSelect;
 function projectForAi(p: ProjectRowT) {
   return {
     title: p.title, category: p.category, location: p.location, stage: p.investmentStage, dealType: p.type, currency: p.currency,
+    // Three different places: where the business is based, where the founder lives, and where it sells.
+    businessBasedIn: p.location,
+    founderBasedIn: p.founderCountry || 'not stated',
+    sellsIn: p.tradingMarkets?.length ? p.tradingMarkets : [p.location],
     shortSummary: p.shortSummary, fullDescription: p.fullDescription, founder: { name: p.founderName, profile: p.founderProfile },
     fundingRequest: p.fundingRequestAmount, target: p.fundingTarget, raisedSoFar: p.raisedAmount, investors: p.investorCount,
     minInvestment: p.minimumInvestmentAmount, maxInvestment: p.maximumInvestmentAmount,
@@ -473,7 +477,7 @@ export const riskAssessorAgent: AgentDef = {
       output: RiskOutput,
       effort: 'high',
       // Risk must be judged on evidence about this business, sector and country, not general knowledge.
-      research: { maxSearches: 8, focus: 'country and currency risk, sector conditions, regulation and licences, named competitors, input costs and failure patterns of comparable businesses for this exact business and location' },
+      research: { maxSearches: 8, focus: 'country and currency risk where the business is based and in every market it sells in, sector conditions, regulation and licences, named competitors, input costs and failure patterns of comparable businesses' },
       // Each turn re-sends the whole brief; its lookups need only a few turns.
       maxTurns: 4,
     });

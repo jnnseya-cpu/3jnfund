@@ -219,7 +219,12 @@ export const projects = pgTable(
     slug: varchar('slug', { length: 160 }).notNull(),
     title: varchar('title', { length: 200 }).notNull(),
     category: varchar('category', { length: 100 }).notNull().default(''),
+    /** Where the business is based. */
     location: varchar('location', { length: 120 }).notNull().default(''),
+    /** Where the founder lives (may differ from where the business is based). */
+    founderCountry: varchar('founder_country', { length: 120 }).notNull().default(''),
+    /** Where the business sells: up to 5 countries, or ["Worldwide"]. Empty means where it is based. */
+    tradingMarkets: jsonb('trading_markets').$type<string[]>().notNull().default([]),
     investmentStage: varchar('investment_stage', { length: 80 }).notNull().default(''),
     type: projectType('type').notNull().default('Equity'),
     currency: varchar('currency', { length: 3 }).notNull().default('USD'),
