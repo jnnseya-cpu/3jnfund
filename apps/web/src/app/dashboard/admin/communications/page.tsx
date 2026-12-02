@@ -7,6 +7,7 @@ import { apiRequest } from '@/lib/api-client';
 import { StatTile } from '@/components/charts';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/lib/i18n';
+import { localeOf } from '@3jn/shared/i18n';
 
 type Overview = {
   totals: { events: number; categories: number; mandatory: number; delivered: number; attempted: number; channelsWired: Channel[] };
@@ -35,7 +36,7 @@ const time = (iso: string, locale: string) => new Date(iso).toLocaleString(local
 
 export default function CommunicationsPage() {
   const { t, lang } = useI18n();
-  const locale = lang === 'fr' ? 'fr-FR' : 'en-GB';
+  const locale = localeOf(lang);
   const [data, setData] = useState<Overview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [event, setEvent] = useState('account.welcome');

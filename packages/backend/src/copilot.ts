@@ -345,7 +345,7 @@ async function runStage(s: Session, stage: Exclude<StageKey, 'assemble' | 'risk'
   const [u] = await db.select({ paid: schema.users.acuPaidBalance, promo: schema.users.acuPromoBalance }).from(schema.users).where(eq(schema.users.id, payer.id));
   if ((u?.paid ?? 0) + (u?.promo ?? 0) < price) {
     await save(s.id, { status: 'NEEDS_CREDITS', creditsNeeded: price });
-    await emit('wallet.topup_needed', payer.id, L('Top up to continue your raise', 'Rechargez pour poursuivre votre levée'), L(`The next step (${STAGES.find((x) => x.key === stage)!.label}) needs ${price} AI credits.`, `L’étape suivante nécessite ${price} crédits IA.`), `/dashboard/copilot?session=${s.id}`);
+    await emit('wallet.topup_needed', payer.id, L('Top up to continue your raise', 'Rechargez pour poursuivre votre levée', { es: 'Recargue para continuar su ronda de financiación', pt: 'Carregue saldo para continuar a sua angariação', sw: 'Ongeza salio ili kuendelea na uchangishaji wako', ar: 'اشحن رصيدك لمتابعة حملة جمع التمويل' }), L(`The next step (${STAGES.find((x) => x.key === stage)!.label}) needs ${price} AI credits.`, `L’étape suivante nécessite ${price} crédits IA.`, { es: `El siguiente paso necesita ${price} créditos de IA.`, pt: `O próximo passo precisa de ${price} créditos de IA.`, sw: `Hatua inayofuata inahitaji krediti ${price} za AI.`, ar: `تتطلب الخطوة التالية ${price} من أرصدة الذكاء الاصطناعي.` }), `/dashboard/copilot?session=${s.id}`);
     return null;
   }
 
@@ -399,7 +399,7 @@ export async function runChain(sessionId: string) {
       const done = await runStage(s, 'niches', payer);
       if (done) {
         await save(s.id, { status: 'CHOOSE_NICHE' });
-        await emit('copilot.ideas_ready', owner.id, L('Your business ideas are ready', 'Vos idées d’entreprise sont prêtes'), L('Pick one and the Launch Copilot will build the rest of your raise.', 'Choisissez-en une et le Copilote de lancement construira le reste de votre levée.'), `/dashboard/copilot?session=${s.id}`);
+        await emit('copilot.ideas_ready', owner.id, L('Your business ideas are ready', 'Vos idées d’entreprise sont prêtes', { es: 'Sus ideas de negocio están listas', pt: 'As suas ideias de negócio estão prontas', sw: 'Mawazo yako ya biashara yako tayari', ar: 'أفكار مشروعك التجاري جاهزة' }), L('Pick one and the Launch Copilot will build the rest of your raise.', 'Choisissez-en une et le Copilote de lancement construira le reste de votre levée.', { es: 'Elija una y el Copiloto de lanzamiento preparará el resto de su ronda de financiación.', pt: 'Escolha uma e o Copiloto de lançamento vai preparar o resto da sua angariação.', sw: 'Chagua mojawapo na Msaidizi wa Uzinduzi ataandaa sehemu iliyobaki ya uchangishaji wako.', ar: 'اختر واحدة وسيُعدّ Launch Copilot بقية حملة جمع التمويل.' }), `/dashboard/copilot?session=${s.id}`);
       }
       return;
     }
@@ -427,7 +427,7 @@ export async function runChain(sessionId: string) {
         return;
       }
       await save(s.id, { risk: { ...assessment, assessedAt: new Date().toISOString() }, stage: 'done', status: 'READY', steps: [...s.steps, { stage: 'risk', status: 'DONE', credits: 0, provider: run.provider, at: new Date().toISOString() }] });
-      await emit('copilot.raise_ready', owner.id, L('Your raise is ready to review', 'Votre levée est prête à être relue'), L('The Launch Copilot has prepared your full raise and its risk assessment. Add a picture, review it and submit when you are happy.', 'Le Copilote de lancement a préparé votre levée complète et son évaluation des risques. Ajoutez une image, relisez-la et soumettez-la quand vous êtes prêt.'), `/dashboard/copilot?session=${s.id}`);
+      await emit('copilot.raise_ready', owner.id, L('Your raise is ready to review', 'Votre levée est prête à être relue', { es: 'Su ronda de financiación está lista para revisar', pt: 'A sua angariação está pronta para rever', sw: 'Uchangishaji wako uko tayari kukaguliwa', ar: 'حملة جمع التمويل جاهزة للمراجعة' }), L('The Launch Copilot has prepared your full raise and its risk assessment. Add a picture, review it and submit when you are happy.', 'Le Copilote de lancement a préparé votre levée complète et son évaluation des risques. Ajoutez une image, relisez-la et soumettez-la quand vous êtes prêt.', { es: 'El Copiloto de lanzamiento ha preparado su ronda de financiación completa y su evaluación de riesgos. Añada una imagen, revísela y envíela cuando esté conforme.', pt: 'O Copiloto de lançamento preparou a sua angariação completa e a respetiva avaliação de riscos. Adicione uma imagem, reveja-a e submeta-a quando estiver satisfeito.', sw: 'Msaidizi wa Uzinduzi ameandaa uchangishaji wako kamili pamoja na tathmini ya hatari. Ongeza picha, uikague, kisha uiwasilishe ukiridhika.', ar: 'أعدّ Launch Copilot حملتك الكاملة لجمع التمويل وتقييم مخاطرها. أضف صورة وراجعها ثم أرسلها عندما تكون راضيًا.' }), `/dashboard/copilot?session=${s.id}`);
       await audit({ actorId: owner.id, action: 'copilot.ready', entityType: 'project', entityId: s.projectId, details: { sessionId: s.id, credits: s.creditsSpent, riskLevel: assessment.level } });
       return;
     }

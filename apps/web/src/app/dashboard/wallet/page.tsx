@@ -8,13 +8,14 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
-import { fr as frDate } from 'date-fns/locale';
+import { dateFnsLocale } from '@/lib/date-locale';
 import { Loader2, ArrowUpRight, ArrowDownLeft, Gift, PlusCircle, Zap, ShieldCheck } from 'lucide-react';
 import { apiRequest } from '@/lib/api-client';
 import { useToast } from '@/hooks/use-toast';
 import { motion } from "framer-motion";
 import { formatCurrency } from '@/lib/utils';
 import { useI18n } from '@/lib/i18n';
+import { localeOf } from '@3jn/shared/i18n';
 
 /**
  * @fileOverview Premium ACU Monetization Centre (Integer Core).
@@ -38,7 +39,7 @@ const PACKAGES = [
 
 export default function WalletPage() {
   const { t, lang } = useI18n();
-  const locale = lang === 'fr' ? 'fr-FR' : 'en-GB';
+  const locale = localeOf(lang);
   const { user, loading: authLoading, refreshUser } = useAuth();
   const { toast } = useToast();
   const [ledger, setLedger] = useState<WalletLedgerEntry[]>([]);
@@ -160,7 +161,7 @@ export default function WalletPage() {
                                 const Icon = typeInfo.icon;
                                 return (
                                     <TableRow key={entry.ledgerId} className="hover:bg-primary/5 transition-colors">
-                                        <TableCell className="text-xs font-bold text-muted-foreground">{entry.createdAt ? format(new Date(entry.createdAt), 'MMM dd, HH:mm', { locale: lang === 'fr' ? frDate : undefined }) : '-'}</TableCell>
+                                        <TableCell className="text-xs font-bold text-muted-foreground">{entry.createdAt ? format(new Date(entry.createdAt), 'MMM dd, HH:mm', { locale: dateFnsLocale(lang) }) : '-'}</TableCell>
                                         <TableCell className="text-center">
                                             <div className="inline-flex items-center gap-2 px-2 py-0.5 bg-secondary border border-border">
                                                 <Icon className={`w-3 h-3 ${typeInfo.style}`} />

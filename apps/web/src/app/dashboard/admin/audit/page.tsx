@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Loader2, Search, ShieldCheck } from 'lucide-react';
 import { apiRequest } from '@/lib/api-client';
 import { useI18n } from '@/lib/i18n';
+import { localeOf } from '@3jn/shared/i18n';
 
 type Log = {
   id: string;
@@ -23,7 +24,7 @@ const SENSITIVE = /(fail|reject|suspend|refund|revok|dispute|override|delete|gra
 /** Record of important actions: who did what, to which record, and when. */
 export default function AuditLogsPage() {
   const { t, lang } = useI18n();
-  const locale = lang === 'fr' ? 'fr-FR' : 'en-GB';
+  const locale = localeOf(lang);
   const [logs, setLogs] = useState<Log[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [q, setQ] = useState('');

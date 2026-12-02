@@ -11,6 +11,7 @@ import { dealTypeLabel } from '@3jn/shared/project-options';
 import type { Project } from '@3jn/shared/types';
 import { cn } from '@/lib/utils';
 import { useI18n, useT } from '@/lib/i18n';
+import { localeOf } from '@3jn/shared/i18n';
 
 type Raise = Project & {
   outcome: string | null;
@@ -46,7 +47,7 @@ function Step({ done, label, href, cta }: { done: boolean; label: string; href: 
 
 function RaiseCard({ r }: { r: Raise }) {
   const { t, lang } = useI18n();
-  const loc = lang === 'fr' ? 'fr-FR' : 'en-GB';
+  const loc = localeOf(lang);
   const money = (v: number, c = false) => formatMoney(v, r.currency, c);
   const pct = r.fundingTarget ? (r.raisedAmount / r.fundingTarget) * 100 : 0;
   const color = DEAL_COLORS[r.type] ?? 'var(--viz-7)';
@@ -121,7 +122,7 @@ function RaiseCard({ r }: { r: Raise }) {
 
 export function FounderOverview() {
   const { t, lang } = useI18n();
-  const loc = lang === 'fr' ? 'fr-FR' : 'en-GB';
+  const loc = localeOf(lang);
   const { user } = useAuth();
   const [d, setD] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);

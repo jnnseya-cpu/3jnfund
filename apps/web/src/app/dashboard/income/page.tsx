@@ -9,6 +9,7 @@ import { ProgressBar, StatTile } from '@/components/charts';
 import { PAYMENT_STATUS, fmtDate } from '@/components/royalty/status';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/lib/i18n';
+import { localeOf } from '@3jn/shared/i18n';
 
 type Holding = {
   projectId: string; title: string; slug: string; contractStatus: string; currency: string;
@@ -19,7 +20,7 @@ type Holding = {
 /** An investor's revenue-share income: actual cash received, kept separate from what is pending or carried forward. */
 export default function IncomePage() {
   const { t, lang } = useI18n();
-  const locale = lang === 'fr' ? 'fr-FR' : 'en-GB';
+  const locale = localeOf(lang);
   const [rows, setRows] = useState<Holding[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {

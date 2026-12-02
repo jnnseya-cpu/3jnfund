@@ -10,10 +10,11 @@ import { adminGetAiMetrics } from '@/lib/api-frontend-services';
 import type { AiRequestNode } from '@3jn/shared/types';
 import { formatCurrency } from '@/lib/utils';
 import { useI18n } from '@/lib/i18n';
+import { localeOf } from '@3jn/shared/i18n';
 
 export default function AiCostsPage() {
   const { t, lang } = useI18n();
-  const locale = lang === 'fr' ? 'fr-FR' : 'en-GB';
+  const locale = localeOf(lang);
   const [requests, setRequests] = useState<AiRequestNode[]>([]);
   const [loading, setLoading] = useState(true);
 

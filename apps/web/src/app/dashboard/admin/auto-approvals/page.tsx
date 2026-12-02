@@ -8,6 +8,7 @@ import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";
 import { Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useI18n } from "@/lib/i18n";
+import { localeOf } from '@3jn/shared/i18n';
 
 // In a real app, this would be in a separate api-client.ts file
 async function getAutoApprovalStats() {
@@ -172,7 +173,7 @@ export default function AutoApprovalsPage() {
                       </div>
                       <div className="mt-2 md:mt-0 text-xs text-right text-muted-foreground">
                         {d.createdAt?._seconds
-                          ? new Date(d.createdAt._seconds * 1000).toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-GB')
+                          ? new Date(d.createdAt._seconds * 1000).toLocaleString(localeOf(lang))
                           : ""}
                         <br />
                         {d.requiresManualReview && (

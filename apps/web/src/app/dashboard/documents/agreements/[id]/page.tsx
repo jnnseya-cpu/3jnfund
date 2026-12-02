@@ -7,6 +7,7 @@ import { ArrowLeft, CheckCircle2, FileSignature, Loader2, Printer, ShieldCheck }
 import { apiRequest } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
+import { localeOf } from '@3jn/shared/i18n';
 
 type Agreement = {
   id: string;
@@ -56,7 +57,7 @@ export default function AgreementPage() {
 
   if (error) return <p className="panel p-6 text-[#ff8a8a]">{error}</p>;
   if (!a) return <div className="flex h-48 items-center justify-center"><Loader2 className="animate-spin" /></div>;
-  const when = a.signedAt ? new Date(a.signedAt).toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-GB', { dateStyle: 'long', timeStyle: 'short' }) : '';
+  const when = a.signedAt ? new Date(a.signedAt).toLocaleString(localeOf(lang), { dateStyle: 'long', timeStyle: 'short' }) : '';
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">

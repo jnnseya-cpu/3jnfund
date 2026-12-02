@@ -52,7 +52,7 @@ export const POST = route(async (req) => {
   });
 
   await audit({ actorId: user.id, action: 'kyc.submitted', entityType: 'kyc', entityId: app.id });
-  await emit('kyc.submitted', user.id, L('Verification submitted', 'Vérification envoyée'), L('We are reviewing your documents. This usually takes one to two working days.', 'Nous examinons vos documents. Cela prend généralement un à deux jours ouvrés.'), '/kyc');
+  await emit('kyc.submitted', user.id, L('Verification submitted', 'Vérification envoyée', { es: 'Verificación enviada', pt: 'Verificação enviada', sw: 'Uthibitishaji umewasilishwa', ar: 'تم إرسال طلب التحقق' }), L('We are reviewing your documents. This usually takes one to two working days.', 'Nous examinons vos documents. Cela prend généralement un à deux jours ouvrés.', { es: 'Estamos revisando sus documentos. Esto suele tardar de uno a dos días hábiles.', pt: 'Estamos a analisar os seus documentos. Normalmente demora um a dois dias úteis.', sw: 'Tunakagua nyaraka zako. Kwa kawaida huchukua siku moja hadi mbili za kazi.', ar: 'نحن نراجع مستنداتك. يستغرق ذلك عادةً من يوم إلى يومَي عمل.' }), '/kyc');
   onKycSubmitted(app.id);
   return json(toPublicKyc(app, user), 201);
 });

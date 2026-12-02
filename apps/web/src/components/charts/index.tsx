@@ -8,6 +8,7 @@ import { useI18n } from '@/lib/i18n';
 // Plain helpers live in a shared module so server pages can use them too.
 export { DEAL_COLORS, formatMoney } from '@3jn/shared/format';
 import { formatMoney } from '@3jn/shared/format';
+import { localeOf } from '@3jn/shared/i18n';
 
 /* -------------------------------------------------------------------------- */
 /* Tooltip                                                                     */
@@ -45,7 +46,7 @@ export function Donut({
   label: string;
 }) {
   const { lang } = useI18n();
-  const format = formatProp ?? ((v: number) => v.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US'));
+  const format = formatProp ?? ((v: number) => v.toLocaleString(localeOf(lang)));
   const [hover, setHover] = useState<number | null>(null);
   const total = data.reduce((s, d) => s + d.value, 0) || 1;
   const r = (size - thickness) / 2;
@@ -133,7 +134,7 @@ export function BarList({
   selected?: string;
 }) {
   const { lang } = useI18n();
-  const format = formatProp ?? ((v: number) => v.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US'));
+  const format = formatProp ?? ((v: number) => v.toLocaleString(localeOf(lang)));
   const [tip, setTip] = useState<{ i: number; x: number; y: number } | null>(null);
   const max = Math.max(1, ...data.map((d) => d.value));
   return (
@@ -260,7 +261,7 @@ export function AreaLine({
   targetLabel?: string;
 }) {
   const { t, lang } = useI18n();
-  const format = formatProp ?? ((v: number) => v.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-GB'));
+  const format = formatProp ?? ((v: number) => v.toLocaleString(localeOf(lang)));
   const [hover, setHover] = useState<number | null>(null);
   if (points.length === 0) return <div className="flex items-center justify-center text-sm text-[hsl(var(--lux-muted))]" style={{ height }}>{t('No activity yet.')}</div>;
   const W = 600;
@@ -334,7 +335,7 @@ export function AreaLine({
 
 export function DailyBars({ data, color = 'var(--viz-1)', format: formatProp, height = 140 }: { data: { day: string; value: number }[]; color?: string; format?: (v: number) => string; height?: number }) {
   const { lang } = useI18n();
-  const loc = lang === 'fr' ? 'fr-FR' : 'en-GB';
+  const loc = localeOf(lang);
   const format = formatProp ?? ((v: number) => v.toLocaleString(loc));
   const [hover, setHover] = useState<number | null>(null);
   const max = Math.max(1, ...data.map((d) => d.value));

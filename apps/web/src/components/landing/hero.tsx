@@ -9,6 +9,7 @@ import { ArrowRight, Activity } from 'lucide-react';
 import { DEAL_COLORS, Donut, Legend, ProgressBar, formatMoney } from '@/components/charts';
 import type { MarketplaceStats } from '@3jn/shared/marketplace';
 import { useI18n, useT } from '@/lib/i18n';
+import { localeOf } from '@3jn/shared/i18n';
 
 const slides = [
   { src: '/images/landing/hero-industry.jpg', position: 'center 40%' },
@@ -19,7 +20,7 @@ const SLIDE_MS = 7000;
 
 function MarketPulse({ stats }: { stats: MarketplaceStats }) {
   const { t, lang } = useI18n();
-  const numLocale = lang === 'fr' ? 'fr-FR' : 'en-US';
+  const numLocale = localeOf(lang);
   const pct = stats.totalTarget ? (stats.totalRaised / stats.totalTarget) * 100 : 0;
   const money = (v: number) => formatMoney(v, stats.currency, true);
   const deal = stats.byType.map((d) => ({ key: d.key, label: t(DEAL_TYPES.find((x) => x.value === d.key)?.short ?? d.label), value: d.raised, color: DEAL_COLORS[d.key] }));

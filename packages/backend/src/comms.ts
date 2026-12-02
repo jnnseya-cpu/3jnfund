@@ -32,18 +32,25 @@ export function channelStatus(): Record<Channel, { wired: boolean; provider: str
 }
 
 /**
- * Message text: plain English, or both languages with L(en, fr). Each person
- * receives it in the language on their account (in-app, email, SMS, WhatsApp).
+ * Message text: plain English, or one text per language with L(en, fr, { es, pt, sw, ar }).
+ * Each person receives it in the language on their account (in-app, email, SMS, WhatsApp);
+ * a language without a text falls back to English.
  */
-export type Text = string | { en: string; fr: string };
-export const L = (en: string, fr: string): Text => ({ en, fr });
-export const pick = (text: Text, lang: Lang) => (typeof text === 'string' ? text : text[lang] ?? text.en);
+type Others = Partial<Record<Exclude<Lang, 'en' | 'fr'>, string>>;
+export type Text = string | ({ en: string; fr: string } & Others);
+export const L = (en: string, fr: string, others: Others = {}): Text => ({ en, fr, ...others });
+export const pick = (text: Text, lang: Lang) => (typeof text === 'string' ? text : (text as Record<string, string | undefined>)[lang] ?? text.en);
 const langOf = (v: unknown): Lang => (isLang(v) ? v : 'en');
 
-const EMAIL_WORDS = {
-  en: { hello: (n: string) => `Hello ${n},`, open: 'Open 3JN Fund', footer: 'You receive this email because you have an account on 3JN Fund.' },
-  fr: { hello: (n: string) => `Bonjour ${n},`, open: 'Ouvrir 3JN Fund', footer: 'Vous recevez cet e-mail parce que vous avez un compte sur 3JN Fund.' },
-} as const;
+type EmailWords = { hello: (n: string) => string; open: string; footer: string };
+const EMAIL_WORDS: Record<Lang, EmailWords> = {
+  en: { hello: (n) => `Hello ${n},`, open: 'Open 3JN Fund', footer: 'You receive this email because you have an account on 3JN Fund.' },
+  fr: { hello: (n) => `Bonjour ${n},`, open: 'Ouvrir 3JN Fund', footer: 'Vous recevez cet e-mail parce que vous avez un compte sur 3JN Fund.' },
+  es: { hello: (n) => `Hola, ${n}:`, open: 'Abrir 3JN Fund', footer: 'Recibe este correo porque tiene una cuenta en 3JN Fund.' },
+  pt: { hello: (n) => `Olá, ${n},`, open: 'Abrir a 3JN Fund', footer: 'Recebe este e-mail porque tem uma conta na 3JN Fund.' },
+  sw: { hello: (n) => `Habari ${n},`, open: 'Fungua 3JN Fund', footer: 'Unapokea barua pepe hii kwa sababu una akaunti kwenye 3JN Fund.' },
+  ar: { hello: (n) => `مرحبًا ${n}،`, open: 'افتح 3JN Fund', footer: 'تتلقى هذه الرسالة لأن لديك حسابًا على 3JN Fund.' },
+};
 
 const maskEmail = (e: string) => e.replace(/^(.)[^@]*(@.*)$/, '$1***$2');
 const maskPhone = (p: string) => (p.length > 4 ? `${p.slice(0, 3)} ••• ${p.slice(-4)}` : '•••');

@@ -28,7 +28,7 @@ export async function requestStandardFounderDocs(projectId: string) {
     .onConflictDoNothing()
     .returning({ id: schema.documentRequests.id });
   if (created.length) {
-    await emit('documents.requested', project.ownerId, L('Company documents needed', 'Documents de l’entreprise requis'), L(`To list and pay out ${project.title}, please upload ${created.length} company documents in Documents.`, `Pour publier ${project.title} et vous verser les fonds, veuillez envoyer ${created.length} documents de l’entreprise dans Documents.`), '/dashboard/documents');
+    await emit('documents.requested', project.ownerId, L('Company documents needed', 'Documents de l’entreprise requis', { es: 'Se necesitan documentos de la empresa', pt: 'Documentos da empresa necessários', sw: 'Nyaraka za kampuni zinahitajika', ar: 'مطلوب مستندات الشركة' }), L(`To list and pay out ${project.title}, please upload ${created.length} company documents in Documents.`, `Pour publier ${project.title} et vous verser les fonds, veuillez envoyer ${created.length} documents de l’entreprise dans Documents.`, { es: `Para publicar ${project.title} y recibir los fondos, suba ${created.length} documentos de la empresa en Documentos.`, pt: `Para publicar ${project.title} e receber os fundos, carregue ${created.length} documentos da empresa em Documentos.`, sw: `Ili kuchapisha ${project.title} na kupokea fedha, tafadhali pakia nyaraka ${created.length} za kampuni katika Nyaraka.`, ar: `لنشر ${project.title} وتحويل الأموال إليك، يُرجى رفع ${created.length} من مستندات الشركة في قسم المستندات.` }), '/dashboard/documents');
   }
   return created.length;
 }
@@ -65,7 +65,7 @@ export async function createRequest(by: string, input: { userId: string; project
     })
     .returning();
   await audit({ actorId: by, action: 'documents.requested', entityType: 'document_request', entityId: row.id, details: { userId: input.userId, kind: input.kind } });
-  await emit('documents.requested', input.userId, L(`Document needed: ${title}`, `Document requis : ${title}`), values.message || L('Please upload it in Documents.', 'Veuillez l’envoyer dans Documents.'), '/dashboard/documents');
+  await emit('documents.requested', input.userId, L(`Document needed: ${title}`, `Document requis : ${title}`, { es: `Documento necesario: ${title}`, pt: `Documento necessário: ${title}`, sw: `Hati inahitajika: ${title}`, ar: `مستند مطلوب: ${title}` }), values.message || L('Please upload it in Documents.', 'Veuillez l’envoyer dans Documents.', { es: 'Súbalo en Documentos.', pt: 'Carregue-o em Documentos.', sw: 'Tafadhali ipakie katika Nyaraka.', ar: 'يُرجى رفعه في قسم المستندات.' }), '/dashboard/documents');
   return row;
 }
 
@@ -87,7 +87,7 @@ export async function submitRequest(userId: string, requestId: string, fileIds: 
     .where(eq(schema.documentRequests.id, requestId))
     .returning();
   await audit({ actorId: userId, action: 'documents.submitted', entityType: 'document_request', entityId: requestId, details: { files: ids.length } });
-  await emitToStaff('documents.submitted', L(`Document to check: ${r.title}`, `Document à vérifier : ${r.title}`), L('A user uploaded a requested document.', 'Un utilisateur a envoyé un document demandé.'), '/dashboard/admin/documents');
+  await emitToStaff('documents.submitted', L(`Document to check: ${r.title}`, `Document à vérifier : ${r.title}`, { es: `Documento por revisar: ${r.title}`, pt: `Documento a verificar: ${r.title}`, sw: `Hati ya kukagua: ${r.title}`, ar: `مستند للمراجعة: ${r.title}` }), L('A user uploaded a requested document.', 'Un utilisateur a envoyé un document demandé.', { es: 'Un usuario subió un documento solicitado.', pt: 'Um utilizador carregou um documento pedido.', sw: 'Mtumiaji amepakia hati iliyoombwa.', ar: 'رفع مستخدم مستندًا مطلوبًا.' }), '/dashboard/admin/documents');
   return row;
 }
 
@@ -105,8 +105,8 @@ export async function reviewRequest(by: string, requestId: string, decision: 'AC
     .where(eq(schema.documentRequests.id, requestId))
     .returning();
   await audit({ actorId: by, action: `documents.${status.toLowerCase()}`, entityType: 'document_request', entityId: requestId, details: { note } });
-  if (status === 'ACCEPTED') await emit('documents.accepted', r.userId, L(`Document accepted: ${r.title}`, `Document accepté : ${r.title}`), L('Thank you. Nothing more is needed for this document.', 'Merci. Rien de plus n’est nécessaire pour ce document.'), '/dashboard/documents');
-  else await emit('documents.rejected', r.userId, L(`Please upload again: ${r.title}`, `Veuillez renvoyer : ${r.title}`), note!.trim(), '/dashboard/documents');
+  if (status === 'ACCEPTED') await emit('documents.accepted', r.userId, L(`Document accepted: ${r.title}`, `Document accepté : ${r.title}`, { es: `Documento aceptado: ${r.title}`, pt: `Documento aceite: ${r.title}`, sw: `Hati imekubaliwa: ${r.title}`, ar: `تم قبول المستند: ${r.title}` }), L('Thank you. Nothing more is needed for this document.', 'Merci. Rien de plus n’est nécessaire pour ce document.', { es: 'Gracias. No se necesita nada más para este documento.', pt: 'Obrigado. Não é necessário mais nada para este documento.', sw: 'Asante. Hakuna kingine kinachohitajika kwa hati hii.', ar: 'شكرًا لك. لا يلزم أي شيء آخر لهذا المستند.' }), '/dashboard/documents');
+  else await emit('documents.rejected', r.userId, L(`Please upload again: ${r.title}`, `Veuillez renvoyer : ${r.title}`, { es: `Vuelva a subir: ${r.title}`, pt: `Carregue novamente: ${r.title}`, sw: `Tafadhali pakia tena: ${r.title}`, ar: `يُرجى الرفع مجددًا: ${r.title}` }), note!.trim(), '/dashboard/documents');
   return row;
 }
 
@@ -126,11 +126,38 @@ export async function cancelRequest(by: string, requestId: string) {
 /* Agreements                                                                  */
 /* -------------------------------------------------------------------------- */
 
-const AGREEMENT_KINDS_FR: Record<AgreementKind, string> = {
-  ISSUER_EQUITY: 'accord d’émetteur (émission d’actions)',
-  ISSUER_REVENUE_SHARE: 'accord d’émetteur (partage de revenus)',
-  INVESTOR_SUBSCRIPTION: 'accord de souscription',
-  INVESTOR_REVENUE_SHARE: 'accord de partage de revenus',
+/** Names of agreement kinds in the other languages (English is AGREEMENT_KINDS), for the "please sign" notice. */
+const AGREEMENT_KINDS_I18N: Record<'fr' | 'es' | 'pt' | 'sw' | 'ar', Record<AgreementKind, string>> = {
+  fr: {
+    ISSUER_EQUITY: 'accord d’émetteur (émission d’actions)',
+    ISSUER_REVENUE_SHARE: 'accord d’émetteur (partage de revenus)',
+    INVESTOR_SUBSCRIPTION: 'accord de souscription',
+    INVESTOR_REVENUE_SHARE: 'accord de partage de revenus',
+  },
+  es: {
+    ISSUER_EQUITY: 'contrato de emisor (emisión de acciones)',
+    ISSUER_REVENUE_SHARE: 'contrato de emisor (reparto de ingresos)',
+    INVESTOR_SUBSCRIPTION: 'contrato de suscripción',
+    INVESTOR_REVENUE_SHARE: 'contrato de reparto de ingresos',
+  },
+  pt: {
+    ISSUER_EQUITY: 'acordo de emitente (emissão de ações)',
+    ISSUER_REVENUE_SHARE: 'acordo de emitente (partilha de receitas)',
+    INVESTOR_SUBSCRIPTION: 'acordo de subscrição',
+    INVESTOR_REVENUE_SHARE: 'acordo de partilha de receitas',
+  },
+  sw: {
+    ISSUER_EQUITY: 'mkataba wa mtoaji (utoaji wa hisa)',
+    ISSUER_REVENUE_SHARE: 'mkataba wa mtoaji (mgao wa mapato)',
+    INVESTOR_SUBSCRIPTION: 'mkataba wa ununuzi wa hisa',
+    INVESTOR_REVENUE_SHARE: 'mkataba wa mgao wa mapato',
+  },
+  ar: {
+    ISSUER_EQUITY: 'اتفاقية المُصدِر (إصدار أسهم)',
+    ISSUER_REVENUE_SHARE: 'اتفاقية المُصدِر (تقاسم الإيرادات)',
+    INVESTOR_SUBSCRIPTION: 'اتفاقية الاكتتاب',
+    INVESTOR_REVENUE_SHARE: 'اتفاقية تقاسم الإيرادات',
+  },
 };
 
 const issuerKind = (type: string): AgreementKind => (type === 'Royalty' ? 'ISSUER_REVENUE_SHARE' : 'ISSUER_EQUITY');
@@ -188,10 +215,10 @@ export async function createRaiseAgreements(projectId: string) {
     await emit(
       'agreement.ready_to_sign',
       it.partyId,
-      L(`Please sign: ${AGREEMENT_KINDS[it.kind]}`, `À signer : ${AGREEMENT_KINDS_FR[it.kind]}`),
+      L(`Please sign: ${AGREEMENT_KINDS[it.kind]}`, `À signer : ${AGREEMENT_KINDS_I18N.fr[it.kind]}`, { es: `Para firmar: ${AGREEMENT_KINDS_I18N.es[it.kind]}`, pt: `Para assinar: ${AGREEMENT_KINDS_I18N.pt[it.kind]}`, sw: `Tafadhali saini: ${AGREEMENT_KINDS_I18N.sw[it.kind]}`, ar: `يُرجى التوقيع: ${AGREEMENT_KINDS_I18N.ar[it.kind]}` }),
       it.investmentId
-        ? L(`${p.title} reached its goal. Sign your agreement within ${SIGN_DUE_DAYS} days so your rights are recorded.`, `${p.title} a atteint son objectif. Signez votre accord sous ${SIGN_DUE_DAYS} jours pour que vos droits soient enregistrés.`)
-        : L(`${p.title} reached its goal. Sign the issuer agreement so we can send your funds.`, `${p.title} a atteint son objectif. Signez l’accord d’émetteur pour que nous puissions vous verser les fonds.`),
+        ? L(`${p.title} reached its goal. Sign your agreement within ${SIGN_DUE_DAYS} days so your rights are recorded.`, `${p.title} a atteint son objectif. Signez votre accord sous ${SIGN_DUE_DAYS} jours pour que vos droits soient enregistrés.`, { es: `${p.title} alcanzó su objetivo. Firme su contrato en un plazo de ${SIGN_DUE_DAYS} días para que se registren sus derechos.`, pt: `${p.title} atingiu o seu objetivo. Assine o seu acordo no prazo de ${SIGN_DUE_DAYS} dias para que os seus direitos fiquem registados.`, sw: `${p.title} imefikia lengo lake. Saini mkataba wako ndani ya siku ${SIGN_DUE_DAYS} ili haki zako zirekodiwe.`, ar: `حقق ${p.title} هدفه. وقّع اتفاقيتك خلال ${SIGN_DUE_DAYS} يومًا لتسجيل حقوقك.` })
+        : L(`${p.title} reached its goal. Sign the issuer agreement so we can send your funds.`, `${p.title} a atteint son objectif. Signez l’accord d’émetteur pour que nous puissions vous verser les fonds.`, { es: `${p.title} alcanzó su objetivo. Firme el contrato de emisor para que podamos enviarle los fondos.`, pt: `${p.title} atingiu o seu objetivo. Assine o acordo de emitente para que possamos transferir-lhe os fundos.`, sw: `${p.title} imefikia lengo lake. Saini mkataba wa mtoaji ili tuweze kukutumia fedha zako.`, ar: `حقق ${p.title} هدفه. وقّع اتفاقية المُصدِر حتى نتمكن من تحويل أموالك إليك.` }),
       `/dashboard/documents/agreements/${a.id}`
     );
   }
@@ -268,14 +295,14 @@ export async function runDocumentChores(now = new Date()) {
     .set({ remindedAt: now })
     .where(and(inArray(schema.documentRequests.status, ['REQUESTED', 'REJECTED']), lt(schema.documentRequests.dueAt, now), or(isNull(schema.documentRequests.remindedAt), lt(schema.documentRequests.remindedAt, weekAgo))))
     .returning({ userId: schema.documentRequests.userId, title: schema.documentRequests.title });
-  for (const r of overdue) await emit('documents.overdue', r.userId, L(`Reminder: ${r.title}`, `Rappel : ${r.title}`), L('This document is overdue. Please upload it in Documents.', 'Ce document est en retard. Veuillez l’envoyer dans Documents.'), '/dashboard/documents');
+  for (const r of overdue) await emit('documents.overdue', r.userId, L(`Reminder: ${r.title}`, `Rappel : ${r.title}`, { es: `Recordatorio: ${r.title}`, pt: `Lembrete: ${r.title}`, sw: `Kikumbusho: ${r.title}`, ar: `تذكير: ${r.title}` }), L('This document is overdue. Please upload it in Documents.', 'Ce document est en retard. Veuillez l’envoyer dans Documents.', { es: 'Este documento está atrasado. Súbalo en Documentos.', pt: 'Este documento está em atraso. Carregue-o em Documentos.', sw: 'Hati hii imechelewa. Tafadhali ipakie katika Nyaraka.', ar: 'تأخر هذا المستند. يُرجى رفعه في قسم المستندات.' }), '/dashboard/documents');
 
   const unsigned = await db
     .update(schema.agreements)
     .set({ remindedAt: now })
     .where(and(eq(schema.agreements.status, 'PENDING_SIGNATURE'), lt(schema.agreements.createdAt, new Date(now.getTime() - 3 * DAY)), or(isNull(schema.agreements.remindedAt), lt(schema.agreements.remindedAt, new Date(now.getTime() - 3 * DAY)))))
     .returning({ id: schema.agreements.id, partyId: schema.agreements.partyId, title: schema.agreements.title });
-  for (const a of unsigned) await emit('agreement.reminder', a.partyId, L(`Reminder: please sign ${a.title}`, `Rappel : veuillez signer ${a.title}`), L('Your signature is still needed.', 'Votre signature est toujours nécessaire.'), `/dashboard/documents/agreements/${a.id}`);
+  for (const a of unsigned) await emit('agreement.reminder', a.partyId, L(`Reminder: please sign ${a.title}`, `Rappel : veuillez signer ${a.title}`, { es: `Recordatorio: firme ${a.title}`, pt: `Lembrete: assine ${a.title}`, sw: `Kikumbusho: tafadhali saini ${a.title}`, ar: `تذكير: يُرجى توقيع ${a.title}` }), L('Your signature is still needed.', 'Votre signature est toujours nécessaire.', { es: 'Todavía se necesita su firma.', pt: 'A sua assinatura ainda é necessária.', sw: 'Saini yako bado inahitajika.', ar: 'لا يزال توقيعك مطلوبًا.' }), `/dashboard/documents/agreements/${a.id}`);
 
   return { agreementsCreated, requestReminders: overdue.length, signatureReminders: unsigned.length };
 }

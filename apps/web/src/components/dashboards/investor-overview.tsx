@@ -12,6 +12,7 @@ import { ProjectCard } from '@/components/landing/marketplace';
 import { DEAL_TYPES, dealTypeLabel } from '@3jn/shared/project-options';
 import type { Project, ProjectRisk, RiskLevel } from '@3jn/shared/types';
 import { useI18n } from '@/lib/i18n';
+import { localeOf } from '@3jn/shared/i18n';
 
 type Data = {
   currency: string;
@@ -33,7 +34,7 @@ function statusText(h: Data['holdings'][number], t: (s: string, v?: Record<strin
 
 export function InvestorOverview() {
   const { t, lang } = useI18n();
-  const loc = lang === 'fr' ? 'fr-FR' : 'en-GB';
+  const loc = localeOf(lang);
   const { user } = useAuth();
   const [d, setD] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);

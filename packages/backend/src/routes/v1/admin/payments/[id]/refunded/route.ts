@@ -30,10 +30,10 @@ export const POST = route<Ctx>(async (req, { params }) => {
       await emit(
         'investment.refunded',
         inv.investorId,
-        L('Investment refunded', 'Investissement remboursé'),
+        L('Investment refunded', 'Investissement remboursé', { es: 'Inversión reembolsada', pt: 'Investimento reembolsado', sw: 'Uwekezaji umerejeshwa', ar: 'تم استرداد الاستثمار' }),
         L(
           `${p?.title ?? 'The raise'} did not reach its minimum, so your $${total.toLocaleString('en-US')} payment (including fees) has been refunded in full to your mobile-money account (reference ${reference}).`,
-          `${p?.title ?? 'La levée'} n’a pas atteint son minimum : votre paiement de ${total.toLocaleString('fr-FR')} $ (frais compris) a été intégralement remboursé sur votre compte mobile money (référence ${reference}).`
+          `${p?.title ?? 'La levée'} n’a pas atteint son minimum : votre paiement de ${total.toLocaleString('fr-FR')} $ (frais compris) a été intégralement remboursé sur votre compte mobile money (référence ${reference}).`, { es: `${p?.title ?? 'La ronda de financiación'} no alcanzó su mínimo, por lo que su pago de ${total.toLocaleString('es-ES')} $ (comisiones incluidas) se ha reembolsado íntegramente en su cuenta de dinero móvil (referencia ${reference}).`, pt: `${p?.title ?? 'A angariação'} não atingiu o seu mínimo, pelo que o seu pagamento de ${total.toLocaleString('pt-PT')} $ (taxas incluídas) foi reembolsado na totalidade na sua conta de dinheiro móvel (referência ${reference}).`, sw: `Kiwango cha chini cha ${p?.title ?? 'uchangishaji'} hakikufikiwa, kwa hivyo malipo yako ya $${total.toLocaleString('sw-KE')} (pamoja na ada) yamerejeshwa kikamilifu kwenye akaunti yako ya pesa kwa simu (kumbukumbu ${reference}).`, ar: `لم يبلغ ${p?.title ?? 'حملة جمع التمويل'} حده الأدنى، لذا تم رد دفعتك البالغة $${total.toLocaleString('en-US')} (شاملة الرسوم) بالكامل إلى حساب محفظة الهاتف المحمول (المرجع ${reference}).` }
         ),
         '/dashboard/portfolio'
       );

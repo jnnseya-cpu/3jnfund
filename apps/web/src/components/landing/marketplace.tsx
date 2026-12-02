@@ -10,6 +10,7 @@ import { DEAL_COLORS, ProgressBar, ProgressRing, formatMoney } from '@/component
 import { cn } from '@/lib/utils';
 import { RiskBadge, RISK_LEVELS, RISK_META } from '@/components/risk';
 import { useI18n, useT } from '@/lib/i18n';
+import { localeOf } from '@3jn/shared/i18n';
 
 export type MarketFilters = {
   risk: string;
@@ -39,7 +40,7 @@ function daysLeft(end: string) {
 
 export function ProjectCard({ project }: { project: Project }) {
   const { t, lang } = useI18n();
-  const numLocale = lang === 'fr' ? 'fr-FR' : 'en-US';
+  const numLocale = localeOf(lang);
   const pct = project.fundingTarget ? (project.raisedAmount / project.fundingTarget) * 100 : 0;
   const color = DEAL_COLORS[project.type] ?? 'var(--viz-7)';
   const left = daysLeft(project.endDate);

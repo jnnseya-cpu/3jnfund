@@ -10,7 +10,7 @@ import Link from "next/link";
 import { format } from "date-fns";
 import { getNewsletterHistory } from "@/lib/api-frontend-services";
 import { useToast } from "@/hooks/use-toast";
-import { fr as frLocale } from "date-fns/locale";
+import { dateFnsLocale } from '@/lib/date-locale';
 import { useI18n } from "@/lib/i18n";
 
 const AUDIENCE: Record<string, string> = { all_users: "All Users", investors: "Investors", project_owners: "Project Owners", filtered_users: "Filtered Users" };
@@ -54,7 +54,7 @@ export default function NewsletterHistoryPage() {
                  <div>
                     <CardTitle>{entry.subject}</CardTitle>
                     <CardDescription>
-                        {t("Sent: {date} | Topic: {topic}", { date: entry.sentAt ? format(new Date(entry.sentAt._seconds * 1000), 'PPP p', lang === 'fr' ? { locale: frLocale } : undefined) : "—", topic: entry.topic })}
+                        {t("Sent: {date} | Topic: {topic}", { date: entry.sentAt ? format(new Date(entry.sentAt._seconds * 1000), 'PPP p', { locale: dateFnsLocale(lang) }) : "—", topic: entry.topic })}
                     </CardDescription>
                  </div>
                   <Badge variant={entry.status === 'sent' ? 'default' : 'secondary'} className="capitalize">{STATUS[entry.status] ? t(STATUS[entry.status]) : entry.status}</Badge>

@@ -41,6 +41,7 @@ import { CAMPAIGN_RULES, EQUITY_RULES, ROYALTY_RULES, PAYOUT_BASES, PAYOUT_FREQU
 import { DEAL_TYPES } from '@3jn/shared/project-options';
 import { createProject } from '@/lib/api-frontend-services';
 import { useI18n, useT } from '@/lib/i18n';
+import { localeOf } from '@3jn/shared/i18n';
 
 /**
  * @fileOverview Institutional Project Deployment Wizard V60.
@@ -240,9 +241,9 @@ function StepTerms({ form }: { form: any }) {
                     <p className="text-sm text-muted-foreground md:col-span-2 lg:col-span-4">
                         {t('Example: on $100 of {basis} you pay investors ${amount} every {period}. Someone who invests $1,000 is repaid until they have received ${total}, or for {months} months, whichever comes first. You keep 100% of your shares.', {
                             basis: type === 'Royalty' && form.getValues('royaltyPayoutBasis') === 'ADJUSTED_PROJECT_PROFIT' ? t('profit') : t('revenue'),
-                            amount: revenue.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+                            amount: revenue.toLocaleString(localeOf(lang), { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
                             period: t(periodWord(freq)),
-                            total: Math.round(1000 * cap).toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-GB'),
+                            total: Math.round(1000 * cap).toLocaleString(localeOf(lang)),
                             months: term,
                         })}
                     </p>

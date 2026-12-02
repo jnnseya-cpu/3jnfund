@@ -19,6 +19,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { useI18n } from '@/lib/i18n';
+import { localeOf } from '@3jn/shared/i18n';
 
 const formatCurrency = (amount: number, currency = 'USD', locale = 'en-GB') => {
     return new Intl.NumberFormat(locale, {
@@ -34,7 +35,7 @@ const commissionData: any[] = [];
 
 export default function CommissionsPage() {
   const { t, lang } = useI18n();
-  const locale = lang === 'fr' ? 'fr-FR' : 'en-GB';
+  const locale = localeOf(lang);
   return (
     <Card>
       <CardHeader>

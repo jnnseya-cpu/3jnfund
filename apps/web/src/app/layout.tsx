@@ -11,9 +11,14 @@ import { Providers } from '@/components/providers';
 import Script from 'next/script';
 import { siteUrl } from '@3jn/shared/site';
 import { getLang } from '@/lib/i18n-server';
+import { dirOf } from '@3jn/shared/i18n';
 
 const META = {
   en: { title: '3JN Fund: Back it early. Own it for real.', description: 'Own real shares or a cut of the revenue in vetted businesses across Africa and beyond. Small tickets welcome. Founders: turn your believers into backers.' },
+  es: { title: '3JN Fund: Apuesta pronto. Sé dueño de verdad.', description: 'Compra acciones reales o una parte de los ingresos de empresas verificadas en África y más allá. Inversiones pequeñas bienvenidas. Fundadores: conviertan a quienes creen en ustedes en inversores.' },
+  pt: { title: '3JN Fund: Aposte cedo. Seja dono de verdade.', description: 'Compre ações reais ou uma parte das receitas de empresas verificadas em África e não só. Pequenos investimentos são bem-vindos. Fundadores: transformem quem acredita em vocês em investidores.' },
+  sw: { title: '3JN Fund: Wekeza mapema. Miliki kweli.', description: 'Nunua hisa halisi au sehemu ya mapato ya biashara zilizohakikiwa barani Afrika na kwingineko. Uwekezaji mdogo unakaribishwa. Waanzilishi: wageuzeni wanaowaamini kuwa wawekezaji.' },
+  ar: { title: '3JN Fund: استثمر مبكرًا. وامتلك حقًا.', description: 'اشترِ أسهمًا حقيقية أو حصة من إيرادات شركات موثّقة في أفريقيا وخارجها. الاستثمارات الصغيرة مرحّب بها. أيها المؤسسون: حوّلوا من يؤمنون بكم إلى مستثمرين.' },
   fr: { title: '3JN Fund : Misez tôt. Possédez pour de vrai.', description: "Possédez de vraies actions ou une part du chiffre d'affaires d'entreprises vérifiées en Afrique et au-delà. Petits tickets bienvenus. Fondateurs : transformez ceux qui croient en vous en investisseurs." },
 } as const;
 
@@ -35,7 +40,7 @@ export default async function RootLayout({
 }>) {
   const lang = await getLang();
   return (
-    <html lang={lang} className="dark" suppressHydrationWarning>
+    <html lang={lang} dir={dirOf(lang)} className="dark" suppressHydrationWarning>
       <head>
         {GTM_ID && (
           <Script id="gtm-head" strategy="afterInteractive">

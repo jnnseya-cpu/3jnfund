@@ -7,6 +7,7 @@ import { formatMoney } from '@3jn/shared/format';
 import { dealTypeLabel } from '@3jn/shared/project-options';
 import { apiRequest } from '@/lib/api-client';
 import { useI18n } from '@/lib/i18n';
+import { localeOf } from '@3jn/shared/i18n';
 
 type Investment = {
   id: string;
@@ -61,8 +62,8 @@ export default function TransactionsPage() {
                 const s = STATUS[r.status];
                 return (
                   <tr key={r.id} className="border-t hairline">
-                    <td className="tnum whitespace-nowrap px-4 py-3 text-[hsl(var(--lux-muted))]" data-label={t('Date')}>{new Date(r.createdAt).toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</td>
-                    <td className="px-4 py-3" data-label={t('Opportunity')}><Link href={`/projects/${r.project.slug}`} className="font-semibold hover:underline">{r.project.title}</Link><span className="block text-xs text-[hsl(var(--lux-muted))]">{t(dealTypeLabel(r.project.type))}{r.equityPercentagePurchased > 0 ? ` · ${t('{pct}% of the company', { pct: r.equityPercentagePurchased.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-GB', { minimumFractionDigits: 3, maximumFractionDigits: 3 }) })}` : ''}</span></td>
+                    <td className="tnum whitespace-nowrap px-4 py-3 text-[hsl(var(--lux-muted))]" data-label={t('Date')}>{new Date(r.createdAt).toLocaleDateString(localeOf(lang), { day: 'numeric', month: 'short', year: 'numeric' })}</td>
+                    <td className="px-4 py-3" data-label={t('Opportunity')}><Link href={`/projects/${r.project.slug}`} className="font-semibold hover:underline">{r.project.title}</Link><span className="block text-xs text-[hsl(var(--lux-muted))]">{t(dealTypeLabel(r.project.type))}{r.equityPercentagePurchased > 0 ? ` · ${t('{pct}% of the company', { pct: r.equityPercentagePurchased.toLocaleString(localeOf(lang), { minimumFractionDigits: 3, maximumFractionDigits: 3 }) })}` : ''}</span></td>
                     <td className="tnum px-4 py-3 text-right" data-label={t('Investment')}>{formatMoney(r.investmentAmount, cur)}</td>
                     <td className="tnum px-4 py-3 text-right" data-label={t('Fee')}>{formatMoney(r.investorProcessingFeeAmount, cur)}</td>
                     <td className="tnum px-4 py-3 text-right font-semibold" data-label={t('Total')}>{formatMoney(r.investmentAmount + r.investorProcessingFeeAmount, cur)}</td>

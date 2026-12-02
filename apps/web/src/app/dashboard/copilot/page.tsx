@@ -16,6 +16,7 @@ import type { ProjectRisk } from '@3jn/shared/types';
 import { RiskBadge, RiskPanel } from '@/components/risk';
 import { ProjectVideo } from '@/components/project/video';
 import { SourceList } from '@/components/sources';
+import { localeOf } from '@3jn/shared/i18n';
 
 type Stage = { key: string; label: string; does: string; credits: number };
 type Pricing = { stages: Stage[]; total: number };
@@ -151,7 +152,7 @@ function Intake({ pricing, onStarted }: { pricing: { idea: Pricing; existing: Pr
             <li className="flex justify-between gap-3 border-t hairline pt-1.5 font-extrabold"><span>{t('Total')}</span><span>{p?.total ?? '…'}</span></li>
           </ul>
           {skip && <p className="mt-2 text-xs text-[hsl(var(--lux-faint))]">{t('Skipping the niche finder saves {n} credits.', { n: pricing ? pricing.idea.total - pricing.existing.total : 25 })}</p>}
-          <p className="mt-3 text-sm">{youHave[0]}<strong className="tnum">{balance.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-GB')}</strong>{youHave[1]}</p>
+          <p className="mt-3 text-sm">{youHave[0]}<strong className="tnum">{balance.toLocaleString(localeOf(lang))}</strong>{youHave[1]}</p>
           {p && balance < p.total && <p className="mt-1 text-xs text-[hsl(var(--lux-muted))]">{t('You can start now; the copilot pauses when it needs more.')} <Link href="/dashboard/wallet" className="text-[#d9c99f] underline">{t('Top up')}</Link> {t('($10 = 1,000 credits).')}</p>}
           <p className="mt-3 text-xs text-[hsl(var(--lux-faint))]">{t('Each step is charged only if it succeeds. The risk assessment and publishing are free.')}</p>
         </div>

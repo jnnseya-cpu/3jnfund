@@ -225,8 +225,8 @@ export async function confirmInvestment(investmentId: string, paymentReference: 
 
   if (result) {
     const { inv, project } = result;
-    await emit('investment.confirmed', inv.investorId, L('Investment confirmed', 'Investissement confirmé'), L(`Your investment in ${project.title} is confirmed.`, `Votre investissement dans ${project.title} est confirmé.`), '/dashboard/portfolio');
-    await emit('raise.investment_received', project.ownerId, L('New investment received', 'Nouvel investissement reçu'), L(`${project.title} received a new investment.`, `${project.title} a reçu un nouvel investissement.`), '/dashboard');
+    await emit('investment.confirmed', inv.investorId, L('Investment confirmed', 'Investissement confirmé', { es: 'Inversión confirmada', pt: 'Investimento confirmado', sw: 'Uwekezaji umethibitishwa', ar: 'تم تأكيد الاستثمار' }), L(`Your investment in ${project.title} is confirmed.`, `Votre investissement dans ${project.title} est confirmé.`, { es: `Su inversión en ${project.title} está confirmada.`, pt: `O seu investimento em ${project.title} está confirmado.`, sw: `Uwekezaji wako katika ${project.title} umethibitishwa.`, ar: `تم تأكيد استثمارك في ${project.title}.` }), '/dashboard/portfolio');
+    await emit('raise.investment_received', project.ownerId, L('New investment received', 'Nouvel investissement reçu', { es: 'Nueva inversión recibida', pt: 'Novo investimento recebido', sw: 'Uwekezaji mpya umepokelewa', ar: 'تم استلام استثمار جديد' }), L(`${project.title} received a new investment.`, `${project.title} a reçu un nouvel investissement.`, { es: `${project.title} recibió una nueva inversión.`, pt: `${project.title} recebeu um novo investimento.`, sw: `${project.title} imepokea uwekezaji mpya.`, ar: `تلقّى ${project.title} استثمارًا جديدًا.` }), '/dashboard');
     await audit({ actorId: inv.investorId, action: 'investment.paid', entityType: 'investment', entityId: inv.id, details: { amount: inv.amount, projectId: project.id, paymentReference } });
   }
   return result;

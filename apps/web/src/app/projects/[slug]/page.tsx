@@ -20,6 +20,7 @@ import { dealTypeLabel } from '@3jn/shared/project-options';
 import { parseShares, parseYearSeries } from '@3jn/shared/parse-figures';
 import type { Project } from '@3jn/shared/types';
 import { getLang, getT } from '@/lib/i18n-server';
+import { localeOf } from '@3jn/shared/i18n';
 
 export const dynamic = 'force-dynamic';
 
@@ -70,7 +71,7 @@ export default async function ProjectPage({ params }: Props) {
   if (!project) notFound();
   const t = await getT();
   const lang = await getLang();
-  const locale = lang === 'fr' ? 'fr-FR' : 'en-GB';
+  const locale = localeOf(lang);
 
   const cur = project.currency;
   const pct = project.fundingTarget ? (project.raisedAmount / project.fundingTarget) * 100 : 0;

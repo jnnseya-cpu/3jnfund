@@ -8,6 +8,7 @@ import { useToast } from '@/hooks/use-toast';
 import { Donut, Legend, StatTile } from '@/components/charts';
 import { cn } from '@/lib/utils';
 import { useI18n, useT } from '@/lib/i18n';
+import { localeOf } from '@3jn/shared/i18n';
 
 type Translate = ReturnType<typeof useT>;
 
@@ -38,7 +39,7 @@ const label = (s: string) => s.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (
 
 function DailyChart({ daily }: { daily: Overview['daily'] }) {
   const { lang } = useI18n();
-  const locale = lang === 'fr' ? 'fr-FR' : 'en-GB';
+  const locale = localeOf(lang);
   const [tip, setTip] = useState<{ day: string; x: number } | null>(null);
   const days = useMemo(() => {
     const out: string[] = [];
@@ -148,7 +149,7 @@ function headlineOf(run: Run, t: Translate) {
 
 function AiControlCentre() {
   const { t, lang } = useI18n();
-  const locale = lang === 'fr' ? 'fr-FR' : 'en-GB';
+  const locale = localeOf(lang);
   const { toast } = useToast();
   const [data, setData] = useState<Overview | null>(null);
   const [runs, setRuns] = useState<Run[]>([]);

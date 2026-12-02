@@ -66,6 +66,7 @@ import { nanoid } from 'nanoid';
 import ReactMarkdown from 'react-markdown';
 import { runAiFeature } from '@/lib/api-frontend-services';
 import { useI18n } from '@/lib/i18n';
+import { localeOf } from '@3jn/shared/i18n';
 
 
 const TOPIC_BUCKETS = [
@@ -90,7 +91,7 @@ export default function ContentManagementPage() {
   const [isGenerateDialogOpen, setIsGenerateDialogOpen] = useState(false);
   const { toast } = useToast();
   const { t, lang } = useI18n();
-  const locale = lang === 'fr' ? 'fr-FR' : 'en-GB';
+  const locale = localeOf(lang);
 
   const form = useForm<GenerateFormValues>({
     resolver: zodResolver(makeGenerateFormSchema(t)),

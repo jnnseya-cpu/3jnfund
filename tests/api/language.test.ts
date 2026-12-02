@@ -60,4 +60,19 @@ describe('emails and notices in the user’s language', () => {
     expect(login.status).toBe(200);
     expect(login.data.user.preferredLanguage).toBe('fr');
   });
+
+  it('sends Spanish and Arabic welcome notices and emails from the device language', async () => {
+    const es = await signupWith({ 'Accept-Language': 'es-ES,es;q=0.9' });
+    expect(es.user.preferredLanguage).toBe('es');
+    expect((await es.c.get('/api/v1/notifications')).data.map((n: any) => n.title)).toContain('Bienvenido a 3JN Fund');
+    const esMail = await waitFor(() => sentEmails(es.email).find((m) => m.subject.startsWith('Bienvenido')));
+    expect(esMail.text).toMatch(/^Hola, Amani:/);
+    expect(esMail.html).toContain('lang="es"');
+
+    const ar = await signupWith({ 'Accept-Language': 'ar' });
+    expect(ar.user.preferredLanguage).toBe('ar');
+    expect((await ar.c.get('/api/v1/notifications')).data.map((n: any) => n.title)).toContain('مرحبًا بك في 3JN Fund');
+    const arMail = await waitFor(() => sentEmails(ar.email).find((m) => m.subject.includes('3JN Fund') && m.text.startsWith('مرحبًا')));
+    expect(arMail.html).toContain('dir="rtl"');
+  });
 });

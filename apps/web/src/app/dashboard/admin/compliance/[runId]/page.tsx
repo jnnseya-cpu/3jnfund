@@ -35,6 +35,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { useState } from 'react';
 import { useI18n } from '@/lib/i18n';
+import { localeOf } from '@3jn/shared/i18n';
 
 const mockRunData = {
     id: "run-uuid-123",
@@ -149,7 +150,7 @@ export default function ComplianceRunDetailsPage() {
     const run = mockRunData; 
     const { toast } = useToast();
     const { t, lang } = useI18n();
-    const locale = lang === 'fr' ? 'fr-FR' : 'en-GB';
+    const locale = localeOf(lang);
     const [isDecisionRecorded, setIsDecisionRecorded] = useState(false);
     const [auditTrail, setAuditTrail] = useState<AuditEvent[]>(initialAuditTrail);
     const [adminNotes, setAdminNotes] = useState('');

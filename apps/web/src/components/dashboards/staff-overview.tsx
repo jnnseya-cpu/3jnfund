@@ -7,6 +7,7 @@ import { apiRequest } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth';
 import { BarList, DailyBars, Donut, Legend, StatTile, formatMoney } from '@/components/charts';
 import { useI18n } from '@/lib/i18n';
+import { localeOf } from '@3jn/shared/i18n';
 
 type Analytics = {
   series: { day: string; volume: number; investments: number; signups: number }[];
@@ -23,7 +24,7 @@ const STATUS_LABEL: Record<string, string> = { DRAFT: 'Draft', PENDING_REVIEW: '
 export function StaffOverview() {
   const { user } = useAuth();
   const { t, lang } = useI18n();
-  const locale = lang === 'fr' ? 'fr-FR' : 'en-GB';
+  const locale = localeOf(lang);
   const [a, setA] = useState<Analytics | null>(null);
   const [tel, setTel] = useState<Telemetry | null>(null);
   const [error, setError] = useState<string | null>(null);

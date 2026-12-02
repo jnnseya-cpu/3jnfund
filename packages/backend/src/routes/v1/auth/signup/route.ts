@@ -56,7 +56,7 @@ export const POST = route(async (req) => {
 
   await createSession(user.id);
   await audit({ actorId: user.id, action: 'user.signup', entityType: 'user', entityId: user.id, details: { role: user.role }, ip: clientIp(req) });
-  await emit('account.welcome', user.id, L('Welcome to 3JN Fund', 'Bienvenue sur 3JN Fund'), L('Complete identity verification to start investing or raising.', 'Vérifiez votre identité pour commencer à investir ou à lever des fonds.'), '/kyc');
+  await emit('account.welcome', user.id, L('Welcome to 3JN Fund', 'Bienvenue sur 3JN Fund', { es: 'Bienvenido a 3JN Fund', pt: 'Bem-vindo à 3JN Fund', sw: 'Karibu 3JN Fund', ar: 'مرحبًا بك في 3JN Fund' }), L('Complete identity verification to start investing or raising.', 'Vérifiez votre identité pour commencer à investir ou à lever des fonds.', { es: 'Complete la verificación de identidad para empezar a invertir o recaudar fondos.', pt: 'Conclua a verificação de identidade para começar a investir ou angariar fundos.', sw: 'Kamilisha uthibitishaji wa utambulisho ili uanze kuwekeza au kuchangisha mtaji.', ar: 'أكمل التحقق من هويتك لبدء الاستثمار أو جمع التمويل.' }), '/kyc');
 
   const [fresh] = await db.select().from(schema.users).where(eq(schema.users.id, user.id));
   return json({ user: toPublicUser(fresh) }, 201);

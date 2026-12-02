@@ -21,7 +21,7 @@ import { Button } from '@/components/ui/button';
 import { Eye, Filter } from 'lucide-react';
 import Link from 'next/link';
 import { format } from 'date-fns';
-import { fr as frDate } from 'date-fns/locale';
+import { dateFnsLocale } from '@/lib/date-locale';
 import { useI18n } from '@/lib/i18n';
 
 const formatCurrency = (amount: number, currency = 'USD') => {
@@ -96,7 +96,7 @@ export default function ComplianceRunsPage() {
                   <Link href={`/projects/${run.projectSlug}`} className="font-medium hover:underline">
                     {run.projectTitle}
                   </Link>
-                   <div className="text-xs text-muted-foreground">{t('{date} by {name}', { date: format(run.initiatedAt, 'PPP p', lang === 'fr' ? { locale: frDate } : undefined), name: run.initiatedBy })}</div>
+                   <div className="text-xs text-muted-foreground">{t('{date} by {name}', { date: format(run.initiatedAt, 'PPP p', { locale: dateFnsLocale(lang) }), name: run.initiatedBy })}</div>
                 </TableCell>
                 <TableCell className="font-mono text-xs">{run.id}</TableCell>
                 <TableCell>

@@ -5,6 +5,7 @@ import { route, json, readJson } from '@3jn/backend/http';
 import { requireUser, toPublicUser } from '@3jn/backend/auth';
 import { countrySchema } from '@3jn/backend/validation';
 import { isCurrency } from '@3jn/shared/currency';
+import { LANG_CODES } from '@3jn/shared/i18n';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,7 +22,7 @@ const body = z
     coverImageUrl: z.string().trim().max(2000),
     risk_tolerance: z.enum(['low', 'medium', 'high']),
     preferredCurrency: z.string().trim().toUpperCase().refine(isCurrency, 'Choose a supported currency.'),
-    preferredLanguage: z.enum(['en', 'fr']),
+    preferredLanguage: z.enum(LANG_CODES),
   })
   .partial();
 

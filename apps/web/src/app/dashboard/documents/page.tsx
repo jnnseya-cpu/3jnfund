@@ -8,6 +8,7 @@ import { apiRequest } from '@/lib/api-client';
 import { uploadFile } from '@/lib/storage-service';
 import { useI18n } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { localeOf } from '@3jn/shared/i18n';
 
 type Req = {
   id: string;
@@ -48,7 +49,7 @@ export default function DocumentsPage() {
 
   const toSign = data.agreements.filter((a) => a.status === 'PENDING_SIGNATURE');
   const open = data.requests.filter((r) => r.status === 'REQUESTED' || r.status === 'REJECTED');
-  const fmt = (d: string) => new Date(d).toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const fmt = (d: string) => new Date(d).toLocaleDateString(localeOf(lang), { day: 'numeric', month: 'short', year: 'numeric' });
 
   return (
     <div className="space-y-8">

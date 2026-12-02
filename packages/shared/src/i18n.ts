@@ -4,12 +4,24 @@
  * picker is remembered in the `jn_lang` cookie and wins from then on.
  */
 export const LANGS = [
-  { code: 'en', label: 'English', short: 'EN' },
-  { code: 'fr', label: 'Français', short: 'FR' },
+  { code: 'en', label: 'English', short: 'EN', locale: 'en-GB', dir: 'ltr' },
+  { code: 'fr', label: 'Français', short: 'FR', locale: 'fr-FR', dir: 'ltr' },
+  { code: 'es', label: 'Español', short: 'ES', locale: 'es-ES', dir: 'ltr' },
+  { code: 'pt', label: 'Português', short: 'PT', locale: 'pt-PT', dir: 'ltr' },
+  { code: 'sw', label: 'Kiswahili', short: 'SW', locale: 'sw-KE', dir: 'ltr' },
+  { code: 'ar', label: 'العربية', short: 'AR', locale: 'ar', dir: 'rtl' },
 ] as const;
 export type Lang = (typeof LANGS)[number]['code'];
 export const DEFAULT_LANG: Lang = 'en';
 export const LANG_COOKIE = 'jn_lang';
+export const LANG_CODES = LANGS.map((l) => l.code) as unknown as readonly [Lang, ...Lang[]];
+
+/** Locale for dates and numbers in this language (Intl / toLocaleString). Arabic uses Western digits. */
+export const localeOf = (lang: string): string => {
+  const l = LANGS.find((x) => x.code === lang);
+  return l ? (l.code === 'ar' ? 'ar-u-nu-latn' : l.locale) : 'en-GB';
+};
+export const dirOf = (lang: string): 'ltr' | 'rtl' => (LANGS.find((x) => x.code === lang)?.dir ?? 'ltr');
 
 export const isLang = (v: unknown): v is Lang => typeof v === 'string' && LANGS.some((l) => l.code === v);
 

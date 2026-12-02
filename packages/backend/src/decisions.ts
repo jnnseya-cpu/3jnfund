@@ -31,8 +31,8 @@ export async function reviewKyc(opts: { applicationId: string; status: 'APPROVED
   await emit(
     status === 'APPROVED' ? 'kyc.approved' : 'kyc.rejected',
     updated.userId,
-    status === 'APPROVED' ? L('Identity verified', 'Identité vérifiée') : L('Verification needs attention', 'Votre vérification demande une action'),
-    status === 'APPROVED' ? L('You can now invest and raise on 3JN Fund.', 'Vous pouvez maintenant investir et lever des fonds sur 3JN Fund.') : notes ?? '',
+    status === 'APPROVED' ? L('Identity verified', 'Identité vérifiée', { es: 'Identidad verificada', pt: 'Identidade verificada', sw: 'Utambulisho umethibitishwa', ar: 'تم التحقق من الهوية' }) : L('Verification needs attention', 'Votre vérification demande une action', { es: 'Su verificación requiere atención', pt: 'A sua verificação requer atenção', sw: 'Uthibitishaji wako unahitaji hatua', ar: 'يتطلب التحقق من هويتك إجراءً منك' }),
+    status === 'APPROVED' ? L('You can now invest and raise on 3JN Fund.', 'Vous pouvez maintenant investir et lever des fonds sur 3JN Fund.', { es: 'Ya puede invertir y recaudar fondos en 3JN Fund.', pt: 'Já pode investir e angariar fundos na 3JN Fund.', sw: 'Sasa unaweza kuwekeza na kuchangisha mtaji kwenye 3JN Fund.', ar: 'يمكنك الآن الاستثمار وجمع التمويل على 3JN Fund.' }) : notes ?? '',
     '/kyc'
   );
   await audit({
@@ -79,9 +79,9 @@ export async function decideProject(opts: {
     .returning();
 
   const msg = {
-    LIVE: [L('Your project is live', 'Votre projet est en ligne'), L(`${updated.title} is now open to investors.`, `${updated.title} est maintenant ouvert aux investisseurs.`)],
-    REJECTED: [L('Your project was not approved', "Votre projet n'a pas été approuvé"), notes ?? ''],
-    REVISION_REQUESTED: [L('Changes requested on your project', 'Modifications demandées sur votre projet'), notes ?? ''],
+    LIVE: [L('Your project is live', 'Votre projet est en ligne', { es: 'Su proyecto está publicado', pt: 'O seu projeto está publicado', sw: 'Mradi wako sasa uko hewani', ar: 'مشروعك منشور الآن' }), L(`${updated.title} is now open to investors.`, `${updated.title} est maintenant ouvert aux investisseurs.`, { es: `${updated.title} ya está abierto a los inversores.`, pt: `${updated.title} já está aberto aos investidores.`, sw: `${updated.title} sasa iko wazi kwa wawekezaji.`, ar: `أصبح ${updated.title} مفتوحًا الآن للمستثمرين.` })],
+    REJECTED: [L('Your project was not approved', "Votre projet n'a pas été approuvé", { es: 'Su proyecto no fue aprobado', pt: 'O seu projeto não foi aprovado', sw: 'Mradi wako haukuidhinishwa', ar: 'لم تتم الموافقة على مشروعك' }), notes ?? ''],
+    REVISION_REQUESTED: [L('Changes requested on your project', 'Modifications demandées sur votre projet', { es: 'Se solicitan cambios en su proyecto', pt: 'Foram pedidas alterações ao seu projeto', sw: 'Mabadiliko yameombwa kwenye mradi wako', ar: 'طُلبت تعديلات على مشروعك' }), notes ?? ''],
   }[decision];
   const event = { LIVE: 'raise.live', REJECTED: 'raise.rejected', REVISION_REQUESTED: 'raise.changes_requested' }[decision];
   await emit(event, updated.ownerId, msg[0], msg[1], `/projects/${updated.slug}`);

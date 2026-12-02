@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { Languages } from 'lucide-react';
-import { LANGS, LANG_COOKIE, isLang, pickLang, type Lang } from '@3jn/shared/i18n';
+import { LANGS, LANG_COOKIE, dirOf, isLang, pickLang, type Lang } from '@3jn/shared/i18n';
 import { translate } from '@/i18n/translate';
 import { cn } from '@/lib/utils';
 
@@ -34,6 +34,7 @@ export function I18nProvider({ lang: initial, children }: { lang: Lang; children
       saveCookie(l);
       setLangState(l);
       document.documentElement.lang = l;
+      document.documentElement.dir = dirOf(l);
       router.refresh(); // server-rendered text follows
       // Signed in: emails and notices switch too (signed out, this is simply refused).
       fetch('/api/v1/user/profile', { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ preferredLanguage: l }), credentials: 'same-origin' }).catch(() => undefined);

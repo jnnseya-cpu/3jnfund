@@ -13,13 +13,14 @@ import { formatMoney } from '@/components/charts';
 import { cn } from '@/lib/utils';
 import { useI18n } from '@/lib/i18n';
 import { EQUITY_RULES, equityMaxInvestment, equityStakeFor, frequencyLabel, revenueShareFor } from '@3jn/shared/deal-terms';
+import { localeOf } from '@3jn/shared/i18n';
 
 /** Must match src/server/projects.ts (the server is the source of truth). */
 const INVESTOR_FEE_RATE = 0.02;
 
 export function InvestPanel({ project }: { project: Project }) {
   const { t, lang } = useI18n();
-  const locale = lang === 'fr' ? 'fr-FR' : 'en-GB';
+  const locale = localeOf(lang);
   const pctFmt = (v: number, digits: number) => v.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
   const { user, loading, refreshUser } = useAuth();
   const router = useRouter();

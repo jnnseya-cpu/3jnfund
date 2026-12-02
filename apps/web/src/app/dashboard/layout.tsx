@@ -15,6 +15,7 @@ import { Concierge } from '@/components/concierge';
 import { Wordmark } from '@/components/landing/nav';
 import type { UserRole } from '@3jn/shared/types';
 import { cn } from '@/lib/utils';
+import { localeOf } from '@3jn/shared/i18n';
 
 type NavItem = { href: string; icon: typeof LayoutDashboard; label: string; roles: UserRole[] | 'all'; group?: string };
 
@@ -107,7 +108,7 @@ function NotificationsBell() {
                 <>
                   <p className="text-sm font-semibold">{n.title}</p>
                   {n.description && <p className="mt-0.5 line-clamp-2 text-xs text-[hsl(var(--lux-muted))]">{n.description}</p>}
-                  <p className="mt-1 text-[0.68rem] text-[hsl(var(--lux-faint))]">{new Date(n.date).toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' })}</p>
+                  <p className="mt-1 text-[0.68rem] text-[hsl(var(--lux-faint))]">{new Date(n.date).toLocaleString(localeOf(lang), { dateStyle: 'medium', timeStyle: 'short' })}</p>
                 </>
               );
               return n.link ? (
@@ -169,7 +170,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="lux flex min-h-screen">
       {/* Desktop sidebar */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r hairline bg-[hsl(226_50%_5%)] lg:flex">
+      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-e hairline bg-[hsl(226_50%_5%)] lg:flex">
         <div className="px-6 pt-7"><Wordmark /></div>
         {nav}
         <div className="border-t hairline p-3">

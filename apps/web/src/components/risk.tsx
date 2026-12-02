@@ -6,6 +6,7 @@ import type { ProjectRisk, RiskLevel } from '@3jn/shared/types';
 import { cn } from '@/lib/utils';
 import { SourceList } from './sources';
 import { useI18n, useT } from '@/lib/i18n';
+import { localeOf } from '@3jn/shared/i18n';
 
 /** Status colours (fixed, never reused for data series), always shown with an icon and a label. */
 export const RISK_META: Record<RiskLevel, { label: string; short: string; color: string; icon: typeof Shield; blurb: string }> = {
@@ -164,7 +165,7 @@ export function RiskPanel({ risk }: { risk?: ProjectRisk }) {
         <SourceList sources={risk.sources} label={t('Evidence the analyst researched')} />
 
         <p className="mt-8 border-t hairline pt-4 text-xs leading-relaxed text-[hsl(var(--lux-faint))]">
-          {risk.isSample ? `${t('Sample assessment for demonstration.')} ` : ''}{t("Assessed by 3JN Fund's AI risk analyst on {date}. The level compares opportunities on this platform; all early-stage investing is high risk. This is not financial advice.", { date: new Date(risk.assessedAt).toLocaleDateString(lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) })}
+          {risk.isSample ? `${t('Sample assessment for demonstration.')} ` : ''}{t("Assessed by 3JN Fund's AI risk analyst on {date}. The level compares opportunities on this platform; all early-stage investing is high risk. This is not financial advice.", { date: new Date(risk.assessedAt).toLocaleDateString(localeOf(lang), { day: 'numeric', month: 'long', year: 'numeric' }) })}
         </p>
       </div>
     </div>
