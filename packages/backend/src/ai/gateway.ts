@@ -49,17 +49,53 @@ export type AiSettings = {
   routes: Record<string, ProviderId[]>;
   /** USD per 1M tokens, per model, used for cost reporting. */
   pricing: Record<string, { input: number; output: number }>;
+  /**
+   * Model per task for a provider, overriding its default model. Keys are task names ("agent:support-concierge"),
+   * prefixes ending in "*" ("seo:*"), or "research:*" for the live-research step of any task.
+   */
+  taskModels: Record<string, Partial<Record<ProviderId, string>>>;
 };
 
 export const DEFAULT_AI_SETTINGS: AiSettings = {
   defaultOrder: ['anthropic', 'openai', 'gemini'],
   providers: {},
   routes: {},
-  // Claude list prices; add your contracted OpenAI and Gemini prices in AI settings.
+  // Claude list prices (USD per 1M tokens); add your contracted OpenAI and Gemini prices in AI settings.
   pricing: {
     'claude-opus-5-5': { input: 4, output: 20 },
+    'claude-sonnet-5-5': { input: 2, output: 10 },
+    'claude-haiku-5-5': { input: 0.1, output: 0.5 },
+  },
+  // Cost control: the strongest model where judgement matters (risk, listing review, identity, founder tools);
+  // Sonnet to gather web research (mostly reading and summarising); Haiku for chat and short texts.
+  taskModels: {
+    'research:*': { anthropic: 'claude-sonnet-5-5' },
+    'agent:support-concierge': { anthropic: 'claude-haiku-5-5' },
+    'agent:launch-announcer': { anthropic: 'claude-haiku-5-5' },
+    'seo:*': { anthropic: 'claude-haiku-5-5' },
+    'agent:ops-monitor': { anthropic: 'claude-sonnet-5-5' },
+    'prompt:generateBlogPostPrompt': { anthropic: 'claude-sonnet-5-5' },
+    'prompt:generateSeoMetadataPrompt': { anthropic: 'claude-haiku-5-5' },
+    'raise:sync-offer': { anthropic: 'claude-sonnet-5-5' },
   },
 };
+
+/** The model a provider uses for a task (or for the task's research step), from the per-task settings. */
+export function modelForTask(s: AiSettings, provider: ProviderId, task: string, phase?: 'research') {
+  const keys = phase === 'research' ? [`research:${task}`, 'research:*'] : [task];
+  for (const k of keys) {
+    const exact = s.taskModels?.[k]?.[provider];
+    if (exact) return exact;
+  }
+  if (phase !== 'research') {
+    const prefix = Object.keys(s.taskModels ?? {})
+      .filter((k) => k.endsWith('*') && !k.startsWith('research:') && task.startsWith(k.slice(0, -1)))
+      .sort((a, b) => b.length - a.length)[0];
+    const m = prefix ? s.taskModels[prefix]?.[provider] : undefined;
+    if (m) return m;
+  }
+  return null;
+}
 
 let cache: { at: number; value: AiSettings } | null = null;
 
@@ -71,7 +107,12 @@ export async function getAiSettings(): Promise<AiSettings> {
     if (row) {
       const saved = row.value as Partial<AiSettings>;
       // Saved prices add to (or override) the built-in list prices; they never wipe them out.
-      value = { ...DEFAULT_AI_SETTINGS, ...saved, pricing: { ...DEFAULT_AI_SETTINGS.pricing, ...(saved.pricing ?? {}) } };
+      value = {
+        ...DEFAULT_AI_SETTINGS,
+        ...saved,
+        pricing: { ...DEFAULT_AI_SETTINGS.pricing, ...(saved.pricing ?? {}) },
+        taskModels: { ...DEFAULT_AI_SETTINGS.taskModels, ...(saved.taskModels ?? {}) },
+      };
     }
   } catch {
     // Fall back to defaults if the database is unavailable.
@@ -100,7 +141,10 @@ async function providerOrder(task: string, preferred?: ProviderId[]) {
   const all = [...order, ...(['anthropic', 'openai', 'gemini'] as ProviderId[]).filter((p) => !order.includes(p))];
   return all
     .filter((id) => s.providers[id]?.enabled !== false && ADAPTERS[id].isConfigured())
-    .map((id) => ({ adapter: ADAPTERS[id], model: s.providers[id]?.model || ADAPTERS[id].defaultModel() }));
+    .map((id) => {
+      const fallback = s.providers[id]?.model || ADAPTERS[id].defaultModel();
+      return { adapter: ADAPTERS[id], model: modelForTask(s, id, task) || fallback, researchModel: modelForTask(s, id, task, 'research') || fallback };
+    });
 }
 
 export async function anyProviderConfigured() {
@@ -228,9 +272,10 @@ async function researchOnProvider(adapter: ProviderAdapter, model: string, opts:
   const conv = adapter.start(model, {
     system: `${RESEARCH_SYSTEM}\n\nContext for this task:\n${opts.system}`,
     user: [...user, { type: 'text', text: `Research this now${opts.research?.focus ? `, focusing on: ${opts.research.focus}` : ''}. Today's date is ${new Date().toISOString().slice(0, 10)}.` }],
-    webSearch: { maxUses: opts.research?.maxSearches ?? 8 },
-    effort: 'high',
-    maxTokens: 16000,
+    webSearch: { maxUses: opts.research?.maxSearches ?? 6 },
+    // Finding and summarising sources needs less deep thinking than the judgement that follows.
+    effort: 'medium',
+    maxTokens: 12000,
   });
   const res = await conv.next();
   const seen = new Set<string>();
@@ -383,12 +428,11 @@ export async function runAi<T extends ZodTypeAny | undefined = undefined>(
   opts = { ...opts, system: `${opts.system}\n\n${SPECIFICITY_RULES}` };
 
   const errors: string[] = [];
-  for (const { adapter, model } of candidates) {
+  for (const { adapter, model, researchModel } of candidates) {
     const t0 = Date.now();
     try {
       let runOpts = opts;
       let sources: WebSource[] = [];
-      const extra = { inputTokens: 0, outputTokens: 0 };
       if (opts.research) {
         // Phase 1: deep research with live web search. Phase 2 (below): a fresh call that answers from the brief.
         // The brief is kept, so an answer cut off by the server's time limit resumes from it next time.
@@ -398,11 +442,21 @@ export async function runAi<T extends ZodTypeAny | undefined = undefined>(
         if (kept) {
           r1 = { brief: kept.brief, sources: kept.sources as WebSource[] };
         } else {
-          const fresh = await researchOnProvider(adapter, model, opts as RunOptions<ZodTypeAny | undefined>);
-          extra.inputTokens += fresh.usage.inputTokens;
-          extra.outputTokens += fresh.usage.outputTokens;
+          const tr = Date.now();
+          const fresh = await researchOnProvider(adapter, researchModel, opts as RunOptions<ZodTypeAny | undefined>);
           r1 = fresh;
-          await saveBrief(key, opts.task, fresh.brief, fresh.sources, adapter.id, model);
+          await saveBrief(key, opts.task, fresh.brief, fresh.sources, adapter.id, researchModel);
+          // Logged as soon as it is done, at its own model's price, so its cost counts even if the answer fails.
+          await logRequest({
+            ...opts,
+            task: `${opts.task}:research`.slice(0, 60),
+            provider: adapter.id,
+            model: researchModel,
+            status: 'SUCCESS',
+            usage: fresh.usage,
+            costUsd: await costFor(researchModel, fresh.usage.inputTokens, fresh.usage.outputTokens),
+            latencyMs: Date.now() - tr,
+          });
         }
         sources = r1.sources;
         const list = sources.map((s, i) => `${i + 1}. ${s.title ? `${s.title} — ` : ''}${s.url}`).join('\n');
@@ -411,7 +465,7 @@ export async function runAi<T extends ZodTypeAny | undefined = undefined>(
         runOpts = { ...opts, user: [...user, { type: 'text', text: brief }] };
       }
       const r = await runOnProvider(adapter, model, runOpts);
-      const usage = { inputTokens: r.usage.inputTokens + extra.inputTokens, outputTokens: r.usage.outputTokens + extra.outputTokens };
+      const usage = r.usage;
       const output = opts.research ? (keepRetrievedSources(r.output, sources) as typeof r.output) : r.output;
       const latencyMs = Date.now() - t0;
       const costUsd = await costFor(r.model, usage.inputTokens, usage.outputTokens);

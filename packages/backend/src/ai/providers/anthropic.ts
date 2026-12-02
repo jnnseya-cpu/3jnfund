@@ -11,6 +11,12 @@ import { ProviderRefusalError, ProviderUnavailableError } from '../types';
  * - Effort controls depth; thinking is adaptive on this model.
  */
 let client: Anthropic | null = null;
+/** Top-level automatic caching (a request field the installed SDK's types may not list yet). */
+const CACHE = { cache_control: { type: 'ephemeral' } };
+/** Set if the API ever refuses the caching field: requests then go without it, so AI never stops working. */
+let cacheRefused = false;
+const isCacheRefusal = (e: unknown) =>
+  e instanceof Anthropic.APIError && e.status === 400 && /cache_control|cache control/i.test(e.message);
 const getClient = () => (client ??= new Anthropic({ maxRetries: 1, timeout: 240_000 }));
 
 function mapError(e: unknown): never {
@@ -73,7 +79,7 @@ export const anthropicAdapter: ProviderAdapter = {
         // A long server-side search can pause the turn; send it back unchanged so the server resumes.
         for (let resumes = 0; resumes < 6; resumes++) {
         try {
-          res = await getClient().beta.messages.create({
+          const send = (withCache: boolean) => getClient().beta.messages.create({
             model,
             max_tokens: req.maxTokens ?? 16000,
             system: req.system,
@@ -85,14 +91,27 @@ export const anthropicAdapter: ProviderAdapter = {
             },
             betas: ['server-side-fallback-2026-07-01'],
             fallbacks: 'default',
+            // Automatic prompt caching: in multi-turn work (tools, research) every turn re-sends the same prompt;
+            // cached input is billed at a small fraction of the normal price.
+            ...((withCache ? CACHE : {}) as object),
           });
+          try {
+            res = await send(!cacheRefused);
+          } catch (e) {
+            if (cacheRefused || !isCacheRefusal(e)) throw e;
+            console.warn('[ai] prompt caching refused by the API; continuing without it');
+            cacheRefused = true;
+            res = await send(false);
+          }
         } catch (e) {
           mapError(e);
         }
 
         // Keep the full assistant content (including thinking and search blocks) for the next turn.
         messages.push({ role: 'assistant', content: res.content as Anthropic.Beta.BetaContentBlockParam[] });
-        usage.inputTokens += res.usage.input_tokens;
+        // Cost-equivalent input: cache writes cost 1.25x, cache reads about 0.1x (0.05x on 5.5 models).
+        const u = res.usage as typeof res.usage & { cache_creation_input_tokens?: number | null; cache_read_input_tokens?: number | null };
+        usage.inputTokens += res.usage.input_tokens + Math.round(1.25 * (u.cache_creation_input_tokens ?? 0) + 0.1 * (u.cache_read_input_tokens ?? 0));
         usage.outputTokens += res.usage.output_tokens;
         for (const block of res.content as unknown as { type: string; content?: unknown }[]) {
           if (block.type === 'web_search_tool_result' && Array.isArray(block.content)) {

@@ -540,4 +540,13 @@ export const ar_adminOps: Record<string, string> = {
   "The last risk check took longer than the server allows. Its research was kept, so running it again is quicker.": "استغرق آخر تقييم وقتًا أطول مما يسمح به الخادم. حُفظ بحثه، لذا ستكون إعادة تشغيله أسرع.",
   "The assessment took longer than the server allows. Its research was kept, so the next try is quicker.": "استغرق التقييم وقتًا أطول مما يسمح به الخادم. حُفظ بحثه، لذا ستكون المحاولة التالية أسرع.",
   "The risk assessment did not finish.": "لم يكتمل تقييم المخاطر.",
+  "Listing review started": "بدأت مراجعة الإدراج",
+  "The listing review did not start": "لم تبدأ مراجعة الإدراج",
+  "Reviewing… this can take a few minutes": "جارٍ المراجعة… قد يستغرق ذلك بضع دقائق",
+  "Run the listing review now": "تشغيل مراجعة الإدراج الآن",
+  "Please also answer in your listing:": "يرجى أيضًا الإجابة في إدراجك:",
+  "Thank you for your raise. Before it can go live, please fix the following:": "شكرًا على حملتك. قبل نشرها، يرجى تصحيح ما يلي:",
+  "Note drafted from the AI findings": "تمت صياغة الملاحظة من نتائج الذكاء الاصطناعي",
+  "Check it, change anything you want, then click again to send it to the founder.": "راجعها وعدّل ما تشاء، ثم انقر مرة أخرى لإرسالها إلى المؤسس.",
+  "Use the AI's findings": "استخدام نتائج الذكاء الاصطناعي",
 };

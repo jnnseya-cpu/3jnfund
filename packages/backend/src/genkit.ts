@@ -23,13 +23,13 @@ const BASE_SYSTEM =
 
 /** Founder tools that must be grounded in live research, never generic knowledge. */
 const DEEP_RESEARCH: Record<string, { maxSearches: number; focus: string }> = {
-  discoverNichesPrompt: { maxSearches: 14, focus: 'unmet local demand, named competitors, start-up costs, prices and margins in this exact location, in English and the local languages' },
-  generateReadinessScorePrompt: { maxSearches: 10, focus: 'comparable businesses and how they fared, market size, regulation and licences for this business here' },
-  suggestFundingTermsPrompt: { maxSearches: 10, focus: 'comparable crowdfunding and small-business raises, valuations, interest rates and revenue-based finance terms in this sector and country' },
-  generateFinancialProjectionsPrompt: { maxSearches: 12, focus: 'local selling prices, volumes, input costs, wages, rents, taxes, inflation and exchange rates for this exact business' },
-  generateCampaignPitchPrompt: { maxSearches: 8, focus: 'verifiable market facts, recent local news and named competitors that support or challenge this pitch' },
-  generateMarketingStrategyPrompt: { maxSearches: 8, focus: 'where these investors and customers are reached in this country: media, communities, events, costs per channel' },
-  generateBlogPostPrompt: { maxSearches: 6, focus: 'recent, verifiable facts and figures on this topic in the countries concerned' },
+  discoverNichesPrompt: { maxSearches: 8, focus: 'unmet local demand, named competitors, start-up costs, prices and margins in this exact location, in English and the local languages' },
+  generateReadinessScorePrompt: { maxSearches: 6, focus: 'comparable businesses and how they fared, market size, regulation and licences for this business here' },
+  suggestFundingTermsPrompt: { maxSearches: 5, focus: 'comparable crowdfunding and small-business raises, valuations, interest rates and revenue-based finance terms in this sector and country' },
+  generateFinancialProjectionsPrompt: { maxSearches: 7, focus: 'local selling prices, volumes, input costs, wages, rents, taxes, inflation and exchange rates for this exact business' },
+  generateCampaignPitchPrompt: { maxSearches: 5, focus: 'verifiable market facts, recent local news and named competitors that support or challenge this pitch' },
+  generateMarketingStrategyPrompt: { maxSearches: 5, focus: 'where these investors and customers are reached in this country: media, communities, events, costs per channel' },
+  generateBlogPostPrompt: { maxSearches: 4, focus: 'recent, verifiable facts and figures on this topic in the countries concerned' },
 };
 
 function definePrompt<I extends ZodTypeAny, O extends ZodTypeAny>(config: PromptConfig<I, O>) {

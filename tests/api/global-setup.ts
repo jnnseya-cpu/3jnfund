@@ -38,6 +38,7 @@ export async function setup() {
       OPENAI_API_KEY: '',
       CRON_SECRET: 'test-cron-secret',
       NICHEFINDER_API_KEY: 'test-nichefinder-key',
+      INTERNAL_BASE_URL: 'http://127.0.0.1:3100',
       STRIPE_SECRET_KEY: '',
       GEMINI_API_KEY: '',
       WELCOME_BONUS_ACU: '100',

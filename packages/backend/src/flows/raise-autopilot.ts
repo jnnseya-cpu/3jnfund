@@ -72,7 +72,7 @@ export async function raiseAutopilot(raw: unknown) {
     user,
     output: Draft,
     effort: 'high',
-    research: { maxSearches: 10, focus: 'this business in this location: local prices, volumes, costs, wages, rents, taxes, named competitors, comparable raises and regulation' },
+    research: { maxSearches: 6, focus: 'this business in this location: local prices, volumes, costs, wages, rents, taxes, named competitors, comparable raises and regulation' },
   });
   const d = r.output;
 
@@ -156,7 +156,7 @@ Use the amount and the use of funds above, and keep every figure consistent acro
     user,
     output: FinancialsDraft,
     effort: 'high',
-    research: { maxSearches: 10, focus: 'local selling prices, volumes, input costs, wages, rents, taxes, inflation and exchange rates for this exact business' },
+    research: { maxSearches: 6, focus: 'local selling prices, volumes, input costs, wages, rents, taxes, inflation and exchange rates for this exact business' },
   });
   return r.output;
 }

@@ -21,8 +21,14 @@ export const onKycSubmitted = (applicationId: string) =>
  */
 export const onProjectSubmitted = (projectId: string, opts: { riskDone?: boolean } = {}) =>
   background(async () => {
-    if (!opts.riskDone) await runAgent(riskAssessorAgent, { trigger: 'event', subjectId: projectId });
-    await runAgent(listingReviewAgent, { trigger: 'event', subjectId: projectId });
+    if (opts.riskDone) {
+      await runAgent(listingReviewAgent, { trigger: 'event', subjectId: projectId });
+      return;
+    }
+    await runAgent(riskAssessorAgent, { trigger: 'event', subjectId: projectId });
+    // The listing review gets its own request (and its own time) once the risk assessment is done.
+    const { continueInNewRequest } = await import('./continue');
+    if (!(await continueInNewRequest('listing-review', projectId))) await runAgent(listingReviewAgent, { trigger: 'event', subjectId: projectId });
   });
 
 /** On launch: announce, and refresh the risk assessment if it is more than a day old. */

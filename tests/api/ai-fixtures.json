@@ -497,5 +497,22 @@
       "ogTitle": "Back Kivu Highlands Coffee early",
       "ogDescription": "Own a piece of a Rwandan specialty coffee exporter. Equity crowdfunding on 3JN Fund."
     }
+  },
+  "raise_sync-offer": {
+    "output": {
+      "shortSummary": "",
+      "campaignHeadline": "",
+      "campaignShortPitch": "Back CoolCatch from $75: aligned with the final offer.",
+      "campaignFullPitch": "",
+      "investorFaq": "",
+      "campaignRiskNote": "",
+      "investorReturnSimulation": "",
+      "revenueForecast": "",
+      "expenseForecast": "",
+      "profitForecast": "",
+      "cashFlowForecast": "",
+      "breakEvenAnalysis": "",
+      "useOfFunds": ""
+    }
   }
 }

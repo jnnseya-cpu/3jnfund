@@ -85,7 +85,7 @@ export async function autonomyFor(def: AgentDef): Promise<Autonomy> {
 }
 
 /** Runs one AI task on behalf of an agent, tagging logs with the run id. */
-export function agentAi<T extends ZodTypeAny>(ctx: AgentContext, def: AgentDef, opts: { system: string; user: string | UserPart[]; tools?: Tool[]; output: T; effort?: 'low' | 'medium' | 'high'; research?: { maxSearches?: number; focus?: string } }) {
+export function agentAi<T extends ZodTypeAny>(ctx: AgentContext, def: AgentDef, opts: { system: string; user: string | UserPart[]; tools?: Tool[]; output: T; effort?: 'low' | 'medium' | 'high'; research?: { maxSearches?: number; focus?: string }; maxTurns?: number }) {
   return runAi({ task: `agent:${def.key}`, agentRunId: ctx.runId, maxTurns: 10, ...opts });
 }
 
@@ -173,7 +173,8 @@ export async function runAgent(def: AgentDef, opts: { trigger: 'event' | 'schedu
     const notConfigured = e instanceof AiNotConfiguredError;
     await db
       .update(schema.agentRuns)
-      .set({ status: notConfigured ? 'SKIPPED' : 'FAILED', error: e instanceof Error ? e.message.slice(0, 2000) : String(e), finishedAt: new Date() })
+      // Always a reason people can read, never an empty error.
+      .set({ status: notConfigured ? 'SKIPPED' : 'FAILED', error: (e instanceof Error ? e.message || e.name : String(e) || 'Unknown error').slice(0, 2000), finishedAt: new Date() })
       .where(eq(schema.agentRuns.id, run.id));
     if (!notConfigured) console.error(`[agent:${def.key}] run ${run.id} failed`, e);
   }

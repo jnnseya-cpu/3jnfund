@@ -108,15 +108,56 @@ function RiskState({ item, onDone }: { item: Item; onDone: () => void }) {
   );
 }
 
-function AiReviewCard({ review }: { review: Review | null }) {
+/** Starts the AI listing review in the background (it has its own time limit) and checks back until it is done. */
+function RunReviewButton({ projectId, running, onDone }: { projectId: string; running: boolean; onDone: () => void }) {
   const { t } = useI18n();
-  if (!review) return <p className="panel p-5 text-sm text-[hsl(var(--lux-muted))]">{t('The AI listing review has not run yet.')}</p>;
+  const { toast } = useToast();
+  const [starting, setStarting] = useState(false);
+  useEffect(() => {
+    if (!running) return;
+    const timer = setInterval(onDone, 15_000);
+    return () => clearInterval(timer);
+  }, [running, onDone]);
+  async function start() {
+    setStarting(true);
+    try {
+      await apiRequest('/admin/agents/listing-review/run', { method: 'POST', body: { subjectId: projectId, background: true } });
+      toast({ title: t('Listing review started'), description: t('It takes a few minutes; this page updates by itself.') });
+      setTimeout(onDone, 2_000);
+    } catch (e) {
+      toast({ title: t('The listing review did not start'), description: e instanceof Error ? t(e.message) : String(e), variant: 'destructive' });
+    } finally {
+      setStarting(false);
+    }
+  }
+  const busy = starting || running;
+  return (
+    <button type="button" onClick={start} disabled={busy} className="btn-ghost !h-9 !px-4 !text-sm disabled:opacity-50">
+      {busy ? <Loader2 size={14} className="animate-spin" /> : <Bot size={14} />} {busy ? t('Reviewing… this can take a few minutes') : t('Run the listing review now')}
+    </button>
+  );
+}
+
+function AiReviewCard({ review, projectId, onDone }: { review: Review | null; projectId: string; onDone: () => void }) {
+  const { t } = useI18n();
+  const running = !!review && review.status === 'RUNNING' && !isStuck(review);
+  if (!review) {
+    return (
+      <div className="panel space-y-3 p-5 text-sm">
+        <p className="text-[hsl(var(--lux-muted))]">{t('The AI listing review has not run yet.')}</p>
+        <RunReviewButton projectId={projectId} running={false} onDone={onDone} />
+      </div>
+    );
+  }
   if (!FINISHED.includes(review.status) || !review.recommendation) {
     return (
-      <p className="panel flex items-start gap-2 p-5 text-sm">
-        <AlertTriangle size={16} className="mt-0.5 shrink-0 text-[#f2b84b]" />
-        {review.status === 'RUNNING' && !isStuck(review) ? t('The AI listing review is running.') : t('The AI listing review did not finish{reason}.', { reason: review.error ? `: ${t(review.error)}` : '' })}
-      </p>
+      <div className="panel space-y-3 p-5 text-sm">
+        <p className="flex items-start gap-2">
+          <AlertTriangle size={16} className="mt-0.5 shrink-0 text-[#f2b84b]" />
+          {running ? t('The AI listing review is running.') : t('The AI listing review did not finish{reason}.', { reason: review.error ? `: ${t(review.error)}` : '' })}
+        </p>
+        <RunReviewButton projectId={projectId} running={running} onDone={onDone} />
+      </div>
     );
   }
   const rec = review.recommendation;
@@ -181,10 +222,28 @@ export function ProjectReview() {
   /** Refresh without the loading spinner (used while a risk check runs). */
   const refresh = useCallback(() => load(true), [load]);
 
+  /** A draft note for the founder from what the AI found: the key risks, how to reduce them, and its questions. */
+  function aiNote(p: Item) {
+    const lines: string[] = [];
+    const issues = p.aiReview?.issues?.filter((i) => i.severity !== 'low') ?? [];
+    for (const i of issues.slice(0, 5)) lines.push(`• ${i.field}: ${i.problem}${i.fix ? ` ${t('Fix:')} ${i.fix}` : ''}`);
+    for (const r of (p.risk?.keyRisks ?? []).filter((r) => r.severity === 'high').slice(0, 4)) lines.push(`• ${r.title}${r.mitigation ? `: ${r.mitigation}` : ''}`);
+    const qs = (p.risk?.questionsForFounder ?? []).slice(0, 5);
+    if (qs.length) lines.push('', t('Please also answer in your listing:'), ...qs.map((q) => `• ${q}`));
+    return lines.length ? [t('Thank you for your raise. Before it can go live, please fix the following:'), '', ...lines].join('\n') : '';
+  }
+
   async function decide(p: Item, decision: 'LIVE' | 'REJECTED' | 'REVISION_REQUESTED') {
     const note = (notes[p.id] ?? '').trim();
     if (decision !== 'LIVE' && !note) {
-      toast({ title: t('Write a note for the founder'), description: t('They will see it and can change their raise.'), variant: 'destructive' });
+      // Start from the AI's findings instead of a blank box; the reviewer checks it and clicks again.
+      const draft = aiNote(p);
+      if (draft) {
+        setNotes((n) => ({ ...n, [p.id]: draft }));
+        toast({ title: t('Note drafted from the AI findings'), description: t('Check it, change anything you want, then click again to send it to the founder.') });
+      } else {
+        toast({ title: t('Write a note for the founder'), description: t('They will see it and can change their raise.'), variant: 'destructive' });
+      }
       return;
     }
     setBusy(p.id);
@@ -257,19 +316,22 @@ export function ProjectReview() {
 
                     {p.risk && <RiskPanel risk={p.risk} />}
                     <RiskState item={p} onDone={refresh} />
-                    <AiReviewCard review={p.aiReview} />
+                    <AiReviewCard review={p.aiReview} projectId={p.id} onDone={refresh} />
 
                     {waiting ? (
                       <div className="space-y-3">
                         <label className="block text-sm">
                           <span className="text-[hsl(var(--lux-muted))]">{t('Note to the founder (required to request changes or reject; optional when approving)')}</span>
                           <textarea
-                            rows={3}
+                            rows={notes[p.id] ? 8 : 3}
                             value={notes[p.id] ?? ''}
                             onChange={(e) => setNotes((n) => ({ ...n, [p.id]: e.target.value }))}
                             className="mt-1 w-full rounded-xl border hairline bg-transparent px-3 py-2 text-sm"
                           />
                         </label>
+                        {!notes[p.id] && aiNote(p) && (
+                          <button type="button" className="text-xs underline" onClick={() => setNotes((n) => ({ ...n, [p.id]: aiNote(p) }))}>{t("Use the AI's findings")}</button>
+                        )}
                         <div className="flex flex-wrap gap-2">
                           <button type="button" disabled={busy === p.id} onClick={() => decide(p, 'LIVE')} className="btn-gold !h-10 disabled:opacity-50"><ShieldCheck size={15} /> {t('Approve and publish')}</button>
                           <button type="button" disabled={busy === p.id} onClick={() => decide(p, 'REVISION_REQUESTED')} className="btn-ghost !h-10 disabled:opacity-50"><PenLine size={15} /> {t('Request changes')}</button>

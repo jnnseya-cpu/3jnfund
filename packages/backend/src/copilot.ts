@@ -535,7 +535,38 @@ export async function submitSession(owner: { id: string }, id: string, raw: unkn
   const equity = e.equityOffered ?? p.equityOffered;
   const share = e.profitShareOffered ?? p.profitShareOffered;
   const thresholdPct = p.fundingTarget > 0 ? p.minimumFundingThreshold / p.fundingTarget : 1;
+  // If the founder changed the offer, bring the pitch, FAQ and forecasts in line with it (they were written for the
+  // AI's terms). A failure here never blocks the submission; the AI reviewers then flag any contradiction.
+  let synced: Record<string, string> = {};
+  const offerChanged =
+    (e.fundingRequestAmount !== undefined && e.fundingRequestAmount !== p.fundingRequestAmount) ||
+    (e.equityOffered !== undefined && e.equityOffered !== p.equityOffered) ||
+    (e.profitShareOffered !== undefined && e.profitShareOffered !== p.profitShareOffered) ||
+    (e.minimumInvestmentAmount !== undefined && e.minimumInvestmentAmount !== p.minimumInvestmentAmount);
+  if (offerChanged) {
+    try {
+      const { syncTextsToOffer, SYNC_FIELDS } = await import('./flows/sync-offer');
+      const texts = Object.fromEntries(SYNC_FIELDS.map((f) => [f, String((e as Record<string, unknown>)[f] ?? p[f] ?? '')])) as Record<(typeof SYNC_FIELDS)[number], string>;
+      synced = await syncTextsToOffer(
+        {
+          dealType: p.type === 'Equity' ? 'equity' : 'revenue share',
+          amountNeededUsd: fundingRequest,
+          publicTargetUsd: target,
+          equityOfferedPct: p.type === 'Equity' ? equity : null,
+          revenueSharePct: p.type === 'Royalty' ? share : null,
+          repaymentCap: p.type === 'Royalty' ? p.royaltyRepaymentCap : null,
+          termMonths: p.type === 'Royalty' ? p.royaltyTermMonths : null,
+          minimumInvestmentUsd: e.minimumInvestmentAmount ?? p.minimumInvestmentAmount,
+          founderKeepsPct: p.type === 'Equity' ? 100 - equity : null,
+        },
+        texts
+      );
+    } catch (err) {
+      console.error('[copilot] could not align texts with the final offer', err instanceof Error ? err.message : err);
+    }
+  }
   const row = await updateDraft(owner.id, s.projectId, {
+    ...synced,
     ...e,
     equityOffered: equity,
     profitShareOffered: share,

@@ -540,4 +540,13 @@ export const pt_adminOps: Record<string, string> = {
   "The last risk check took longer than the server allows. Its research was kept, so running it again is quicker.": "A última avaliação demorou mais do que o servidor permite. A pesquisa foi guardada, por isso repeti-la é mais rápido.",
   "The assessment took longer than the server allows. Its research was kept, so the next try is quicker.": "A avaliação demorou mais do que o servidor permite. A pesquisa foi guardada, por isso a próxima tentativa é mais rápida.",
   "The risk assessment did not finish.": "A avaliação de risco não terminou.",
+  "Listing review started": "Revisão do anúncio iniciada",
+  "The listing review did not start": "A revisão do anúncio não começou",
+  "Reviewing… this can take a few minutes": "A rever… pode demorar alguns minutos",
+  "Run the listing review now": "Executar a revisão do anúncio agora",
+  "Please also answer in your listing:": "Responda também no seu anúncio:",
+  "Thank you for your raise. Before it can go live, please fix the following:": "Obrigado pela sua angariação. Antes de poder ser publicada, corrija o seguinte:",
+  "Note drafted from the AI findings": "Nota redigida a partir das conclusões da IA",
+  "Check it, change anything you want, then click again to send it to the founder.": "Verifique-a, altere o que quiser e clique novamente para a enviar ao fundador.",
+  "Use the AI's findings": "Usar as conclusões da IA",
 };

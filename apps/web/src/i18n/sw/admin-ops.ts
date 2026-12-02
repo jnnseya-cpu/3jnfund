@@ -540,4 +540,13 @@ export const sw_adminOps: Record<string, string> = {
   "The last risk check took longer than the server allows. Its research was kept, so running it again is quicker.": "Tathmini ya mwisho ilichukua muda zaidi ya unaoruhusiwa na seva. Utafiti wake umehifadhiwa, kwa hiyo kuiendesha tena ni haraka zaidi.",
   "The assessment took longer than the server allows. Its research was kept, so the next try is quicker.": "Tathmini ilichukua muda zaidi ya unaoruhusiwa na seva. Utafiti wake umehifadhiwa, kwa hiyo jaribio lijalo ni la haraka zaidi.",
   "The risk assessment did not finish.": "Tathmini ya hatari haikukamilika.",
+  "Listing review started": "Ukaguzi wa tangazo umeanza",
+  "The listing review did not start": "Ukaguzi wa tangazo haukuanza",
+  "Reviewing… this can take a few minutes": "Inakagua… inaweza kuchukua dakika chache",
+  "Run the listing review now": "Endesha ukaguzi wa tangazo sasa",
+  "Please also answer in your listing:": "Tafadhali jibu pia katika tangazo lako:",
+  "Thank you for your raise. Before it can go live, please fix the following:": "Asante kwa uchangishaji wako. Kabla haujawekwa hewani, tafadhali rekebisha yafuatayo:",
+  "Note drafted from the AI findings": "Dokezo limeandaliwa kutokana na matokeo ya AI",
+  "Check it, change anything you want, then click again to send it to the founder.": "Ikague, badilisha chochote unachotaka, kisha bofya tena kuituma kwa mwanzilishi.",
+  "Use the AI's findings": "Tumia matokeo ya AI",
 };
