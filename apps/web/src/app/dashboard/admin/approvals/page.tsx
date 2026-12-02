@@ -21,19 +21,19 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Check, X, Loader2, Eye, ShieldCheck, Zap, Bot } from 'lucide-react';
-import Image from 'next/image';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { useToast } from '@/hooks/use-toast';
-import type { Project, KycApplication } from '@3jn/shared/types';
+import type { Project } from '@3jn/shared/types';
 import type { GenerateReadinessScoreOutput } from '@3jn/shared/ai-contracts';
 import { cn, formatCurrency } from '@/lib/utils';
-import { adminGetPendingKyc, adminReviewKyc, adminGetSubmittedProjects, adminDecideProject } from '@/lib/api-frontend-services';
+import { adminGetSubmittedProjects, adminDecideProject } from '@/lib/api-frontend-services';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { runAiFeature } from '@/lib/api-frontend-services';
 import { useT } from '@/lib/i18n';
+import { KycReview } from '@/components/kyc-review';
 
 type CampaignWithAISuggestion = Project & {
     aiSuggestion?: GenerateReadinessScoreOutput;
@@ -41,9 +41,7 @@ type CampaignWithAISuggestion = Project & {
 
 export default function ApprovalsPage() {
   const [campaignsForApproval, setCampaignsForApproval] = useState<CampaignWithAISuggestion[]>([]);
-  const [kycApps, setKycApps] = useState<KycApplication[]>([]);
   const [loadingCampaigns, setLoadingCampaigns] = useState(true);
-  const [loadingKyc, setLoadingKyc] = useState(true);
   const [adminNotes, setAdminNotes] = useState<Record<string, string>>({});
   const { toast } = useToast();
   const t = useT();
@@ -77,21 +75,8 @@ export default function ApprovalsPage() {
     }
   }
 
-  async function fetchKyc() {
-    setLoadingKyc(true);
-    try {
-        const { applications } = await adminGetPendingKyc();
-        setKycApps(applications || []);
-    } catch(err) {
-        console.error("OS_KYC_QUEUE_FAULT:", err);
-    } finally {
-        setLoadingKyc(false);
-    }
-  }
-
   useEffect(() => {
     fetchSubmittedProjects();
-    fetchKyc();
   }, []);
 
   const handleCampaignApproval = async (projectId: string, action: 'LIVE' | 'REJECTED') => {
@@ -104,15 +89,6 @@ export default function ApprovalsPage() {
     }
   };
 
-  const handleKycReview = async (applicationId: string, status: "APPROVED" | "REJECTED") => {
-    try {
-      await adminReviewKyc(applicationId, status, adminNotes[applicationId]);
-      toast({ title: t('Identity decision recorded: {decision}', { decision: status === 'APPROVED' ? t('approved') : t('rejected') }) });
-      fetchKyc();
-    } catch (error) {
-       toast({ title: t('Compliance Fault'), variant: 'destructive' });
-    }
-  };
 
   return (
     <div className="space-y-10">
@@ -189,55 +165,7 @@ export default function ApprovalsPage() {
             </TabsContent>
             
             <TabsContent value="kyc" className="p-6">
-                <Table>
-                <TableHeader className="bg-muted/30"><TableRow>
-                    <TableHead className="text-xs font-bold pl-8">{t('Stakeholder')}</TableHead>
-                    <TableHead className="text-xs font-bold">{t('Role Alignment')}</TableHead>
-                    <TableHead className="text-xs font-bold text-center pr-8">{t('Audit Actions')}</TableHead>
-                </TableRow></TableHeader>
-                <TableBody>
-                    {loadingKyc ? (
-                        <TableRow><TableCell colSpan={3} className="text-center h-48"><Loader2 className="animate-spin mx-auto text-primary" /></TableCell></TableRow>
-                    ) : kycApps.length > 0 ? kycApps.map((app) => (
-                        <TableRow key={app.kycId} className="hover:bg-primary/5 transition-colors">
-                            <TableCell className="pl-8"><div className="font-bold text-xs">{app.firstName} {app.lastName}</div><div className="text-xs font-bold text-muted-foreground">{t('ID:')} {app.userId.slice(0,12)}</div></TableCell>
-                            <TableCell><Badge variant="outline" className="border-primary/20 text-xs font-bold">{app.userRole}</Badge></TableCell>
-                            <TableCell className="text-center pr-8">
-                                <Dialog>
-                                    <DialogTrigger asChild><Button variant="outline" size="sm" className="text-xs font-bold h-8"><Eye className="mr-1.5 h-3 w-3" /> {t('Evidence')}</Button></DialogTrigger>
-                                    <DialogContent className="max-w-xl">
-                                        <DialogHeader><DialogTitle className="font-bold">{t('Identity Evidence')}</DialogTitle></DialogHeader>
-                                        <div className="space-y-6 pt-6">
-                                            <div className="grid grid-cols-2 gap-4">
-                                                <div className="relative aspect-video bg-muted border overflow-hidden"><Image src={app.documentFrontUrl} alt={t('ID Front')} fill className="object-cover" /></div>
-                                                <div className="relative aspect-square bg-muted border overflow-hidden"><Image src={app.selfieUrl} alt={t('Selfie')} fill className="object-cover" /></div>
-                                            </div>
-                                            {app.bankLinks && app.bankLinks.length > 0 && (
-                                                <div className="rounded-lg border p-3 text-sm">
-                                                    <p className="font-bold">{t('Linked bank (Plaid)')}</p>
-                                                    {app.bankLinks.map((b) => (
-                                                        <p key={b.id} className="mt-1">
-                                                            {b.institutionName ?? t('Bank')} ···{b.accountMask ?? '----'}:{' '}
-                                                            <span className={b.ownership === 'VERIFIED' ? 'text-green-500' : b.ownership === 'MISMATCH' ? 'text-red-500' : 'text-muted-foreground'}>
-                                                                {b.ownership === 'VERIFIED' ? t('account holder name matches') : b.ownership === 'MISMATCH' ? t('account holder name does NOT match') : t('bank did not share the holder name')}
-                                                            </span>
-                                                        </p>
-                                                    ))}
-                                                </div>
-                                            )}
-                                            <Textarea placeholder={t('Audit notes...')} value={adminNotes[app.kycId] || ""} onChange={e => setAdminNotes(prev => ({...prev, [app.kycId]: e.target.value}))} />
-                                            <div className="flex gap-4">
-                                                <Button className="flex-1 h-12 font-bold" onClick={() => handleKycReview(app.kycId, 'APPROVED')}>{t('Authorize Identity')}</Button>
-                                                <Button variant="destructive" className="flex-1 h-12 font-bold" onClick={() => handleKycReview(app.kycId, 'REJECTED')}>{t('Flag')}</Button>
-                                            </div>
-                                        </div>
-                                    </DialogContent>
-                                </Dialog>
-                            </TableCell>
-                        </TableRow>
-                    )) : (<TableRow><TableCell colSpan={3} className="h-48 text-center text-xs font-bold opacity-30">{t('All identity synchronized.')}</TableCell></TableRow>)}
-                </TableBody>
-                </Table>
+                <KycReview />
             </TabsContent>
             </Tabs>
         </CardContent>

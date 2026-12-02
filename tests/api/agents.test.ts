@@ -21,6 +21,9 @@ async function waitForRun(admin: Client, agent: string, subjectId?: string, time
   throw new Error(`agent ${agent} did not finish`);
 }
 
+/** Only staff can open the review desk. */
+const investor0 = (who: { c: Client }) => who.c.get('/api/v1/admin/kyc/pending');
+
 async function submitKyc(c: Client) {
   const front = await upload(c);
   const selfie = await upload(c);
@@ -65,6 +68,13 @@ describe('KYC compliance agent', () => {
     expect(run.proposedAction).toMatchObject({ type: 'kyc.review', status: 'APPROVED', applicationId: kycId });
     // Nothing changes until a person approves.
     expect((await applicant.c.get('/api/v1/auth/me')).data.user.kycStatus).toBe('SUBMITTED');
+    // The review desk shows the application with the AI's verdict and links to every uploaded file.
+    const waiting = (await officer.c.get('/api/v1/admin/kyc/pending')).data.applications.find((a: any) => a.kycId === kycId);
+    expect(waiting.ai).toMatchObject({ status: 'AWAITING_APPROVAL', recommendation: 'APPROVE' });
+    expect(waiting.ai.checks.length).toBeGreaterThan(0);
+    expect(waiting.documentFrontUrl).toMatch(/^\/api\/v1\/files\//);
+    expect((await officer.c.get(waiting.documentFrontUrl)).status).toBe(200);
+    expect((await investor0(applicant)).status).toBe(403);
 
     const investor = await signup();
     expect((await investor.c.post(`/api/v1/admin/agents/runs/${run.id}/decision`, { approve: true })).status).toBe(403);
@@ -84,6 +94,10 @@ describe('KYC compliance agent', () => {
     expect((await applicant.c.get('/api/v1/auth/me')).data.user.kycStatus).toBe('APPROVED');
     const [log] = await sql(`select details from audit_logs where action = 'kyc.approved' and entity_id = $1`, [kycId]);
     expect(log.details.by).toBe('ai-agent');
+    // Decided applications list who decided: here, the AI agent.
+    const decided = (await officer.c.get('/api/v1/admin/kyc/pending?view=decided')).data.applications.find((a: any) => a.kycId === kycId);
+    expect(decided).toMatchObject({ status: 'APPROVED', decidedBy: 'AI agent' });
+    expect(decided.ai.recommendation).toBe('APPROVE');
     await officer.c.req('PUT', '/api/v1/admin/ai', { agents: { 'kyc-compliance': { autonomy: 'recommend' } } });
   });
 
