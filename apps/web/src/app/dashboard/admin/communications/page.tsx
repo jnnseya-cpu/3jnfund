@@ -18,12 +18,12 @@ type TestResult = { channel: Channel; status: string; provider: string | null; r
 const STATUS_CLS: Record<string, string> = {
   sent: 'bg-[#0aac23]/15 text-[#5ee6a0]',
   delivered: 'bg-[#0aac23]/15 text-[#5ee6a0]',
-  sandbox: 'bg-[#7cc4ff]/15 text-[#7cc4ff]',
+  sandbox: 'bg-[#d9c99f]/15 text-[#d9c99f]',
   opted_out: 'bg-white/10 text-[hsl(var(--lux-muted))]',
   skipped: 'bg-white/10 text-[hsl(var(--lux-muted))]',
   failed: 'bg-[#eb6263]/15 text-[#ff8a8a]',
 };
-const SEVERITY_CLS: Record<string, string> = { info: 'text-[#7cc4ff]', success: 'text-[#5ee6a0]', warning: 'text-[#f2b84b]', critical: 'text-[#ff8a8a]' };
+const SEVERITY_CLS: Record<string, string> = { info: 'text-[#d9c99f]', success: 'text-[#5ee6a0]', warning: 'text-[#f2b84b]', critical: 'text-[#ff8a8a]' };
 const STATUS_LABEL: Record<string, string> = { sandbox: 'sandbox (not sent)', opted_out: 'opted out' };
 
 const Chip = ({ children, className }: { children: React.ReactNode; className?: string }) => (
@@ -44,6 +44,20 @@ export default function CommunicationsPage() {
 
   const byCategory = useMemo(() => CATEGORIES.map((c) => ({ c, events: data?.catalogue.filter((e) => e.category === c) ?? [] })), [data]);
   const selected = data?.catalogue.find((e) => e.key === event);
+
+  const [smtp, setSmtp] = useState<{ ok: boolean; error?: string; host?: string; port?: number; user?: string } | null>(null);
+  const [checking, setChecking] = useState(false);
+  async function verifyEmail() {
+    setChecking(true);
+    setSmtp(null);
+    try {
+      setSmtp(await apiRequest('/admin/comms/verify-email', { method: 'POST', body: {} }));
+    } catch (e) {
+      setSmtp({ ok: false, error: e instanceof Error ? e.message : 'Check failed.' });
+    } finally {
+      setChecking(false);
+    }
+  }
 
   async function sendTest() {
     setSending(true);
@@ -106,8 +120,14 @@ export default function CommunicationsPage() {
             ))}
           </select>
           <button type="button" onClick={() => setPreview((v) => !v)} className="btn-ghost !h-11"><Eye size={16} /> {preview ? 'Hide email' : 'Preview email'}</button>
+          <button type="button" onClick={verifyEmail} disabled={checking} className="btn-ghost !h-11">{checking ? <Loader2 size={16} className="animate-spin" /> : 'Test email connection'}</button>
           <button type="button" onClick={sendTest} disabled={sending} className="btn-gold !h-11">{sending ? <Loader2 size={16} className="animate-spin" /> : <><Send size={16} /> Send test to me</>}</button>
         </div>
+        {smtp && (
+          <p className={cn('mt-3 text-sm', smtp.ok ? 'text-[#5ee6a0]' : 'text-[#ff8a8a]')}>
+            {smtp.ok ? `Mail server login works (${smtp.user} at ${smtp.host}:${smtp.port}).` : `Mail server check failed: ${smtp.error}`}
+          </p>
+        )}
         {selected && (
           <p className="mt-3 flex flex-wrap items-center gap-2 text-sm">
             <span className={SEVERITY_CLS[selected.severity]}>{selected.severity}</span>
@@ -145,7 +165,7 @@ export default function CommunicationsPage() {
                 {data.recent.map((r) => (
                   <tr key={r.id} className="border-t hairline">
                     <td className="py-2 pr-3 font-semibold" data-label="Channel">{CHANNEL_LABELS[r.channel] ?? r.channel}</td>
-                    <td className="py-2 pr-3" data-label="Event"><span className="font-mono text-xs">{r.eventKey}</span>{r.isTest && <Chip className="ml-2 bg-[#7cc4ff]/15 text-[#7cc4ff]">test</Chip>}</td>
+                    <td className="py-2 pr-3" data-label="Event"><span className="font-mono text-xs">{r.eventKey}</span>{r.isTest && <Chip className="ml-2 bg-[#d9c99f]/15 text-[#d9c99f]">test</Chip>}</td>
                     <td className="py-2 pr-3 text-[hsl(var(--lux-muted))]" data-label="To">{r.userName ?? '—'}{r.recipient ? ` · ${r.recipient}` : ''}</td>
                     <td className="py-2 pr-3" data-label="Status"><Chip className={STATUS_CLS[r.status]}>{STATUS_LABEL[r.status] ?? r.status}</Chip>{r.error && <span className="ml-2 text-xs text-[#ff8a8a]">{r.error}</span>}</td>
                     <td className="tnum py-2 text-[hsl(var(--lux-muted))]" data-label="When">{r.provider ? `${r.provider} · ` : ''}{time(r.createdAt)}</td>

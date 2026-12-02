@@ -1,5 +1,6 @@
 'use client';
 
+import { Logo } from '@/components/brand/logo';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { Menu, X } from 'lucide-react';
@@ -13,13 +14,9 @@ const links = [
   { href: '/learn', label: 'Learn' },
 ];
 
+/** The brand logo (ring mark and wordmark). */
 export function Wordmark({ className }: { className?: string }) {
-  return (
-    <Link href="/" className={cn('flex items-baseline gap-2', className)} aria-label="3JN Fund home">
-      <span className="font-display text-[1.6rem] leading-none">3JN</span>
-      <span className="text-grad text-[0.7rem] font-extrabold uppercase tracking-[0.3em]">Fund</span>
-    </Link>
-  );
+  return <Logo className={className} />;
 }
 
 export function LuxNav() {

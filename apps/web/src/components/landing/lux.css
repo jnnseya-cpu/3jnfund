@@ -7,8 +7,8 @@
   --lux-muted: 224 22% 70%;
   --lux-faint: 224 15% 52%;
   --lux-line: 225 60% 97% / 0.09;
-  --lux-gold: 260 100% 80%;       /* legacy name: now the brand accent (soft violet) */
-  --lux-gold-soft: 190 90% 72%;
+  --lux-gold: 42 48% 72%;         /* brand: brushed champagne metal */
+  --lux-gold-soft: 145 48% 52%;   /* brand: emerald */
   --lux-danger: 0 85% 70%;
 
   /* Validated chart palette (dark mode, surface #0f1629): see components/charts. */
@@ -22,7 +22,10 @@
   --viz-grid: #26304a;
   --viz-surface: #0f1629;
 
-  --brand-grad: linear-gradient(100deg, #b9a6ff 0%, #7cc4ff 45%, #5ee6c8 100%);
+  /* Brand: champagne metal sweeping into emerald, as in the logo ring. */
+  --brand-grad: linear-gradient(100deg, #f4ecd8 0%, #d6c69d 38%, #9fc9a6 72%, #3fae6c 100%);
+  --brand-metal: #d9c99f;
+  --brand-green: #3fae6c;
 
   background: hsl(var(--lux-ink));
   color: hsl(var(--lux-text));
@@ -53,7 +56,7 @@
   font-weight: 700;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: #b9a6ff;
+  color: var(--brand-metal);
 }
 
 .lux .tnum { font-variant-numeric: tabular-nums; }
@@ -96,10 +99,10 @@
   height: 3.25rem; padding: 0 1.6rem; border-radius: 999px;
   background: var(--brand-grad); color: #0a0f1e;
   font-size: 0.9rem; font-weight: 800; letter-spacing: -0.01em;
-  box-shadow: 0 10px 40px -10px rgba(124, 196, 255, 0.55);
+  box-shadow: 0 10px 40px -10px rgba(214, 198, 157, 0.45);
   transition: transform .25s ease, box-shadow .25s ease, filter .25s ease;
 }
-.lux .btn-gold:hover { transform: translateY(-1px); filter: brightness(1.06); box-shadow: 0 14px 44px -10px rgba(124, 196, 255, 0.75); }
+.lux .btn-gold:hover { transform: translateY(-1px); filter: brightness(1.06); box-shadow: 0 14px 44px -10px rgba(63, 174, 108, 0.55); }
 .lux .btn-ghost {
   display: inline-flex; align-items: center; gap: 0.6rem;
   height: 3.25rem; padding: 0 1.6rem; border-radius: 999px;
@@ -109,7 +112,7 @@
 }
 .lux .btn-ghost:hover { border-color: hsl(var(--lux-text) / 0.7); background: hsl(var(--lux-text) / 0.06); }
 .lux .btn-gold:focus-visible, .lux .btn-ghost:focus-visible, .lux a:focus-visible, .lux button:focus-visible, .lux select:focus-visible, .lux input:focus-visible {
-  outline: 2px solid #7cc4ff; outline-offset: 3px;
+  outline: 2px solid #d9c99f; outline-offset: 3px;
 }
 
 .lux .chip {
@@ -135,9 +138,9 @@
 .lux .glow::before {
   content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0;
   background:
-    radial-gradient(40% 50% at 10% 0%, rgba(124, 92, 255, 0.18), transparent 70%),
-    radial-gradient(35% 45% at 95% 20%, rgba(0, 194, 168, 0.14), transparent 70%),
-    radial-gradient(30% 40% at 60% 100%, rgba(231, 102, 36, 0.10), transparent 70%);
+    radial-gradient(40% 50% at 10% 0%, rgba(31, 122, 69, 0.22), transparent 70%),
+    radial-gradient(35% 45% at 95% 20%, rgba(214, 198, 157, 0.12), transparent 70%),
+    radial-gradient(30% 40% at 60% 100%, rgba(20, 96, 58, 0.14), transparent 70%);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -160,3 +163,7 @@
   .lux .stack-sm td.full { grid-column: 1 / -1; }
   .lux .stack-sm td:empty { display: none; }
 }
+
+/* Brand colour helpers (also outside .lux, e.g. the logo). */
+.text-brand-green { color: #3fae6c; }
+.text-brand-metal { color: #d9c99f; }

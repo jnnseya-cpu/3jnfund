@@ -132,7 +132,7 @@ function KycFlow() {
   if (status.status === 'SUBMITTED') {
     return (
       <div className="panel mx-auto max-w-xl p-10 text-center">
-        <Clock size={52} className="mx-auto text-[#7cc4ff]" />
+        <Clock size={52} className="mx-auto text-[#d9c99f]" />
         <h1 className="font-display mt-5 text-4xl">We&apos;re checking your documents.</h1>
         <p className="mt-3 text-[hsl(var(--lux-muted))]">Our compliance team, helped by AI, is reviewing your application. Most checks finish within minutes; some take up to one working day. This page updates by itself.</p>
         <Loader2 className="mx-auto mt-6 animate-spin text-[hsl(var(--lux-muted))]" />

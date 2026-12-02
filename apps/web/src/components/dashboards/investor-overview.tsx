@@ -26,7 +26,7 @@ type Data = {
 function statusText(h: Data['holdings'][number]) {
   if (h.status === 'REFUNDED') return { text: 'Refunded', cls: 'bg-white/10 text-white/70' };
   if (h.outcome === 'SUCCESS' || h.projectStatus === 'FUNDED') return { text: 'Funded', cls: 'bg-[#0aac23]/20 text-[#53c556]' };
-  if (h.projectStatus === 'LIVE') return { text: `Raising · ${h.fundedPct}%`, cls: 'bg-[#338ced]/20 text-[#7cc4ff]' };
+  if (h.projectStatus === 'LIVE') return { text: `Raising · ${h.fundedPct}%`, cls: 'bg-[#338ced]/20 text-[#d9c99f]' };
   return { text: h.projectStatus.charAt(0) + h.projectStatus.slice(1).toLowerCase(), cls: 'bg-white/10 text-white/70' };
 }
 
@@ -69,7 +69,7 @@ export function InvestorOverview() {
         <StatTile label="Total invested" value={money(d.totals.invested)} note={<>Plus {money(d.totals.feesPaid)} processing fees <Approx usd={d.totals.invested} className="block" /></>} accent="var(--viz-1)" />
         <StatTile label="Companies backed" value={d.totals.holdings} note={`${d.totals.liveRaises} still raising · ${d.totals.fundedRaises} funded`} accent="var(--viz-3)" />
         <StatTile label="Refunded" value={money(d.totals.refunded)} note="From raises that missed their minimum" accent="var(--viz-7)" />
-        <StatTile label="AI credits" value={d.totals.aiCredits.toLocaleString('en-GB')} note={<Link href="/dashboard/wallet" className="text-[#7cc4ff] hover:underline">Open wallet</Link>} accent="var(--viz-2)" />
+        <StatTile label="AI credits" value={d.totals.aiCredits.toLocaleString('en-GB')} note={<Link href="/dashboard/wallet" className="text-[#d9c99f] hover:underline">Open wallet</Link>} accent="var(--viz-2)" />
       </div>
 
       {d.holdings.length === 0 ? (

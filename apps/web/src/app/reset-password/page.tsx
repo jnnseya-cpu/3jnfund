@@ -1,5 +1,6 @@
 'use client';
 
+import { PasswordInput } from '@/components/password-input';
 import Link from 'next/link';
 import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -40,12 +41,12 @@ function ResetForm() {
     <form onSubmit={onSubmit} className="space-y-8" noValidate>
       <div>
         <label htmlFor="password" className={luxLabel}>New password</label>
-        <input id="password" type="password" autoComplete="new-password" required value={password} onChange={(e) => setPassword(e.target.value)} className={luxInput} />
+        <PasswordInput id="password" autoComplete="new-password" required value={password} onChange={(e) => setPassword(e.target.value)} className={luxInput} />
         <p className="mt-2 text-xs text-[hsl(var(--lux-muted))]">At least 8 characters, with a letter and a number.</p>
       </div>
       <div>
         <label htmlFor="confirm" className={luxLabel}>Type it again</label>
-        <input id="confirm" type="password" autoComplete="new-password" required value={confirm} onChange={(e) => setConfirm(e.target.value)} className={luxInput} />
+        <PasswordInput id="confirm" autoComplete="new-password" required value={confirm} onChange={(e) => setConfirm(e.target.value)} className={luxInput} />
       </div>
       {error && (
         <p role="alert" className="border-l-2 border-[hsl(var(--lux-danger))] pl-4 text-sm text-[hsl(var(--lux-danger))]">

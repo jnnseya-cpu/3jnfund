@@ -39,7 +39,7 @@ export default function IncomePage() {
       {waiting && (
         <div className="panel border-[#d28e05]/40 p-5 text-sm">
           <p className="font-bold text-[#f2b84b]">Connect your bank account to receive payments</p>
-          <p className="mt-1 text-[hsl(var(--lux-muted))]">Some payments are waiting for you. <Link href="/dashboard/account?tab=payouts" className="text-[#7cc4ff] underline">Connect now</Link>.</p>
+          <p className="mt-1 text-[hsl(var(--lux-muted))]">Some payments are waiting for you. <Link href="/dashboard/account?tab=payouts" className="text-[#d9c99f] underline">Connect now</Link>.</p>
         </div>
       )}
 

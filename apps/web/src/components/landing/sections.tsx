@@ -242,7 +242,7 @@ export function LuxProtection() {
               <h3 className="mt-4 text-lg font-bold">{p.title}</h3>
               <p className="mt-2 text-sm leading-relaxed text-[hsl(var(--lux-muted))]">{p.body}</p>
               {p.href && (
-                <Link href={p.href} className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-[#7cc4ff] hover:underline">
+                <Link href={p.href} className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-[#d9c99f] hover:underline">
                   Fee policy <ArrowRight size={14} />
                 </Link>
               )}

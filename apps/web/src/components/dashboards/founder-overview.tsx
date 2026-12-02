@@ -26,7 +26,7 @@ const STATUS: Record<string, { label: string; cls: string }> = {
   PENDING_REVIEW: { label: 'In review', cls: 'bg-[#d28e05]/20 text-[#f2b84b]' },
   SUBMITTED: { label: 'In review', cls: 'bg-[#d28e05]/20 text-[#f2b84b]' },
   REVISION_REQUESTED: { label: 'Changes requested', cls: 'bg-[#e76624]/20 text-[#f18a59]' },
-  LIVE: { label: 'Live', cls: 'bg-[#338ced]/20 text-[#7cc4ff]' },
+  LIVE: { label: 'Live', cls: 'bg-[#338ced]/20 text-[#d9c99f]' },
   FUNDED: { label: 'Funded', cls: 'bg-[#0aac23]/20 text-[#53c556]' },
   CLOSED: { label: 'Closed', cls: 'bg-white/10 text-white/70' },
   REJECTED: { label: 'Not approved', cls: 'bg-[#eb6263]/20 text-[#ff8a8a]' },
@@ -37,7 +37,7 @@ function Step({ done, label, href, cta }: { done: boolean; label: string; href: 
     <li className="flex items-center gap-3">
       {done ? <CheckCircle2 size={18} className="text-[#0aac23]" /> : <Circle size={18} className="text-[hsl(var(--lux-faint))]" />}
       <span className={cn('flex-1 text-sm', done && 'text-[hsl(var(--lux-muted))] line-through')}>{label}</span>
-      {!done && <Link href={href} className="text-sm font-semibold text-[#7cc4ff] hover:underline">{cta}</Link>}
+      {!done && <Link href={href} className="text-sm font-semibold text-[#d9c99f] hover:underline">{cta}</Link>}
     </li>
   );
 }
@@ -145,16 +145,16 @@ export function FounderOverview() {
         <StatTile label="Raised so far" value={formatMoney(raised, cur)} note="Across all your raises" accent="var(--viz-1)" />
         <StatTile label="Investors" value={investors.toLocaleString('en-GB')} accent="var(--viz-3)" />
         <StatTile label="Live raises" value={live.length} accent="var(--viz-2)" />
-        <StatTile label="AI credits" value={(user?.wallet?.totalAcuBalance ?? 0).toLocaleString('en-GB')} note={<Link href="/dashboard/wallet" className="text-[#7cc4ff] hover:underline">Top up</Link>} accent="var(--viz-7)" />
+        <StatTile label="AI credits" value={(user?.wallet?.totalAcuBalance ?? 0).toLocaleString('en-GB')} note={<Link href="/dashboard/wallet" className="text-[#d9c99f] hover:underline">Top up</Link>} accent="var(--viz-7)" />
       </div>
 
-      <Link href="/dashboard/copilot" className="panel group flex flex-col gap-4 overflow-hidden p-6 transition-colors hover:border-[#7cc4ff]/60 sm:flex-row sm:items-center">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[linear-gradient(110deg,#b9a6ff,#7cc4ff_50%,#5ee6c8)] text-[#0a0f1e]"><Rocket size={22} /></span>
+      <Link href="/dashboard/copilot" className="panel group flex flex-col gap-4 overflow-hidden p-6 transition-colors hover:border-[#d9c99f]/60 sm:flex-row sm:items-center">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[linear-gradient(110deg,#e8dcbc,#d9c99f_50%,#3fae6c)] text-[#0a0f1e]"><Rocket size={22} /></span>
         <span className="flex-1">
           <span className="block text-lg font-bold">Let AI build your raise</span>
           <span className="mt-0.5 block text-sm text-[hsl(var(--lux-muted))]">The Launch Copilot finds the opportunity, writes the plan, terms, projections and pitch, and gets it published. You review and submit.</span>
         </span>
-        <span className="inline-flex items-center gap-1 text-sm font-semibold text-[#7cc4ff]">Open Launch Copilot <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" /></span>
+        <span className="inline-flex items-center gap-1 text-sm font-semibold text-[#d9c99f]">Open Launch Copilot <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" /></span>
       </Link>
 
       <div className="panel p-6">

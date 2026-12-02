@@ -23,10 +23,10 @@ function MarketPulse({ stats }: { stats: MarketplaceStats }) {
   return (
     <div className="glass p-6 shadow-[0_40px_120px_-40px_rgba(124,92,255,0.6)] sm:p-7">
       <div className="flex items-center justify-between">
-        <p className="eyebrow !text-[#5ee6c8]">
+        <p className="eyebrow !text-[#3fae6c]">
           <span className="relative flex h-2 w-2">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#5ee6c8] opacity-60 motion-reduce:hidden" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-[#5ee6c8]" />
+            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#3fae6c] opacity-60 motion-reduce:hidden" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-[#3fae6c]" />
           </span>
           Live marketplace
         </p>
@@ -126,7 +126,7 @@ export function LuxHero({ stats }: { stats: MarketplaceStats | null }) {
           <motion.div className="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold text-[hsl(var(--lux-text)/0.7)]" {...up(0.6)}>
             {['Identity-verified investors', 'Every company reviewed', 'Payments by Stripe'].map((t) => (
               <span key={t} className="inline-flex items-center gap-2">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#5ee6c8]" aria-hidden /> {t}
+                <span className="h-1.5 w-1.5 rounded-full bg-[#3fae6c]" aria-hidden /> {t}
               </span>
             ))}
           </motion.div>

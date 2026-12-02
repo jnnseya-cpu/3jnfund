@@ -29,7 +29,7 @@ const STATUS_STYLE: Record<string, string> = {
   DISMISSED: 'bg-white/5 text-white/50',
   FAILED: 'bg-[#eb6263]/20 text-[#ff8a8a]',
   SKIPPED: 'bg-white/5 text-white/50',
-  RUNNING: 'bg-[#338ced]/20 text-[#7cc4ff]',
+  RUNNING: 'bg-[#338ced]/20 text-[#d9c99f]',
 };
 const label = (s: string) => s.replace(/_/g, ' ').toLowerCase().replace(/^\w/, (c) => c.toUpperCase());
 
@@ -287,7 +287,7 @@ function AiControlCentre() {
               </dl>
               <div className="mt-4 flex items-center justify-between border-t hairline pt-4">
                 <label className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" checked={p.enabled} onChange={(e) => save({ providers: { [id]: { enabled: e.target.checked } } }, e.target.checked ? 'Provider enabled' : 'Provider disabled')} className="h-4 w-4 accent-[#7cc4ff]" />
+                  <input type="checkbox" checked={p.enabled} onChange={(e) => save({ providers: { [id]: { enabled: e.target.checked } } }, e.target.checked ? 'Provider enabled' : 'Provider disabled')} className="h-4 w-4 accent-[#d9c99f]" />
                   Use this provider
                 </label>
                 {order.includes(id) && (
@@ -373,7 +373,7 @@ function AiControlCentre() {
                       <button onClick={() => decide(r, false)} disabled={busy === r.id} className="btn-ghost !h-9 !px-4 !text-sm"><X size={14} /> Dismiss</button>
                     </>
                   )}
-                  <button onClick={() => setOpen(open === r.id ? null : r.id)} className="ml-auto inline-flex items-center gap-1 text-sm font-semibold text-[#7cc4ff]">
+                  <button onClick={() => setOpen(open === r.id ? null : r.id)} className="ml-auto inline-flex items-center gap-1 text-sm font-semibold text-[#d9c99f]">
                     {open === r.id ? <>Hide details <ChevronUp size={14} /></> : <>Details <ChevronDown size={14} /></>}
                   </button>
                 </div>

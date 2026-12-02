@@ -194,7 +194,7 @@ function Shell({ children }: { children: React.ReactNode }) {
           <CurrencyPicker compact className="hidden sm:inline-flex" />
           <NotificationsBell />
           <Link href="/dashboard/account" className="flex items-center gap-3 rounded-full py-1 pl-1 pr-3 hover:bg-white/[0.06]">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[linear-gradient(120deg,#b9a6ff,#7cc4ff,#5ee6c8)] text-sm font-extrabold text-[#0a0f1e]">{initials}</span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[linear-gradient(120deg,#f4ecd8,#d6c69d,#3fae6c)] text-sm font-extrabold text-[#0a0f1e]">{initials}</span>
             <span className="hidden text-left sm:block">
               <span className="block text-sm font-bold leading-tight">{user?.name}</span>
               <span className="block text-xs text-[hsl(var(--lux-muted))]">{ROLE_LABEL[role] ?? role}</span>

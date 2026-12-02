@@ -94,7 +94,7 @@ function Intake({ pricing, onStarted }: { pricing: { idea: Pricing; existing: Pr
           <p className="font-bold">2. Do you already know what you want to build?</p>
           <div role="radiogroup" aria-label="Starting point" className="mt-3 grid gap-3 sm:grid-cols-2">
             {([['idea', 'No, find me the best niche', 'The AI researches your country and sector and ranks five opportunities.'], ['existing', 'Yes, skip the niche finder', 'Describe it below and the AI starts at the business plan.']] as const).map(([v, t, d]) => (
-              <button key={v} type="button" role="radio" aria-checked={mode === v} onClick={() => setMode(v)} className={cn('rounded-2xl border p-4 text-left transition-colors', mode === v ? 'border-[#7cc4ff] bg-[#7cc4ff]/10' : 'hairline hover:border-white/30')}>
+              <button key={v} type="button" role="radio" aria-checked={mode === v} onClick={() => setMode(v)} className={cn('rounded-2xl border p-4 text-left transition-colors', mode === v ? 'border-[#d9c99f] bg-[#d9c99f]/10' : 'hairline hover:border-white/30')}>
                 <span className="font-bold">{t}</span>
                 <span className="mt-1 block text-sm text-[hsl(var(--lux-muted))]">{d}</span>
               </button>
@@ -131,7 +131,7 @@ function Intake({ pricing, onStarted }: { pricing: { idea: Pricing; existing: Pr
         </div>
 
         <p className="flex gap-2 rounded-xl bg-white/[0.04] p-3 text-sm text-[hsl(var(--lux-muted))]">
-          <Search size={16} className="mt-0.5 shrink-0 text-[#7cc4ff]" />
+          <Search size={16} className="mt-0.5 shrink-0 text-[#d9c99f]" />
           Every step researches live sources first (local prices, competitors by name, regulations, demand) and thinks it through in depth. Nothing generic: each result shows the sources it used.
         </p>
         {error && <p role="alert" className="text-sm text-[#ff8a8a]">{error}</p>}
@@ -149,7 +149,7 @@ function Intake({ pricing, onStarted }: { pricing: { idea: Pricing; existing: Pr
           </ul>
           {skip && <p className="mt-2 text-xs text-[hsl(var(--lux-faint))]">Skipping the niche finder saves {pricing ? pricing.idea.total - pricing.existing.total : 25} credits.</p>}
           <p className="mt-3 text-sm">You have <strong className="tnum">{balance.toLocaleString('en-GB')}</strong> credits.</p>
-          {p && balance < p.total && <p className="mt-1 text-xs text-[hsl(var(--lux-muted))]">You can start now; the copilot pauses when it needs more. <Link href="/dashboard/wallet" className="text-[#7cc4ff] underline">Top up</Link> ($10 = 1,000 credits).</p>}
+          {p && balance < p.total && <p className="mt-1 text-xs text-[hsl(var(--lux-muted))]">You can start now; the copilot pauses when it needs more. <Link href="/dashboard/wallet" className="text-[#d9c99f] underline">Top up</Link> ($10 = 1,000 credits).</p>}
           <p className="mt-3 text-xs text-[hsl(var(--lux-faint))]">Each step is charged only if it succeeds. The risk assessment and publishing are free.</p>
         </div>
       </aside>
@@ -169,9 +169,9 @@ function Timeline({ s }: { s: Session }) {
         const isNow = s.stage === st.key && s.status === 'RUNNING';
         const paused = s.stage === st.key && (s.status === 'NEEDS_CREDITS' || s.status === 'FAILED');
         return (
-          <li key={st.key} className={cn('rounded-2xl border p-3 text-sm', isNow ? 'border-[#7cc4ff] bg-[#7cc4ff]/10' : paused ? 'border-[#f2b84b]/60' : 'hairline')}>
+          <li key={st.key} className={cn('rounded-2xl border p-3 text-sm', isNow ? 'border-[#d9c99f] bg-[#d9c99f]/10' : paused ? 'border-[#f2b84b]/60' : 'hairline')}>
             <p className="flex items-center gap-2 font-semibold">
-              {isDone ? <CheckCircle2 size={15} className="shrink-0 text-[#53c556]" /> : isNow ? <Loader2 size={15} className="shrink-0 animate-spin text-[#7cc4ff]" /> : paused ? <PauseCircle size={15} className="shrink-0 text-[#f2b84b]" /> : <span className="h-3.5 w-3.5 shrink-0 rounded-full border border-white/30" />}
+              {isDone ? <CheckCircle2 size={15} className="shrink-0 text-[#53c556]" /> : isNow ? <Loader2 size={15} className="shrink-0 animate-spin text-[#d9c99f]" /> : paused ? <PauseCircle size={15} className="shrink-0 text-[#f2b84b]" /> : <span className="h-3.5 w-3.5 shrink-0 rounded-full border border-white/30" />}
               {st.label}
             </p>
             <p className="mt-1 text-xs text-[hsl(var(--lux-faint))]">{st.credits ? `${st.credits} credits` : 'Free'}</p>
@@ -212,7 +212,7 @@ function ChooseNiche({ s, onChange }: { s: Session; onChange: (s: Session) => vo
             <dl className="tnum mt-4 grid grid-cols-3 gap-3 text-xs">
               <div><dt className="text-[hsl(var(--lux-faint))]">Demand</dt><dd className="mb-1 font-bold">{n.demand}/10</dd><Meter v={n.demand} max={10} color="#0aac23" /></div>
               <div><dt className="text-[hsl(var(--lux-faint))]">Competition</dt><dd className="mb-1 font-bold">{n.competition}/10</dd><Meter v={n.competition} max={10} color="#f18a59" /></div>
-              <div><dt className="text-[hsl(var(--lux-faint))]">Fundability</dt><dd className="mb-1 font-bold">{n.fundability}/100</dd><Meter v={n.fundability} max={100} color="#7cc4ff" /></div>
+              <div><dt className="text-[hsl(var(--lux-faint))]">Fundability</dt><dd className="mb-1 font-bold">{n.fundability}/100</dd><Meter v={n.fundability} max={100} color="#d9c99f" /></div>
             </dl>
             <p className="tnum mt-4 text-sm"><span className="text-[hsl(var(--lux-muted))]">Start-up cost:</span> {formatMoney(n.startupCostLow)} – {formatMoney(n.startupCostHigh)} · <span className="text-[hsl(var(--lux-muted))]">Earns from:</span> {n.revenueModel}</p>
             <p className="mt-2 text-sm text-[hsl(var(--lux-muted))]">{n.whyHere}</p>
@@ -235,8 +235,8 @@ function ChosenIdea({ s, compact = false }: { s: Session; compact?: boolean }) {
   const name = n.name ?? 'Your business';
   const line = n.oneLiner ?? (n as { description?: string }).description;
   return (
-    <section className={cn('panel flex gap-4 border-[#7cc4ff]/40', compact ? 'items-center p-4' : 'p-5 sm:p-6')}>
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#7cc4ff]/15 text-[#7cc4ff]"><Sparkles size={18} /></span>
+    <section className={cn('panel flex gap-4 border-[#d9c99f]/40', compact ? 'items-center p-4' : 'p-5 sm:p-6')}>
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#d9c99f]/15 text-[#d9c99f]"><Sparkles size={18} /></span>
       <div className="min-w-0">
         <p className="text-xs font-semibold uppercase tracking-wider text-[hsl(var(--lux-muted))]">{s.intake.mode === 'idea' ? 'The idea you chose' : 'Your idea'} · {s.intake.sector} · {s.intake.country}</p>
         <p className="mt-0.5 font-bold">{name}</p>
@@ -403,7 +403,7 @@ function Review({ s, onChange }: { s: Session; onChange: (s: Session) => void })
     }
   }
   const Redo = ({ stage }: { stage: string }) => (
-    <button type="button" onClick={() => redo(stage)} disabled={!!busy} className="inline-flex items-center gap-1 text-xs font-semibold text-[#7cc4ff] hover:underline disabled:opacity-50" title={`Regenerate this and the steps after it: ${redoCost(stage)} credits`}>
+    <button type="button" onClick={() => redo(stage)} disabled={!!busy} className="inline-flex items-center gap-1 text-xs font-semibold text-[#d9c99f] hover:underline disabled:opacity-50" title={`Regenerate this and the steps after it: ${redoCost(stage)} credits`}>
       {busy === stage ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />} Redo · {redoCost(stage) ? `${redoCost(stage)} credits` : 'free'}
     </button>
   );
@@ -426,7 +426,7 @@ function Review({ s, onChange }: { s: Session; onChange: (s: Session) => void })
           <label className="mt-3 block text-xs font-semibold text-[hsl(var(--lux-muted))]">Name
             <input value={edits.title} onChange={(e) => setEdits({ ...edits, title: e.target.value })} className="field font-display mt-1 w-full !text-xl" />
           </label>
-          <p className="mt-3 text-sm font-semibold text-[#7cc4ff]">{pitch.headline}</p>
+          <p className="mt-3 text-sm font-semibold text-[#d9c99f]">{pitch.headline}</p>
           <label className="mt-3 block text-xs font-semibold text-[hsl(var(--lux-muted))]">Summary
             <textarea rows={2} value={edits.shortSummary} onChange={(e) => setEdits({ ...edits, shortSummary: e.target.value })} className="field mt-1 w-full !h-auto py-2 text-sm" />
           </label>
@@ -483,7 +483,7 @@ function Review({ s, onChange }: { s: Session; onChange: (s: Session) => void })
           <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">Pitch</h3><Redo stage="pitch" /></div>
           <p className="mt-3 text-sm leading-relaxed text-[hsl(var(--lux-text)/0.88)]">{pitch.shortPitch}</p>
           <SourceList sources={pitch.sources} label="Facts checked" />
-          <p className="mt-3 text-xs text-[hsl(var(--lux-faint))]">Plus a full pitch, {pitch.faq.length} investor questions and a risk statement. {s.project && <Link href={`/projects/${s.project.slug}`} className="text-[#7cc4ff] underline">See the full page</Link>}</p>
+          <p className="mt-3 text-xs text-[hsl(var(--lux-faint))]">Plus a full pitch, {pitch.faq.length} investor questions and a risk statement. {s.project && <Link href={`/projects/${s.project.slug}`} className="text-[#d9c99f] underline">See the full page</Link>}</p>
         </section>
       </div>
 
@@ -503,12 +503,12 @@ function Review({ s, onChange }: { s: Session; onChange: (s: Session) => void })
             </li>
             <li className="flex items-start gap-2">
               {kycOk ? <CheckCircle2 size={17} className="mt-0.5 shrink-0 text-[#53c556]" /> : <TriangleAlert size={17} className="mt-0.5 shrink-0 text-[#f2b84b]" />}
-              <span>{kycOk ? 'Identity verified' : <>Verify your identity so the raise can go live. <Link href="/kyc" className="text-[#7cc4ff] underline">Verify now</Link></>}</span>
+              <span>{kycOk ? 'Identity verified' : <>Verify your identity so the raise can go live. <Link href="/kyc" className="text-[#d9c99f] underline">Verify now</Link></>}</span>
             </li>
             {([['founderDeclaration', 'The information is accurate and mine to share.'], ['riskDisclosureAccepted', 'I have read the risk statement and it is fair.'], ['termsAccepted', 'I accept the terms and the 5% success fee, charged only if the raise succeeds.']] as const).map(([k, t]) => (
               <li key={k}>
                 <label className="flex items-start gap-2">
-                  <input type="checkbox" checked={checks[k]} onChange={(e) => setChecks({ ...checks, [k]: e.target.checked })} className="mt-1 h-4 w-4 shrink-0 accent-[#7cc4ff]" />
+                  <input type="checkbox" checked={checks[k]} onChange={(e) => setChecks({ ...checks, [k]: e.target.checked })} className="mt-1 h-4 w-4 shrink-0 accent-[#d9c99f]" />
                   <span>{t}</span>
                 </label>
               </li>
@@ -531,7 +531,7 @@ function Submitted({ s }: { s: Session }) {
   const live = p?.status === 'LIVE';
   return (
     <div className="panel p-6 text-center sm:p-10">
-      {live ? <CheckCircle2 size={44} className="mx-auto text-[#0aac23]" /> : <Loader2 size={40} className="mx-auto animate-spin text-[#7cc4ff]" />}
+      {live ? <CheckCircle2 size={44} className="mx-auto text-[#0aac23]" /> : <Loader2 size={40} className="mx-auto animate-spin text-[#d9c99f]" />}
       <h2 className="font-display mt-4 text-3xl">{live ? 'Your raise is live.' : p?.status === 'REVISION_REQUESTED' ? 'The reviewers asked for changes.' : 'AI reviewers are checking your raise.'}</h2>
       <p className="mx-auto mt-2 max-w-md text-[hsl(var(--lux-muted))]">
         {live ? 'Investors can now find it on the marketplace.' : p?.status === 'REVISION_REQUESTED' ? 'See what to change on your dashboard.' : 'They are writing the risk assessment and reviewing the listing. This usually takes minutes.'}
@@ -605,7 +605,7 @@ function CopilotInner() {
       {showIntake && (
         <div className="grid gap-4 md:grid-cols-[2fr_1fr]">
           <div className="panel p-5">
-            <p className="flex items-center gap-2 font-bold"><Bot size={17} className="text-[#7cc4ff]" /> The AI does</p>
+            <p className="flex items-center gap-2 font-bold"><Bot size={17} className="text-[#d9c99f]" /> The AI does</p>
             <ul className="mt-3 grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">{AI_DOES.map((t) => <li key={t} className="flex gap-2"><Check size={15} className="mt-0.5 shrink-0 text-[#53c556]" />{t}</li>)}</ul>
           </div>
           <div className="panel p-5">
@@ -623,7 +623,7 @@ function CopilotInner() {
           {current.chosenNiche && current.status !== 'READY' && current.status !== 'SUBMITTED' && <ChosenIdea s={current} compact />}
           {current.status === 'RUNNING' && (
             <div className="panel flex items-center gap-4 p-5">
-              <Loader2 className="shrink-0 animate-spin text-[#7cc4ff]" />
+              <Loader2 className="shrink-0 animate-spin text-[#d9c99f]" />
               <div><p className="font-bold">Working on: {running}</p><p className="text-sm text-[hsl(var(--lux-muted))]">You can leave this page; we will notify you when it needs you.</p></div>
             </div>
           )}

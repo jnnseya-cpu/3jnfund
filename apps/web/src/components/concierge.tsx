@@ -64,7 +64,7 @@ export function Concierge() {
         >
           <header className="flex items-center justify-between border-b border-white/10 px-5 py-4">
             <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[linear-gradient(120deg,#b9a6ff,#7cc4ff,#5ee6c8)] text-[#0a0f1e]">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[linear-gradient(120deg,#f4ecd8,#d6c69d,#3fae6c)] text-[#0a0f1e]">
                 <Sparkles size={16} />
               </span>
               <div>
@@ -92,9 +92,9 @@ export function Concierge() {
             )}
             {messages.map((m, i) => (
               <div key={i} className={cn('flex', m.role === 'user' ? 'justify-end' : 'justify-start')}>
-                <div className={cn('max-w-[88%] rounded-2xl px-4 py-3', m.role === 'user' ? 'bg-[#7cc4ff] text-[#0a0f1e]' : 'bg-white/[0.06]')}>
+                <div className={cn('max-w-[88%] rounded-2xl px-4 py-3', m.role === 'user' ? 'bg-[#d9c99f] text-[#0a0f1e]' : 'bg-white/[0.06]')}>
                   {m.role === 'assistant' ? (
-                    <div className="prose-chat space-y-2 [&_a]:text-[#7cc4ff] [&_li]:ml-4 [&_ul]:list-disc">
+                    <div className="prose-chat space-y-2 [&_a]:text-[#d9c99f] [&_li]:ml-4 [&_ul]:list-disc">
                       <ReactMarkdown>{m.content}</ReactMarkdown>
                     </div>
                   ) : (
@@ -148,7 +148,7 @@ export function Concierge() {
       <button
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? 'Close assistant' : 'Open assistant'}
-        className="ml-auto flex h-12 items-center justify-center gap-2 rounded-full bg-[linear-gradient(110deg,#b9a6ff,#7cc4ff_50%,#5ee6c8)] px-3.5 font-bold text-[#0a0f1e] shadow-[0_10px_30px_-10px_rgba(124,196,255,0.7)] sm:h-14 sm:px-5 sm:shadow-[0_15px_50px_-10px_rgba(124,196,255,0.8)] transition-transform hover:-translate-y-0.5"
+        className="ml-auto flex h-12 items-center justify-center gap-2 rounded-full bg-[linear-gradient(110deg,#e8dcbc,#d9c99f_50%,#3fae6c)] px-3.5 font-bold text-[#0a0f1e] shadow-[0_10px_30px_-10px_rgba(214,198,157,0.7)] sm:h-14 sm:px-5 sm:shadow-[0_15px_50px_-10px_rgba(214,198,157,0.8)] transition-transform hover:-translate-y-0.5"
       >
         {open ? <X size={20} /> : <MessageCircle size={20} />}
         <span className="hidden sm:inline">{open ? 'Close' : 'Ask AI'}</span>

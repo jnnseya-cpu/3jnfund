@@ -46,7 +46,7 @@ export function ProjectCard({ project }: { project: Project }) {
   return (
     <Link
       href={`/projects/${project.slug}`}
-      className="group flex h-full flex-col overflow-hidden rounded-[22px] border hairline bg-[hsl(var(--lux-ink-2))] transition-all duration-300 hover:-translate-y-1 hover:border-white/20 hover:shadow-[0_30px_60px_-30px_rgba(124,196,255,0.45)]"
+      className="group flex h-full flex-col overflow-hidden rounded-[22px] border hairline bg-[hsl(var(--lux-ink-2))] transition-all duration-300 hover:-translate-y-1 hover:border-white/20 hover:shadow-[0_30px_60px_-30px_rgba(214,198,157,0.45)]"
     >
       <div className="relative aspect-[16/10] overflow-hidden bg-[hsl(var(--lux-ink-3))]">
         {project.imageUrl && (
@@ -257,7 +257,7 @@ export function Marketplace({
           {DEAL_TYPES.find((d) => d.value === filters.type)?.short.toLowerCase() ?? ''} {projects.length === 1 ? 'opportunity' : 'opportunities'}
         </p>
         {active > 0 && (
-          <button type="button" onClick={() => onFiltersChange({ ...EMPTY_FILTERS, type: filters.type, sort: filters.sort })} className="inline-flex items-center gap-1 font-semibold text-[#7cc4ff] hover:underline">
+          <button type="button" onClick={() => onFiltersChange({ ...EMPTY_FILTERS, type: filters.type, sort: filters.sort })} className="inline-flex items-center gap-1 font-semibold text-[#d9c99f] hover:underline">
             <X size={14} /> Clear {active} filter{active > 1 ? 's' : ''}
           </button>
         )}
@@ -288,7 +288,7 @@ export function Marketplace({
           {mobileCarousel && projects.length > 1 && (
             <p className="mt-3 flex items-center justify-between text-sm text-[hsl(var(--lux-muted))] sm:hidden">
               <span>Swipe to see more</span>
-              <Link href={`/projects?type=${filters.type}`} className="font-semibold text-[#7cc4ff]">See all {projects.length} →</Link>
+              <Link href={`/projects?type=${filters.type}`} className="font-semibold text-[#d9c99f]">See all {projects.length} →</Link>
             </p>
           )}
         </>

@@ -103,7 +103,7 @@ export function BankLinkCard({ className = '' }: { className?: string }) {
 
   return (
     <section className={`panel p-6 ${className}`} aria-labelledby="bank-link-title">
-      <h2 id="bank-link-title" className="flex items-center gap-2 text-lg font-bold"><Landmark size={18} className="text-[#7cc4ff]" /> Link your bank <span className="text-sm font-normal text-[hsl(var(--lux-muted))]">(optional)</span></h2>
+      <h2 id="bank-link-title" className="flex items-center gap-2 text-lg font-bold"><Landmark size={18} className="text-[#d9c99f]" /> Link your bank <span className="text-sm font-normal text-[hsl(var(--lux-muted))]">(optional)</span></h2>
       <p className="mt-2 text-sm leading-relaxed text-[hsl(var(--lux-muted))]">
         Confirms that you own the bank account, which helps your verification. Connected securely through Plaid: we never see your bank login, and linking moves no money.
       </p>

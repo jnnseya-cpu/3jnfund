@@ -1,5 +1,6 @@
 'use client';
 
+import { PasswordInput } from '@/components/password-input';
 import Link from 'next/link';
 import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -90,7 +91,7 @@ function SignupForm() {
       </div>
       <div>
         <label htmlFor="password" className={luxLabel}>Password</label>
-        <input id="password" type="password" autoComplete="new-password" required value={password} onChange={(e) => setPassword(e.target.value)} className={luxInput} aria-describedby="pw-hint" />
+        <PasswordInput id="password" autoComplete="new-password" required value={password} onChange={(e) => setPassword(e.target.value)} className={luxInput} aria-describedby="pw-hint" />
         <p id="pw-hint" className={cn('mt-2 text-xs', password && !pwOk ? 'text-[hsl(var(--lux-danger))]' : 'text-[hsl(var(--lux-faint))]')}>
           At least 8 characters, with a letter and a number.
         </p>

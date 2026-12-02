@@ -17,7 +17,7 @@ export function SourceList({ sources, label = 'Research sources' }: { sources?: 
         {sources.map((s, i) => (
           <li key={s.url + i} className="flex min-w-0 gap-2">
             <span className="tnum shrink-0 text-[hsl(var(--lux-faint))]">{i + 1}.</span>
-            <a href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="min-w-0 break-words text-[#7cc4ff] hover:underline">
+            <a href={s.url} target="_blank" rel="noopener noreferrer nofollow" className="min-w-0 break-words text-[#d9c99f] hover:underline">
               {s.title || host(s.url)} <span className="text-[hsl(var(--lux-faint))]">· {host(s.url)}</span>
             </a>
           </li>

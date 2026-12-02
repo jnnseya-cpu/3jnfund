@@ -57,11 +57,11 @@ export default function LearnPage() {
       <Block title="Common questions">
         <Faq
           items={[
-            { q: 'Can I lose all my money?', a: <>Yes. Most young businesses fail. Only invest money you can afford to lose, and spread it across several companies. Read the <Link href="/risks" className="text-[#7cc4ff] underline">risk warning</Link>.</> },
+            { q: 'Can I lose all my money?', a: <>Yes. Most young businesses fail. Only invest money you can afford to lose, and spread it across several companies. Read the <Link href="/risks" className="text-[#d9c99f] underline">risk warning</Link>.</> },
             { q: 'What is the AI risk level on each deal?', a: 'An assessment of eight areas such as finances, market, team and terms, scored by our AI risk assessor and turned into a level by fixed rules. It helps you compare deals; it is not advice or a guarantee.' },
             { q: 'Can I sell my investment?', a: 'Not on the platform at the moment. Plan to hold until the company is sold, lists, or the revenue-share contract ends.' },
             { q: 'What is the smallest amount I can invest?', a: 'Each founder sets a minimum, often $50 to $100.' },
-            { q: 'What do I pay?', a: <>2% on top of your investment, refunded if the raise fails. See <Link href="/fee-policy" className="text-[#7cc4ff] underline">fees</Link>.</> },
+            { q: 'What do I pay?', a: <>2% on top of your investment, refunded if the raise fails. See <Link href="/fee-policy" className="text-[#d9c99f] underline">fees</Link>.</> },
           ]}
         />
       </Block>

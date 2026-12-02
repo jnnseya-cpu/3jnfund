@@ -59,7 +59,7 @@ export function StaffOverview() {
         <StatTile label="Invested (all time)" value={formatMoney(t.totalInvestmentVolume, 'USD', true)} note={`${t.investmentCount.toLocaleString('en-GB')} paid investments`} accent="var(--viz-1)" />
         <StatTile label="Users" value={t.totalUsers.toLocaleString('en-GB')} note={`${t.totalInvestors} investors · ${t.totalProjectOwners} founders`} accent="var(--viz-3)" />
         <StatTile label="Live raises" value={t.liveProjects} note={`${t.fundedProjects} funded · ${t.pendingProjects} in review`} accent="var(--viz-2)" />
-        <StatTile label="KYC waiting" value={t.pendingKycCount} note={<Link href="/dashboard/admin/approvals" className="text-[#7cc4ff] hover:underline">Open reviews</Link>} accent="var(--viz-4)" />
+        <StatTile label="KYC waiting" value={t.pendingKycCount} note={<Link href="/dashboard/admin/approvals" className="text-[#d9c99f] hover:underline">Open reviews</Link>} accent="var(--viz-4)" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -94,7 +94,7 @@ export function StaffOverview() {
             {a.agentWork.length === 0 && <li className="text-[hsl(var(--lux-muted))]">No agent runs yet.</li>}
             {a.agentWork.map((w) => <li key={w.agent} className="flex justify-between"><span>{AGENT_NAMES[w.agent] ?? w.agent}</span><span className="tnum text-[hsl(var(--lux-muted))]">{w.n} runs · {w.applied} actions</span></li>)}
           </ul>
-          <Link href="/dashboard/admin/ai" className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-[#7cc4ff] hover:underline">AI Control Centre <ArrowRight size={14} /></Link>
+          <Link href="/dashboard/admin/ai" className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-[#d9c99f] hover:underline">AI Control Centre <ArrowRight size={14} /></Link>
         </div>
       </div>
     </div>

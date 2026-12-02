@@ -131,7 +131,7 @@ export function RiskPanel({ risk }: { risk?: ProjectRisk }) {
               ))}
             </ul>
             {risk.keyRisks.length > 3 && (
-              <button onClick={() => setShowAll((v) => !v)} className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-[#7cc4ff]">
+              <button onClick={() => setShowAll((v) => !v)} className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-[#d9c99f]">
                 {showAll ? <>Show fewer <ChevronUp size={14} /></> : <>Show all {risk.keyRisks.length} risks <ChevronDown size={14} /></>}
               </button>
             )}
@@ -151,7 +151,7 @@ export function RiskPanel({ risk }: { risk?: ProjectRisk }) {
             <div>
               <h4 className="text-sm font-bold uppercase tracking-wider text-[hsl(var(--lux-muted))]">Questions to ask the founder</h4>
               <ul className="mt-3 space-y-2 text-sm">
-                {risk.questionsForFounder.map((q, i) => <li key={i} className="flex gap-2"><HelpCircle size={15} className="mt-0.5 shrink-0 text-[#7cc4ff]" />{q}</li>)}
+                {risk.questionsForFounder.map((q, i) => <li key={i} className="flex gap-2"><HelpCircle size={15} className="mt-0.5 shrink-0 text-[#d9c99f]" />{q}</li>)}
               </ul>
             </div>
           )}

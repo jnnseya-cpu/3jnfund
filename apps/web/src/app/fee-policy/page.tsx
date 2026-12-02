@@ -73,7 +73,7 @@ export default function FeesPage() {
             { q: 'Can I pay in my own currency?', a: 'Every amount on 3JN Fund is in US dollars, and that is what is recorded. You can choose your own currency to see approximate equivalents next to dollar amounts, and where your card supports it checkout can charge you in that currency at the payment provider\'s rate.' },
             { q: 'How are amounts rounded?', a: 'Every amount is in US dollars. Investments are in whole dollars. Revenue-share payments are calculated exactly in cents, always rounding down for each investor so nobody is overpaid.' },
             { q: 'Do card fees come on top?', a: 'No. Card processing costs are paid by 3JN Fund out of the 2% fee.' },
-            { q: 'Can fees change?', a: <>Any change applies only to new raises, never to money already committed. See the <Link href="/terms" className="text-[#7cc4ff] underline">terms</Link>.</> },
+            { q: 'Can fees change?', a: <>Any change applies only to new raises, never to money already committed. See the <Link href="/terms" className="text-[#d9c99f] underline">terms</Link>.</> },
           ]}
         />
       </Block>

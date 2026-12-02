@@ -139,8 +139,8 @@ export function InvestPanel({ project }: { project: Project }) {
             <>
               <PayMethodPicker methods={pay.methods} value={pay.method} onChange={pay.setMethod} className="mt-6" />
               <label className="mt-6 flex items-start gap-3 text-xs leading-relaxed text-[hsl(var(--lux-muted))]">
-                <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[#7cc4ff]" />
-                <span>I understand this investment is high risk and illiquid, I could lose all of it, and I have read the <Link href="/risks" className="text-[#7cc4ff] underline">risk warning</Link> and the risk assessment on this page.</span>
+                <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[#d9c99f]" />
+                <span>I understand this investment is high risk and illiquid, I could lose all of it, and I have read the <Link href="/risks" className="text-[#d9c99f] underline">risk warning</Link> and the risk assessment on this page.</span>
               </label>
               {error && <p role="alert" className="mt-3 text-sm text-[#ff8a8a]">{error}</p>}
               <button onClick={invest} disabled={busy || !accepted || tooLow || tooHigh || !amount} className="btn-gold mt-4 w-full justify-center disabled:opacity-40">

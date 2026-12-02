@@ -42,7 +42,7 @@ export default function HowItWorksPage() {
           items={[
             { title: 'Create an account', body: 'Free. Takes a minute.' },
             { title: 'Verify your identity', body: 'A photo ID and a selfie. Our AI compliance checks usually finish within minutes.' },
-            { title: 'Choose an opportunity', body: <>Filter by sector, stage, country and risk. Every listing shows an AI risk assessment. <Link href="/projects" className="text-[#7cc4ff] underline">Browse now</Link>.</> },
+            { title: 'Choose an opportunity', body: <>Filter by sector, stage, country and risk. Every listing shows an AI risk assessment. <Link href="/projects" className="text-[#d9c99f] underline">Browse now</Link>.</> },
             { title: 'Invest', body: 'Pay by card through Stripe. You see your stake or share of revenue, and the 2% fee, before paying.' },
             { title: 'Raise closes', body: 'If it reaches its goal, your investment goes ahead. If not, you are refunded in full, including the fee.' },
             { title: 'Follow it', body: 'Your dashboard shows each holding, and revenue-share payments as they arrive.' },
@@ -69,7 +69,7 @@ export default function HowItWorksPage() {
           <Sum title="Investor: invest $1,000" rows={[['Your investment', '$1,000'], ['Processing fee (2%)', '$20'], ['You pay', '$1,020']]} note="Only the $1,000 counts towards the raise. If the raise fails, you get all $1,020 back." />
           <Sum title="Founder: need $100,000" rows={[['Amount you need', '$100,000'], ['Success fee (5%), added to the target', '$5,000'], ['Public target', '$105,000']]} note="If the raise reaches its target you receive $100,000. If it fails, you pay nothing." />
         </div>
-        <p className="mt-4 text-sm text-[hsl(var(--lux-muted))]">Full details, including AI credits, are on the <Link href="/fee-policy" className="text-[#7cc4ff] underline">fees page</Link>.</p>
+        <p className="mt-4 text-sm text-[hsl(var(--lux-muted))]">Full details, including AI credits, are on the <Link href="/fee-policy" className="text-[#d9c99f] underline">fees page</Link>.</p>
       </Block>
 
       <CallToAction />

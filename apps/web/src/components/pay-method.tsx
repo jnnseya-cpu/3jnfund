@@ -30,9 +30,9 @@ export function PayMethodPicker({ methods, value, onChange, className }: { metho
     <fieldset className={cn('space-y-2', className)}>
       <legend className="text-xs font-semibold uppercase tracking-wider text-[hsl(var(--lux-muted))]">Pay with</legend>
       {methods.map((m) => (
-        <label key={m.id} className={cn('flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm transition-colors', value === m.id ? 'border-[#7cc4ff] bg-[#7cc4ff]/10' : 'hairline hover:border-white/30')}>
+        <label key={m.id} className={cn('flex cursor-pointer items-start gap-3 rounded-xl border p-3 text-sm transition-colors', value === m.id ? 'border-[#d9c99f] bg-[#d9c99f]/10' : 'hairline hover:border-white/30')}>
           <input type="radio" name="pay-method" value={m.id} checked={value === m.id} onChange={() => onChange(m.id)} className="mt-1" />
-          {m.id === 'card' ? <CreditCard size={18} className="mt-0.5 shrink-0 text-[#7cc4ff]" /> : <Smartphone size={18} className="mt-0.5 shrink-0 text-[#7cc4ff]" />}
+          {m.id === 'card' ? <CreditCard size={18} className="mt-0.5 shrink-0 text-[#d9c99f]" /> : <Smartphone size={18} className="mt-0.5 shrink-0 text-[#d9c99f]" />}
           <span>
             <span className="block font-semibold">{m.label}</span>
             <span className="block text-xs text-[hsl(var(--lux-muted))]">{m.description}</span>
