@@ -29,6 +29,8 @@ export default async function FeesPage() {
     [t('Readiness check'), '50'],
     [t('Pitch writer'), '75'],
     [t('Financial projections'), '100'],
+    [t('Financials writer (Start a raise)'), '100'],
+    [t('Raise autopilot (Start a raise)'), '150'],
   ];
   return (
     <ContentPage

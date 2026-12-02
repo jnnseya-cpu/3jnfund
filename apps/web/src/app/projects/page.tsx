@@ -37,7 +37,7 @@ export default async function ProjectsPage({ searchParams }: Props) {
       <LuxNav />
       <main className="glow relative pb-24 pt-32">
         <div className="relative z-10 mx-auto w-full max-w-7xl px-6 lg:px-10">
-          <SectionHeading eyebrow={t('Opportunities')} title={<>{t('Every open')} <span className="text-grad">{t('deal.')}</span></>} intro={t('Two ways to invest: own shares, or earn a share of revenue. Every deal is reviewed before listing. Capital at risk.')} />
+          <SectionHeading eyebrow={t('Opportunities')} title={<>{t('Every open')} <span className="text-grad">{t('deal.')}</span></>} intro={t('Own shares, or earn a share of revenue. Every deal is reviewed and risk-rated by AI before it lists, and you get a full refund if a raise falls short. Capital at risk.')} />
           <div className="mt-10">
             <MarketPageClient projects={projects} facets={facets} initial={initial} />
           </div>

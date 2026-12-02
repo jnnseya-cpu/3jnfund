@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, BadgeCheck, CreditCard, FileText, Receipt, Search, LineChart, Wallet, Bell } from 'lucide-react';
+import { ArrowRight, BadgeCheck, CreditCard, FileText, Receipt, Search, LineChart, Wallet, Bell, ShieldCheck, RotateCcw } from 'lucide-react';
 import { Reveal } from './reveal';
 import { Wordmark } from './nav';
 import { BarList, DEAL_COLORS, Donut, Legend, StatTile, formatMoney } from '@/components/charts';
@@ -128,10 +128,10 @@ export function LuxInsights({ stats, onSector, selectedSector }: { stats: Market
 /* -------------------------------------------------------------------------- */
 
 const steps = [
-  { icon: Search, color: 'var(--viz-1)', title: 'Discover', body: 'Filter by sector, stage, country and deal type. Every listing shows the pitch, the team and the terms.' },
-  { icon: LineChart, color: 'var(--viz-3)', title: 'Review', body: 'Read the forecasts, the use of funds and the risks, and ask the founders questions before you decide.' },
-  { icon: Wallet, color: 'var(--viz-2)', title: 'Invest', body: 'Choose your amount and pay securely. Your holding and signed documents land in your portfolio.' },
-  { icon: Bell, color: 'var(--viz-5)', title: 'Track', body: 'Follow company updates and watch your portfolio grow on charts in your dashboard.' },
+  { icon: Search, color: 'var(--viz-1)', title: 'Discover', body: 'Filter by sector, country, stage, deal type and risk level. Every listing lays out the pitch, the team, the numbers and the terms.' },
+  { icon: LineChart, color: 'var(--viz-3)', title: 'Review', body: 'Read the forecasts, the use of funds and an AI risk assessment researched live for that business and country. Questions? Ask AI, free, any time.' },
+  { icon: Wallet, color: 'var(--viz-2)', title: 'Invest', body: 'Pick your amount and pay securely by card, or mobile money where available. Your holding and signed agreement land in your portfolio.' },
+  { icon: Bell, color: 'var(--viz-5)', title: 'Track', body: 'Follow every holding and every revenue-share payment as it lands, live in your dashboard.' },
 ];
 
 export function LuxHowItWorks() {
@@ -198,9 +198,9 @@ export function LuxAudiences() {
             image="/images/landing/closing-city.jpg"
             accent="var(--viz-1)"
             points={[
-              { title: 'Individuals', body: 'Start small and spread across several companies.' },
-              { title: 'Experienced', body: 'Larger tickets and deeper financial detail.' },
-              { title: 'Institutions', body: 'Significant allocations, full documentation.' },
+              { title: 'Individuals', body: 'Start small, spread across several companies, and own what most people never get the chance to.' },
+              { title: 'Experienced', body: 'Bigger tickets, full forecasts and risk ratings researched live for every deal.' },
+              { title: 'Institutions', body: 'Meaningful allocations with complete, signed documentation.' },
             ]}
             cta={{ href: '#opportunities', label: 'Browse opportunities' }}
           />
@@ -210,9 +210,9 @@ export function LuxAudiences() {
             image="/images/landing/founder.jpg"
             accent="var(--viz-2)"
             points={[
-              { title: 'One round', body: 'Your community and professional investors together.' },
-              { title: 'Your terms', body: 'Equity, profit share, or a mix of both.' },
-              { title: 'Built-in tools', body: 'Readiness score, projections and pitch help.' },
+              { title: 'One round', body: 'Your customers, your community and professional investors, all in one raise.' },
+              { title: 'Your terms', body: 'Sell up to 49% equity, or share revenue up to a ceiling you set. Either way, you keep control.' },
+              { title: 'AI that builds your raise', body: 'From idea or summary to a complete, risk-rated raise: plan, terms, forecasts and pitch, researched live for your market.' },
             ]}
             cta={{ href: '/signup?role=owner', label: 'Start your raise' }}
           />
@@ -227,9 +227,11 @@ export function LuxAudiences() {
 /* -------------------------------------------------------------------------- */
 
 const protections = [
-  { icon: BadgeCheck, color: 'var(--viz-6)', title: 'Verified identities', body: 'Every investor and founder completes identity checks before money moves.' },
-  { icon: CreditCard, color: 'var(--viz-1)', title: 'Secure payments', body: 'Payments are processed by Stripe. We never store your card details.' },
-  { icon: FileText, color: 'var(--viz-7)', title: 'Clear documents', body: 'Each investment comes with written terms you can download and keep.' },
+  { icon: BadgeCheck, color: 'var(--viz-6)', title: 'Verified identities', body: 'Every investor and founder passes identity checks before a single dollar moves.' },
+  { icon: ShieldCheck, color: 'var(--viz-3)', title: 'Independent risk ratings', body: 'An AI analyst researches every deal live, from country and currency to competitors, and publishes its risk rating before the raise opens.' },
+  { icon: RotateCcw, color: 'var(--viz-2)', title: 'Money back if it falls short', body: 'If a raise misses its goal, every investor is refunded in full: investment and fee.' },
+  { icon: CreditCard, color: 'var(--viz-1)', title: 'Secure payments', body: 'Card payments run through Stripe. We never see or store your card number.' },
+  { icon: FileText, color: 'var(--viz-7)', title: 'Signed agreements', body: 'Every investment comes with a signed agreement you can download and keep.' },
   { icon: Receipt, color: 'var(--viz-4)', title: 'Transparent fees', body: 'A 2% processing fee for investors and 5% success fee for founders. Nothing hidden.', href: '/fee-policy' },
 ];
 
@@ -314,7 +316,7 @@ export function LuxFooter() {
           <div className="lg:col-span-4">
             <Wordmark />
             <p className="mt-5 max-w-xs text-sm leading-relaxed text-[hsl(var(--lux-muted))]">
-              {t('Equity and share crowdfunding for every investor, from individuals to institutions.')}
+              {t('Own a piece of the businesses shaping Africa and beyond. Equity and revenue-share crowdfunding for everyone.')}
             </p>
           </div>
           {footerCols.map((c) => (

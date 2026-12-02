@@ -15,12 +15,12 @@ import { dirOf } from '@3jn/shared/i18n';
 import { PwaRegister } from '@/components/pwa-register';
 
 const META = {
-  en: { title: '3JN Fund: Back it early. Own it for real.', description: 'Own real shares or a cut of the revenue in vetted businesses across Africa and beyond. Small tickets welcome. Founders: turn your believers into backers.' },
-  es: { title: '3JN Fund: Apuesta pronto. Sé dueño de verdad.', description: 'Compra acciones reales o una parte de los ingresos de empresas verificadas en África y más allá. Inversiones pequeñas bienvenidas. Fundadores: conviertan a quienes creen en ustedes en inversores.' },
-  pt: { title: '3JN Fund: Aposte cedo. Seja dono de verdade.', description: 'Compre ações reais ou uma parte das receitas de empresas verificadas em África e não só. Pequenos investimentos são bem-vindos. Fundadores: transformem quem acredita em vocês em investidores.' },
-  sw: { title: '3JN Fund: Wekeza mapema. Miliki kweli.', description: 'Nunua hisa halisi au sehemu ya mapato ya biashara zilizohakikiwa barani Afrika na kwingineko. Uwekezaji mdogo unakaribishwa. Waanzilishi: wageuzeni wanaowaamini kuwa wawekezaji.' },
-  ar: { title: '3JN Fund: استثمر مبكرًا. وامتلك حقًا.', description: 'اشترِ أسهمًا حقيقية أو حصة من إيرادات شركات موثّقة في أفريقيا وخارجها. الاستثمارات الصغيرة مرحّب بها. أيها المؤسسون: حوّلوا من يؤمنون بكم إلى مستثمرين.' },
-  fr: { title: '3JN Fund : Misez tôt. Possédez pour de vrai.', description: "Possédez de vraies actions ou une part du chiffre d'affaires d'entreprises vérifiées en Afrique et au-delà. Petits tickets bienvenus. Fondateurs : transformez ceux qui croient en vous en investisseurs." },
+  en: { title: '3JN Fund: Back it early. Own it for real.', description: 'Own real shares or a cut of the revenue in vetted, AI risk-rated businesses across Africa and beyond. Small tickets welcome, full refund if a raise falls short. Founders: turn your believers into backers.' },
+  es: { title: '3JN Fund: Apuesta pronto. Sé dueño de verdad.', description: 'Compra acciones reales o una parte de los ingresos de empresas verificadas y calificadas por riesgo con IA en África y más allá. Inversiones pequeñas bienvenidas y reembolso total si una ronda no alcanza su meta. Fundadores: conviertan a quienes creen en ustedes en inversores.' },
+  pt: { title: '3JN Fund: Aposte cedo. Seja dono de verdade.', description: 'Compre ações reais ou uma parte das receitas de empresas verificadas e avaliadas quanto ao risco por IA em África e não só. Pequenos investimentos bem-vindos e reembolso total se uma angariação não atingir a meta. Fundadores: transformem quem acredita em vocês em investidores.' },
+  sw: { title: '3JN Fund: Wekeza mapema. Miliki kweli.', description: 'Nunua hisa halisi au sehemu ya mapato ya biashara zilizohakikiwa na kupimwa hatari na AI barani Afrika na kwingineko. Uwekezaji mdogo unakaribishwa, na unarejeshewa pesa zote uchangishaji usipofikia lengo. Waanzilishi: wageuzeni wanaowaamini kuwa wawekezaji.' },
+  ar: { title: '3JN Fund: استثمر مبكرًا. وامتلك حقًا.', description: 'اشترِ أسهمًا حقيقية أو حصة من إيرادات شركات موثّقة ومقيّمة المخاطر بالذكاء الاصطناعي في أفريقيا وخارجها. الاستثمارات الصغيرة مرحّب بها، واسترداد كامل إذا لم تبلغ الحملة هدفها. أيها المؤسسون: حوّلوا من يؤمنون بكم إلى مستثمرين.' },
+  fr: { title: '3JN Fund : Misez tôt. Possédez pour de vrai.', description: "Possédez de vraies actions ou une part du chiffre d'affaires d'entreprises vérifiées et notées par une IA d'analyse des risques, en Afrique et au-delà. Petits tickets bienvenus, remboursement intégral si une levée n'atteint pas son objectif. Fondateurs : transformez ceux qui croient en vous en investisseurs." },
 } as const;
 
 export async function generateMetadata(): Promise<Metadata> {

@@ -35,7 +35,7 @@ export function LandingClient({
           <SectionHeading
             eyebrow={t('Open opportunities')}
             title={<>{t('Pick your next')} <span className="text-grad">{t('investment.')}</span></>}
-            intro={t('Two ways to invest: own shares in a company, or earn a share of its revenue. Every deal is reviewed before listing.')}
+            intro={t('Two ways in: own shares in the company, or earn a share of its revenue. Every deal is reviewed and risk-rated by AI before it lists.')}
           />
           <div className="mt-10">
             {hasDeals ? (

@@ -117,7 +117,7 @@ export function LuxHero({ stats }: { stats: MarketplaceStats | null }) {
             <span className="text-grad block">{t('Own it for real.')}</span>
           </motion.h1>
           <motion.p className="mt-8 max-w-xl text-lg leading-relaxed text-[hsl(var(--lux-text)/0.8)]" {...up(0.35)}>
-            {t("Tomorrow's big names are raising today. Buy real shares or a cut of the revenue in vetted businesses across Africa and beyond. No gatekeepers. No millions needed. Just you, early.")}
+            {t("Tomorrow's big names are raising today. Own real shares or take a cut of the revenue in vetted businesses across Africa and beyond, each one risk-rated by an independent AI analyst. No gatekeepers. No millions needed. Just you, early.")}
           </motion.p>
           <motion.div className="mt-10 flex flex-col gap-3 sm:flex-row" {...up(0.5)}>
             <Link href="#opportunities" className="btn-gold justify-center">

@@ -53,6 +53,9 @@ const nextConfig: NextConfig = {
       ['/investor', '/dashboard'],
       ['/project-owner/:path*', '/dashboard'],
       ['/project-owner', '/dashboard'],
+      // Old duplicate listing pages: everything open is on Opportunities.
+      ['/explore', '/projects'],
+      ['/marketplace', '/projects'],
     ].map(([source, destination]) => ({ source, destination, permanent: true }));
     return [
       ...signIn.filter((r) => r.source.startsWith('/dashboard') || r.source.startsWith('/kyc')),
