@@ -1,4 +1,5 @@
 import { cn } from '@/lib/utils';
+import { useT } from '@/lib/i18n';
 
 /** Plain-English labels for royalty period and payment states. */
 export const PERIOD_STATUS: Record<string, { label: string; cls: string; hint: string }> = {
@@ -24,8 +25,10 @@ export const PAYMENT_STATUS: Record<string, { label: string; cls: string }> = {
 };
 
 export function PeriodStatus({ status }: { status: string }) {
+  const t = useT();
   const m = PERIOD_STATUS[status] ?? { label: status, cls: 'bg-white/10', hint: '' };
-  return <span title={m.hint} className={cn('inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold', m.cls)}>{m.label}</span>;
+  return <span title={m.hint ? t(m.hint) : undefined} className={cn('inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold', m.cls)}>{t(m.label)}</span>;
 }
 
-export const fmtDate = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
+/** Pass the page locale (`fr-FR` or `en-GB`) to show the date in the visitor's language. */
+export const fmtDate = (iso: string | null | undefined, locale = 'en-GB') => (iso ? new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' }) : '—');

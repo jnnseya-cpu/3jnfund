@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { ArrowUp, Loader2, MessageCircle, Sparkles, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useT } from '@/lib/i18n';
 
 type Msg = { role: 'user' | 'assistant'; content: string; links?: { label: string; href: string }[] };
 
@@ -12,6 +13,7 @@ const STARTERS = ['What deals are open right now?', 'How do the fees work?', 'Ho
 
 /** Floating chat with the Support Concierge agent. Works for visitors and signed-in users. */
 export function Concierge() {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState('');
@@ -48,7 +50,7 @@ export function Concierge() {
       if (!res.ok) throw new Error(data.error ?? 'The assistant is unavailable right now.');
       setMessages((m) => [...m, { role: 'assistant', content: data.answer, links: data.links }]);
     } catch (e) {
-      setMessages((m) => [...m, { role: 'assistant', content: e instanceof Error ? e.message : 'Something went wrong. Please try again.' }]);
+      setMessages((m) => [...m, { role: 'assistant', content: e instanceof Error ? t(e.message) : t('Something went wrong. Please try again.') }]);
     } finally {
       setBusy(false);
     }
@@ -59,7 +61,7 @@ export function Concierge() {
       {open && (
         <div
           role="dialog"
-          aria-label="3JN Fund assistant"
+          aria-label={t('3JN Fund assistant')}
           className="mb-3 flex h-[min(620px,calc(100vh-110px))] w-[min(400px,calc(100vw-40px))] flex-col overflow-hidden rounded-3xl border border-white/10 bg-[#0b1122]/95 text-[#eef1fb] shadow-[0_40px_120px_-30px_rgba(124,92,255,0.6)] backdrop-blur-xl"
         >
           <header className="flex items-center justify-between border-b border-white/10 px-5 py-4">
@@ -69,10 +71,10 @@ export function Concierge() {
               </span>
               <div>
                 <p className="text-sm font-bold">3JN Concierge</p>
-                <p className="text-xs text-[#9aa6c4]">AI assistant · answers in seconds</p>
+                <p className="text-xs text-[#9aa6c4]">{t('AI assistant · answers in seconds')}</p>
               </div>
             </div>
-            <button onClick={() => setOpen(false)} className="rounded-full p-1.5 text-[#9aa6c4] hover:bg-white/10 hover:text-white" aria-label="Close assistant">
+            <button onClick={() => setOpen(false)} className="rounded-full p-1.5 text-[#9aa6c4] hover:bg-white/10 hover:text-white" aria-label={t('Close assistant')}>
               <X size={18} />
             </button>
           </header>
@@ -80,11 +82,11 @@ export function Concierge() {
           <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5 text-sm leading-relaxed">
             {messages.length === 0 && (
               <div>
-                <p className="text-[#c9d0e6]">Hi! Ask me about open opportunities, fees, verification, or your own account.</p>
+                <p className="text-[#c9d0e6]">{t('Hi! Ask me about open opportunities, fees, verification, or your own account.')}</p>
                 <div className="mt-4 flex flex-col gap-2">
                   {STARTERS.map((s) => (
-                    <button key={s} onClick={() => send(s)} className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-left text-[#dfe4f5] transition-colors hover:border-white/25">
-                      {s}
+                    <button key={s} onClick={() => send(t(s))} className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-left text-[#dfe4f5] transition-colors hover:border-white/25">
+                      {t(s)}
                     </button>
                   ))}
                 </div>
@@ -114,7 +116,7 @@ export function Concierge() {
             ))}
             {busy && (
               <div className="flex items-center gap-2 text-[#9aa6c4]">
-                <Loader2 size={14} className="animate-spin" /> Thinking…
+                <Loader2 size={14} className="animate-spin" /> {t('Thinking…')}
               </div>
             )}
             <div ref={endRef} />
@@ -131,27 +133,27 @@ export function Concierge() {
               <input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Ask anything…"
-                aria-label="Message"
+                placeholder={t('Ask anything…')}
+                aria-label={t('Message')}
                 maxLength={2000}
                 className="flex-1 bg-transparent text-sm text-white placeholder:text-[#6b7694] focus:outline-none"
               />
-              <button type="submit" disabled={busy || !input.trim()} aria-label="Send" className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-[#0a0f1e] disabled:opacity-40">
+              <button type="submit" disabled={busy || !input.trim()} aria-label={t('Send')} className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-[#0a0f1e] disabled:opacity-40">
                 <ArrowUp size={16} />
               </button>
             </div>
-            <p className="mt-2 px-1 text-[0.68rem] text-[#6b7694]">AI answers can be wrong. This is information, not financial advice.</p>
+            <p className="mt-2 px-1 text-[0.68rem] text-[#6b7694]">{t('AI answers can be wrong. This is information, not financial advice.')}</p>
           </form>
         </div>
       )}
 
       <button
         onClick={() => setOpen((v) => !v)}
-        aria-label={open ? 'Close assistant' : 'Open assistant'}
+        aria-label={open ? t('Close assistant') : t('Open assistant')}
         className="ml-auto flex h-12 items-center justify-center gap-2 rounded-full bg-[linear-gradient(110deg,#e8dcbc,#d9c99f_50%,#3fae6c)] px-3.5 font-bold text-[#0a0f1e] shadow-[0_10px_30px_-10px_rgba(214,198,157,0.7)] sm:h-14 sm:px-5 sm:shadow-[0_15px_50px_-10px_rgba(214,198,157,0.8)] transition-transform hover:-translate-y-0.5"
       >
         {open ? <X size={20} /> : <MessageCircle size={20} />}
-        <span className="hidden sm:inline">{open ? 'Close' : 'Ask AI'}</span>
+        <span className="hidden sm:inline">{open ? t('Close') : t('Ask AI')}</span>
       </button>
     </div>
   );

@@ -8,11 +8,13 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { format } from 'date-fns';
+import { fr as frDate } from 'date-fns/locale';
 import { Loader2, ArrowUpRight, ArrowDownLeft, Gift, PlusCircle, Zap, ShieldCheck } from 'lucide-react';
 import { apiRequest } from '@/lib/api-client';
 import { useToast } from '@/hooks/use-toast';
 import { motion } from "framer-motion";
 import { formatCurrency } from '@/lib/utils';
+import { useI18n } from '@/lib/i18n';
 
 /**
  * @fileOverview Premium ACU Monetization Centre (Integer Core).
@@ -35,6 +37,8 @@ const PACKAGES = [
 ];
 
 export default function WalletPage() {
+  const { t, lang } = useI18n();
+  const locale = lang === 'fr' ? 'fr-FR' : 'en-GB';
   const { user, loading: authLoading, refreshUser } = useAuth();
   const { toast } = useToast();
   const [ledger, setLedger] = useState<WalletLedgerEntry[]>([]);
@@ -66,9 +70,9 @@ export default function WalletPage() {
         return;
       }
       await Promise.all([refreshUser(), loadLedger()]);
-      toast({ title: 'Credits added', description: 'Your wallet has been topped up.' });
+      toast({ title: t('Credits added'), description: t('Your wallet has been topped up.') });
     } catch (error) {
-      toast({ variant: 'destructive', title: 'Top-up failed', description: error instanceof Error ? error.message : 'Please try again.' });
+      toast({ variant: 'destructive', title: t('Top-up failed'), description: error instanceof Error ? t(error.message) : t('Please try again.') });
     }
     setLoadingTopup(null);
   };
@@ -90,9 +94,9 @@ export default function WalletPage() {
             <div className="flex items-start gap-4">
                 <div className="p-3 bg-primary text-primary-foreground"><ShieldCheck /></div>
                 <div>
-                    <h3 className="text-xs font-bold text-primary mb-1">How AI credits work</h3>
+                    <h3 className="text-xs font-bold text-primary mb-1">{t('How AI credits work')}</h3>
                     <p className="text-xs font-bold leading-relaxed max-w-2xl text-foreground/80">
-                        Founder AI tools (niche finder, readiness check, projections, pitch writer) use credits. You start with 100 free; the Ask AI assistant is free.
+                        {t('Founder AI tools (niche finder, readiness check, projections, pitch writer) use credits. You start with 100 free; the Ask AI assistant is free.')}
                     </p>
                 </div>
             </div>
@@ -100,18 +104,18 @@ export default function WalletPage() {
 
         <div className="grid md:grid-cols-3 gap-6">
             <Card className="bg-[#020617] text-white border-none shadow-2xl flex flex-col justify-center p-8">
-                <p className="text-xs font-bold opacity-40 mb-4 text-primary-foreground/60">Credits</p>
+                <p className="text-xs font-bold opacity-40 mb-4 text-primary-foreground/60">{t('Credits')}</p>
                 <div className="flex items-baseline gap-2">
-                    <h2 className="text-5xl font-bold">{Math.round(balanceAcu).toLocaleString()}</h2>
+                    <h2 className="text-5xl font-bold">{Math.round(balanceAcu).toLocaleString(locale)}</h2>
                     <span className="text-primary font-bold text-xl">ACU</span>
                 </div>
-                <p className="text-xs font-mono opacity-60 mt-4">Worth {formatCurrency(balanceUsd, 'USD')}</p>
+                <p className="text-xs font-mono opacity-60 mt-4">{t('Worth {amount}', { amount: formatCurrency(balanceUsd, 'USD') })}</p>
             </Card>
 
             <Card className="md:col-span-2 border-primary/10 bg-card shadow-md relative">
                 <CardHeader>
-                    <CardTitle className="text-xs font-bold">Top up</CardTitle>
-                    <CardDescription className="text-xs font-bold">100 credits = $1. Bigger packs include bonus credits.</CardDescription>
+                    <CardTitle className="text-xs font-bold">{t('Top up')}</CardTitle>
+                    <CardDescription className="text-xs font-bold">{t('100 credits = $1. Bigger packs include bonus credits.')}</CardDescription>
                 </CardHeader>
                 <CardContent className="flex flex-wrap gap-4">
                     <PayMethodPicker methods={pay.methods} value={pay.method} onChange={pay.setMethod} className="lux w-full rounded-xl bg-transparent" />
@@ -123,8 +127,8 @@ export default function WalletPage() {
                             className="h-16 px-6 bg-background border-2 border-primary/20 text-foreground hover:bg-primary hover:text-primary-foreground transition-all flex flex-col items-center justify-center min-w-[220px]"
                         >
                             {loadingTopup === pkg.usd ? <Loader2 className="h-4 w-4 animate-spin mb-1" /> : <PlusCircle className="h-4 w-4 text-primary mb-1" />}
-                            <span className="font-bold text-xs">{pkg.label}</span>
-                            <span className="font-mono text-xs font-bold">{pkg.acu.toLocaleString()} ACU / {formatCurrency(pkg.usd, 'USD')}</span>
+                            <span className="font-bold text-xs">{t(pkg.label)}</span>
+                            <span className="font-mono text-xs font-bold">{pkg.acu.toLocaleString(locale)} ACU / {formatCurrency(pkg.usd, 'USD')}</span>
                         </Button>
                     ))}
                 </CardContent>
@@ -133,40 +137,40 @@ export default function WalletPage() {
 
         <Card className="border-primary/5 shadow-xl">
             <CardHeader className="bg-secondary/20 border-b border-border/50 py-3">
-                <CardTitle className="text-xs font-bold">Credit history</CardTitle>
+                <CardTitle className="text-xs font-bold">{t('Credit history')}</CardTitle>
             </CardHeader>
             <CardContent className="p-0">
                 <Table>
                     <TableHeader className="bg-muted/50">
                         <TableRow>
-                            <TableHead className="text-xs font-bold">Date</TableHead>
-                            <TableHead className="text-xs font-bold text-center">Description</TableHead>
-                            <TableHead className="text-xs font-bold text-right">Change</TableHead>
-                            <TableHead className="text-xs font-bold text-right">Balance</TableHead>
+                            <TableHead className="text-xs font-bold">{t('Date')}</TableHead>
+                            <TableHead className="text-xs font-bold text-center">{t('Description')}</TableHead>
+                            <TableHead className="text-xs font-bold text-right">{t('Change')}</TableHead>
+                            <TableHead className="text-xs font-bold text-right">{t('Balance')}</TableHead>
                         </TableRow>
                     </TableHeader>
                     <TableBody>
                         {loadingLedger ? (
                             <TableRow><TableCell colSpan={4} className="h-24 text-center"><Loader2 className="animate-spin mx-auto text-primary" /></TableCell></TableRow>
                         ) : ledger.length === 0 ? (
-                            <TableRow><TableCell colSpan={4} className="h-24 text-center text-xs font-bold opacity-40">No activity received.</TableCell></TableRow>
+                            <TableRow><TableCell colSpan={4} className="h-24 text-center text-xs font-bold opacity-40">{t('No activity received.')}</TableCell></TableRow>
                         ) : (
                             ledger.map(entry => {
                                 const typeInfo = transactionTypes[entry.type] || { icon: ArrowUpRight, style: '' };
                                 const Icon = typeInfo.icon;
                                 return (
                                     <TableRow key={entry.ledgerId} className="hover:bg-primary/5 transition-colors">
-                                        <TableCell className="text-xs font-bold text-muted-foreground">{entry.createdAt ? format(new Date(entry.createdAt), 'MMM dd, HH:mm') : '-'}</TableCell>
+                                        <TableCell className="text-xs font-bold text-muted-foreground">{entry.createdAt ? format(new Date(entry.createdAt), 'MMM dd, HH:mm', { locale: lang === 'fr' ? frDate : undefined }) : '-'}</TableCell>
                                         <TableCell className="text-center">
                                             <div className="inline-flex items-center gap-2 px-2 py-0.5 bg-secondary border border-border">
                                                 <Icon className={`w-3 h-3 ${typeInfo.style}`} />
-                                                <span className="text-xs font-bold">{entry.type.replace('_', ' ')}</span>
+                                                <span className="text-xs font-bold">{t(entry.type.replace('_', ' '))}</span>
                                             </div>
                                         </TableCell>
                                         <TableCell className={`text-right font-mono text-[11px] font-black ${entry.acuAmount > 0 ? 'text-green-600' : 'text-red-600'}`}>
-                                            {entry.acuAmount > 0 ? '+' : ''}{Math.round(entry.acuAmount).toLocaleString()}
+                                            {entry.acuAmount > 0 ? '+' : ''}{Math.round(entry.acuAmount).toLocaleString(locale)}
                                         </TableCell>
-                                        <TableCell className="text-right font-mono text-xs font-bold">{Math.round(entry.balanceAfter).toLocaleString()} ACU</TableCell>
+                                        <TableCell className="text-right font-mono text-xs font-bold">{Math.round(entry.balanceAfter).toLocaleString(locale)} ACU</TableCell>
                                     </TableRow>
                                 );
                             })

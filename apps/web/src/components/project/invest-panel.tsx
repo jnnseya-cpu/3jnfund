@@ -11,12 +11,16 @@ import { useAuth } from '@/lib/auth';
 import { apiRequest, ApiRequestError } from '@/lib/api-client';
 import { formatMoney } from '@/components/charts';
 import { cn } from '@/lib/utils';
+import { useI18n } from '@/lib/i18n';
 import { EQUITY_RULES, equityMaxInvestment, equityStakeFor, frequencyLabel, revenueShareFor } from '@3jn/shared/deal-terms';
 
 /** Must match src/server/projects.ts (the server is the source of truth). */
 const INVESTOR_FEE_RATE = 0.02;
 
 export function InvestPanel({ project }: { project: Project }) {
+  const { t, lang } = useI18n();
+  const locale = lang === 'fr' ? 'fr-FR' : 'en-GB';
+  const pctFmt = (v: number, digits: number) => v.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
   const { user, loading, refreshUser } = useAuth();
   const router = useRouter();
   const cur = project.currency;
@@ -60,7 +64,7 @@ export function InvestPanel({ project }: { project: Project }) {
       await refreshUser();
       router.refresh();
     } catch (e) {
-      setError(e instanceof ApiRequestError || e instanceof Error ? e.message : 'Something went wrong. Please try again.');
+      setError(e instanceof ApiRequestError || e instanceof Error ? t(e.message) : t('Something went wrong. Please try again.'));
     } finally {
       setBusy(false);
     }
@@ -70,22 +74,22 @@ export function InvestPanel({ project }: { project: Project }) {
     return (
       <div className="panel p-6 text-center">
         <CheckCircle2 size={44} className="mx-auto text-[#0aac23]" />
-        <h3 className="font-display mt-4 text-2xl">You're in.</h3>
-        <p className="mt-2 text-sm text-[hsl(var(--lux-muted))]">Your investment of {formatMoney(amount, cur)} in {project.title} is confirmed. You'll find it in your portfolio.</p>
-        <Link href="/dashboard/portfolio" className="btn-gold mt-6 w-full justify-center">View my portfolio <ArrowRight size={16} /></Link>
+        <h3 className="font-display mt-4 text-2xl">{t("You're in.")}</h3>
+        <p className="mt-2 text-sm text-[hsl(var(--lux-muted))]">{t("Your investment of {amount} in {project} is confirmed. You'll find it in your portfolio.", { amount: formatMoney(amount, cur), project: project.title })}</p>
+        <Link href="/dashboard/portfolio" className="btn-gold mt-6 w-full justify-center">{t('View my portfolio')} <ArrowRight size={16} /></Link>
       </div>
     );
   }
 
   return (
     <div className="panel p-6">
-      <h3 className="text-lg font-bold">{open ? 'Invest in this opportunity' : project.status === 'FUNDED' ? 'Fully funded' : 'Not open for investment'}</h3>
+      <h3 className="text-lg font-bold">{open ? t('Invest in this opportunity') : project.status === 'FUNDED' ? t('Fully funded') : t('Not open for investment')}</h3>
 
       {!open ? (
-        <p className="mt-2 text-sm text-[hsl(var(--lux-muted))]">This raise is no longer accepting investments. Browse other open opportunities.</p>
+        <p className="mt-2 text-sm text-[hsl(var(--lux-muted))]">{t('This raise is no longer accepting investments. Browse other open opportunities.')}</p>
       ) : (
         <>
-          <label htmlFor="amount" className="mt-5 block text-xs font-semibold uppercase tracking-wider text-[hsl(var(--lux-muted))]">Amount ({cur})</label>
+          <label htmlFor="amount" className="mt-5 block text-xs font-semibold uppercase tracking-wider text-[hsl(var(--lux-muted))]">{t('Amount ({currency})', { currency: cur })}</label>
           <input
             id="amount"
             type="number"
@@ -104,20 +108,20 @@ export function InvestPanel({ project }: { project: Project }) {
             ))}
           </div>
           <p className={cn('mt-2 text-xs', tooLow || tooHigh ? 'text-[#ff8a8a]' : 'text-[hsl(var(--lux-faint))]')}>
-            Minimum {formatMoney(min, cur)} · maximum {formatMoney(max, cur)}
-            {project.type === 'Equity' && max === capByRule && ` (no one investor can own more than ${EQUITY_RULES.singleInvestorMaxPct}%)`}
+            {t('Minimum {min} · maximum {max}', { min: formatMoney(min, cur), max: formatMoney(max, cur) })}
+            {project.type === 'Equity' && max === capByRule && ` ${t('(no one investor can own more than {pct}%)', { pct: EQUITY_RULES.singleInvestorMaxPct })}`}
           </p>
 
           <dl className="tnum mt-5 space-y-2 border-t hairline pt-4 text-sm">
-            <div className="flex justify-between"><dt className="text-[hsl(var(--lux-muted))]">Your investment</dt><dd className="font-semibold">{formatMoney(amount || 0, cur)}</dd></div>
-            <div className="flex justify-between"><dt className="text-[hsl(var(--lux-muted))]">Processing fee (2%)</dt><dd className="font-semibold">{formatMoney(fee, cur)}</dd></div>
-            <div className="flex justify-between border-t hairline pt-2 text-base"><dt className="font-bold">Total to pay</dt><dd className="text-right font-extrabold">{formatMoney((amount || 0) + fee, cur)}<Approx usd={(amount || 0) + fee} className="block" /></dd></div>
-            {ownership > 0 && <div className="flex justify-between text-xs"><dt className="text-[hsl(var(--lux-muted))]">Your share of the company</dt><dd>{ownership.toFixed(3)}%</dd></div>}
+            <div className="flex justify-between"><dt className="text-[hsl(var(--lux-muted))]">{t('Your investment')}</dt><dd className="font-semibold">{formatMoney(amount || 0, cur)}</dd></div>
+            <div className="flex justify-between"><dt className="text-[hsl(var(--lux-muted))]">{t('Processing fee (2%)')}</dt><dd className="font-semibold">{formatMoney(fee, cur)}</dd></div>
+            <div className="flex justify-between border-t hairline pt-2 text-base"><dt className="font-bold">{t('Total to pay')}</dt><dd className="text-right font-extrabold">{formatMoney((amount || 0) + fee, cur)}<Approx usd={(amount || 0) + fee} className="block" /></dd></div>
+            {ownership > 0 && <div className="flex justify-between text-xs"><dt className="text-[hsl(var(--lux-muted))]">{t('Your share of the company')}</dt><dd>{t('{pct}%', { pct: pctFmt(ownership, 3) })}</dd></div>}
             {revenueShare > 0 && (
               <>
-                <div className="flex justify-between text-xs"><dt className="text-[hsl(var(--lux-muted))]">Your share of revenue</dt><dd>{revenueShare.toFixed(4)}%</dd></div>
-                <div className="flex justify-between text-xs"><dt className="text-[hsl(var(--lux-muted))]">Most you can receive back</dt><dd>{formatMoney(maxBack, cur)} ({project.royaltyRepaymentCap}×)</dd></div>
-                <div className="flex justify-between text-xs"><dt className="text-[hsl(var(--lux-muted))]">Paid</dt><dd>{frequencyLabel(project.royaltyPayoutFrequency)}, up to {project.royaltyTermMonths} months</dd></div>
+                <div className="flex justify-between text-xs"><dt className="text-[hsl(var(--lux-muted))]">{t('Your share of revenue')}</dt><dd>{t('{pct}%', { pct: pctFmt(revenueShare, 4) })}</dd></div>
+                <div className="flex justify-between text-xs"><dt className="text-[hsl(var(--lux-muted))]">{t('Most you can receive back')}</dt><dd>{formatMoney(maxBack, cur)} ({project.royaltyRepaymentCap}×)</dd></div>
+                <div className="flex justify-between text-xs"><dt className="text-[hsl(var(--lux-muted))]">{t('Paid')}</dt><dd>{t('{frequency}, up to {n} months', { frequency: t(frequencyLabel(project.royaltyPayoutFrequency)), n: project.royaltyTermMonths })}</dd></div>
               </>
             )}
           </dl>
@@ -126,27 +130,27 @@ export function InvestPanel({ project }: { project: Project }) {
           {loading ? (
             <div className="mt-6 flex justify-center"><Loader2 className="animate-spin" /></div>
           ) : !user ? (
-            <Link href={`/login?next=${encodeURIComponent(`/projects/${project.slug}`)}`} className="btn-gold mt-6 w-full justify-center"><Lock size={16} /> Sign in to invest</Link>
+            <Link href={`/login?next=${encodeURIComponent(`/projects/${project.slug}`)}`} className="btn-gold mt-6 w-full justify-center"><Lock size={16} /> {t('Sign in to invest')}</Link>
           ) : isOwner ? (
-            <p className="mt-6 rounded-xl bg-white/[0.05] p-3 text-sm text-[hsl(var(--lux-muted))]">This is your project, so you can't invest in it.</p>
+            <p className="mt-6 rounded-xl bg-white/[0.05] p-3 text-sm text-[hsl(var(--lux-muted))]">{t("This is your project, so you can't invest in it.")}</p>
           ) : user.kycStatus !== 'APPROVED' ? (
             <div className="mt-6 rounded-xl border border-[#d28e05]/40 bg-[#d28e05]/[0.08] p-4 text-sm">
-              <p className="font-semibold text-[#f2b84b]">{user.kycStatus === 'SUBMITTED' ? 'Your identity is being verified' : 'Verify your identity to invest'}</p>
-              <p className="mt-1 text-[hsl(var(--lux-muted))]">{user.kycStatus === 'SUBMITTED' ? 'This usually takes minutes. We will notify you.' : 'It takes about two minutes: a photo ID and a selfie.'}</p>
-              {user.kycStatus !== 'SUBMITTED' && <Link href="/kyc" className="btn-gold mt-3 !h-10 w-full justify-center">Verify my identity</Link>}
+              <p className="font-semibold text-[#f2b84b]">{user.kycStatus === 'SUBMITTED' ? t('Your identity is being verified') : t('Verify your identity to invest')}</p>
+              <p className="mt-1 text-[hsl(var(--lux-muted))]">{user.kycStatus === 'SUBMITTED' ? t('This usually takes minutes. We will notify you.') : t('It takes about two minutes: a photo ID and a selfie.')}</p>
+              {user.kycStatus !== 'SUBMITTED' && <Link href="/kyc" className="btn-gold mt-3 !h-10 w-full justify-center">{t('Verify my identity')}</Link>}
             </div>
           ) : (
             <>
               <PayMethodPicker methods={pay.methods} value={pay.method} onChange={pay.setMethod} className="mt-6" />
               <label className="mt-6 flex items-start gap-3 text-xs leading-relaxed text-[hsl(var(--lux-muted))]">
                 <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[#d9c99f]" />
-                <span>I understand this investment is high risk and illiquid, I could lose all of it, and I have read the <Link href="/risks" className="text-[#d9c99f] underline">risk warning</Link> and the risk assessment on this page.</span>
+                <span>{t('I understand this investment is high risk and illiquid, I could lose all of it, and I have read the')} <Link href="/risks" className="text-[#d9c99f] underline">{t('risk warning')}</Link> {t('and the risk assessment on this page.')}</span>
               </label>
               {error && <p role="alert" className="mt-3 text-sm text-[#ff8a8a]">{error}</p>}
               <button onClick={invest} disabled={busy || !accepted || tooLow || tooHigh || !amount} className="btn-gold mt-4 w-full justify-center disabled:opacity-40">
-                {busy ? <Loader2 size={16} className="animate-spin" /> : <>Invest {formatMoney((amount || 0) + fee, cur)} <ArrowRight size={16} /></>}
+                {busy ? <Loader2 size={16} className="animate-spin" /> : <>{t('Invest {amount}', { amount: formatMoney((amount || 0) + fee, cur) })} <ArrowRight size={16} /></>}
               </button>
-              <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-[hsl(var(--lux-faint))]"><ShieldCheck size={13} /> {pay.method === 'bitripay' ? 'Secure payment by BitriPay' : pay.method === 'koda' ? 'Mobile-money payment verified by KODA' : 'Secure payment by Stripe'}</p>
+              <p className="mt-3 flex items-center justify-center gap-1.5 text-xs text-[hsl(var(--lux-faint))]"><ShieldCheck size={13} /> {pay.method === 'bitripay' ? t('Secure payment by BitriPay') : pay.method === 'koda' ? t('Mobile-money payment verified by KODA') : t('Secure payment by Stripe')}</p>
             </>
           )}
         </>
@@ -158,13 +162,14 @@ export function InvestPanel({ project }: { project: Project }) {
 /** Explains that USD is what counts, and how a card in another currency is charged. */
 function PayNote({ method }: { method?: string }) {
   const { currency } = useCurrency();
+  const { t } = useI18n();
   if (method && method !== 'card') {
-    return <p className="mt-3 text-xs leading-relaxed text-[hsl(var(--lux-faint))]">All investments are in US dollars. You pay the USD total from your mobile-money account; your operator may show its own conversion if your wallet is in another currency.</p>;
+    return <p className="mt-3 text-xs leading-relaxed text-[hsl(var(--lux-faint))]">{t('All investments are in US dollars. You pay the USD total from your mobile-money account; your operator may show its own conversion if your wallet is in another currency.')}</p>;
   }
   return (
     <p className="mt-3 text-xs leading-relaxed text-[hsl(var(--lux-faint))]">
-      All investments are in US dollars.
-      {currency !== 'USD' && ` Where your card supports it, checkout can charge you in ${currency} at the payment provider's rate; your investment is recorded in USD. Local amounts shown here are approximate.`}
+      {t('All investments are in US dollars.')}
+      {currency !== 'USD' && ` ${t("Where your card supports it, checkout can charge you in {currency} at the payment provider's rate; your investment is recorded in USD. Local amounts shown here are approximate.", { currency })}`}
     </p>
   );
 }

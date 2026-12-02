@@ -19,6 +19,7 @@ import { EQUITY_RULES, basisMeta, frequencyLabel, periodWord } from '@3jn/shared
 import { dealTypeLabel } from '@3jn/shared/project-options';
 import { parseShares, parseYearSeries } from '@3jn/shared/parse-figures';
 import type { Project } from '@3jn/shared/types';
+import { getLang, getT } from '@/lib/i18n-server';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,11 +31,13 @@ async function load(slug: string): Promise<Project | null> {
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const t = await getT();
   const project = await load((await params).slug).catch(() => null);
-  if (!project) return { title: 'Project not found | 3JN Fund' };
-  const deal = project.type === 'Royalty' ? 'revenue-share' : 'equity';
-  const title = `${project.title}: ${deal} investment opportunity | 3JN Fund`;
-  const description = (project.shortSummary || `Invest in ${project.title} on 3JN Fund.`).slice(0, 160);
+  if (!project) return { title: t('Project not found | 3JN Fund') };
+  const title = project.type === 'Royalty'
+    ? t('{title}: revenue-share investment opportunity | 3JN Fund', { title: project.title })
+    : t('{title}: equity investment opportunity | 3JN Fund', { title: project.title });
+  const description = (project.shortSummary || t('Invest in {title} on 3JN Fund.', { title: project.title })).slice(0, 160);
   const url = `${siteUrl()}/projects/${project.slug}`;
   return {
     title,
@@ -65,6 +68,9 @@ function Prose({ text }: { text: string }) {
 export default async function ProjectPage({ params }: Props) {
   const project = await load((await params).slug);
   if (!project) notFound();
+  const t = await getT();
+  const lang = await getLang();
+  const locale = lang === 'fr' ? 'fr-FR' : 'en-GB';
 
   const cur = project.currency;
   const pct = project.fundingTarget ? (project.raisedAmount / project.fundingTarget) * 100 : 0;
@@ -74,27 +80,27 @@ export default async function ProjectPage({ params }: Props) {
   const revenue = parseYearSeries(project.revenueForecast);
   const royalty = project.type === 'Royalty';
   const terms: [string, string][] = [
-    ['Type of offer', dealTypeLabel(project.type)],
+    [t('Type of offer'), t(dealTypeLabel(project.type))],
     ...(royalty
       ? ([
-          ['Paid from', basisMeta(project.royaltyPayoutBasis).label],
-          [`Share of ${basisMeta(project.royaltyPayoutBasis).short} paid to investors`, `${project.profitShareOffered}%`],
-          ...(project.royaltyCommencementMonths ? ([['Payments start', `${project.royaltyCommencementMonths} months after funding`]] as [string, string][]) : []),
-          ['Repaid until investors receive', `${project.royaltyRepaymentCap}× what they put in`],
-          ['Longest term', `${project.royaltyTermMonths} months`],
-          ['Payments', frequencyLabel(project.royaltyPayoutFrequency)],
+          [t('Paid from'), t(basisMeta(project.royaltyPayoutBasis).label)],
+          [t('Share of {basis} paid to investors', { basis: t(basisMeta(project.royaltyPayoutBasis).short) }), t('{pct}%', { pct: project.profitShareOffered })],
+          ...(project.royaltyCommencementMonths ? ([[t('Payments start'), t('{n} months after funding', { n: project.royaltyCommencementMonths })]] as [string, string][]) : []),
+          [t('Repaid until investors receive'), t('{cap}× what they put in', { cap: project.royaltyRepaymentCap })],
+          [t('Longest term'), t('{n} months', { n: project.royaltyTermMonths })],
+          [t('Payments'), t(frequencyLabel(project.royaltyPayoutFrequency))],
         ] as [string, string][])
       : ([
-          ['Equity offered to investors', `${project.equityOffered}%`],
-          ['Founder keeps', `${100 - project.equityOffered}%`],
-          ['Most any one investor can own', `${EQUITY_RULES.singleInvestorMaxPct}%`],
+          [t('Equity offered to investors'), t('{pct}%', { pct: project.equityOffered })],
+          [t('Founder keeps'), t('{pct}%', { pct: 100 - project.equityOffered })],
+          [t('Most any one investor can own'), t('{pct}%', { pct: EQUITY_RULES.singleInvestorMaxPct })],
         ] as [string, string][])),
-    ['Target', formatMoney(project.fundingTarget, cur)],
-    ...(project.minimumFundingThreshold ? [['Minimum to succeed', formatMoney(project.minimumFundingThreshold, cur)] as [string, string]] : []),
-    ['Minimum investment', formatMoney(project.minimumInvestmentAmount || 0, cur)],
-    ...(project.maximumInvestmentAmount ? [['Maximum investment', formatMoney(project.maximumInvestmentAmount, cur)] as [string, string]] : []),
-    ['Stage', project.investmentStage || 'Not stated'],
-    ...(project.endDate ? [['Raise closes', new Date(project.endDate).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })] as [string, string]] : []),
+    [t('Target'), formatMoney(project.fundingTarget, cur)],
+    ...(project.minimumFundingThreshold ? [[t('Minimum to succeed'), formatMoney(project.minimumFundingThreshold, cur)] as [string, string]] : []),
+    [t('Minimum investment'), formatMoney(project.minimumInvestmentAmount || 0, cur)],
+    ...(project.maximumInvestmentAmount ? [[t('Maximum investment'), formatMoney(project.maximumInvestmentAmount, cur)] as [string, string]] : []),
+    [t('Stage'), project.investmentStage ? t(project.investmentStage) : t('Not stated')],
+    ...(project.endDate ? [[t('Raise closes'), new Date(project.endDate).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })] as [string, string]] : []),
   ];
 
   // Structured data without invented ratings or reviews.
@@ -116,18 +122,18 @@ export default async function ProjectPage({ params }: Props) {
         {project.imageUrl && <Image src={project.imageUrl} alt="" fill priority sizes="100vw" className="-z-20 object-cover" />}
         <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[hsl(var(--lux-ink))] via-[hsl(var(--lux-ink)/0.75)] to-[hsl(var(--lux-ink)/0.45)]" />
         <div className="mx-auto max-w-7xl px-6 pb-14 pt-32 lg:px-10 lg:pt-40">
-          <Link href="/projects" className="inline-flex items-center gap-1.5 text-sm font-semibold text-white/70 hover:text-white"><ArrowLeft size={15} /> All opportunities</Link>
+          <Link href="/projects" className="inline-flex items-center gap-1.5 text-sm font-semibold text-white/70 hover:text-white"><ArrowLeft size={15} /> {t('All opportunities')}</Link>
           <div className="mt-6 flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-2 rounded-full bg-black/50 px-3 py-1.5 text-sm font-bold backdrop-blur"><span className="h-2 w-2 rounded-full" style={{ background: color }} />{dealTypeLabel(project.type)}</span>
-            {project.investmentStage && <span className="rounded-full bg-black/50 px-3 py-1.5 text-sm font-bold backdrop-blur">{project.investmentStage}</span>}
+            <span className="inline-flex items-center gap-2 rounded-full bg-black/50 px-3 py-1.5 text-sm font-bold backdrop-blur"><span className="h-2 w-2 rounded-full" style={{ background: color }} />{t(dealTypeLabel(project.type))}</span>
+            {project.investmentStage && <span className="rounded-full bg-black/50 px-3 py-1.5 text-sm font-bold backdrop-blur">{t(project.investmentStage)}</span>}
             <RiskBadge risk={project.risk} size="md" />
-            {project.status === 'FUNDED' && <span className="rounded-full bg-[#0aac23] px-3 py-1.5 text-sm font-extrabold text-white">Fully funded</span>}
+            {project.status === 'FUNDED' && <span className="rounded-full bg-[#0aac23] px-3 py-1.5 text-sm font-extrabold text-white">{t('Fully funded')}</span>}
           </div>
           <h1 className="font-display mt-5 max-w-4xl text-5xl leading-[0.98] sm:text-6xl lg:text-7xl">{project.title}</h1>
           <p className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-[hsl(var(--lux-text)/0.75)]">
             <span className="inline-flex items-center gap-1.5"><MapPin size={15} />{project.location}</span>
-            <span>{project.category}</span>
-            <span>Founded by {project.founderName || project.ownerName}</span>
+            <span>{t(project.category)}</span>
+            <span>{t('Founded by {name}', { name: project.founderName || project.ownerName })}</span>
           </p>
           <p className="mt-5 max-w-2xl text-lg leading-relaxed text-[hsl(var(--lux-text)/0.88)]">{project.shortSummary}</p>
         </div>
@@ -139,28 +145,28 @@ export default async function ProjectPage({ params }: Props) {
             <FundingRing pct={pct} color={color} />
             <div className="flex-1">
               <p className="tnum font-display text-4xl">{formatMoney(project.raisedAmount, cur)} <Approx usd={project.raisedAmount} className="font-sans text-sm tracking-normal" /></p>
-              <p className="text-sm text-[hsl(var(--lux-muted))]">raised of {formatMoney(project.fundingTarget, cur)} target <Approx usd={project.fundingTarget} /></p>
+              <p className="text-sm text-[hsl(var(--lux-muted))]">{t('raised of {amount} target', { amount: formatMoney(project.fundingTarget, cur) })} <Approx usd={project.fundingTarget} /></p>
               <div className="mt-4"><ProgressBar pct={pct} color={color} /></div>
               <dl className="tnum mt-5 grid grid-cols-3 gap-3 text-sm">
-                <div><dt className="text-xs text-[hsl(var(--lux-faint))]">Investors</dt><dd className="mt-0.5 flex items-center gap-1 text-lg font-extrabold"><Users size={15} />{project.investorCount.toLocaleString('en-GB')}</dd></div>
-                <div><dt className="text-xs text-[hsl(var(--lux-faint))]">Days left</dt><dd className="mt-0.5 flex items-center gap-1 text-lg font-extrabold"><Clock size={15} />{project.status === 'LIVE' && daysLeft !== null ? daysLeft : '—'}</dd></div>
-                <div><dt className="text-xs text-[hsl(var(--lux-faint))]">Still to raise</dt><dd className="mt-0.5 text-lg font-extrabold">{formatMoney(Math.max(0, project.fundingTarget - project.raisedAmount), cur, true)}</dd></div>
+                <div><dt className="text-xs text-[hsl(var(--lux-faint))]">{t('Investors')}</dt><dd className="mt-0.5 flex items-center gap-1 text-lg font-extrabold"><Users size={15} />{project.investorCount.toLocaleString(locale)}</dd></div>
+                <div><dt className="text-xs text-[hsl(var(--lux-faint))]">{t('Days left')}</dt><dd className="mt-0.5 flex items-center gap-1 text-lg font-extrabold"><Clock size={15} />{project.status === 'LIVE' && daysLeft !== null ? daysLeft : '—'}</dd></div>
+                <div><dt className="text-xs text-[hsl(var(--lux-faint))]">{t('Still to raise')}</dt><dd className="mt-0.5 text-lg font-extrabold">{formatMoney(Math.max(0, project.fundingTarget - project.raisedAmount), cur, true)}</dd></div>
               </dl>
             </div>
           </section>
 
-          <nav className="-mx-1 flex gap-2 overflow-x-auto px-1" aria-label="Sections">
+          <nav className="-mx-1 flex gap-2 overflow-x-auto px-1" aria-label={t('Sections')}>
             {[['about', 'About'], ['terms', 'Deal terms'], ['funds', 'Use of funds'], ['financials', 'Financials'], ['risk', 'Risk'], ['founder', 'Founder']].map(([id, l]) => (
-              <a key={id} href={`#${id}`} className="chip">{l}</a>
+              <a key={id} href={`#${id}`} className="chip">{t(l)}</a>
             ))}
           </nav>
 
-          <Section id="about" title="About the business">
+          <Section id="about" title={t('About the business')}>
             {project.videoUrl && <div className="mb-6"><ProjectVideo url={project.videoUrl} title={project.title} /></div>}
             <Prose text={project.fullDescription || project.campaignFullPitch || project.shortSummary} />
           </Section>
 
-          <Section id="terms" title="Deal terms">
+          <Section id="terms" title={t('Deal terms')}>
             <dl className="grid gap-x-8 sm:grid-cols-2">
               {terms.map(([k, v]) => (
                 <div key={k} className="flex justify-between gap-4 border-b hairline py-3 text-sm">
@@ -171,23 +177,32 @@ export default async function ProjectPage({ params }: Props) {
             </dl>
             <p className="mt-4 rounded-2xl bg-white/[0.03] p-4 text-sm leading-relaxed text-[hsl(var(--lux-text)/0.85)]">
               {royalty
-                ? `How it works: each ${periodWord(project.royaltyPayoutFrequency)}, ${project.profitShareOffered}% of the company's ${basisMeta(project.royaltyPayoutBasis).label.toLowerCase()} is shared between investors in proportion to what they put in. Payments stop once investors have received ${project.royaltyRepaymentCap}× their investment, or after ${project.royaltyTermMonths} months, whichever comes first. The founder reports each period with evidence, an independent reviewer checks it, and only then are payments calculated. You do not own shares. If revenue is low, payments are low, and repayment is not guaranteed.`
-                : `How it works: you buy shares and own part of the company. The founder always keeps at least ${EQUITY_RULES.founderMinPct}% and control, and no single investor can own more than ${EQUITY_RULES.singleInvestorMaxPct}%. Returns usually come only if the company is sold, lists, or pays dividends.`}
+                ? t("How it works: each {period}, {pct}% of the company's {basis} is shared between investors in proportion to what they put in. Payments stop once investors have received {cap}× their investment, or after {months} months, whichever comes first. The founder reports each period with evidence, an independent reviewer checks it, and only then are payments calculated. You do not own shares. If revenue is low, payments are low, and repayment is not guaranteed.", {
+                    period: t(periodWord(project.royaltyPayoutFrequency)),
+                    pct: project.profitShareOffered,
+                    basis: t(basisMeta(project.royaltyPayoutBasis).label).toLowerCase(),
+                    cap: project.royaltyRepaymentCap,
+                    months: project.royaltyTermMonths,
+                  })
+                : t('How it works: you buy shares and own part of the company. The founder always keeps at least {founderMin}% and control, and no single investor can own more than {singleMax}%. Returns usually come only if the company is sold, lists, or pays dividends.', {
+                    founderMin: EQUITY_RULES.founderMinPct,
+                    singleMax: EQUITY_RULES.singleInvestorMaxPct,
+                  })}
             </p>
-            <p className="mt-4 text-xs text-[hsl(var(--lux-faint))]">Investors pay a 2% processing fee on top of their investment. The 5% founder success fee is already included in the target.</p>
+            <p className="mt-4 text-xs text-[hsl(var(--lux-faint))]">{t('Investors pay a 2% processing fee on top of their investment. The 5% founder success fee is already included in the target.')}</p>
           </Section>
 
           {(funds || project.useOfFunds) && (
-            <Section id="funds" title="How the money will be used">
+            <Section id="funds" title={t('How the money will be used')}>
               {funds ? <UseOfFundsChart items={funds} total={project.fundingRequestAmount || project.fundingTarget} currency={cur} /> : <Prose text={project.useOfFunds} />}
             </Section>
           )}
 
           {(revenue || project.revenueForecast || project.profitForecast || project.breakEvenAnalysis) && (
-            <Section id="financials" title="Financials">
-              {revenue && <ForecastChart series={revenue} currency={cur} title="Revenue forecast" />}
+            <Section id="financials" title={t('Financials')}>
+              {revenue && <ForecastChart series={revenue} currency={cur} title={t('Revenue forecast')} />}
               <dl className="mt-6 grid gap-4 text-sm sm:grid-cols-2">
-                {[['Revenue forecast', revenue ? '' : project.revenueForecast], ['Expenses', project.expenseForecast], ['Profit', project.profitForecast], ['Cash flow', project.cashFlowForecast], ['Break-even', project.breakEvenAnalysis], ['Investor returns', project.investorReturnSimulation]]
+                {[[t('Revenue forecast'), revenue ? '' : project.revenueForecast], [t('Expenses'), project.expenseForecast], [t('Profit'), project.profitForecast], [t('Cash flow'), project.cashFlowForecast], [t('Break-even'), project.breakEvenAnalysis], [t('Investor returns'), project.investorReturnSimulation]]
                   .filter(([, v]) => v)
                   .map(([k, v]) => (
                     <div key={k} className="rounded-2xl bg-white/[0.03] p-4">
@@ -203,18 +218,18 @@ export default async function ProjectPage({ params }: Props) {
             <RiskPanel risk={project.risk} />
             {project.campaignRiskNote && (
               <div className="panel p-6">
-                <h3 className="font-bold">The founder&apos;s risk statement</h3>
+                <h3 className="font-bold">{t("The founder's risk statement")}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-[hsl(var(--lux-text)/0.85)]">{project.campaignRiskNote}</p>
               </div>
             )}
           </section>
 
-          <Section id="founder" title="The founder">
+          <Section id="founder" title={t('The founder')}>
             <p className="text-lg font-bold">{project.founderName || project.ownerName}</p>
             {project.founderProfile && <div className="mt-2"><Prose text={project.founderProfile} /></div>}
             {project.investorFaq && (
               <div className="mt-6 border-t hairline pt-5">
-                <h3 className="font-bold">Questions and answers</h3>
+                <h3 className="font-bold">{t('Questions and answers')}</h3>
                 <div className="mt-2"><Prose text={project.investorFaq} /></div>
               </div>
             )}
@@ -224,7 +239,7 @@ export default async function ProjectPage({ params }: Props) {
         <aside className="lg:sticky lg:top-24 lg:self-start">
           <InvestPanel project={project} />
           <p className="mt-4 px-2 text-xs leading-relaxed text-[hsl(var(--lux-faint))]">
-            Capital at risk. Investing in early-stage businesses involves risks including loss of investment, illiquidity, lack of dividends and dilution. <Link href="/risks" className="underline">Read the risk warning</Link>.
+            {t('Capital at risk. Investing in early-stage businesses involves risks including loss of investment, illiquidity, lack of dividends and dilution.')} <Link href="/risks" className="underline">{t('Read the risk warning')}</Link>.
           </p>
         </aside>
       </main>

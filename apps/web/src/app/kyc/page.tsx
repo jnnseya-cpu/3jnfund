@@ -10,6 +10,7 @@ import { uploadFile } from '@/lib/storage-service';
 import { countries } from '@/lib/countries';
 import { LuxNav } from '@/components/landing/nav';
 import { cn } from '@/lib/utils';
+import { useT } from '@/lib/i18n';
 
 type KycStatus = { status: 'NOT_STARTED' | 'SUBMITTED' | 'APPROVED' | 'REJECTED'; adminNotes?: string | null; createdAt?: string };
 type Slot = 'documentFront' | 'documentBack' | 'selfie' | 'proofOfAddress';
@@ -24,6 +25,7 @@ const DOCS = [
 function UploadBox({ label, hint, icon: Icon, value, onFile, busy, accept = 'image/jpeg,image/png,image/webp,application/pdf', capture }: {
   label: string; hint: string; icon: typeof Upload; value?: Uploaded; onFile: (f: File) => void; busy: boolean; accept?: string; capture?: 'user' | 'environment';
 }) {
+  const t = useT();
   const ref = useRef<HTMLInputElement>(null);
   return (
     <button
@@ -39,13 +41,14 @@ function UploadBox({ label, hint, icon: Icon, value, onFile, busy, accept = 'ima
       <span className="relative flex flex-col items-center">
         {busy ? <Loader2 className="animate-spin" /> : value ? <CheckCircle2 className="text-[#0aac23]" /> : <Icon className="text-[hsl(var(--lux-muted))]" />}
         <span className="mt-2 font-bold">{label}</span>
-        <span className="mt-1 text-xs text-[hsl(var(--lux-muted))]">{value ? `${value.name} · tap to replace` : hint}</span>
+        <span className="mt-1 text-xs text-[hsl(var(--lux-muted))]">{value ? t('{name} · tap to replace', { name: value.name }) : hint}</span>
       </span>
     </button>
   );
 }
 
 function KycFlow() {
+  const t = useT();
   const { user, refreshUser } = useAuth();
   const [status, setStatus] = useState<KycStatus | null>(null);
   const [form, setForm] = useState({ firstName: '', lastName: '', dateOfBirth: '', country: user?.country ?? '', address: '', documentType: 'passport' as (typeof DOCS)[number]['value'] });
@@ -66,14 +69,14 @@ function KycFlow() {
   // While the AI compliance agent reviews, check back every few seconds.
   useEffect(() => {
     if (status?.status !== 'SUBMITTED') return;
-    const t = setInterval(async () => {
+    const timer = setInterval(async () => {
       const s = await apiRequest<KycStatus>('/kyc/status').catch(() => null);
       if (s && s.status !== 'SUBMITTED') {
         setStatus(s);
         refreshUser();
       }
     }, 5000);
-    return () => clearInterval(t);
+    return () => clearInterval(timer);
   }, [status?.status, refreshUser]);
 
   const doc = DOCS.find((d) => d.value === form.documentType)!;
@@ -81,11 +84,11 @@ function KycFlow() {
 
   async function onFile(slot: Slot, file: File) {
     setError(null);
-    if (file.size > 10 * 1024 * 1024) return setError('Files must be 10 MB or smaller.');
+    if (file.size > 10 * 1024 * 1024) return setError(t('Files must be 10 MB or smaller.'));
     setUploading(slot);
     const res = await uploadFile(file, 'kyc');
     setUploading(null);
-    if (!res.success || !res.id) return setError(res.error ?? 'Upload failed. Please try again.');
+    if (!res.success || !res.id) return setError(res.error ? t(res.error) : t('Upload failed. Please try again.'));
     setFiles((f) => ({ ...f, [slot]: { id: res.id!, name: file.name, preview: file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined } }));
   }
 
@@ -109,7 +112,7 @@ function KycFlow() {
       setRetry(false);
       await refreshUser();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Submission failed. Please try again.');
+      setError(err instanceof Error ? t(err.message) : t('Submission failed. Please try again.'));
     } finally {
       setBusy(false);
     }
@@ -121,9 +124,9 @@ function KycFlow() {
     return (
       <div className="panel mx-auto max-w-xl p-10 text-center">
         <BadgeCheck size={56} className="mx-auto text-[#0aac23]" />
-        <h1 className="font-display mt-5 text-4xl">You&apos;re verified.</h1>
-        <p className="mt-3 text-[hsl(var(--lux-muted))]">You can now invest in opportunities{user?.role === 'PROJECT_OWNER' ? ' and launch your raise' : ''}.</p>
-        <Link href={user?.role === 'PROJECT_OWNER' ? '/dashboard/create-project' : '/projects'} className="btn-gold mt-8">{user?.role === 'PROJECT_OWNER' ? 'Start your raise' : 'Browse opportunities'} <ArrowRight size={16} /></Link>
+        <h1 className="font-display mt-5 text-4xl">{t("You're verified.")}</h1>
+        <p className="mt-3 text-[hsl(var(--lux-muted))]">{user?.role === 'PROJECT_OWNER' ? t('You can now invest in opportunities and launch your raise.') : t('You can now invest in opportunities.')}</p>
+        <Link href={user?.role === 'PROJECT_OWNER' ? '/dashboard/create-project' : '/projects'} className="btn-gold mt-8">{user?.role === 'PROJECT_OWNER' ? t('Start your raise') : t('Browse opportunities')} <ArrowRight size={16} /></Link>
         <BankLinkCard className="mt-8 text-left" />
       </div>
     );
@@ -133,8 +136,8 @@ function KycFlow() {
     return (
       <div className="panel mx-auto max-w-xl p-10 text-center">
         <Clock size={52} className="mx-auto text-[#d9c99f]" />
-        <h1 className="font-display mt-5 text-4xl">We&apos;re checking your documents.</h1>
-        <p className="mt-3 text-[hsl(var(--lux-muted))]">Our compliance team, helped by AI, is reviewing your application. Most checks finish within minutes; some take up to one working day. This page updates by itself.</p>
+        <h1 className="font-display mt-5 text-4xl">{t("We're checking your documents.")}</h1>
+        <p className="mt-3 text-[hsl(var(--lux-muted))]">{t('Our compliance team, helped by AI, is reviewing your application. Most checks finish within minutes; some take up to one working day. This page updates by itself.')}</p>
         <Loader2 className="mx-auto mt-6 animate-spin text-[hsl(var(--lux-muted))]" />
         <BankLinkCard className="mt-8 text-left" />
       </div>
@@ -145,65 +148,65 @@ function KycFlow() {
     <div className="mx-auto max-w-3xl">
       {status.status === 'REJECTED' && !retry ? (
         <div className="panel mb-6 border-[#eb6263]/40 p-6">
-          <p className="flex items-center gap-2 font-bold text-[#ff8a8a]"><XCircle size={18} /> Your verification needs another look</p>
+          <p className="flex items-center gap-2 font-bold text-[#ff8a8a]"><XCircle size={18} /> {t('Your verification needs another look')}</p>
           {status.adminNotes && <p className="mt-2 text-sm text-[hsl(var(--lux-text)/0.85)]">{status.adminNotes}</p>}
-          <button onClick={() => setRetry(true)} className="btn-gold mt-4 !h-10">Try again</button>
+          <button onClick={() => setRetry(true)} className="btn-gold mt-4 !h-10">{t('Try again')}</button>
         </div>
       ) : null}
 
       {(status.status !== 'REJECTED' || retry) && (
         <form onSubmit={submit} className="space-y-6">
           <div>
-            <p className="eyebrow"><ShieldCheck size={13} /> Identity verification</p>
-            <h1 className="font-display mt-3 text-4xl sm:text-5xl">Verify your identity.</h1>
-            <p className="mt-3 text-[hsl(var(--lux-muted))]">Required by law before you invest or raise. It takes about two minutes. Your documents are encrypted in transit and only our compliance team can see them.</p>
+            <p className="eyebrow"><ShieldCheck size={13} /> {t('Identity verification')}</p>
+            <h1 className="font-display mt-3 text-4xl sm:text-5xl">{t('Verify your identity.')}</h1>
+            <p className="mt-3 text-[hsl(var(--lux-muted))]">{t('Required by law before you invest or raise. It takes about two minutes. Your documents are encrypted in transit and only our compliance team can see them.')}</p>
           </div>
 
           <BankLinkCard />
 
           <section className="panel space-y-4 p-6">
-            <h2 className="text-lg font-bold">1. Your details</h2>
-            <p className="text-sm text-[hsl(var(--lux-muted))]">Exactly as they appear on your ID.</p>
+            <h2 className="text-lg font-bold">{t('1. Your details')}</h2>
+            <p className="text-sm text-[hsl(var(--lux-muted))]">{t('Exactly as they appear on your ID.')}</p>
             <div className="grid gap-4 sm:grid-cols-2">
-              <label className="text-sm">First name<input required value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} className="field mt-1 w-full" autoComplete="given-name" /></label>
-              <label className="text-sm">Last name<input required value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} className="field mt-1 w-full" autoComplete="family-name" /></label>
-              <label className="text-sm">Date of birth<input required type="date" value={form.dateOfBirth} onChange={(e) => setForm({ ...form, dateOfBirth: e.target.value })} className="field mt-1 w-full" autoComplete="bday" /></label>
-              <label className="text-sm">Country of residence
+              <label className="text-sm">{t('First name')}<input required value={form.firstName} onChange={(e) => setForm({ ...form, firstName: e.target.value })} className="field mt-1 w-full" autoComplete="given-name" /></label>
+              <label className="text-sm">{t('Last name')}<input required value={form.lastName} onChange={(e) => setForm({ ...form, lastName: e.target.value })} className="field mt-1 w-full" autoComplete="family-name" /></label>
+              <label className="text-sm">{t('Date of birth')}<input required type="date" value={form.dateOfBirth} onChange={(e) => setForm({ ...form, dateOfBirth: e.target.value })} className="field mt-1 w-full" autoComplete="bday" /></label>
+              <label className="text-sm">{t('Country of residence')}
                 <select required value={form.country} onChange={(e) => setForm({ ...form, country: e.target.value })} className="field mt-1 w-full">
-                  <option value="">Select</option>
+                  <option value="">{t('Select')}</option>
                   {countries.map((c) => <option key={c} value={c}>{c}</option>)}
                 </select>
               </label>
             </div>
-            <label className="block text-sm">Home address<input required value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="field mt-1 w-full" autoComplete="street-address" placeholder="Street, city, postcode" /></label>
+            <label className="block text-sm">{t('Home address')}<input required value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} className="field mt-1 w-full" autoComplete="street-address" placeholder={t('Street, city, postcode')} /></label>
           </section>
 
           <section className="panel space-y-4 p-6">
-            <h2 className="text-lg font-bold">2. Photo ID</h2>
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Document type">
+            <h2 className="text-lg font-bold">{t('2. Photo ID')}</h2>
+            <div className="flex flex-wrap gap-2" role="group" aria-label={t('Document type')}>
               {DOCS.map((d) => (
-                <button key={d.value} type="button" className="chip" aria-pressed={form.documentType === d.value} onClick={() => setForm({ ...form, documentType: d.value })}>{d.label}</button>
+                <button key={d.value} type="button" className="chip" aria-pressed={form.documentType === d.value} onClick={() => setForm({ ...form, documentType: d.value })}>{t(d.label)}</button>
               ))}
             </div>
             <div className={cn('grid gap-4', doc.needsBack && 'sm:grid-cols-2')}>
-              <UploadBox label={doc.needsBack ? 'Front of document' : 'Photo page'} hint="Clear photo, all four corners visible" icon={FileText} value={files.documentFront} busy={uploading === 'documentFront'} onFile={(f) => onFile('documentFront', f)} capture="environment" />
-              {doc.needsBack && <UploadBox label="Back of document" hint="Clear photo of the reverse" icon={FileText} value={files.documentBack} busy={uploading === 'documentBack'} onFile={(f) => onFile('documentBack', f)} capture="environment" />}
+              <UploadBox label={doc.needsBack ? t('Front of document') : t('Photo page')} hint={t('Clear photo, all four corners visible')} icon={FileText} value={files.documentFront} busy={uploading === 'documentFront'} onFile={(f) => onFile('documentFront', f)} capture="environment" />
+              {doc.needsBack && <UploadBox label={t('Back of document')} hint={t('Clear photo of the reverse')} icon={FileText} value={files.documentBack} busy={uploading === 'documentBack'} onFile={(f) => onFile('documentBack', f)} capture="environment" />}
             </div>
           </section>
 
           <section className="panel space-y-4 p-6">
-            <h2 className="text-lg font-bold">3. Selfie and proof of address</h2>
+            <h2 className="text-lg font-bold">{t('3. Selfie and proof of address')}</h2>
             <div className="grid gap-4 sm:grid-cols-2">
-              <UploadBox label="Selfie" hint="Face the camera, good light, no hat or glasses" icon={Camera} value={files.selfie} busy={uploading === 'selfie'} onFile={(f) => onFile('selfie', f)} accept="image/jpeg,image/png,image/webp" capture="user" />
-              <UploadBox label="Proof of address (optional)" hint="Utility bill or bank statement from the last 3 months" icon={Upload} value={files.proofOfAddress} busy={uploading === 'proofOfAddress'} onFile={(f) => onFile('proofOfAddress', f)} />
+              <UploadBox label={t('Selfie')} hint={t('Face the camera, good light, no hat or glasses')} icon={Camera} value={files.selfie} busy={uploading === 'selfie'} onFile={(f) => onFile('selfie', f)} accept="image/jpeg,image/png,image/webp" capture="user" />
+              <UploadBox label={t('Proof of address (optional)')} hint={t('Utility bill or bank statement from the last 3 months')} icon={Upload} value={files.proofOfAddress} busy={uploading === 'proofOfAddress'} onFile={(f) => onFile('proofOfAddress', f)} />
             </div>
           </section>
 
           {error && <p role="alert" className="rounded-xl border border-[#eb6263]/40 bg-[#eb6263]/10 p-3 text-sm text-[#ff8a8a]">{error}</p>}
           <button type="submit" disabled={!ready || busy || !!uploading} className="btn-gold w-full justify-center disabled:opacity-40">
-            {busy ? <Loader2 size={16} className="animate-spin" /> : <>Submit for verification <ArrowRight size={16} /></>}
+            {busy ? <Loader2 size={16} className="animate-spin" /> : <>{t('Submit for verification')} <ArrowRight size={16} /></>}
           </button>
-          <p className="text-center text-xs text-[hsl(var(--lux-faint))]">By submitting you confirm the documents are genuine and belong to you. See our <Link href="/privacy" className="underline">privacy policy</Link>.</p>
+          <p className="text-center text-xs text-[hsl(var(--lux-faint))]">{t('By submitting you confirm the documents are genuine and belong to you. See our')} <Link href="/privacy" className="underline">{t('privacy policy')}</Link>.</p>
         </form>
       )}
     </div>

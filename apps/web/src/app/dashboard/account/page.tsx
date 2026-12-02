@@ -54,6 +54,7 @@ import Image from 'next/image';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
+import { useT } from '@/lib/i18n';
 
 const profileFormSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters."),
@@ -64,6 +65,7 @@ const profileFormSchema = z.object({
 type ProfileFormValues = z.infer<typeof profileFormSchema>;
 
 function VerificationTab() {
+  const t = useT();
   const { user, refreshUser } = useAuth();
   const { toast } = useToast();
   const [kycApp, setKycApp] = useState<KycApplication | null>(null);
@@ -99,38 +101,38 @@ function VerificationTab() {
   return (
     <Card className="border-primary/10 shadow-xl">
       <CardHeader className="bg-secondary/10 border-b">
-          <CardTitle className="text-sm font-bold">Verification</CardTitle>
-          <CardDescription className="text-xs font-bold opacity-60">Authorize your identity to enable global capital payments.</CardDescription>
+          <CardTitle className="text-sm font-bold">{t('Verification')}</CardTitle>
+          <CardDescription className="text-xs font-bold opacity-60">{t('Authorize your identity to enable global capital payments.')}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-12 pt-8">
           <div className="space-y-4">
-              <h3 className="text-xs font-bold flex items-center gap-2 text-primary"><div className="h-1.5 w-1.5 bg-primary" /> Individual KYC</h3>
+              <h3 className="text-xs font-bold flex items-center gap-2 text-primary"><div className="h-1.5 w-1.5 bg-primary" /> {t('Individual KYC')}</h3>
               
               {appUser.kycStatus === 'passed' ? (
                   <Alert className="bg-green-50 border-green-200 text-green-800">
                       <CheckCircle2 className="h-4 w-4 text-green-600" />
-                      <AlertTitle className="text-xs font-bold">Verified</AlertTitle>
-                      <AlertDescription className="text-xs font-bold">node active. Capital payments enabled.</AlertDescription>
+                      <AlertTitle className="text-xs font-bold">{t('Verified')}</AlertTitle>
+                      <AlertDescription className="text-xs font-bold">{t('node active. Capital payments enabled.')}</AlertDescription>
                   </Alert>
               ) : appUser.kycStatus === 'SUBMITTED' ? (
                   <Alert className="bg-amber-50 border-amber-200 text-amber-800">
                       <Loader2 className="h-4 w-4 animate-spin text-amber-600" />
-                      <AlertTitle className="text-xs font-bold">In Review</AlertTitle>
-                      <AlertDescription className="text-xs font-bold">Diligence agent scanning documents. Estimated cycle: 24h.</AlertDescription>
+                      <AlertTitle className="text-xs font-bold">{t('In Review')}</AlertTitle>
+                      <AlertDescription className="text-xs font-bold">{t('Diligence agent scanning documents. Estimated cycle: 24h.')}</AlertDescription>
                   </Alert>
               ) : appUser.kycStatus === 'REJECTED' || appUser.kycStatus === 'failed' ? (
                    <Alert variant="destructive" className="">
                       <XCircle className="h-4 w-4" />
-                      <AlertTitle className="text-xs font-bold">Rejected</AlertTitle>
-                      <AlertDescription className="text-xs font-bold">{kycApp?.adminNotes || 'Verification rejected by compliance.'}</AlertDescription>
+                      <AlertTitle className="text-xs font-bold">{t('Rejected')}</AlertTitle>
+                      <AlertDescription className="text-xs font-bold">{kycApp?.adminNotes || t('Verification rejected by compliance.')}</AlertDescription>
                   </Alert>
               ) : (
                   <div className="p-8 border-2 border-dashed border-primary/10 text-center space-y-6">
                     <User className="h-10 w-10 mx-auto text-primary opacity-20" />
-                    <p className="text-xs font-bold text-muted-foreground">Identity Submission Required</p>
+                    <p className="text-xs font-bold text-muted-foreground">{t('Identity Submission Required')}</p>
                     <Button onClick={handleKycSubmit} disabled={isSubmitting} className="font-bold text-xs h-11 px-8 shadow-xl shadow-primary/10">
                         {isSubmitting ? <Loader2 className="mr-2 animate-spin h-4 w-4" /> : <Upload className="mr-2 h-4 w-4" />}
-                        Authorize Identity Transit
+                        {t('Authorize Identity Transit')}
                     </Button>
                 </div>
               )}
@@ -138,12 +140,12 @@ function VerificationTab() {
 
           {isProjectOwner && (
             <div className="space-y-4 border-t border-primary/5 pt-8">
-                <h3 className="text-xs font-bold flex items-center gap-2 text-primary"><div className="h-1.5 w-1.5 bg-primary" /> Entity KYB</h3>
-                <p className="text-xs font-bold text-muted-foreground leading-loose">Business verification is mandatory for Project Owners. Identity must be verified before initializing KYB.</p>
+                <h3 className="text-xs font-bold flex items-center gap-2 text-primary"><div className="h-1.5 w-1.5 bg-primary" /> {t('Entity KYB')}</h3>
+                <p className="text-xs font-bold text-muted-foreground leading-loose">{t('Business verification is mandatory for Project Owners. Identity must be verified before initializing KYB.')}</p>
                 {appUser.kycStatus === 'passed' ? (
-                    <Button variant="outline" className="font-bold text-xs border-2 border-primary/20 h-11">Initialize Business Diligence</Button>
+                    <Button variant="outline" className="font-bold text-xs border-2 border-primary/20 h-11">{t('Initialize Business Diligence')}</Button>
                 ) : (
-                    <Badge variant="secondary" className="text-xs font-bold h-6 opacity-50">Awaiting Individual Verification</Badge>
+                    <Badge variant="secondary" className="text-xs font-bold h-6 opacity-50">{t('Awaiting Individual Verification')}</Badge>
                 )}
             </div>
           )}
@@ -153,6 +155,7 @@ function VerificationTab() {
 }
 
 function AccountSettingsPageContent() {
+  const t = useT();
   const { user, refreshUser } = useAuth();
   const { toast } = useToast();
   const searchParams = useSearchParams();
@@ -193,9 +196,9 @@ function AccountSettingsPageContent() {
         country: data.country
       });
       await refreshUser();
-      toast({ title: 'Profile saved', description: 'Your changes have been saved.' });
+      toast({ title: t('Profile saved'), description: t('Your changes have been saved.') });
     } catch (error) {
-       toast({ title: 'Could not save', description: error instanceof Error ? error.message : 'Please try again.', variant: 'destructive'});
+       toast({ title: t('Could not save'), description: error instanceof Error ? t(error.message) : t('Please try again.'), variant: 'destructive'});
     }
   }
 
@@ -210,12 +213,12 @@ function AccountSettingsPageContent() {
         if (result.success) {
             await updateUserProfile(type === 'avatar' ? { avatarUrl: result.url } : { coverImageUrl: result.url });
             await refreshUser();
-            toast({ title: type === 'avatar' ? 'Photo updated' : 'Cover updated' });
+            toast({ title: type === 'avatar' ? t('Photo updated') : t('Cover updated') });
         } else {
-            toast({ variant: 'destructive', title: 'Upload failed', description: result.error });
+            toast({ variant: 'destructive', title: t('Upload failed'), description: result.error ? t(result.error) : undefined });
         }
     } catch (e) {
-        toast({ variant: 'destructive', title: 'Upload failed', description: 'Please try again.' });
+        toast({ variant: 'destructive', title: t('Upload failed'), description: t('Please try again.') });
     } finally {
         setIsUploading(false);
     }
@@ -231,9 +234,9 @@ function AccountSettingsPageContent() {
     <div className="max-w-5xl mx-auto space-y-10">
        <header className="flex flex-col items-stretch bg-card border-2 border-primary/5 shadow-2xl relative overflow-hidden">
           <div className="relative h-48 bg-slate-900 group">
-              <Image src={(appUser as any).coverUrl || coverImage.imageUrl} alt="Cover" fill className="object-cover opacity-50 transition-opacity group-hover:opacity-60" />
+              <Image src={(appUser as any).coverUrl || coverImage.imageUrl} alt={t('Cover')} fill className="object-cover opacity-50 transition-opacity group-hover:opacity-60" />
               <Button size="sm" variant="outline" className="absolute top-4 right-4 bg-white/10 text-white border-white/20 font-bold text-xs h-8" onClick={() => coverInputRef.current?.click()} disabled={isUploading}>
-                  <Upload className="mr-2 h-3 w-3" /> Edit Interface Cover
+                  <Upload className="mr-2 h-3 w-3" /> {t('Edit Interface Cover')}
               </Button>
               <input ref={coverInputRef} type="file" className="hidden" accept="image/*" onChange={(e) => handleFileChange(e, 'cover')} />
           </div>
@@ -261,26 +264,26 @@ function AccountSettingsPageContent() {
 
        <Tabs defaultValue={defaultTab} className="w-full">
         <TabsList className="bg-secondary/50 h-14 p-1 border-b border-primary/10 w-full justify-start overflow-x-auto gap-4">
-          <TabsTrigger value="profile" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-bold text-xs h-full px-8">Operational Parameters</TabsTrigger>
-          <TabsTrigger value="verification" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-bold text-xs h-full px-8">Compliance</TabsTrigger>
-          <TabsTrigger value="payouts" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-bold text-xs h-full px-8">Payouts</TabsTrigger>
-          <TabsTrigger value="notifications" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-bold text-xs h-full px-8">Notifications</TabsTrigger>
+          <TabsTrigger value="profile" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-bold text-xs h-full px-8">{t('Operational Parameters')}</TabsTrigger>
+          <TabsTrigger value="verification" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-bold text-xs h-full px-8">{t('Compliance')}</TabsTrigger>
+          <TabsTrigger value="payouts" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-bold text-xs h-full px-8">{t('Payouts')}</TabsTrigger>
+          <TabsTrigger value="notifications" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-bold text-xs h-full px-8">{t('Notifications')}</TabsTrigger>
         </TabsList>
         
         <TabsContent value="profile" className="mt-10">
-            <Card className="border-primary/5 shadow-xl bg-card"><CardHeader className="bg-secondary/5 border-b"><CardTitle className="text-xs font-bold">Profile</CardTitle></CardHeader>
+            <Card className="border-primary/5 shadow-xl bg-card"><CardHeader className="bg-secondary/5 border-b"><CardTitle className="text-xs font-bold">{t('Profile')}</CardTitle></CardHeader>
                 <CardContent className="p-10 pt-8">
                 <Form {...profileForm}>
                     <form onSubmit={profileForm.handleSubmit(onProfileSubmit)} className="space-y-10 max-w-2xl">
-                    <FormField control={profileForm.control} name="name" render={({ field }) => (<FormItem><FormLabel className="text-xs font-bold opacity-60">Full Legal Name</FormLabel><FormControl><Input {...field} className="h-12 font-bold border-2" /></FormControl><FormMessage /></FormItem>)} />
+                    <FormField control={profileForm.control} name="name" render={({ field }) => (<FormItem><FormLabel className="text-xs font-bold opacity-60">{t('Full Legal Name')}</FormLabel><FormControl><Input {...field} className="h-12 font-bold border-2" /></FormControl><FormMessage /></FormItem>)} />
                     <FormField
                         control={profileForm.control}
                         name="country"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-xs font-bold opacity-60">Jurisdiction</FormLabel>
+                            <FormLabel className="text-xs font-bold opacity-60">{t('Jurisdiction')}</FormLabel>
                             <Select onValueChange={field.onChange} defaultValue={field.value}>
-                              <FormControl><SelectTrigger className="h-12 font-bold border-2"><SelectValue placeholder="Select Jurisdiction" /></SelectTrigger></FormControl>
+                              <FormControl><SelectTrigger className="h-12 font-bold border-2"><SelectValue placeholder={t('Select Jurisdiction')} /></SelectTrigger></FormControl>
                               <SelectContent>{countries.map((c) => (<SelectItem key={c} value={c}>{c}</SelectItem>))}</SelectContent>
                             </Select>
                             <FormMessage />
@@ -288,12 +291,12 @@ function AccountSettingsPageContent() {
                         )}
                       />
                     <div>
-                      <p className="text-xs font-bold opacity-60">Currency</p>
+                      <p className="text-xs font-bold opacity-60">{t('Currency')}</p>
                       <CurrencyPicker className="mt-2" />
-                      <p className="mt-2 text-xs opacity-60">All investments are shown and recorded in US dollars. Your currency is shown alongside as an approximate equivalent, and card payments can be charged in it where supported.</p>
+                      <p className="mt-2 text-xs opacity-60">{t('All investments are shown and recorded in US dollars. Your currency is shown alongside as an approximate equivalent, and card payments can be charged in it where supported.')}</p>
                     </div>
-                    <FormField control={profileForm.control} name="bio" render={({ field }) => (<FormItem><FormLabel className="text-xs font-bold opacity-60">Professional Brief</FormLabel><FormControl><Textarea className="border-2 min-h-[120px]" {...field} /></FormControl><FormMessage /></FormItem>)} />
-                    <Button type="submit" className="font-bold text-xs h-12 px-10 shadow-xl shadow-primary/20">Sync Memory</Button>
+                    <FormField control={profileForm.control} name="bio" render={({ field }) => (<FormItem><FormLabel className="text-xs font-bold opacity-60">{t('Professional Brief')}</FormLabel><FormControl><Textarea className="border-2 min-h-[120px]" {...field} /></FormControl><FormMessage /></FormItem>)} />
+                    <Button type="submit" className="font-bold text-xs h-12 px-10 shadow-xl shadow-primary/20">{t('Sync Memory')}</Button>
                     </form>
                 </Form>
                 </CardContent>
@@ -318,11 +321,11 @@ function AccountSettingsPageContent() {
                 </div>
             ) : (
                 <Card className="border-primary/5 shadow-xl bg-card">
-                    <CardHeader className="bg-secondary/5 border-b"><CardTitle className="text-xs font-bold">Bank Calibration</CardTitle></CardHeader>
+                    <CardHeader className="bg-secondary/5 border-b"><CardTitle className="text-xs font-bold">{t('Bank Calibration')}</CardTitle></CardHeader>
                     <CardContent className="p-10 text-center space-y-6">
                         <Landmark className="h-12 w-12 mx-auto text-primary opacity-20" />
-                        <p className="text-sm font-bold max-w-sm mx-auto">Bank synchronization is only required for capital disbursement cycles.</p>
-                        <Badge variant="outline" className="font-bold text-xs h-6 border-primary/20">INVESTOR ACCOUNT</Badge>
+                        <p className="text-sm font-bold max-w-sm mx-auto">{t('Bank synchronization is only required for capital disbursement cycles.')}</p>
+                        <Badge variant="outline" className="font-bold text-xs h-6 border-primary/20">{t('INVESTOR ACCOUNT')}</Badge>
                     </CardContent>
                 </Card>
             )}

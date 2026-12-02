@@ -1,3 +1,7 @@
+'use client';
+
+import { useT } from '@/lib/i18n';
+
 /** Plays a founder's video: an uploaded file, or a YouTube / Vimeo link (privacy-enhanced embeds). */
 export function embedFor(url: string): { kind: 'iframe' | 'file'; src: string } | null {
   if (url.startsWith('/api/v1/files/')) return { kind: 'file', src: url };
@@ -21,14 +25,15 @@ export function embedFor(url: string): { kind: 'iframe' | 'file'; src: string } 
 }
 
 export function ProjectVideo({ url, title }: { url: string; title: string }) {
+  const t = useT();
   const e = embedFor(url);
   if (!e) return null;
   return (
     <div className="relative aspect-video overflow-hidden rounded-2xl bg-black">
       {e.kind === 'file' ? (
-        <video src={e.src} controls preload="metadata" playsInline className="absolute inset-0 h-full w-full" aria-label={`${title}: founder video`} />
+        <video src={e.src} controls preload="metadata" playsInline className="absolute inset-0 h-full w-full" aria-label={t('{title}: founder video', { title })} />
       ) : (
-        <iframe src={e.src} title={`${title}: founder video`} allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowFullScreen loading="lazy" referrerPolicy="strict-origin-when-cross-origin" className="absolute inset-0 h-full w-full border-0" />
+        <iframe src={e.src} title={t('{title}: founder video', { title })} allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowFullScreen loading="lazy" referrerPolicy="strict-origin-when-cross-origin" className="absolute inset-0 h-full w-full border-0" />
       )}
     </div>
   );
