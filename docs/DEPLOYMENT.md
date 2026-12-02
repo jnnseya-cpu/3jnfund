@@ -161,7 +161,9 @@ Deploy the two images as separate services and set:
 ## Payments (Stripe)
 
 1. In the Stripe dashboard, copy the secret key into `STRIPE_SECRET_KEY` (on Vercel: the project's environment variables; on Render: jnfund-backend). Redeploy after changing environment variables.
-2. **Developers › Webhooks › Add endpoint:** `https://3jncrowdfunding.com/api/v1/stripe/webhook`. Copy its signing secret into `STRIPE_WEBHOOK_SECRET`.
+2. **Developers › Webhooks › Add destination**, twice, both to `https://3jncrowdfunding.com/api/v1/stripe/webhook` with the **Snapshot** payload and the default API version:
+   - **Your account**: events `checkout.session.completed` and `checkout.session.expired`. Copy its signing secret into `STRIPE_WEBHOOK_SECRET`.
+   - **Connected accounts**: event `account.updated` (tells the platform when a founder's payout account is ready). Copy its signing secret into `STRIPE_CONNECT_WEBHOOK_SECRET`.
 3. **Settings › Payments › Adaptive Pricing:** turn it on so investors can pay by card in their own currency. Amounts are still recorded in US dollars.
 4. Founders receive payouts through Stripe Connect: enable Connect in the Stripe dashboard.
 

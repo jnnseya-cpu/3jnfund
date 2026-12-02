@@ -9,18 +9,25 @@ export const dynamic = 'force-dynamic';
 
 /** Stripe webhook: confirms investments and wallet top-ups. Signature is verified. */
 export async function POST(req: Request) {
-  const secret = process.env.STRIPE_WEBHOOK_SECRET;
-  if (!isStripeConfigured() || !secret) return new Response('Stripe is not configured', { status: 503 });
+  // Two Stripe destinations can point here, each with its own signing secret:
+  // "Your account" (checkout events) and "Connected accounts" (account.updated).
+  const secrets = [process.env.STRIPE_WEBHOOK_SECRET, process.env.STRIPE_CONNECT_WEBHOOK_SECRET].filter((s): s is string => Boolean(s));
+  if (!isStripeConfigured() || !secrets.length) return new Response('Stripe is not configured', { status: 503 });
 
   const signature = req.headers.get('stripe-signature');
   if (!signature) return new Response('Missing signature', { status: 400 });
 
-  let event: Stripe.Event;
-  try {
-    event = getStripe().webhooks.constructEvent(await req.text(), signature, secret);
-  } catch {
-    return new Response('Invalid signature', { status: 400 });
+  const raw = await req.text();
+  let event: Stripe.Event | null = null;
+  for (const secret of secrets) {
+    try {
+      event = getStripe().webhooks.constructEvent(raw, signature, secret);
+      break;
+    } catch {
+      // Try the other destination's secret.
+    }
   }
+  if (!event) return new Response('Invalid signature', { status: 400 });
 
   try {
     if (event.type === 'checkout.session.completed') {
