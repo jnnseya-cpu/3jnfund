@@ -94,7 +94,7 @@ export function InstallApp({ className, label = true }: { className?: string; la
         {label ? t('Install the app') : <span className="sr-only">{t('Install the app')}</span>}
       </button>
       {help && (
-        <div role="dialog" aria-label={t('Install the app')} className="absolute right-0 z-50 mt-2 w-72 rounded-2xl bg-[hsl(var(--lux-ink))] p-4 text-sm shadow-2xl ring-1 ring-white/10">
+        <div role="dialog" aria-label={t('Install the app')} className="fixed inset-x-4 bottom-4 z-[60] rounded-2xl sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:mt-2 sm:w-72 bg-[hsl(var(--lux-ink))] p-4 text-sm shadow-2xl ring-1 ring-white/10">
           <div className="flex items-start justify-between gap-3">
             <p className="font-bold">{t('Install 3JN Fund on this device')}</p>
             <button type="button" onClick={() => setHelp(false)} aria-label={t('Close')} className="-mr-1 -mt-1 rounded-full p-1 hover:bg-white/10"><X size={15} /></button>

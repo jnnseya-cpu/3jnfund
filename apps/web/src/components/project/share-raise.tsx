@@ -72,7 +72,7 @@ export function ShareRaise({ slug, title, className, compact }: Props) {
         <Share2 size={15} aria-hidden /> {t('Share')}
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 z-30 mt-2 w-64 rounded-2xl bg-[hsl(var(--lux-ink))] p-2 shadow-2xl ring-1 ring-white/10">
+        <div role="menu" className="fixed inset-x-4 bottom-4 z-[60] rounded-2xl sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:mt-2 sm:w-64 bg-[hsl(var(--lux-ink))] p-2 shadow-2xl ring-1 ring-white/10">
           <p className="px-3 pb-2 pt-1 text-xs text-[hsl(var(--lux-muted))]">{t('Share this raise')}</p>
           {canNative && (
             <button type="button" role="menuitem" onClick={native} className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm hover:bg-white/5">
