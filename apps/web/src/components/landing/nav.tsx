@@ -1,5 +1,6 @@
 'use client';
 
+import { InstallApp } from '@/components/install-app';
 import { Logo } from '@/components/brand/logo';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
@@ -60,6 +61,7 @@ export function LuxNav() {
         </nav>
 
         <div className="hidden items-center gap-4 md:flex">
+          <InstallApp label={false} />
           <LanguagePicker compact />
           <CurrencyPicker compact />
           {user ? (
@@ -97,7 +99,8 @@ export function LuxNav() {
               </Link>
             ))}
           </nav>
-          <LanguagePicker className="mt-6" />
+          <InstallApp className="mt-6 -ml-3" />
+          <LanguagePicker className="mt-4" />
           <CurrencyPicker className="mt-4" />
           <div className="mt-6 flex gap-3">
             {user ? (

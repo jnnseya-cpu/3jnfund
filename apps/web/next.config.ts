@@ -121,6 +121,8 @@ const nextConfig: NextConfig = {
   // /api/* is forwarded to the backend service by src/app/api/[...path]/route.ts,
   // which reads BACKEND_URL at runtime (rewrites would fix it at build time).
   images: {
+    // Served as they are: the image resizer is not reachable on this hosting (it answered 404, so photos were missing).
+    unoptimized: true,
     remotePatterns: [
       { protocol: 'https', hostname: 'picsum.photos', port: '', pathname: '/**' },
       { protocol: 'https', hostname: 'images.unsplash.com', port: '', pathname: '/**' },

@@ -1,5 +1,6 @@
 'use client';
 
+import { InstallApp } from '@/components/install-app';
 import { ProviderReturn } from '@/components/provider-return';
 import { CurrencyPicker } from '@/lib/currency';
 import { LanguagePicker, useI18n, useT } from '@/lib/i18n';
@@ -203,6 +204,7 @@ function Shell({ children }: { children: React.ReactNode }) {
         <header className="sticky top-0 z-40 flex h-16 items-center gap-3 border-b hairline bg-[hsl(var(--lux-ink)/0.85)] px-4 backdrop-blur-xl sm:px-6 lg:px-10">
           <button className="rounded-lg p-2 lg:hidden" onClick={() => setMobileOpen(true)} aria-label={t('Open menu')}><Menu size={20} /></button>
           <p className="flex-1 truncate text-sm font-semibold text-[hsl(var(--lux-muted))]">{t(current?.label ?? 'Dashboard')}</p>
+          <InstallApp label={false} />
           <LanguagePicker compact className="hidden sm:inline-flex" />
           <CurrencyPicker compact className="hidden sm:inline-flex" />
           <NotificationsBell />

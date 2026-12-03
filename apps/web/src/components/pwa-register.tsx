@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
+// Loaded with every page, so the browser's one-time offer to install the app is caught early.
+import '@/components/install-app';
 
 /** Registers the service worker that makes 3JN Fund installable as an app (production only). */
 export function PwaRegister() {
