@@ -42,7 +42,7 @@ export const GET = route<Ctx>(async (_req, { params }) => {
 });
 
 /** The founder (or an admin) deletes the raise; see deleteProject for what happens to investor money. */
-export const DELETE = route<Ctx>(async (_req, { params }) => {
+export const DELETE = route<Ctx>(async (req, { params }) => {
   const user = await requireUser();
   await rateLimit(`project-delete:${user.id}`, 30, 60 * 60_000);
   const { slug } = await params;
@@ -51,5 +51,8 @@ export const DELETE = route<Ctx>(async (_req, { params }) => {
   const [project] = await getDb().select({ id: p.id, ownerId: p.ownerId }).from(p).where(isUuid ? or(eq(p.slug, slug), eq(p.id, slug)) : eq(p.slug, slug)).limit(1);
   const admin = ADMIN_ROLES.includes(user.role) && isStaff(user);
   if (!project || (project.ownerId !== user.id && !admin)) throw new ApiError(404, 'Project not found.');
-  return json(await deleteProject(project.id, user.id));
+  // An admin may give a reason; the founder sees it. Optional, so a body is not required.
+  const body = (await req.json().catch(() => null)) as { reason?: unknown } | null;
+  const reason = typeof body?.reason === 'string' ? body.reason : undefined;
+  return json(await deleteProject(project.id, user.id, { byAdmin: project.ownerId !== user.id, reason }));
 });

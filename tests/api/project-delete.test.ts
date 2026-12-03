@@ -62,4 +62,37 @@ describe('founders deleting their raise', () => {
     expect(r.status).toBe(409);
     expect(r.data.code ?? r.data.error?.code).toBe('FUNDED_CANNOT_DELETE');
   });
+
+  it('lets an admin delete any founder\'s raise and tells the founder why', async () => {
+    const admin = await staff('ADMIN');
+    const owner = await signup('PROJECT_OWNER');
+    await approveKyc(owner.user.id);
+    const p = await liveProject(owner, admin);
+    const i = await signup('INVESTOR');
+    await approveKyc(i.user.id);
+    expect((await i.c.post('/api/v1/investments', { projectId: p.id, amount: 500, acceptRisk: true })).status).toBe(201);
+    const draft = await owner.c.post('/api/v1/projects', { title: `Draft ${Math.random().toString(36).slice(2, 7)}`, status: 'DRAFT' });
+
+    // The admin sees every raise, drafts included, and can search by title.
+    const all = await admin.c.get(`/api/v1/admin/projects/submitted?view=all&q=${encodeURIComponent(draft.data.title)}`);
+    expect(all.data.projects.map((x: any) => x.id)).toEqual([draft.data.id]);
+
+    // A compliance officer can look but not delete.
+    const officer = await staff('COMPLIANCE_OFFICER');
+    expect((await officer.c.req('DELETE', `/api/v1/projects/${draft.data.id}`)).status).toBe(404);
+
+    expect((await admin.c.req('DELETE', `/api/v1/projects/${draft.data.id}`, { reason: 'Duplicate listing.' })).data.result).toBe('deleted');
+    const r = await admin.c.req('DELETE', `/api/v1/projects/${p.id}`, { reason: 'Listing broke our rules.' });
+    expect(r.data).toMatchObject({ result: 'withdrawn', refunded: 1 });
+    expect((await sql('select status from investments where project_id = $1', [p.id]))[0].status).toBe('REFUNDED');
+
+    const notes = (await owner.c.get('/api/v1/notifications')).data;
+    const removed = notes.filter((n: any) => n.title === 'Your raise was removed');
+    expect(removed).toHaveLength(2);
+    expect(removed.some((n: any) => n.description.includes('Listing broke our rules.') && n.description.includes('refunded'))).toBe(true);
+    const inv = (await i.c.get('/api/v1/notifications')).data;
+    expect(inv.some((n: any) => n.title === 'Investment refunded' && n.description.includes('was withdrawn'))).toBe(true);
+    const [log] = await sql(`select details from audit_logs where entity_id = $1 and action = 'project.withdrawn'`, [p.id]);
+    expect(log.details).toMatchObject({ byAdmin: true, reason: 'Listing broke our rules.' });
+  });
 });

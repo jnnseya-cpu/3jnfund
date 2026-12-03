@@ -2,12 +2,13 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, Bot, ExternalLink, Loader2, PenLine, RefreshCw, ShieldCheck, XCircle } from 'lucide-react';
+import { AlertTriangle, Bot, ExternalLink, Loader2, PenLine, RefreshCw, Search, ShieldCheck, Trash2, XCircle } from 'lucide-react';
 import type { ProjectRisk } from '@3jn/shared/types';
 import { localeOf } from '@3jn/shared/i18n';
 import { offerSummary } from '@3jn/shared/deal-terms';
 import { apiRequest } from '@/lib/api-client';
 import { useI18n } from '@/lib/i18n';
+import { useAuth } from '@/lib/auth';
 import { useToast } from '@/hooks/use-toast';
 import { cn, formatCurrency } from '@/lib/utils';
 import { ReadinessBadge, ReadinessPanel } from '@/components/readiness';
@@ -43,6 +44,9 @@ type Item = {
   submittedAt?: string | null;
   updatedAt?: string;
   reviewNotes?: string | null;
+  outcome?: string | null;
+  raisedAmount?: number;
+  investorCount?: number;
   risk?: ProjectRisk;
   aiReadinessScore?: number;
   riskRun: Run | null;
@@ -190,7 +194,62 @@ function AiReviewCard({ review, projectId, onDone }: { review: Review | null; pr
   );
 }
 
+/**
+ * An admin deletes any founder's raise. Without investor money it is removed for good; once investors have paid, it
+ * is withdrawn and every investor refunded. The founder is told, with the reason. A funded raise cannot be deleted.
+ */
+function AdminDelete({ item, onRemoved }: { item: Item; onRemoved: () => void }) {
+  const { t } = useI18n();
+  const { toast } = useToast();
+  const [asking, setAsking] = useState(false);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  if (item.status === 'FUNDED' || item.outcome === 'SUCCESS') {
+    return <p className="text-xs text-[hsl(var(--lux-muted))]">{t('This raise reached its goal, so it cannot be deleted.')}</p>;
+  }
+  const paid = (item.investorCount ?? 0) > 0 || (item.raisedAmount ?? 0) > 0;
+  async function remove() {
+    setBusy(true);
+    try {
+      const r = await apiRequest<{ result: 'deleted' | 'withdrawn' }>(`/projects/${item.id}`, { method: 'DELETE', body: { reason: reason.trim() || undefined } });
+      toast({ title: r.result === 'withdrawn' ? t('Raise withdrawn. Investors are being refunded and have been told by email.') : t('Raise deleted'), description: t('The founder has been told.') });
+      onRemoved();
+    } catch (e) {
+      toast({ title: t('Not deleted'), description: e instanceof Error ? t(e.message) : String(e), variant: 'destructive' });
+      setBusy(false);
+    }
+  }
+  if (!asking) {
+    return (
+      <button type="button" onClick={() => setAsking(true)} className="inline-flex items-center gap-1.5 text-sm text-[hsl(var(--lux-muted))] hover:text-[#ff8a8a]">
+        <Trash2 size={14} /> {t('Delete raise')}
+      </button>
+    );
+  }
+  return (
+    <div role="alertdialog" aria-label={t('Delete raise')} className="space-y-3 rounded-2xl border border-[#ff8a8a]/40 bg-[#ff8a8a]/[0.06] p-4 text-sm">
+      <p className="font-bold">{paid ? t('Withdraw and delete “{title}”?', { title: item.title }) : t('Delete “{title}”?', { title: item.title })}</p>
+      <p className="text-[hsl(var(--lux-muted))]">
+        {paid
+          ? t('Investors have already paid. The raise closes now and leaves the site, and every investor gets their investment and the 2% fee back. Records are kept. The founder is told by email. This cannot be undone.')
+          : t('The raise and everything in it are deleted for good. The founder is told by email. This cannot be undone.')}
+      </p>
+      <label className="block">
+        <span className="text-[hsl(var(--lux-muted))]">{t('Reason for the founder (optional)')}</span>
+        <textarea rows={3} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1 w-full rounded-xl border hairline bg-transparent px-3 py-2 text-sm" />
+      </label>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={remove} disabled={busy} className="inline-flex h-10 items-center gap-2 rounded-full bg-[#c0392b] px-4 text-sm font-semibold text-white disabled:opacity-50">
+          {busy ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />} {paid ? t('Withdraw and refund investors') : t('Delete for good')}
+        </button>
+        <button type="button" onClick={() => setAsking(false)} disabled={busy} className="btn-ghost !h-10 !px-4 !text-sm">{t('Cancel')}</button>
+      </div>
+    </div>
+  );
+}
+
 const STATUS_LABEL: Record<string, string> = {
+  DRAFT: 'Draft',
   SUBMITTED: 'Submitted',
   PENDING_REVIEW: 'Waiting for review',
   LIVE: 'Live',
@@ -204,7 +263,11 @@ const STATUS_LABEL: Record<string, string> = {
 export function ProjectReview() {
   const { t, lang } = useI18n();
   const { toast } = useToast();
-  const [view, setView] = useState<'waiting' | 'decided'>('waiting');
+  const { user } = useAuth();
+  const isAdmin = user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN';
+  const [view, setView] = useState<'waiting' | 'decided' | 'all'>('waiting');
+  const [query, setQuery] = useState('');
+  const [search, setSearch] = useState('');
   const [items, setItems] = useState<Item[] | null>(null);
   const [open, setOpen] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
@@ -213,14 +276,14 @@ export function ProjectReview() {
 
   const load = useCallback((quiet = false) => {
     if (!quiet) setItems(null);
-    apiRequest<{ projects: Item[] }>(`/admin/projects/submitted?view=${view}`)
+    apiRequest<{ projects: Item[] }>(`/admin/projects/submitted?view=${view}${view === 'all' && search ? `&q=${encodeURIComponent(search)}` : ''}`)
       .then((r) => setItems(r.projects))
       .catch((e) => {
         if (quiet) return; // A failed background refresh keeps what is on screen.
         setItems([]);
         toast({ title: t('Could not load'), description: e instanceof Error ? t(e.message) : String(e), variant: 'destructive' });
       });
-  }, [view, t, toast]);
+  }, [view, search, t, toast]);
   useEffect(() => load(), [load]);
   /** Refresh without the loading spinner (used while a risk check runs). */
   const refresh = useCallback(() => load(true), [load]);
@@ -268,19 +331,28 @@ export function ProjectReview() {
         <div className="flex gap-2" role="group" aria-label={t('Show')}>
           <button type="button" className="chip" aria-pressed={view === 'waiting'} onClick={() => setView('waiting')}>{t('Waiting for a decision')}</button>
           <button type="button" className="chip" aria-pressed={view === 'decided'} onClick={() => setView('decided')}>{t('Decided')}</button>
+          <button type="button" className="chip" aria-pressed={view === 'all'} onClick={() => setView('all')}>{t('All raises')}</button>
         </div>
         <button type="button" onClick={() => load()} className="btn-ghost !h-9 !px-4 !text-sm"><RefreshCw size={14} /> {t('Refresh')}</button>
       </div>
       <p className="text-sm text-[hsl(var(--lux-muted))]">
         {view === 'waiting'
           ? t('Every submitted raise gets an AI risk assessment and an AI listing review. The AI publishes a raise on its own only when it is ready and the founder is verified; anything else waits here for you.')
-          : t('The latest decided raises, with their risk assessment.')}
+          : view === 'decided'
+            ? t('The latest decided raises, with their risk assessment.')
+            : t('Every raise on the platform, drafts included, most recently changed first. Open one to delete it.')}
       </p>
+      {view === 'all' && (
+        <form onSubmit={(e) => { e.preventDefault(); setSearch(query.trim()); }} className="flex max-w-md gap-2" role="search">
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('Search by raise or founder')} aria-label={t('Search by raise or founder')} className="h-10 flex-1 rounded-xl border hairline bg-transparent px-3 text-sm" />
+          <button type="submit" className="btn-ghost !h-10 !px-4 !text-sm"><Search size={14} /> {t('Search')}</button>
+        </form>
+      )}
 
       {!items ? (
         <div className="flex h-40 items-center justify-center"><Loader2 className="animate-spin" /></div>
       ) : items.length === 0 ? (
-        <p className="panel p-8 text-center text-sm text-[hsl(var(--lux-muted))]">{view === 'waiting' ? t('No projects waiting for a human decision. The AI reviewers have handled everything.') : t('No decisions yet.')}</p>
+        <p className="panel p-8 text-center text-sm text-[hsl(var(--lux-muted))]">{view === 'waiting' ? t('No projects waiting for a human decision. The AI reviewers have handled everything.') : view === 'all' ? t('No raises found.') : t('No decisions yet.')}</p>
       ) : (
         <div className="space-y-3">
           {items.map((p) => {
@@ -345,6 +417,11 @@ export function ProjectReview() {
                       </div>
                     ) : (
                       p.reviewNotes && <p className="rounded-xl bg-white/[0.04] p-3 text-sm"><strong>{t('Decision note')}:</strong> {p.reviewNotes}</p>
+                    )}
+                    {isAdmin && (
+                      <div className="border-t hairline pt-4">
+                        <AdminDelete item={p} onRemoved={() => { setOpen(null); setItems((xs) => xs?.filter((x) => x.id !== p.id) ?? null); }} />
+                      </div>
                     )}
                   </div>
                 )}
