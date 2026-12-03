@@ -23,3 +23,17 @@ describe('human reviewer overrules an earlier decision', () => {
     expect((await decide({ decision: 'REJECTED', notes: 'No.' })).status).toBe(400);
   });
 });
+
+describe('long notes to the founder', () => {
+  it('accepts a full list of changes (over 5,000 characters)', async () => {
+    const admin = await staff('ADMIN');
+    const owner = await signup('PROJECT_OWNER');
+    const p = await owner.c.post('/api/v1/projects', {
+      title: `Long note ${Math.random().toString(36).slice(2, 7)}`, category: 'Energy', location: 'DR Congo', investmentStage: 'Seed', fundingType: 'Equity', equityOffered: 10,
+      minimumInvestmentAmount: 100, fundingRequestAmount: 2000, useOfFunds: 'Solar kits.', founderDeclaration: true, riskDisclosureAccepted: true, termsAccepted: true, status: 'PENDING_REVIEW',
+    });
+    const note = '• Please fix this part of the listing with a supplier quote.\n'.repeat(150);
+    expect(note.length).toBeGreaterThan(5000);
+    expect((await admin.c.post(`/api/v1/admin/projects/${p.data.id}/decision`, { decision: 'REVISION_REQUESTED', notes: note })).status).toBe(200);
+  });
+});

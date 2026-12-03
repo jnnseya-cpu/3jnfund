@@ -9,7 +9,7 @@ type Ctx = { params: Promise<{ id: string }> };
 
 const body = z.object({
   decision: z.enum(['LIVE', 'REJECTED', 'REVISION_REQUESTED']),
-  notes: z.string().max(5000).optional(),
+  notes: z.string().max(20_000).optional(),
 });
 
 export const POST = route<Ctx>(async (req, { params }) => {

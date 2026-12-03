@@ -350,7 +350,7 @@ function normaliseDraft(
 export const ReviseInput = z.object({
   project: z.record(z.string(), z.unknown()),
   feedback: z.object({
-    reviewerNote: z.string().max(10_000).default(''),
+    reviewerNote: z.string().max(20_000).default(''),
     reviewIssues: z.array(z.object({ field: z.string(), severity: z.string(), problem: z.string(), fix: z.string() })).max(30).default([]),
     keyRisks: z.array(z.object({ title: z.string(), severity: z.string(), detail: z.string(), mitigation: z.string() })).max(10).default([]),
     questions: z.array(z.string()).max(10).default([]),
