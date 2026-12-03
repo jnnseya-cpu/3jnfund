@@ -2,7 +2,6 @@
 'use client';
 
 import Link from 'next/link';
-import Image from 'next/image';
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import type { Project } from '@3jn/shared/types';
@@ -27,11 +26,13 @@ export function ProjectCard({ project }: { project: Project }) {
         <Card className="h-full w-full flex flex-col overflow-hidden transition-all duration-300 hover:shadow-2xl border-2 border-border hover:border-primary/40 bg-card">
             <CardHeader className="p-0 border-b">
                 <div className="relative h-48 w-full overflow-hidden bg-[#020617]">
-                    <Image
+                    {/* Founder uploads are served by this site, not an image CDN: loaded as is. */}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
                         src={image.imageUrl}
                         alt={project.title}
-                        fill
-                        className="object-cover opacity-80 group-hover:opacity-100 transition-opacity"
+                        loading="lazy"
+                        className="absolute inset-0 h-full w-full object-cover opacity-80 group-hover:opacity-100 transition-opacity"
                         data-ai-hint={image.imageHint}
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#020617] via-transparent to-transparent"></div>

@@ -2,7 +2,6 @@ import { siteUrl } from '@3jn/shared/site';
 import { Approx } from '@/lib/currency';
 import type { Metadata } from 'next';
 import { JsonLd, breadcrumbLd } from '@/components/seo/json-ld';
-import Image from 'next/image';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, Clock, Globe2, MapPin, Users } from 'lucide-react';
@@ -142,8 +141,13 @@ export default async function ProjectPage({ params }: Props) {
       {(!['LIVE', 'FUNDED', 'CLOSED'].includes(project.status) || project.hidden) && <div aria-hidden className="h-20 sm:h-12" />}
 
       <header className="relative isolate overflow-hidden grain">
-        {project.imageUrl && <Image src={project.imageUrl} alt="" fill priority sizes="100vw" className="-z-20 object-cover" />}
-        <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[hsl(var(--lux-ink))] via-[hsl(var(--lux-ink)/0.75)] to-[hsl(var(--lux-ink)/0.45)]" />
+        {/* The founder's picture, loaded as is (like the marketplace card): uploads are served by this site, not an image CDN. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        {project.imageUrl && <img src={project.imageUrl} alt="" fetchPriority="high" className="absolute inset-0 -z-20 h-full w-full object-cover" />}
+        {/* Dark only where the text sits, so the picture stays visible at the top. */}
+        <div className={project.imageUrl
+          ? 'absolute inset-0 -z-10 bg-gradient-to-t from-[hsl(var(--lux-ink))] via-[hsl(var(--lux-ink)/0.6)] to-[hsl(var(--lux-ink)/0.1)]'
+          : 'absolute inset-0 -z-10 bg-gradient-to-t from-[hsl(var(--lux-ink))] via-[hsl(var(--lux-ink)/0.75)] to-[hsl(var(--lux-ink)/0.45)]'} />
         <div className="mx-auto max-w-7xl px-6 pb-14 pt-32 lg:px-10 lg:pt-40">
           <Link href="/projects" className="inline-flex items-center gap-1.5 text-sm font-semibold text-white/70 hover:text-white"><ArrowLeft size={15} /> {t('All opportunities')}</Link>
           <div className="mt-6 flex flex-wrap items-center gap-2">
