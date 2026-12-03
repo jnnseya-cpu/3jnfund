@@ -424,4 +424,10 @@ export const sw_public: Record<string, string> = {
   "Your raise is back": "Uchangishaji wako umerudi",
   "3JN Fund restored Kivu Highlands Coffee. It is back in your dashboard as a draft.": "3JN Fund imerejesha Kivu Highlands Coffee. Imerudi kwenye dashibodi yako kama rasimu.",
   "Refund a late payment": "Rejesha malipo yaliyochelewa",
+  "Some of your raise is already filled in": "Sehemu ya uchangishaji wako tayari imejazwa",
+  "{n} parts of your raise are already filled in, from a saved draft or your plan.": "Sehemu {n} za uchangishaji wako tayari zimejazwa, kutoka rasimu iliyohifadhiwa au mpango wako.",
+  "If they were for another business or an older version, let the AI replace them so everything matches what you wrote above. Anything you typed on this page is always kept.": "Ikiwa zilikuwa za biashara nyingine au toleo la zamani, ruhusu AI izibadilishe ili kila kitu kilingane na ulichoandika hapo juu. Chochote ulichoandika kwenye ukurasa huu huhifadhiwa daima.",
+  "Replace them with the AI draft": "Zibadilishe kwa rasimu ya AI",
+  "Keep them, fill in only what is empty": "Zihifadhi, jaza tu kilicho tupu",
+  "{n} fields you had already filled in were kept.": "Sehemu {n} ulizokuwa umejaza zimehifadhiwa.",
 };

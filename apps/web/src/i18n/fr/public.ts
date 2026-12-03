@@ -428,4 +428,10 @@ export const fr_public: Record<string, string> = {
   "Your raise is back": "Votre levée est de retour",
   "3JN Fund restored Kivu Highlands Coffee. It is back in your dashboard as a draft.": "3JN Fund a restauré Kivu Highlands Coffee. Elle est de retour dans votre tableau de bord en brouillon.",
   "Refund a late payment": "Rembourser un paiement tardif",
+  "Some of your raise is already filled in": "Une partie de votre levée est déjà remplie",
+  "{n} parts of your raise are already filled in, from a saved draft or your plan.": "{n} parties de votre levée sont déjà remplies, à partir d’un brouillon enregistré ou de votre plan.",
+  "If they were for another business or an older version, let the AI replace them so everything matches what you wrote above. Anything you typed on this page is always kept.": "Si elles concernaient une autre entreprise ou une ancienne version, laissez l’IA les remplacer pour que tout corresponde à ce que vous avez écrit ci-dessus. Tout ce que vous avez saisi sur cette page est toujours conservé.",
+  "Replace them with the AI draft": "Les remplacer par le brouillon de l’IA",
+  "Keep them, fill in only what is empty": "Les garder, remplir seulement ce qui est vide",
+  "{n} fields you had already filled in were kept.": "{n} champs que vous aviez déjà remplis ont été conservés.",
 };

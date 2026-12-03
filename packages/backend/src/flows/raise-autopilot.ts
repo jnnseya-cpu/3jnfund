@@ -2,6 +2,7 @@ import 'server-only';
 import { z } from 'zod';
 import { runAi } from '../ai/gateway';
 import { CAMPAIGN_RULES, EQUITY_RULES, ROYALTY_RULES, clampCampaignDays, maxInvestmentFor, termsProblem } from '@3jn/shared/deal-terms';
+import { parseStatedTerms } from '@3jn/shared/parse-figures';
 
 /**
  * Raise autopilot: once a founder has written the basics of their business (step 1 of "Start a raise"),
@@ -22,6 +23,9 @@ export const RaiseAutopilotInput = z.object({
   fundingType: z.enum(['Equity', 'Royalty']).optional(),
   /** Amount needed in USD, if the founder already wrote it. */
   fundingRequestAmount: z.number().positive().max(100_000_000).optional(),
+  /** The stake (equity) or revenue share (royalty) the founder already chose, if any. */
+  equityOffered: z.number().positive().max(100).optional(),
+  profitShareOffered: z.number().positive().max(100).optional(),
 });
 export type RaiseAutopilotInput = z.infer<typeof RaiseAutopilotInput>;
 
@@ -66,9 +70,23 @@ const round1 = (v: number) => Math.round(v * 10) / 10;
 
 export async function raiseAutopilot(raw: unknown) {
   const input = RaiseAutopilotInput.parse(raw);
-  const user = `The founder's business:\n${JSON.stringify(input, null, 2)}\n\n${
-    input.fundingType ? `The founder chose a ${input.fundingType === 'Equity' ? 'equity' : 'revenue-share (royalty)'} deal: keep it.` : 'Choose the deal type that suits this business best.'
-  }${input.fundingRequestAmount ? `\nThe founder needs about $${input.fundingRequestAmount}: stay within 25% of it.` : ''}`;
+  // What the founder wrote in their own words ("seeks US$2 million for a 15% equity stake") is the offer: it is used
+  // exactly, unless they entered a figure in the form, which wins.
+  const stated = parseStatedTerms(`${input.shortSummary}\n${input.founderProfile ?? ''}`.slice(0, 3000));
+  const fundingType = input.fundingType ?? stated.fundingType;
+  const amount = input.fundingRequestAmount ?? stated.amount;
+  const exactAmount = input.fundingRequestAmount === undefined && stated.amount !== undefined;
+  const equity = fundingType === 'Equity' ? (input.equityOffered ?? stated.equityPct) : undefined;
+  const revenueShare = fundingType === 'Royalty' ? (input.profitShareOffered ?? stated.revenueSharePct) : undefined;
+  const usd = (n: number) => `US$${n.toLocaleString('en-US')}`;
+  const offer = [
+    fundingType ? `The founder chose a ${fundingType === 'Equity' ? 'equity' : 'revenue-share (royalty)'} deal: keep it.` : 'Choose the deal type that suits this business best.',
+    amount ? (exactAmount ? `The founder is raising ${usd(amount)}: use exactly this amount.` : `The founder needs about ${usd(amount)}: stay within 25% of it.`) : '',
+    equity ? `The founder offers investors ${equity}% of the company in total: use exactly this.` : '',
+    revenueShare ? `The founder offers investors ${revenueShare}% of revenue: use exactly this.` : '',
+    'Every figure in the texts (use of funds, forecasts, investor returns, pitch, FAQ) must match this offer.',
+  ].filter(Boolean);
+  const user = `The founder's business:\n${JSON.stringify(input, null, 2)}\n\n${offer.join('\n')}`;
   const r = await runAi({
     task: 'raise-autopilot',
     system: SYSTEM,
@@ -77,17 +95,25 @@ export async function raiseAutopilot(raw: unknown) {
     effort: 'high',
     research: { maxSearches: 6, focus: 'this business in this location: local prices, volumes, costs, wages, rents, taxes, named competitors, comparable raises and regulation' },
   });
-  return normaliseDraft(r.output, { fundingType: input.fundingType, fundingRequestAmount: input.fundingRequestAmount });
+  return normaliseDraft(r.output, { fundingType, fundingRequestAmount: amount, exactAmount, equityOffered: equity, profitShareOffered: revenueShare });
 }
 
 /** Holds every term of an AI-drafted raise to the platform rules, whatever the AI suggested. */
-function normaliseDraft(d: z.output<typeof Draft>, fixed: { fundingType?: 'Equity' | 'Royalty'; fundingRequestAmount?: number }) {
+function normaliseDraft(
+  d: z.output<typeof Draft>,
+  fixed: { fundingType?: 'Equity' | 'Royalty'; fundingRequestAmount?: number; exactAmount?: boolean; equityOffered?: number; profitShareOffered?: number },
+) {
   const type = fixed.fundingType ?? d.fundingType;
   const fundingRequestAmount = Math.round(
-    fixed.fundingRequestAmount ? clamp(d.fundingRequestAmount, fixed.fundingRequestAmount * 0.75, fixed.fundingRequestAmount * 1.25) : clamp(d.fundingRequestAmount, 1_000, 10_000_000)
+    fixed.fundingRequestAmount && fixed.exactAmount
+      ? clamp(fixed.fundingRequestAmount, 1_000, 100_000_000)
+      : fixed.fundingRequestAmount
+        ? clamp(d.fundingRequestAmount, fixed.fundingRequestAmount * 0.75, fixed.fundingRequestAmount * 1.25)
+        : clamp(d.fundingRequestAmount, 1_000, 10_000_000),
   );
-  const equityOffered = type === 'Equity' ? round1(clamp(d.equityOffered, 1, EQUITY_RULES.investorPoolMaxPct)) : 0;
-  const profitShareOffered = type === 'Royalty' ? round1(clamp(d.profitShareOffered, 1, ROYALTY_RULES.revenueShareMaxPct)) : 0;
+  // The founder's own stake or revenue share is kept, held to the platform's limits.
+  const equityOffered = type === 'Equity' ? round1(clamp(fixed.equityOffered ?? d.equityOffered, 1, EQUITY_RULES.investorPoolMaxPct)) : 0;
+  const profitShareOffered = type === 'Royalty' ? round1(clamp(fixed.profitShareOffered ?? d.profitShareOffered, 1, ROYALTY_RULES.revenueShareMaxPct)) : 0;
   const royaltyRepaymentCap = round1(clamp(d.royaltyRepaymentCap, ROYALTY_RULES.repaymentCapMin, ROYALTY_RULES.repaymentCapMax));
   const royaltyTermMonths = Math.round(clamp(d.royaltyTermMonths, ROYALTY_RULES.termMonthsMin, ROYALTY_RULES.termMonthsMax));
   const minimumInvestmentAmount = Math.round(clamp(d.minimumInvestmentAmount, 10, 1_000));

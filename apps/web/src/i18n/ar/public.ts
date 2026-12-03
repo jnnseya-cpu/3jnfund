@@ -424,4 +424,10 @@ export const ar_public: Record<string, string> = {
   "Your raise is back": "عادت جولة التمويل الخاصة بك",
   "3JN Fund restored Kivu Highlands Coffee. It is back in your dashboard as a draft.": "استعادت 3JN Fund ‏Kivu Highlands Coffee. عادت إلى لوحة التحكم الخاصة بك كمسودة.",
   "Refund a late payment": "استرداد دفعة متأخرة",
+  "Some of your raise is already filled in": "جزء من جولة التمويل الخاصة بك معبأ بالفعل",
+  "{n} parts of your raise are already filled in, from a saved draft or your plan.": "{n} أجزاء من جولة التمويل الخاصة بك معبأة بالفعل، من مسودة محفوظة أو من خطتك.",
+  "If they were for another business or an older version, let the AI replace them so everything matches what you wrote above. Anything you typed on this page is always kept.": "إذا كانت تخص نشاطًا آخر أو نسخة أقدم، فدع الذكاء الاصطناعي يستبدلها حتى يتطابق كل شيء مع ما كتبته أعلاه. كل ما كتبته في هذه الصفحة يُحفظ دائمًا.",
+  "Replace them with the AI draft": "استبدالها بمسودة الذكاء الاصطناعي",
+  "Keep them, fill in only what is empty": "الاحتفاظ بها وملء الفارغ فقط",
+  "{n} fields you had already filled in were kept.": "تم الاحتفاظ بـ {n} حقول كنت قد ملأتها.",
 };

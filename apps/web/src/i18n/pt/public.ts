@@ -424,4 +424,10 @@ export const pt_public: Record<string, string> = {
   "Your raise is back": "A sua captação está de volta",
   "3JN Fund restored Kivu Highlands Coffee. It is back in your dashboard as a draft.": "A 3JN Fund restaurou Kivu Highlands Coffee. Está de volta ao seu painel como rascunho.",
   "Refund a late payment": "Reembolsar um pagamento tardio",
+  "Some of your raise is already filled in": "Parte da sua captação já está preenchida",
+  "{n} parts of your raise are already filled in, from a saved draft or your plan.": "{n} partes da sua captação já estão preenchidas, a partir de um rascunho guardado ou do seu plano.",
+  "If they were for another business or an older version, let the AI replace them so everything matches what you wrote above. Anything you typed on this page is always kept.": "Se eram de outro negócio ou de uma versão anterior, deixe a IA substituí-las para que tudo corresponda ao que escreveu acima. Tudo o que escreveu nesta página é sempre mantido.",
+  "Replace them with the AI draft": "Substituí-las pelo rascunho da IA",
+  "Keep them, fill in only what is empty": "Mantê-las, preencher só o que está vazio",
+  "{n} fields you had already filled in were kept.": "{n} campos que já tinha preenchido foram mantidos.",
 };

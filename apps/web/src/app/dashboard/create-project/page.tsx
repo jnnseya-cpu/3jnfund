@@ -143,15 +143,32 @@ const untouched = (form: { getValues: (k: keyof ProjectFormValues) => unknown },
     return v === undefined || v === null || v === '' || v === FORM_DEFAULTS[k] || (typeof FORM_DEFAULTS[k] === 'number' && Number(v) === FORM_DEFAULTS[k]);
 };
 
+/** Fields the AI filled in this session: running the AI again may replace them. */
+const aiFilled = new Set<string>();
+
+/** The founder typed or picked this field on this visit (not loaded from a saved draft or plan, not AI-filled). */
+const editedNow = (form: any, k: keyof ProjectFormValues) => !!form.getFieldState(k).isDirty && !aiFilled.has(k) && !untouched(form, k);
+
 /**
- * Once step 1 is written, the AI drafts steps 2 to 5. Only fields the founder has not filled in are
- * replaced, so their own figures and texts are kept.
+ * Fields of steps 2 to 5 already filled in before the AI runs: from a saved draft or the founder's plan (the AI
+ * tools), not typed on this visit. They may belong to an earlier business, so the founder decides whether the AI
+ * replaces them.
  */
-async function runAutopilot(form: any) {
+function prefilledFields(form: any) {
+    return AUTOPILOT_FIELDS.filter((k) => !untouched(form, k) && !editedNow(form, k));
+}
+
+/**
+ * Once step 1 is written, the AI drafts steps 2 to 5. What the founder typed on this visit is always kept. Fields
+ * filled earlier (a saved draft or the plan) are replaced when `replace` is true, and kept otherwise. The amount,
+ * deal type and stake the founder states in their summary are read by the server and used exactly.
+ */
+async function runAutopilot(form: any, replace: boolean) {
     const v = form.getValues() as ProjectFormValues;
+    const own = (k: keyof ProjectFormValues) => editedNow(form, k) || (!replace && !untouched(form, k) && !aiFilled.has(k));
     // A deal type the founder clicked counts as chosen, even when it is the default (Equity).
-    const ownType = form.getFieldState('fundingType').isDirty || !untouched(form, 'fundingType');
-    const ownAmount = !untouched(form, 'fundingRequestAmount');
+    const ownType = (form.getFieldState('fundingType').isDirty && !aiFilled.has('fundingType')) || own('fundingType');
+    const type = ownType ? v.fundingType : undefined;
     const draft = await runAiFeature<Partial<ProjectFormValues>>('RAISE_AUTOPILOT', {
         title: v.title,
         category: v.category,
@@ -161,18 +178,25 @@ async function runAutopilot(form: any) {
         founderProfile: v.founderProfile || undefined,
         founderCountry: v.founderCountry || undefined,
         tradingMarkets: v.tradingMarkets?.length ? v.tradingMarkets : undefined,
-        ...(ownType ? { fundingType: v.fundingType } : {}),
-        ...(ownAmount ? { fundingRequestAmount: Number(v.fundingRequestAmount) } : {}),
+        ...(type ? { fundingType: type } : {}),
+        ...(own('fundingRequestAmount') ? { fundingRequestAmount: Number(v.fundingRequestAmount) } : {}),
+        ...(type === 'Equity' && own('equityOffered') ? { equityOffered: Number(v.equityOffered) } : {}),
+        ...(type === 'Royalty' && own('profitShareOffered') ? { profitShareOffered: Number(v.profitShareOffered) } : {}),
     });
     let filled = 0;
+    let kept = 0;
     for (const k of AUTOPILOT_FIELDS) {
         const value = draft[k];
         if (value === undefined || value === null || value === '') continue;
-        if (!untouched(form, k) || (k === 'fundingType' && ownType)) continue;
+        if (k === 'fundingType' ? ownType : own(k)) {
+            kept++;
+            continue;
+        }
         form.setValue(k, value, { shouldDirty: true });
+        aiFilled.add(k);
         filled++;
     }
-    return filled;
+    return { filled, kept };
 }
 
 const DRAFT_COLLECTION = 'projectDrafts';
@@ -274,13 +298,15 @@ function FormMarkets({ form }: { form: any }) {
     return <MarketsPicker value={markets} basedIn={based} onChange={(next) => form.setValue('tradingMarkets', next, { shouldDirty: true, shouldValidate: true })} />;
 }
 
-function StepBasic({ form, onAutopilot }: { form: any; onAutopilot: (filled: number) => void }) {
+function StepBasic({ form, onAutopilot }: { form: any; onAutopilot: (r: { filled: number; kept: number }) => void }) {
     const { nextStep } = useStepper();
     const t = useT();
     const { user, refreshUser } = useAuth();
     const { toast } = useToast();
     const [drafting, setDrafting] = useState(false);
     const [profileSaved, setProfileSaved] = useState(false);
+    /** Fields filled in before (a saved draft or the plan): the founder chooses whether the AI replaces them. */
+    const [askReplace, setAskReplace] = useState<number | null>(null);
 
     /** Keeps the founder profile on the account, so every future raise starts with it filled in. */
     const saveProfile = async () => {
@@ -296,13 +322,21 @@ function StepBasic({ form, onAutopilot }: { form: any; onAutopilot: (filled: num
     };
     const summary = String(useWatch({ control: form.control, name: 'shortSummary' }) ?? '');
 
-    const autopilot = async () => {
+    const autopilot = async (replace?: boolean) => {
         if (!(await form.trigger(BASIC_FIELDS))) return;
+        if (replace === undefined) {
+            const earlier = prefilledFields(form).length;
+            if (earlier > 0) {
+                setAskReplace(earlier);
+                return;
+            }
+        }
+        setAskReplace(null);
         void saveProfile();
         setDrafting(true);
         try {
-            const filled = await runAutopilot(form);
-            onAutopilot(filled);
+            const result = await runAutopilot(form, replace ?? true);
+            onAutopilot(result);
             nextStep();
         } catch (e: any) {
             toast({ variant: 'destructive', title: t('The AI could not draft your raise'), description: t(e?.message || 'Please try again.') });
@@ -346,9 +380,19 @@ function StepBasic({ form, onAutopilot }: { form: any; onAutopilot: (filled: num
                 <div className="space-y-3 rounded-2xl border-2 border-primary/20 p-6">
                     <p className="flex items-center gap-2 text-sm font-bold"><Bot className="h-4 w-4 text-primary" /> {t('Let the AI do the rest')}</p>
                     <p className="text-xs text-muted-foreground">{t('From what you wrote, the AI drafts the funding, offer terms, financials and pitch, within the platform rules. You check and change anything before you sign the declarations and submit.')}</p>
+                    {askReplace !== null && !drafting && (
+                        <div role="alertdialog" aria-label={t('Some of your raise is already filled in')} className="space-y-3 rounded-xl border-2 border-[#f2b84b]/50 bg-[#f2b84b]/5 p-4 text-sm">
+                            <p className="font-bold">{t('{n} parts of your raise are already filled in, from a saved draft or your plan.', { n: askReplace })}</p>
+                            <p className="text-xs text-muted-foreground">{t('If they were for another business or an older version, let the AI replace them so everything matches what you wrote above. Anything you typed on this page is always kept.')}</p>
+                            <div className="flex flex-wrap gap-3">
+                                <Button type="button" onClick={() => autopilot(true)} className="h-10 px-5 font-bold text-xs">{t('Replace them with the AI draft')}</Button>
+                                <Button type="button" variant="outline" onClick={() => autopilot(false)} className="h-10 px-5 font-bold text-xs">{t('Keep them, fill in only what is empty')}</Button>
+                            </div>
+                        </div>
+                    )}
                     <div className="flex flex-wrap items-center justify-end gap-4">
                         <button type="button" onClick={() => { void saveProfile(); nextStep(); }} disabled={drafting} className="text-xs font-bold text-muted-foreground underline-offset-4 hover:underline">{t('I will fill it in myself')}</button>
-                        <Button type="button" onClick={autopilot} disabled={drafting} className="h-12 px-8 font-bold text-xs">
+                        <Button type="button" onClick={() => autopilot()} disabled={drafting} className="h-12 px-8 font-bold text-xs">
                             {drafting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> {t('The AI is drafting your raise… this takes about a minute')}</> : <>{t('Continue: the AI fills in the rest ({n} credits)', { n: AUTOPILOT_ACU })} <ArrowRight className="ml-2 h-4 w-4"/></>}
                         </Button>
                     </div>
@@ -967,7 +1011,7 @@ export default function CreateProjectPage() {
   const [draft, setDraft] = useState<Partial<ProjectFormValues> | null | undefined>(undefined);
   const [filledFromPlan, setFilledFromPlan] = useState(false);
   const [showChooser, setShowChooser] = useState(false);
-  const [autopiloted, setAutopiloted] = useState<number | null>(null);
+  const [autopiloted, setAutopiloted] = useState<{ filled: number; kept: number } | null>(null);
   const [revision, setRevision] = useState<{ note: string; changes: string[]; founderToDo: string[]; copy: boolean } | null>(null);
   const [loadedExisting, setLoadedExisting] = useState(false);
   const { toast } = useToast();
@@ -1115,9 +1159,10 @@ export default function CreateProjectPage() {
         <Alert className="border-primary/20" role="status">
           <Bot className="h-4 w-4 text-primary" />
           <AlertDescription className="text-xs font-bold">
-            {autopiloted > 0
-              ? t('The AI drafted {n} fields of your raise. Check each step, change anything you want, then sign the declarations and submit.', { n: autopiloted })
+            {autopiloted.filled > 0
+              ? t('The AI drafted {n} fields of your raise. Check each step, change anything you want, then sign the declarations and submit.', { n: autopiloted.filled })
               : t('Everything was already filled in, so the AI changed nothing.')}
+            {autopiloted.kept > 0 && <> {t('{n} fields you had already filled in were kept.', { n: autopiloted.kept })}</>}
           </AlertDescription>
         </Alert>
       )}
