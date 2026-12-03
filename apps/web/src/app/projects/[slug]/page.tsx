@@ -3,7 +3,8 @@ import { Approx } from '@/lib/currency';
 import type { Metadata } from 'next';
 import { JsonLd, breadcrumbLd } from '@/components/seo/json-ld';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
+import { cookies } from 'next/headers';
 import { ArrowLeft, Clock, Globe2, MapPin, Users } from 'lucide-react';
 import { backendGet } from '@/lib/backend';
 import { LuxNav } from '@/components/landing/nav';
@@ -26,7 +27,7 @@ import { localeOf } from '@3jn/shared/i18n';
 
 export const dynamic = 'force-dynamic';
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = { params: Promise<{ slug: string }>; searchParams?: Promise<{ preview?: string }> };
 
 /** Drafts are returned only to their owner and staff, so the visitor's session is forwarded. */
 async function load(slug: string): Promise<Project | null> {
@@ -97,9 +98,18 @@ function FinancialTexts({ project, t, hideRevenue }: { project: Project; t: Awai
   );
 }
 
-export default async function ProjectPage({ params }: Props) {
-  const project = await load((await params).slug);
-  if (!project) notFound();
+export default async function ProjectPage({ params, searchParams }: Props) {
+  const { slug } = await params;
+  const project = await load(slug);
+  if (!project) {
+    // A founder opening their preview while signed out (e.g. a link opened in a phone's in-app browser):
+    // sign in first, then come straight back, instead of a bare "page not found".
+    const preview = (await searchParams)?.preview === '1';
+    if (preview && !(await cookies()).get('jn_session')) {
+      redirect(`/login?next=${encodeURIComponent(`/projects/${slug}?preview=1`)}`);
+    }
+    notFound();
+  }
   const t = await getT();
   const lang = await getLang();
   const locale = localeOf(lang);
