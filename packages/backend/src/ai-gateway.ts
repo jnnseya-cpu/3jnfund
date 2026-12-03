@@ -55,7 +55,7 @@ const body = z.object({
 
 export const aiGatewayPOST = route(async (req) => {
   const user = await requireUser();
-  rateLimit(`ai:${user.id}`, 20, 60_000);
+  await rateLimit(`ai:${user.id}`, 20, 60_000);
   const input = await readJson(req, body);
   const feature = FEATURES[input.feature];
   if (!feature) throw new ApiError(400, 'Unknown AI feature.', 'UNKNOWN_FEATURE');

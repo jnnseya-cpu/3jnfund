@@ -12,7 +12,7 @@ const body = z.object({ token: z.string().min(20).max(200), password: passwordSc
 
 /** Sets a new password from a reset link, signs out every device, then signs this one in. */
 export const POST = route(async (req) => {
-  rateLimitIp(req, 'pwreset-use-ip', 20, 60 * 60_000);
+  await rateLimitIp(req, 'pwreset-use-ip', 20, 60 * 60_000);
   const { token, password } = await readJson(req, body);
   const db = getDb();
   const id = createHash('sha256').update(token).digest('hex');

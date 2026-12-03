@@ -11,7 +11,7 @@ const body = z.object({ currentPassword: z.string().min(1), newPassword: passwor
 
 export const POST = route(async (req) => {
   const user = await requireUser();
-  rateLimit(`pwchange:${user.id}`, 5, 15 * 60_000);
+  await rateLimit(`pwchange:${user.id}`, 5, 15 * 60_000);
   const input = await readJson(req, body);
   if (!(await verifyPassword(input.currentPassword, user.passwordHash))) {
     throw new ApiError(400, 'Your current password is incorrect.', 'INVALID_PASSWORD');

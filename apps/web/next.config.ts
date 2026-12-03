@@ -16,9 +16,46 @@ for (const file of ['.env.local', '.env']) {
   }
 }
 
+const isDev = process.env.NODE_ENV !== 'production';
+// Third parties this site actually loads: the "I am human" check (Cloudflare Turnstile, Google reCAPTCHA,
+// hCaptcha), analytics (Google Tag Manager, Meta pixel), bank linking (Plaid) and embedded videos.
+const captcha = ['https://challenges.cloudflare.com', 'https://www.google.com', 'https://www.gstatic.com', 'https://js.hcaptcha.com', 'https://*.hcaptcha.com'];
+const analytics = ['https://www.googletagmanager.com', 'https://*.google-analytics.com', 'https://*.analytics.google.com', 'https://connect.facebook.net', 'https://www.facebook.com'];
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline' ${isDev ? "'unsafe-eval' " : ''}${[...captcha, ...analytics, 'https://cdn.plaid.com'].join(' ')}`,
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' blob: https:",
+  "font-src 'self' data:",
+  `connect-src 'self' ${[...captcha, ...analytics, 'https://*.plaid.com'].join(' ')}${isDev ? ' ws: http://localhost:*' : ''}`,
+  `frame-src ${[...captcha, 'https://cdn.plaid.com', 'https://www.youtube-nocookie.com', 'https://www.youtube.com', 'https://player.vimeo.com', 'https://www.googletagmanager.com'].join(' ')}`,
+  "frame-ancestors 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+  "object-src 'none'",
+  "worker-src 'self' blob:",
+  "manifest-src 'self'",
+  ...(isDev ? [] : ['upgrade-insecure-requests']),
+].join('; ');
+
+const securityHeaders = [
+  { key: 'Content-Security-Policy', value: contentSecurityPolicy },
+  { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
+  { key: 'X-Frame-Options', value: 'DENY' },
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  // The camera is used for the identity-check selfie; nothing else needs device access.
+  { key: 'Permissions-Policy', value: 'camera=(self), microphone=(), geolocation=(), payment=(self), usb=(), interest-cohort=()' },
+  { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
+  { key: 'X-Permitted-Cross-Domain-Policies', value: 'none' },
+];
+
 const nextConfig: NextConfig = {
   // The shared package lives outside this app and is compiled with it.
   experimental: { externalDir: true },
+  // Do not advertise the framework.
+  poweredByHeader: false,
   outputFileTracingRoot: repoRoot,
   // When the backend runs inside this app (Vercel), load this one at runtime
   // instead of bundling it (its loader hooks are not webpack-compatible).
@@ -65,6 +102,8 @@ const nextConfig: NextConfig = {
   // The service worker must always be fetched fresh, so app updates reach installed copies quickly.
   async headers() {
     return [
+      // Security headers on every page and API response.
+      { source: '/:path*', headers: securityHeaders },
       {
         source: '/sw.js',
         headers: [

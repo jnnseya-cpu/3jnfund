@@ -14,9 +14,9 @@ const body = z.object({ email: emailSchema, password: z.string().min(1, 'Enter y
 
 export const POST = route(async (req) => {
   const ip = clientIp(req);
-  rateLimitIp(req, 'login-ip', 30, 15 * 60_000);
+  await rateLimitIp(req, 'login-ip', 30, 15 * 60_000);
   const input = await readJson(req, body);
-  rateLimit(`login-email:${input.email}`, 8, 15 * 60_000);
+  await rateLimit(`login-email:${input.email}`, 8, 15 * 60_000);
   await assertHuman(req, input.humanToken);
 
   const db = getDb();

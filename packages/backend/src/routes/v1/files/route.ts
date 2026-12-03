@@ -6,7 +6,7 @@ import { ALLOWED_TYPES, FILE_PURPOSES, MAX_VIDEO_BYTES, PUBLIC_PURPOSES, fileUrl
 /** Multipart upload: fields `file` and `purpose`. Returns { id, url }. */
 export const POST = route(async (req) => {
   const user = await requireUser();
-  rateLimit(`upload:${user.id}`, 30, 60 * 60_000);
+  await rateLimit(`upload:${user.id}`, 30, 60 * 60_000);
 
   const len = Number(req.headers.get('content-length') ?? 0);
   if (len > MAX_VIDEO_BYTES + 64 * 1024) throw new ApiError(413, 'Files must be 50 MB or smaller.', 'TOO_LARGE');

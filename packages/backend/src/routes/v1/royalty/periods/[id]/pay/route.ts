@@ -12,7 +12,7 @@ type Ctx = { params: Promise<{ id: string }> };
 /** The founder pays an approved period's entitlements. Investors are paid as soon as the money arrives. */
 export const POST = route<Ctx>(async (req, { params }) => {
   const owner = await requireRole('PROJECT_OWNER');
-  rateLimit(`royalty-pay:${owner.id}`, 20, 60 * 60_000);
+  await rateLimit(`royalty-pay:${owner.id}`, 20, 60 * 60_000);
   const { id } = await params;
   const db = getDb();
   const [row] = await db

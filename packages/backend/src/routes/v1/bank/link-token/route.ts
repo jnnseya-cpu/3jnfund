@@ -13,7 +13,7 @@ const body = z.object({ reconnectId: z.string().uuid().optional() });
 export const POST = route(async (req) => {
   requirePlaid();
   const user = await requireUser();
-  rateLimit(`plaid-link:${user.id}`, 20, 60 * 60_000);
+  await rateLimit(`plaid-link:${user.id}`, 20, 60 * 60_000);
   const { reconnectId } = await readJson(req, body);
   const country = plaidCountryCode(user.country);
   if (!country) throw new ApiError(400, 'Bank linking is not available in your country yet.', 'PLAID_COUNTRY');

@@ -15,7 +15,7 @@ const body = z.object({
 
 export const POST = route(async (req) => {
   const user = await requireUser();
-  rateLimit(`topup:${user.id}`, 10, 60 * 60_000);
+  await rateLimit(`topup:${user.id}`, 10, 60 * 60_000);
   const { package_usd, method } = await readJson(req, body);
   const acu = PACKAGES[package_usd];
   const mode = resolveMethod(method);

@@ -9,7 +9,7 @@ const body = z.object({ stage: z.enum(['niches', 'plan', 'terms', 'projections',
 /** Regenerates one step and everything after it, at the usual credit prices. */
 export const POST = route<Ctx>(async (req, { params }) => {
   const owner = await requireRole('PROJECT_OWNER');
-  rateLimit(`copilot-redo:${owner.id}`, 20, 60 * 60_000);
+  await rateLimit(`copilot-redo:${owner.id}`, 20, 60 * 60_000);
   const { stage } = await readJson(req, body);
   return json(await sessionView(await redo(owner.id, (await params).id, stage)));
 });

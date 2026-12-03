@@ -176,6 +176,13 @@
       "when": 1796255983655,
       "tag": "0024_email_verified",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796276827075,
+      "tag": "0025_rate_limits",
+      "breakpoints": true
     }
   ]
 }

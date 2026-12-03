@@ -887,3 +887,10 @@ export const fxRates = pgTable('fx_rates', {
   source: varchar('source', { length: 200 }).notNull(),
   fetchedAt: timestamp('fetched_at', { withTimezone: true }).notNull().defaultNow(),
 });
+
+/** Rate-limit counters shared by every server instance. `key` is a SHA-256 hash, never a raw email or IP. */
+export const rateLimits = pgTable('rate_limits', {
+  key: varchar('key', { length: 64 }).primaryKey(),
+  count: integer('count').notNull().default(0),
+  resetAt: timestamp('reset_at', { withTimezone: true }).notNull(),
+});

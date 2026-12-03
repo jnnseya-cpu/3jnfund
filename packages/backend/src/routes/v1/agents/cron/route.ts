@@ -10,6 +10,7 @@ import { runRoyalties } from '@3jn/backend/royalty';
 import { refreshRatesIfStale } from '@3jn/backend/fx';
 import { reconcileProviderPayments, reconcileStripeCheckouts } from '@3jn/backend/payments';
 import { runDocumentChores } from '@3jn/backend/documents';
+import { sweepLimits } from '@3jn/backend/security/limits';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -45,6 +46,8 @@ export const GET = route(async (req) => {
   const documents = await runDocumentChores();
   // Exchange rates for local-currency equivalents (display only).
   const fxRefreshed = await refreshRatesIfStale().catch(() => 0);
+  // Expired sign-in and request limits.
+  await sweepLimits().catch(() => undefined);
 
   const kycMissed = await db
     .select({ id: schema.kycApplications.id })

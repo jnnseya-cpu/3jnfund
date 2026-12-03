@@ -21,7 +21,7 @@ export const GET = route(async (req) => {
 /** Connects a successful raise to Niche Finder; returns the address to send the founder to. */
 export const POST = route(async (req) => {
   const user = await requireUser();
-  rateLimit(`nichefinder-handoff:${user.id}`, 20, 60 * 60_000);
+  await rateLimit(`nichefinder-handoff:${user.id}`, 20, 60 * 60_000);
   const { projectId, returnTo, state } = await readJson(req, body);
   const h = await createHandoff(user.id, projectId, { returnTo, state });
   await audit({ actorId: user.id, action: 'partner.nichefinder.connected', entityType: 'project', entityId: projectId, details: { fromNicheFinder: Boolean(returnTo) } });

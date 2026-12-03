@@ -46,7 +46,7 @@ function fullAddress(b: z.infer<typeof body>) {
 
 export const POST = route(async (req) => {
   const user = await requireUser();
-  rateLimit(`kyc:${user.id}`, 5, 60 * 60_000);
+  await rateLimit(`kyc:${user.id}`, 5, 60 * 60_000);
   const input = await readJson(req, body);
 
   if (user.kycStatus === 'APPROVED') throw new ApiError(400, 'Your identity is already verified.', 'ALREADY_VERIFIED');

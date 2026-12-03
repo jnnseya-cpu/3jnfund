@@ -24,7 +24,7 @@ const body = z.object({
 });
 
 export const POST = route(async (req) => {
-  rateLimitIp(req, 'signup', 10, 60 * 60_000);
+  await rateLimitIp(req, 'signup', 10, 60 * 60_000);
   const input = await readJson(req, body);
   await assertHuman(req, input.humanToken);
   const db = getDb();

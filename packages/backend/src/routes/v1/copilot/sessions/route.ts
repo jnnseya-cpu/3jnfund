@@ -14,7 +14,7 @@ export const GET = route(async () => {
 /** Starts a new run from the founder's answers. The AI works in the background. */
 export const POST = route(async (req) => {
   const owner = await requireRole('PROJECT_OWNER');
-  rateLimit(`copilot-start:${owner.id}`, 10, 60 * 60_000);
+  await rateLimit(`copilot-start:${owner.id}`, 10, 60 * 60_000);
   const s = await startSession(owner, await readJson(req, intakeSchema));
   return json(await sessionView(s), 201);
 });

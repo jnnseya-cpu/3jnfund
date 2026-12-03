@@ -17,7 +17,7 @@ export const maxDuration = 300;
 /** Runs an agent now (e.g. re-review a KYC application or produce a briefing). */
 export const POST = route<Ctx>(async (req, { params }) => {
   const admin = await requireRole('ADMIN', 'COMPLIANCE_OFFICER');
-  rateLimit(`agent-manual:${admin.id}`, 30, 60 * 60_000);
+  await rateLimit(`agent-manual:${admin.id}`, 30, 60 * 60_000);
   const { key } = await params;
   const def = agentByKey(key);
   if (!def) throw new ApiError(404, 'Unknown agent.');

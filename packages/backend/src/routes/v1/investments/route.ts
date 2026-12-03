@@ -21,7 +21,7 @@ const body = z.object({
 
 export const POST = route(async (req) => {
   const user = await requireUser();
-  rateLimit(`invest:${user.id}`, 20, 60 * 60_000);
+  await rateLimit(`invest:${user.id}`, 20, 60 * 60_000);
   await assertInvestmentsOpen();
   const input = await readJson(req, body);
 

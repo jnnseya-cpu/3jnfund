@@ -26,7 +26,7 @@ type Ctx = { params: Promise<{ slug: string }> };
  */
 export const POST = route<Ctx>(async (_req, { params }) => {
   const user = await requireUser();
-  rateLimit(`raise-revise:${user.id}`, 6, 60 * 60_000);
+  await rateLimit(`raise-revise:${user.id}`, 6, 60 * 60_000);
   const { slug: id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) throw new ApiError(404, 'Raise not found.', 'NOT_FOUND');
   const db = getDb();

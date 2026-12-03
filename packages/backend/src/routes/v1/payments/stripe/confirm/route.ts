@@ -12,7 +12,7 @@ const body = z.object({ sessionId: z.string().regex(/^cs_[A-Za-z0-9_]+$/, 'Unkno
  */
 export const POST = route(async (req) => {
   const user = await requireUser();
-  rateLimit(`stripe-confirm:${user.id}`, 30, 60 * 60_000);
+  await rateLimit(`stripe-confirm:${user.id}`, 30, 60 * 60_000);
   if (!isStripeConfigured()) throw new ApiError(503, 'Card payments are not set up.', 'STRIPE_NOT_CONFIGURED');
   const { sessionId } = await readJson(req, body);
   let s;

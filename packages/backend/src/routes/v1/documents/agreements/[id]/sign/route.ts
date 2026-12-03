@@ -9,7 +9,7 @@ const body = z.object({ fullName: z.string().min(1).max(200), agree: z.literal(t
 /** Electronic signature: the user types their full name and confirms. */
 export const POST = route<Ctx>(async (req, { params }) => {
   const user = await requireUser();
-  rateLimit(`sign:${user.id}`, 20, 60 * 60_000);
+  await rateLimit(`sign:${user.id}`, 20, 60 * 60_000);
   if (user.kycStatus !== 'APPROVED') throw new ApiError(403, 'Verify your identity before signing agreements.', 'KYC_REQUIRED');
   const { id } = await params;
   const input = await readJson(req, body);

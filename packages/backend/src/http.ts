@@ -1,6 +1,7 @@
 import 'server-only';
 import { runInRequest } from './context';
 import { ZodError, type ZodTypeAny, type z } from 'zod';
+import { limit as durableLimit } from './security/limits';
 
 export class ApiError extends Error {
   constructor(
@@ -73,12 +74,13 @@ export async function readJson<S extends ZodTypeAny>(req: Request, schema: S): P
 }
 
 /* -------------------------------------------------------------------------- */
-/* Simple in-memory rate limiter (per server instance).                        */
+/* Rate limiter: counts are kept in the database so they hold across every     */
+/* server instance; if the database cannot be used it falls back to memory.    */
 /* -------------------------------------------------------------------------- */
 
 const buckets = new Map<string, { count: number; resetAt: number }>();
 
-export function rateLimit(key: string, limit: number, windowMs: number) {
+function memoryLimit(key: string, limit: number, windowMs: number) {
   const now = Date.now();
   const b = buckets.get(key);
   if (!b || b.resetAt < now) {
@@ -92,6 +94,15 @@ export function rateLimit(key: string, limit: number, windowMs: number) {
   if (b.count > limit) {
     const retry = Math.ceil((b.resetAt - now) / 1000);
     throw new ApiError(429, `Too many attempts. Please try again in ${retry} seconds.`, 'RATE_LIMITED');
+  }
+}
+
+export async function rateLimit(key: string, limit: number, windowMs: number) {
+  try {
+    await durableLimit(key, limit, windowMs);
+  } catch (e) {
+    if (e instanceof ApiError) throw e;
+    memoryLimit(key, limit, windowMs);
   }
 }
 
@@ -110,7 +121,7 @@ export function clientIp(req: Request): string | null {
 }
 
 /** Rate-limits by client IP when it is known. */
-export function rateLimitIp(req: Request, bucket: string, limit: number, windowMs: number) {
+export async function rateLimitIp(req: Request, bucket: string, limit: number, windowMs: number) {
   const ip = clientIp(req);
-  if (ip) rateLimit(`${bucket}:${ip}`, limit, windowMs);
+  if (ip) await rateLimit(`${bucket}:${ip}`, limit, windowMs);
 }

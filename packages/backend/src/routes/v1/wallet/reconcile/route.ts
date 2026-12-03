@@ -11,7 +11,7 @@ let last = 0;
  */
 export const POST = route(async () => {
   const user = await requireUser();
-  rateLimit(`wallet-reconcile:${user.id}`, 10, 60 * 60_000);
+  await rateLimit(`wallet-reconcile:${user.id}`, 10, 60 * 60_000);
   if (!isStripeConfigured() || Date.now() - last < 60_000) return json({ applied: 0, skipped: true });
   last = Date.now();
   const r = await reconcileStripeCheckouts(72);

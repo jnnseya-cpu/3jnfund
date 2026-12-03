@@ -10,7 +10,7 @@ type Ctx = { params: Promise<{ id: string }> };
 /** Called when the payer comes back from mobile-money checkout: re-checks the payment with the provider. */
 export const POST = route<Ctx>(async (_req, { params }) => {
   const user = await requireUser();
-  rateLimit(`pp-sync:${user.id}`, 60, 60 * 60_000);
+  await rateLimit(`pp-sync:${user.id}`, 60, 60 * 60_000);
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) throw new ApiError(404, 'Payment not found.');
   const [row] = await getDb()

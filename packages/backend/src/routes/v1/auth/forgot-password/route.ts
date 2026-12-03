@@ -65,10 +65,10 @@ const RESET_EMAIL: Record<Lang, (first: string) => ResetEmail> = {
  * cannot be used to find out whether an email has an account.
  */
 export const POST = route(async (req) => {
-  rateLimitIp(req, 'pwreset-ip', 10, 60 * 60_000);
+  await rateLimitIp(req, 'pwreset-ip', 10, 60 * 60_000);
   const { email, humanToken } = await readJson(req, body);
   await assertHuman(req, humanToken);
-  rateLimit(`pwreset-email:${email}`, 3, 60 * 60_000);
+  await rateLimit(`pwreset-email:${email}`, 3, 60 * 60_000);
 
   const db = getDb();
   const [user] = await db.select({ id: schema.users.id, name: schema.users.name, status: schema.users.accountStatus, role: schema.users.role, lang: schema.users.preferredLanguage }).from(schema.users).where(eq(schema.users.email, email)).limit(1);

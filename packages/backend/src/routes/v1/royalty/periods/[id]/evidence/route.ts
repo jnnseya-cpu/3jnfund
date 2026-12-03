@@ -16,7 +16,7 @@ const body = z.object({
 /** The founder reports a period's figures with evidence. The AI auditor then reviews it. */
 export const POST = route<Ctx>(async (req, { params }) => {
   const owner = await requireRole('PROJECT_OWNER');
-  rateLimit(`royalty-evidence:${owner.id}`, 30, 60 * 60_000);
+  await rateLimit(`royalty-evidence:${owner.id}`, 30, 60 * 60_000);
   const { id } = await params;
   const input = await readJson(req, body);
   const period = await submitEvidence({ periodId: id, userId: owner.id, ...input });

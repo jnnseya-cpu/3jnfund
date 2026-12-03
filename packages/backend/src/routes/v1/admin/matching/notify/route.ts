@@ -11,7 +11,7 @@ const body = z.object({ investorId: z.string().uuid(), projectId: z.string().uui
 /** Sends an investor a notice (in-app and email, in their language) about an opportunity matched to them. */
 export const POST = route(async (req) => {
   const staff = await requireRole('ADMIN');
-  rateLimit(`match-notify:${staff.id}`, 100, 60 * 60_000);
+  await rateLimit(`match-notify:${staff.id}`, 100, 60 * 60_000);
   const { investorId, projectId } = await readJson(req, body);
   const db = getDb();
   const [p] = await db.select({ title: schema.projects.title, slug: schema.projects.slug, status: schema.projects.status }).from(schema.projects).where(eq(schema.projects.id, projectId));

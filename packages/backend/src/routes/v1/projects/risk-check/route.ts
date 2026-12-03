@@ -58,7 +58,7 @@ async function riskStatus(projectId: string, changedAt: Date) {
  */
 export const POST = route(async (req) => {
   const owner = await requireRole('PROJECT_OWNER', 'ADMIN');
-  rateLimit(`risk-check:${owner.id}`, 15, 60 * 60_000);
+  await rateLimit(`risk-check:${owner.id}`, 15, 60 * 60_000);
   const { projectId: wanted, ...input } = await readJson(req, body);
   await checkRaiseMedia(owner.id, input as { imageUrl?: string; videoUrl?: string });
 

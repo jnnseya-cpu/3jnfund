@@ -28,10 +28,10 @@ export const GET = route(async (req) => {
  */
 export const POST = route(async (req) => {
   const user = await getCurrentUser();
-  if (user) rateLimit(`concierge:${user.id}`, 40, 60 * 60_000);
+  if (user) await rateLimit(`concierge:${user.id}`, 40, 60 * 60_000);
   else {
-    rateLimitIp(req, 'concierge-anon', 15, 60 * 60_000);
-    rateLimit('concierge-anon-global', 600, 60 * 60_000);
+    await rateLimitIp(req, 'concierge-anon', 15, 60 * 60_000);
+    await rateLimit('concierge-anon-global', 600, 60 * 60_000);
   }
   const input = await readJson(req, body);
   if (!(await anyProviderConfigured())) {

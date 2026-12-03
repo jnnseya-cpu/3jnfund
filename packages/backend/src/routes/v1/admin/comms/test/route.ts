@@ -11,7 +11,7 @@ const body = z.object({ event: z.enum(EVENT_KEYS as [string, ...string[]]) });
 /** Fires an event to the signed-in admin on all its channels (opt-outs ignored), with sample content. */
 export const POST = route(async (req) => {
   const admin = await requireRole('ADMIN', 'SUPER_ADMIN');
-  rateLimit(`comms-test:${admin.id}`, 30, 60 * 60_000);
+  await rateLimit(`comms-test:${admin.id}`, 30, 60 * 60_000);
   const { event } = await readJson(req, body);
   const ev = eventDef(event)!;
   const started = new Date(Date.now() - 1000);

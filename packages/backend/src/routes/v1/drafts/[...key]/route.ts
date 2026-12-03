@@ -31,7 +31,7 @@ const body = z.object({ data: z.unknown(), summary: z.string().max(500).optional
 
 export const PUT = route<Ctx>(async (req, { params }) => {
   const user = await requireUser();
-  rateLimit(`draft:${user.id}`, 120, 60_000);
+  await rateLimit(`draft:${user.id}`, 120, 60_000);
   const key = draftKey((await params).key);
   const raw = await req.text();
   if (raw.length > MAX_BYTES) throw new ApiError(413, 'Draft is too large.');

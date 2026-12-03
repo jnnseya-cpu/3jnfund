@@ -22,7 +22,7 @@ const body = z.object({
 export const POST = route(async (req) => {
   requirePlaid();
   const user = await requireUser();
-  rateLimit(`plaid-exchange:${user.id}`, 10, 60 * 60_000);
+  await rateLimit(`plaid-exchange:${user.id}`, 10, 60 * 60_000);
   const input = await readJson(req, body);
   try {
     const { access_token, item_id } = await plaid.exchange(input.publicToken);

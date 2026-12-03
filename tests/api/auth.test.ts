@@ -160,4 +160,18 @@ describe('profile picture and cover', () => {
     expect(anon.status).toBe(200);
     expect(anon.headers.get('content-type')).toContain('image/png');
   });
+
+  it('stops password guessing on one account, even from many addresses, and keeps the count in the database', async () => {
+    const email = uniqueEmail('guess');
+    await new Client().post('/api/v1/auth/signup', { email, password: 'Secret-pass-1', name: 'A Person' });
+    const statuses: number[] = [];
+    for (let i = 0; i < 9; i++) statuses.push((await new Client().post('/api/v1/auth/login', { email, password: `Wrong-pass-${i}` })).status);
+    expect(statuses.slice(0, 8).every((s) => s === 401)).toBe(true);
+    expect(statuses[8]).toBe(429);
+    // Even the right password waits until the window passes.
+    expect((await new Client().post('/api/v1/auth/login', { email, password: 'Secret-pass-1' })).status).toBe(429);
+    const [row] = await sql(`select count(*)::int as n from rate_limits where count > 8`);
+    expect(row.n).toBeGreaterThan(0);
+  });
 });
+

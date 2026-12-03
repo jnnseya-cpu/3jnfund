@@ -15,7 +15,7 @@ export const GET = route(async (req) => {
 /** Project owners create a project (draft, or submitted for review). */
 export const POST = route(async (req) => {
   const owner = await requireRole('PROJECT_OWNER', 'ADMIN');
-  rateLimit(`project-create:${owner.id}`, 20, 60 * 60_000);
+  await rateLimit(`project-create:${owner.id}`, 20, 60 * 60_000);
   const row = await createProject(owner, await readJson(req, projectInput.passthrough()));
   return json(toPublicProject(row, owner.name), 201);
 });
