@@ -9,7 +9,8 @@ import { apiRequest } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth';
 import { countries } from '@/lib/countries';
 import { formatMoney } from '@3jn/shared/format';
-import { SECTORS, dealTypeLabel } from '@3jn/shared/project-options';
+import { dealTypeLabel } from '@3jn/shared/project-options';
+import { projectCategories } from '@/lib/data';
 import { frequencyLabel } from '@3jn/shared/deal-terms';
 import { cn } from '@/lib/utils';
 import { useI18n, useT } from '@/lib/i18n';
@@ -87,7 +88,7 @@ function Intake({ pricing, onStarted }: { pricing: { idea: Pricing; existing: Pr
             <label className="block text-sm font-semibold">{t('Sector')}
               <select required value={f.sector} onChange={set('sector')} className="field mt-1.5 w-full">
                 <option value="">{t('Choose…')}</option>
-                {SECTORS.map((c) => <option key={c} value={c}>{t(c)}</option>)}
+                {projectCategories.map((c) => <option key={c} value={c}>{t(c)}</option>)}
               </select>
             </label>
             <label className="block text-sm font-semibold">{t('Town or city')} <span className="font-normal text-[hsl(var(--lux-faint))]">{t('(optional)')}</span>
