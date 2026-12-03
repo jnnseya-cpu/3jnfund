@@ -36,6 +36,7 @@ import { motion } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
 import { runAiFeature } from '@/lib/api-frontend-services';
 import { useT } from '@/lib/i18n';
+import { DeleteRaiseButton } from '@/components/delete-raise';
 
 function ShareWarRoom({ project }: { project: Project }) {
     const t = useT();
@@ -236,7 +237,7 @@ function InvestorPortfolioView({ investments: allInvestments, type }: { investme
     )
 }
 
-function OwnerCampaignsView({ myCampaigns }: { myCampaigns: Project[] }) {
+function OwnerCampaignsView({ myCampaigns, onRemoved }: { myCampaigns: Project[]; onRemoved: (id: string) => void }) {
     const t = useT();
     const [selectedProject, setSelectedProject] = useState<Project | null>(null);
 
@@ -287,7 +288,10 @@ function OwnerCampaignsView({ myCampaigns }: { myCampaigns: Project[] }) {
                                             </div>
                                         </TableCell>
                                         <TableCell className="text-right pr-10">
+                                            <div className="flex flex-wrap items-center justify-end gap-2">
+                                            <DeleteRaiseButton r={p} onRemoved={() => { if (selectedProject?.id === p.id) setSelectedProject(null); onRemoved(p.id); }} className="h-10" />
                                             <Button variant="outline" size="sm" className="font-bold text-xs h-10 px-6 border-2 border-primary/20 hover:bg-primary hover:text-primary-foreground" onClick={() => setSelectedProject(p)}>{t('Command Dashboard')} <Activity size={14} className="ml-2"/></Button>
+                                            </div>
                                         </TableCell>
                                     </TableRow>
                                 );
@@ -346,7 +350,7 @@ export default function PortfolioPage() {
                 <h1 className="text-5xl font-bold">{isInvestor ? t('Asset Portfolio') : t('Infrastructure Pipelines')}</h1>
             </header>
 
-            {isInvestor ? <InvestorPortfolioView investments={myInvestments} type="All" /> : <OwnerCampaignsView myCampaigns={myCampaigns} />}
+            {isInvestor ? <InvestorPortfolioView investments={myInvestments} type="All" /> : <OwnerCampaignsView myCampaigns={myCampaigns} onRemoved={(id) => setMyCampaigns((cs) => cs.filter((c) => c.id !== id))} />}
         </div>
     )
 }
