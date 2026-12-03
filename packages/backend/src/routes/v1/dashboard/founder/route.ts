@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { getDb, schema } from '@3jn/backend/db';
 import { route, json } from '@3jn/backend/http';
 import { requireUser } from '@3jn/backend/auth';
@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic';
 export const GET = route(async () => {
   const user = await requireUser();
   const db = getDb();
-  const projects = await db.select().from(schema.projects).where(eq(schema.projects.ownerId, user.id)).orderBy(desc(schema.projects.createdAt));
+  const projects = await db.select().from(schema.projects).where(and(eq(schema.projects.ownerId, user.id), isNull(schema.projects.withdrawnAt))).orderBy(desc(schema.projects.createdAt));
   const ids = projects.map((p) => p.id);
   const [risks, investments, payouts, runs] = await Promise.all([
     latestRisks(ids, true),

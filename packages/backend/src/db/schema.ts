@@ -310,6 +310,8 @@ export const projects = pgTable(
     /** Set when the raise ends: SUCCESS (paid out) or FAILED (investors refunded). */
     outcome: varchar('outcome', { length: 20 }),
     closedAt: timestamp('closed_at', { withTimezone: true }),
+    /** The founder withdrew and deleted this raise after investors had paid: hidden, investors refunded, records kept. */
+    withdrawnAt: timestamp('withdrawn_at', { withTimezone: true }),
     ...timestamps,
   },
   (t) => ({

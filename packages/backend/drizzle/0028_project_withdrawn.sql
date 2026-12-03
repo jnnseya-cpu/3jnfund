@@ -1,0 +1,1 @@
+ALTER TABLE "projects" ADD COLUMN "withdrawn_at" timestamp with time zone;

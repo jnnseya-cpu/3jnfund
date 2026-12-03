@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq, isNull } from 'drizzle-orm';
 import { getDb, schema } from '@3jn/backend/db';
 import { route, json } from '@3jn/backend/http';
 import { requireUser } from '@3jn/backend/auth';
@@ -12,7 +12,7 @@ export const GET = route(async () => {
   const rows = await getDb()
     .select()
     .from(schema.projects)
-    .where(eq(schema.projects.ownerId, user.id))
+    .where(and(eq(schema.projects.ownerId, user.id), isNull(schema.projects.withdrawnAt)))
     .orderBy(desc(schema.projects.createdAt));
   return json({ campaigns: rows.map((r) => toPublicProject(r, user.name)) });
 });

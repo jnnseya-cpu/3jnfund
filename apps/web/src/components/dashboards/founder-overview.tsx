@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { ArrowRight, CheckCircle2, ChevronDown, ChevronUp, Circle, Download, ExternalLink, Landmark, Loader2, PlusCircle, Rocket, ShieldAlert, Sparkles } from 'lucide-react';
+import { ArrowRight, CheckCircle2, ChevronDown, ChevronUp, Circle, Download, ExternalLink, Landmark, Loader2, PlusCircle, Rocket, ShieldAlert, Sparkles, Trash2 } from 'lucide-react';
 import { apiRequest } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth';
 import { AreaLine, DEAL_COLORS, ProgressRing, StatTile, formatMoney } from '@/components/charts';
@@ -149,6 +149,64 @@ function NextStepsNicheFinder({ r }: { r: Raise }) {
   );
 }
 
+/**
+ * Delete a raise. Without investor money it is removed for good; once investors have paid, it is withdrawn and
+ * every investor is refunded. A raise that succeeded cannot be deleted (the server refuses it too).
+ */
+function DeleteRaise({ r, onRemoved }: { r: Raise; onRemoved: () => void }) {
+  const t = useT();
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const hasInvestors = r.investorCount > 0 || r.raisedAmount > 0;
+
+  async function remove() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await apiRequest<{ result: 'deleted' | 'withdrawn'; refunded: number; refundsPending: number }>(`/projects/${r.id}`, { method: 'DELETE' });
+      if (res.result === 'withdrawn') {
+        setDone(t('Raise withdrawn. Investors are being refunded and have been told by email.'));
+        setTimeout(onRemoved, 2500);
+      } else {
+        onRemoved();
+      }
+    } catch (e) {
+      setError(e instanceof Error ? t(e.message) : t('Please try again.'));
+      setBusy(false);
+    }
+  }
+
+  if (done) return <p role="status" className="mt-4 text-sm font-semibold text-[#5ee6a0]">{done}</p>;
+  if (!asking) {
+    return (
+      <div className="mt-4 flex justify-end">
+        <button type="button" onClick={() => setAsking(true)} className="inline-flex items-center gap-1.5 text-sm text-[hsl(var(--lux-muted))] hover:text-[#ff8a8a]">
+          <Trash2 size={14} /> {r.status === 'DRAFT' ? t('Delete draft') : t('Delete raise')}
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div role="alertdialog" aria-label={t('Delete raise')} className="mt-4 space-y-3 rounded-2xl border border-[#ff8a8a]/40 bg-[#ff8a8a]/[0.06] p-4 text-sm">
+      <p className="font-bold">{hasInvestors ? t('Withdraw and delete “{title}”?', { title: r.title }) : t('Delete “{title}”?', { title: r.title })}</p>
+      <p className="text-[hsl(var(--lux-muted))]">
+        {hasInvestors
+          ? t('Investors have already paid. The raise closes now, leaves the site and your dashboard, and every investor gets their investment and the 2% fee back. Records are kept for investors and the accounts. This cannot be undone.')
+          : t('The raise and everything in it are deleted for good. This cannot be undone.')}
+      </p>
+      {error && <p role="alert" className="text-[#ff8a8a]">{error}</p>}
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={remove} disabled={busy} className="inline-flex h-10 items-center gap-2 rounded-full bg-[#c0392b] px-4 text-sm font-semibold text-white disabled:opacity-50">
+          {busy ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />} {hasInvestors ? t('Withdraw and refund investors') : t('Delete for good')}
+        </button>
+        <button type="button" onClick={() => { setAsking(false); setError(null); }} disabled={busy} className="btn-ghost !h-10 !px-4 !text-sm">{t('Cancel')}</button>
+      </div>
+    </div>
+  );
+}
+
 /** Credits for "Fix it with AI" (RAISE_REVISE_ACU on the server). */
 const REVISE_ACU = 150;
 
@@ -199,7 +257,7 @@ function ReviseActions({ r }: { r: Raise }) {
   );
 }
 
-function RaiseCard({ r }: { r: Raise }) {
+function RaiseCard({ r, onRemoved }: { r: Raise; onRemoved: () => void }) {
   const { t, lang } = useI18n();
   const loc = localeOf(lang);
   const money = (v: number, c = false) => formatMoney(v, r.currency, c);
@@ -291,6 +349,7 @@ function RaiseCard({ r }: { r: Raise }) {
         ) : null}
         {(r.status === 'FUNDED' || r.outcome === 'SUCCESS') && <NextStepsNicheFinder r={r} />}
         {(r.status === 'REVISION_REQUESTED' || r.status === 'REJECTED') && <ReviseActions r={r} />}
+        {r.status !== 'FUNDED' && r.outcome !== 'SUCCESS' && <DeleteRaise r={r} onRemoved={onRemoved} />}
       </div>
     </div>
   );
@@ -358,7 +417,7 @@ export function FounderOverview() {
           <Link href="/dashboard/create-project" className="btn-gold mt-6">{t('Start a raise')} <ArrowRight size={16} /></Link>
         </div>
       ) : (
-        d.projects.map((r) => <RaiseCard key={r.id} r={r} />)
+        d.projects.map((r) => <RaiseCard key={r.id} r={r} onRemoved={() => setD((cur) => (cur ? { ...cur, projects: cur.projects.filter((x) => x.id !== r.id) } : cur))} />)
       )}
     </div>
   );

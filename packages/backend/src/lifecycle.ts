@@ -86,7 +86,8 @@ export async function attemptPayout(payoutId: string) {
   await audit({ action: 'payout.paid', entityType: 'payout', entityId: payout.id, details: { net: payout.netAmount, fee: payout.successFee } });
 }
 
-async function refundInvestment(inv: typeof schema.investments.$inferSelect, title: string) {
+/** Refunds one paid investment: `failed` when the raise missed its minimum, `withdrawn` when the founder withdrew it. */
+export async function refundInvestment(inv: typeof schema.investments.$inferSelect, title: string, reason: 'failed' | 'withdrawn' = 'failed') {
   const db = getDb();
   const total = inv.amount + inv.processingFee;
   const ref = inv.paymentReference ?? '';
@@ -97,7 +98,7 @@ async function refundInvestment(inv: typeof schema.investments.$inferSelect, tit
     const [row] = await db.select().from(pp).where(and(eq(pp.provider, providerName), eq(pp.intentId, intentId)));
     if (!row) throw new Error(`No mobile-money payment for investment ${inv.id}`);
     // The investment and the 2% are refunded; the provider's fee is not (the provider keeps it).
-    const r = await refundMobile(providerName, intentId, row.id, `${title} did not reach its minimum`, inv.providerFeeMinor ? Math.round(total * 100) : undefined);
+    const r = await refundMobile(providerName, intentId, row.id, reason === 'withdrawn' ? `${title} was withdrawn by its founder` : `${title} did not reach its minimum`, inv.providerFeeMinor ? Math.round(total * 100) : undefined);
     if (!r.automatic) {
       await db.update(pp).set({ status: 'REFUND_MANUAL', updatedAt: new Date() }).where(eq(pp.id, row.id));
       // HELD: money to be returned by hand; staff mark it refunded (and the investor is told) once done.
@@ -124,6 +125,10 @@ async function refundInvestment(inv: typeof schema.investments.$inferSelect, tit
     await getStripe().refunds.create({ payment_intent: paymentIntent, ...(inv.providerFeeMinor ? { amount: Math.round(total * 100) } : {}), metadata: { investmentId: inv.id } }, { idempotencyKey: `refund-${inv.id}` });
   }
   await db.update(schema.investments).set({ status: 'REFUNDED', updatedAt: new Date() }).where(eq(schema.investments.id, inv.id));
+  if (reason === 'withdrawn') {
+    await emit('investment.refunded', inv.investorId, L('Investment refunded', 'Investissement remboursé', { es: 'Inversión reembolsada', pt: 'Investimento reembolsado', sw: 'Uwekezaji umerejeshwa', ar: 'تم استرداد الاستثمار' }), L(`The founder withdrew ${title}, so your investment and the 2% processing fee (${total.toLocaleString('en-GB')}) have been refunded. The card or mobile-money provider's fee is not refundable.`, `Le fondateur a retiré ${title} : votre investissement et les frais de traitement de 2 % (${total.toLocaleString('fr-FR')}) vous ont été remboursés. Les frais du prestataire de carte ou de mobile money ne sont pas remboursables.`, { es: `El fundador retiró ${title}, por lo que se le han reembolsado su inversión y la comisión de procesamiento del 2 % (${total.toLocaleString('es-ES')}). La comisión del proveedor de tarjeta o dinero móvil no es reembolsable.`, pt: `O fundador retirou ${title}, pelo que o seu investimento e a taxa de processamento de 2% (${total.toLocaleString('pt-PT')}) foram reembolsados. A taxa do fornecedor do cartão ou do dinheiro móvel não é reembolsável.`, sw: `Mwanzilishi ameondoa ${title}, kwa hivyo uwekezaji wako na ada ya uchakataji ya 2% (${total.toLocaleString('sw-KE')}) vimerejeshwa. Ada ya mtoa huduma wa kadi au pesa kwa simu hairejeshwi.`, ar: `سحب المؤسس ${title}، لذا تم رد استثمارك ورسوم المعالجة البالغة 2% (${total.toLocaleString('en-US')}). رسوم مزوّد البطاقة أو محفظة الهاتف المحمول غير قابلة للاسترداد.` }), '/dashboard/portfolio');
+    return;
+  }
   await emit('investment.refunded', inv.investorId, L('Investment refunded', 'Investissement remboursé', { es: 'Inversión reembolsada', pt: 'Investimento reembolsado', sw: 'Uwekezaji umerejeshwa', ar: 'تم استرداد الاستثمار' }), L(`${title} did not reach its minimum, so your investment and the 2% processing fee (${total.toLocaleString('en-GB')}) have been refunded. The card or mobile-money provider's fee is not refundable.`, `${title} n’a pas atteint son minimum : votre investissement et les frais de traitement de 2 % (${total.toLocaleString('fr-FR')}) vous ont été remboursés. Les frais du prestataire de carte ou de mobile money ne sont pas remboursables.`, { es: `${title} no alcanzó su mínimo, por lo que se le han reembolsado su inversión y la comisión de procesamiento del 2 % (${total.toLocaleString('es-ES')}). La comisión del proveedor de tarjeta o dinero móvil no es reembolsable.`, pt: `${title} não atingiu o seu mínimo, pelo que o seu investimento e a taxa de processamento de 2% (${total.toLocaleString('pt-PT')}) foram reembolsados. A taxa do fornecedor do cartão ou do dinheiro móvel não é reembolsável.`, sw: `Kiwango cha chini cha ${title} hakikufikiwa, kwa hivyo uwekezaji wako na ada ya uchakataji ya 2% (${total.toLocaleString('sw-KE')}) vimerejeshwa. Ada ya mtoa huduma wa kadi au pesa kwa simu hairejeshwi.`, ar: `لم يبلغ ${title} حده الأدنى، لذا تم رد استثمارك ورسوم المعالجة البالغة 2% (${total.toLocaleString('en-US')}). رسوم مزوّد البطاقة أو محفظة الهاتف المحمول غير قابلة للاسترداد.` }), '/dashboard/portfolio');
 }
 
@@ -181,14 +186,14 @@ export async function runLifecycle(now = new Date()) {
 
   // Refunds for failed raises (retried until every payment is refunded).
   const toRefund = await db
-    .select({ inv: schema.investments, title: p.title })
+    .select({ inv: schema.investments, title: p.title, withdrawnAt: p.withdrawnAt })
     .from(schema.investments)
     .innerJoin(p, eq(schema.investments.projectId, p.id))
     .where(and(eq(p.outcome, 'FAILED'), eq(schema.investments.status, 'PAID')))
     .limit(200);
-  for (const { inv, title } of toRefund) {
+  for (const { inv, title, withdrawnAt } of toRefund) {
     try {
-      await refundInvestment(inv, title);
+      await refundInvestment(inv, title, withdrawnAt ? 'withdrawn' : 'failed');
       summary.refunds++;
     } catch (e) {
       summary.refundErrors++;
