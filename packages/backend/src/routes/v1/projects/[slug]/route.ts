@@ -5,6 +5,8 @@ import { getCurrentUser, isStaff, requireUser, ADMIN_ROLES } from '@3jn/backend/
 import { deleteProject } from '@3jn/backend/project-delete';
 import { toPublicProject } from '@3jn/backend/projects';
 import { latestRisks } from '@3jn/backend/risk';
+import { background } from '@3jn/backend/context';
+import { fillRaiseVisuals, needsVisuals } from '@3jn/backend/flows/raise-visuals';
 
 export const dynamic = 'force-dynamic';
 type Ctx = { params: Promise<{ slug: string }> };
@@ -37,6 +39,11 @@ export const GET = route<Ctx>(async (_req, { params }) => {
     if (!user || (user.id !== row.project.ownerId && !isStaff(user))) throw new ApiError(404, 'Project not found.');
   }
   const risk = (await latestRisks([row.project.id], true)).get(row.project.id);
+  // A raise saved without its chart figures gets them from its own texts, once, in the background.
+  if (needsVisuals(row.project.visuals) && (row.project.useOfFunds || row.project.revenueForecast)) {
+    const id = row.project.id;
+    background(() => fillRaiseVisuals(id), 'raise-visuals');
+  }
   // The founder-fit details (about a person) are for the founder and staff only.
   const viewer = await getCurrentUser();
   const own = !!viewer && (viewer.id === row.project.ownerId || isStaff(viewer));

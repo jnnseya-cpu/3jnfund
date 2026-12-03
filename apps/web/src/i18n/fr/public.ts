@@ -473,4 +473,5 @@ export const fr_public: Record<string, string> = {
   "Month {n}": "Mois {n}",
   "Read the founder's notes": "Lire les notes du fondateur",
   "Read the founder's detailed forecast": "Lire la prévision détaillée du fondateur",
+  "This raise covers about {pct}% of what the business needs": "Cette levée couvre environ {pct} % des besoins de l’entreprise",
 };

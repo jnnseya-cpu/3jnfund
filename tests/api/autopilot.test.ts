@@ -117,3 +117,31 @@ describe('raise autopilot research started early', () => {
     expect(r.status).toBe(402);
   });
 });
+
+describe('charts for raises saved without them', () => {
+  it('takes the figures from the raise texts once, in the background', async () => {
+    const { c } = await founder();
+    const count = async () => Number((await sql(`select count(*)::int as n from ai_requests where feature = 'raise-visuals'`))[0].n);
+    const before = await count();
+    const draft = await c.post('/api/v1/projects', {
+      title: 'Old Draft', category: 'Energy & Environment', location: 'Kenya', fundingType: 'Equity', fundingRequestAmount: 50_000, equityOffered: 10,
+      shortSummary: 'A recycling business written before the raise page had charts, with no chart figures saved.',
+      useOfFunds: 'Factory US$30,000; machines US$20,000.', revenueForecast: 'Year 1 US$10,000; year 2 US$40,000.', status: 'DRAFT',
+    });
+    const id = draft.data.id ?? draft.data.project?.id;
+    expect((await c.get(`/api/v1/projects/${id}`)).data.visuals ?? null).toBeNull();
+    let v: any = null;
+    for (let i = 0; i < 40 && !v?.years?.length; i++) {
+      await new Promise((r) => setTimeout(r, 250));
+      v = (await c.get(`/api/v1/projects/${id}`)).data.visuals;
+    }
+    // Calendar years from the AI are numbered from the raise; the attempt is recorded so it is not repeated.
+    expect(v.years.map((y: { year: number }) => y.year)).toEqual([1, 2]);
+    expect(v.useOfFunds).toHaveLength(2);
+    expect(v.breakEvenMonth).toBe(20);
+    expect(v.extractedAt).toBeTruthy();
+    await c.get(`/api/v1/projects/${id}`);
+    await new Promise((r) => setTimeout(r, 300));
+    expect(await count()).toBe(before + 1);
+  });
+});

@@ -733,5 +733,52 @@
       "useOfFunds": null,
       "facts": []
     }
+  },
+  "raise-visuals": {
+    "output": {
+      "useOfFunds": [
+        {
+          "label": "Factory",
+          "amountUsd": 30000
+        },
+        {
+          "label": "Machines",
+          "amountUsd": 20000
+        }
+      ],
+      "years": [
+        {
+          "year": 2027,
+          "revenueUsd": 10000,
+          "costsUsd": 30000,
+          "profitUsd": -20000,
+          "cashUsd": 5000
+        },
+        {
+          "year": 2028,
+          "revenueUsd": 40000,
+          "costsUsd": 35000,
+          "profitUsd": 5000,
+          "cashUsd": 10000
+        }
+      ],
+      "breakEvenMonth": 20,
+      "businessFlow": [
+        {
+          "step": "Bottles returned",
+          "detail": "People return bottles."
+        },
+        {
+          "step": "Granules sold",
+          "detail": "To manufacturers."
+        }
+      ],
+      "milestones": [
+        {
+          "month": 3,
+          "what": "Factory built"
+        }
+      ]
+    }
   }
 }

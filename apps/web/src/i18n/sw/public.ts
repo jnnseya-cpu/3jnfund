@@ -468,4 +468,5 @@ export const sw_public: Record<string, string> = {
   "Month {n}": "Mwezi {n}",
   "Read the founder's notes": "Soma maelezo ya mwanzilishi",
   "Read the founder's detailed forecast": "Soma makadirio ya kina ya mwanzilishi",
+  "This raise covers about {pct}% of what the business needs": "Uchangishaji huu unagharamia takriban {pct}% ya mahitaji ya biashara",
 };

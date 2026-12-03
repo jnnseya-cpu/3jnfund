@@ -468,4 +468,5 @@ export const ar_public: Record<string, string> = {
   "Month {n}": "الشهر {n}",
   "Read the founder's notes": "اقرأ ملاحظات المؤسس",
   "Read the founder's detailed forecast": "اقرأ توقعات المؤسس المفصلة",
+  "This raise covers about {pct}% of what the business needs": "تغطي هذه الجولة نحو {pct}% مما يحتاجه النشاط",
 };

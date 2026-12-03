@@ -141,7 +141,11 @@ export function FundingGap({ neededUsd, raisingUsd, items, currency, independent
   return (
     <figure className={cn('space-y-3 rounded-2xl p-4', short ? 'bg-[#dc3c3d]/10 ring-1 ring-[#dc3c3d]/40' : 'bg-white/[0.03]')}>
       <figcaption className="text-sm font-semibold">
-        {short ? t('This raise covers only about {pct}% of what the business needs', { pct }) : t('This raise covers what the business needs')}
+        {short
+          ? t('This raise covers only about {pct}% of what the business needs', { pct })
+          : pct < 100
+            ? t('This raise covers about {pct}% of what the business needs', { pct })
+            : t('This raise covers what the business needs')}
       </figcaption>
       {rows.map((r) => (
         <div key={r.label}>
