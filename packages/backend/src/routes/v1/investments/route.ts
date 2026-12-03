@@ -14,7 +14,7 @@ import { assertEmailConfirmed } from '@3jn/backend/email-verify';
 const body = z.object({
   projectId: z.string().uuid(),
   amount: z.coerce.number().int('Enter a whole amount.').positive('Enter an amount greater than zero.').max(1e10),
-  acceptRisk: z.literal(true, { errorMap: () => ({ message: 'Please confirm you have read the risk warning.' }) }),
+  acceptRisk: z.literal(true, { message: 'Please confirm you have read the risk warning.' }),
   /** card (Stripe), bitripay or koda; defaults to the first available. */
   method: z.enum(['card', 'bitripay', 'koda']).optional(),
 });

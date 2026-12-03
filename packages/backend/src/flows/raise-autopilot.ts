@@ -121,7 +121,7 @@ function normaliseDraft(d: z.output<typeof Draft>, fixed: { fundingType?: 'Equit
  * raise cannot be resubmitted until those are replaced. The deal type stays the founder's.
  */
 export const ReviseInput = z.object({
-  project: z.record(z.unknown()),
+  project: z.record(z.string(), z.unknown()),
   feedback: z.object({
     reviewerNote: z.string().max(10_000).default(''),
     reviewIssues: z.array(z.object({ field: z.string(), severity: z.string(), problem: z.string(), fix: z.string() })).max(30).default([]),

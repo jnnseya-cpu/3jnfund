@@ -2,7 +2,6 @@ import 'server-only';
 import { createHash } from 'node:crypto';
 import { and, eq, gt } from 'drizzle-orm';
 import { z, type ZodTypeAny } from 'zod';
-import { zodToJsonSchema } from 'zod-to-json-schema';
 import { getDb, schema } from '../db';
 import { anthropicAdapter } from './providers/anthropic';
 import { openaiAdapter } from './providers/openai';
@@ -162,7 +161,7 @@ export async function costFor(model: string, inputTokens: number, outputTokens: 
 /* JSON schemas                                                                */
 /* -------------------------------------------------------------------------- */
 
-const STRIP = new Set(['minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum', 'minLength', 'maxLength', 'minItems', 'maxItems', 'pattern', 'format', 'default', '$schema']);
+const STRIP = new Set(['propertyNames', 'minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaximum', 'minLength', 'maxLength', 'minItems', 'maxItems', 'pattern', 'format', 'default', '$schema']);
 
 /**
  * Converts a Zod schema to a portable JSON Schema that all three providers
@@ -170,7 +169,7 @@ const STRIP = new Set(['minimum', 'maximum', 'exclusiveMinimum', 'exclusiveMaxim
  * (those are enforced afterwards by validating with Zod).
  */
 export function toPortableSchema(zodSchema: ZodTypeAny): Record<string, unknown> {
-  const raw = zodToJsonSchema(zodSchema, { $refStrategy: 'none', target: 'jsonSchema7' }) as Record<string, unknown>;
+  const raw = z.toJSONSchema(zodSchema, { target: 'draft-7', io: 'input', unrepresentable: 'any' }) as Record<string, unknown>;
   const clean = (node: unknown): unknown => {
     if (Array.isArray(node)) return node.map(clean);
     if (!node || typeof node !== 'object') return node;
@@ -374,20 +373,20 @@ async function runOnProvider<T extends ZodTypeAny | undefined>(
     if (!opts.output) return { output: res.text as never, text: res.text, provider: adapter.id, model: servedModel, usage, steps };
 
     try {
-      const value = (opts.output as ZodTypeAny).parse(parseJson(res.text));
+      const value = (opts.output as ZodTypeAny).parse(parseJson(res.text)) as never;
       return { output: value, text: res.text, provider: adapter.id, model: servedModel, usage, steps };
     } catch (e) {
       if (repaired) throw new ProviderUnavailableError(adapter.id, 'The model did not return valid structured output.', false);
       repaired = true;
       // One repair attempt: tell the model what was wrong. Sent as a plain follow-up turn.
-      const problem = e instanceof z.ZodError ? e.errors.slice(0, 5).map((x) => `${x.path.join('.')}: ${x.message}`).join('; ') : 'Response was not valid JSON.';
+      const problem = e instanceof z.ZodError ? e.issues.slice(0, 5).map((x) => `${x.path.join('.')}: ${x.message}`).join('; ') : 'Response was not valid JSON.';
       pending = [];
       const fix = await adapter
         .start(model, { ...req, tools: undefined, user: [...req.user, { type: 'text', text: `Your previous answer was invalid (${problem}). Previous answer:\n${res.text}\n\nReturn only corrected JSON matching the schema.` }] })
         .next();
       usage.inputTokens += fix.usage.inputTokens;
       usage.outputTokens += fix.usage.outputTokens;
-      const value = (opts.output as ZodTypeAny).parse(parseJson(fix.text));
+      const value = (opts.output as ZodTypeAny).parse(parseJson(fix.text)) as never;
       return { output: value, text: fix.text, provider: adapter.id, model: fix.model, usage, steps };
     }
   }

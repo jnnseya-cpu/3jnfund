@@ -36,10 +36,10 @@ export type GenerateLegalDocumentInput = z.infer<typeof GenerateLegalDocumentInp
 
 export const GenerateLegalDocumentOutputSchema = z.object({
     doc_type: z.string().describe("E.g., 'subscription_agreement' or 'revenue_note'"),
-    placeholders: z.record(z.string()).describe("A map of placeholder keys to their values."),
+    placeholders: z.record(z.string(), z.string()).describe("A map of placeholder keys to their values."),
     html: z.string().describe("The full legal agreement in simple, clean HTML format."),
     summary: z.string().describe("A short, 3-sentence summary of the key terms for non-lawyers."),
-    variables: z.record(z.any()).describe("Key variables extracted or defined, like signing deadlines."),
+    variables: z.record(z.string(), z.any()).describe("Key variables extracted or defined, like signing deadlines."),
 });
 
 export type GenerateLegalDocumentOutput = z.infer<typeof GenerateLegalDocumentOutputSchema>;

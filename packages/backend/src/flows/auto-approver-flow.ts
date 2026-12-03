@@ -24,7 +24,7 @@ export const AutoApproverInputSchema = z.object({
   }),
   entity: z.object({
     id: z.string(),
-    fields: z.record(z.any()),
+    fields: z.record(z.string(), z.any()),
   }),
 });
 export type AutoApproverInput = z.infer<typeof AutoApproverInputSchema>;

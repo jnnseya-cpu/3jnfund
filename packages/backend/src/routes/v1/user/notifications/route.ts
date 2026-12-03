@@ -23,7 +23,7 @@ export const GET = route(async () => {
 });
 
 const body = z.object({
-  prefs: z.record(z.enum(CATEGORIES), z.record(z.enum(OPTIONAL_CHANNELS as [string, ...string[]]), z.boolean())),
+  prefs: z.partialRecord(z.enum(CATEGORIES), z.partialRecord(z.enum(OPTIONAL_CHANNELS as [string, ...string[]]), z.boolean())),
 });
 
 export const PUT = route(async (req) => {

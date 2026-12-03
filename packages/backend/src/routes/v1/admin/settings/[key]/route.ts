@@ -26,7 +26,7 @@ export const GET = route<Ctx>(async (_req, { params }) => {
 export const PUT = route<Ctx>(async (req, { params }) => {
   const admin = await requireRole('ADMIN');
   const key = await keyFrom(params);
-  const { data } = await readJson(req, z.object({ data: z.record(z.unknown()) }));
+  const { data } = await readJson(req, z.object({ data: z.record(z.string(), z.unknown()) }));
   await getDb()
     .insert(schema.settings)
     .values({ key, value: data, updatedBy: admin.id })

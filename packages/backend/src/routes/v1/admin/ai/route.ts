@@ -71,7 +71,7 @@ export const GET = route(async () => {
 const providerId = z.enum(['anthropic', 'openai', 'gemini']);
 const body = z.object({
   defaultOrder: z.array(providerId).min(1).max(3).optional(),
-  providers: z.record(providerId, z.object({ enabled: z.boolean().optional(), model: z.string().trim().max(80).optional() })).optional(),
+  providers: z.partialRecord(providerId, z.object({ enabled: z.boolean().optional(), model: z.string().trim().max(80).optional() })).optional(),
   routes: z.record(z.string().max(80), z.array(providerId).max(3)).optional(),
   pricing: z.record(z.string().max(80), z.object({ input: z.number().min(0).max(1000), output: z.number().min(0).max(1000) })).optional(),
   agents: z.record(z.string().max(60), z.object({ autonomy: z.enum(['off', 'recommend', 'auto']) })).optional(),

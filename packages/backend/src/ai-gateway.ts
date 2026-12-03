@@ -86,7 +86,7 @@ export const aiGatewayPOST = route(async (req) => {
   try {
     result = await feature.flow(flowInput);
   } catch (e) {
-    if (e instanceof z.ZodError) throw new ApiError(400, `Missing or invalid details: ${e.errors[0]?.path.join('.') || 'input'}.`, 'VALIDATION_ERROR');
+    if (e instanceof z.ZodError) throw new ApiError(400, `Missing or invalid details: ${e.issues[0]?.path.join('.') || 'input'}.`, 'VALIDATION_ERROR');
     if (e instanceof AiNotConfiguredError) throw new ApiError(503, 'AI features are not configured yet.', 'AI_NOT_CONFIGURED');
     if (e instanceof ProviderRefusalError) throw new ApiError(422, 'The AI declined this request. Please rephrase it.', 'AI_REFUSED');
     console.error('[ai-gateway]', e);

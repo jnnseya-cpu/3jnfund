@@ -4,8 +4,8 @@
 import { Target, ImagePlus, Video, Eye } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { useForm, useWatch } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { useForm, useWatch, type Control } from 'react-hook-form';
+import { zodResolver } from '@/lib/zod-resolver';
 import { z } from 'zod';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -268,8 +268,9 @@ function StartChooser({ onManual }: { onManual: () => void }) {
 
 /** Where the business sells, kept in the form. */
 function FormMarkets({ form }: { form: any }) {
-    const markets = (useWatch({ control: form.control, name: 'tradingMarkets' }) as string[]) ?? [];
-    const based = useWatch({ control: form.control, name: 'location' }) as string;
+    const control = form.control as Control<{ tradingMarkets: string[]; location: string }>;
+    const markets = useWatch({ control, name: 'tradingMarkets' }) ?? [];
+    const based = useWatch({ control, name: 'location' });
     return <MarketsPicker value={markets} basedIn={based} onChange={(next) => form.setValue('tradingMarkets', next, { shouldDirty: true, shouldValidate: true })} />;
 }
 

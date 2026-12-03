@@ -533,9 +533,9 @@ export async function redo(ownerId: string, id: string, stage: StageKey) {
 }
 
 export const submitSchema = z.object({
-  founderDeclaration: z.literal(true, { errorMap: () => ({ message: 'Please confirm the founder declaration.' }) }),
-  riskDisclosureAccepted: z.literal(true, { errorMap: () => ({ message: 'Please confirm the risk disclosure.' }) }),
-  termsAccepted: z.literal(true, { errorMap: () => ({ message: 'Please accept the terms.' }) }),
+  founderDeclaration: z.literal(true, { message: 'Please confirm the founder declaration.' }),
+  riskDisclosureAccepted: z.literal(true, { message: 'Please confirm the risk disclosure.' }),
+  termsAccepted: z.literal(true, { message: 'Please accept the terms.' }),
   edits: z
     .object({
       title: z.string().trim().min(3).max(200).optional(),

@@ -8,7 +8,7 @@ import { TwoStepSettings } from '@/components/two-step-settings';
 import { CurrencyPicker } from '@/lib/currency';
 import { Suspense } from 'react';
 import { useForm } from 'react-hook-form';
-import { zodResolver } from '@hookform/resolvers/zod';
+import { zodResolver } from '@/lib/zod-resolver';
 import { z } from 'zod';
 import {
   Card,

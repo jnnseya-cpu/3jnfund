@@ -4,7 +4,7 @@ import { requireUser } from '@3jn/backend/auth';
 import { signAgreement } from '@3jn/backend/documents';
 
 type Ctx = { params: Promise<{ id: string }> };
-const body = z.object({ fullName: z.string().min(1).max(200), agree: z.literal(true, { errorMap: () => ({ message: 'Tick the box to confirm you have read and agree to the agreement.' }) }) });
+const body = z.object({ fullName: z.string().min(1).max(200), agree: z.literal(true, { message: 'Tick the box to confirm you have read and agree to the agreement.' }) });
 
 /** Electronic signature: the user types their full name and confirms. */
 export const POST = route<Ctx>(async (req, { params }) => {

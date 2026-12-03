@@ -53,7 +53,7 @@ export function route<C = { params: Promise<Record<string, string>> }>(fn: Handl
         return json({ error: err.message, code: err.code, details: err.details }, err.status);
       }
       if (err instanceof ZodError) {
-        const first = err.errors[0];
+        const first = err.issues[0];
         const msg = first ? `${first.path.join('.') || 'input'}: ${first.message}` : 'Invalid input.';
         return json({ error: msg, code: 'VALIDATION_ERROR', details: err.flatten() }, 400);
       }

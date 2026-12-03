@@ -11,7 +11,7 @@ const body = z.object({
   publicToken: z.string().min(10).max(500),
   accountId: z.string().min(1).max(100),
   institution: z.object({ id: z.string().max(50).nullish(), name: z.string().max(200).nullish() }).nullish(),
-  consent: z.literal(true, { errorMap: () => ({ message: 'Please agree to share your bank account details.' }) }),
+  consent: z.literal(true, { message: 'Please agree to share your bank account details.' }),
 });
 
 /**
