@@ -437,4 +437,12 @@ export const es_public: Record<string, string> = {
   "Setting your offer and writing your business story": "Definiendo su oferta y redactando la historia de su negocio",
   "Writing forecasts, pitch and investor questions on the final terms": "Redactando previsiones, presentación y preguntas de inversores según las condiciones finales",
   "Deep research takes time: usually 2 to 4 minutes. Keep this page open.": "Una investigación a fondo lleva tiempo: normalmente de 2 a 4 minutos. Mantenga esta página abierta.",
+  "Everything else about your raise (optional)": "Todo lo demás sobre su ronda (opcional)",
+  "For example: we are raising US$2 million for 15% of the company, minimum investment US$100, open 60 days. The money goes to machines (50%), collection points (30%) and working capital (20%). Last year we sold 40 tonnes…": "Por ejemplo: recaudamos 2 millones de US$ por el 15 % de la empresa, inversión mínima de 100 US$, abierta 60 días. El dinero va a máquinas (50 %), puntos de recogida (30 %) y capital de trabajo (20 %). El año pasado vendimos 40 toneladas…",
+  "Paste your plan, figures and terms in your own words. The AI uses exactly what you write here and in the summary, and only fills in what you leave out. Investors do not see this box.": "Pegue su plan, cifras y condiciones con sus propias palabras. La IA usa exactamente lo que escribe aquí y en el resumen, y solo completa lo que usted deja fuera. Los inversores no ven este cuadro.",
+  "What you wrote comes first: every figure and term you gave is used exactly. The AI drafts only what you left out (funding, offer terms, financials, pitch), within the platform rules. You check and change anything before you sign the declarations and submit.": "Lo que escribió va primero: cada cifra y condición que dio se usa exactamente. La IA redacta solo lo que dejó fuera (financiación, condiciones de la oferta, finanzas, presentación), dentro de las normas de la plataforma. Usted revisa y cambia lo que quiera antes de firmar las declaraciones y enviar.",
+  "{field}: you wrote {stated}, but the platform allows {min} to {max}, so {used} is used. Change it if you want.": "{field}: escribió {stated}, pero la plataforma permite de {min} a {max}, así que se usa {used}. Cámbielo si lo desea.",
+  "Revenue share offered to investors": "Parte de los ingresos ofrecida a los inversores",
+  "Repayment cap": "Tope de reembolso",
+  "Revenue-share term (months)": "Plazo de participación en ingresos (meses)",
 };

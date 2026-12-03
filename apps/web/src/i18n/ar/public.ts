@@ -437,4 +437,12 @@ export const ar_public: Record<string, string> = {
   "Setting your offer and writing your business story": "تحديد عرضك وكتابة قصة مشروعك",
   "Writing forecasts, pitch and investor questions on the final terms": "كتابة التوقعات والعرض التقديمي وأسئلة المستثمرين وفق الشروط النهائية",
   "Deep research takes time: usually 2 to 4 minutes. Keep this page open.": "البحث المعمّق يستغرق وقتًا: عادةً من 2 إلى 4 دقائق. أبقِ هذه الصفحة مفتوحة.",
+  "Everything else about your raise (optional)": "كل ما تبقى عن جولة التمويل الخاصة بك (اختياري)",
+  "For example: we are raising US$2 million for 15% of the company, minimum investment US$100, open 60 days. The money goes to machines (50%), collection points (30%) and working capital (20%). Last year we sold 40 tonnes…": "مثال: نجمع 2 مليون دولار أمريكي مقابل 15% من الشركة، الحد الأدنى للاستثمار 100 دولار، مفتوحة 60 يومًا. تذهب الأموال إلى الآلات (50%) ونقاط التجميع (30%) ورأس المال العامل (20%). في العام الماضي بعنا 40 طنًا…",
+  "Paste your plan, figures and terms in your own words. The AI uses exactly what you write here and in the summary, and only fills in what you leave out. Investors do not see this box.": "الصق خطتك وأرقامك وشروطك بكلماتك الخاصة. يستخدم الذكاء الاصطناعي ما تكتبه هنا وفي الملخص كما هو تمامًا، ولا يملأ إلا ما تتركه. لا يرى المستثمرون هذا المربع.",
+  "What you wrote comes first: every figure and term you gave is used exactly. The AI drafts only what you left out (funding, offer terms, financials, pitch), within the platform rules. You check and change anything before you sign the declarations and submit.": "ما كتبته يأتي أولًا: كل رقم وشرط قدمته يُستخدم كما هو تمامًا. لا يصيغ الذكاء الاصطناعي إلا ما تركته (التمويل، شروط العرض، البيانات المالية، العرض التقديمي) ضمن قواعد المنصة. تراجع وتغيّر ما تشاء قبل توقيع الإقرارات والإرسال.",
+  "{field}: you wrote {stated}, but the platform allows {min} to {max}, so {used} is used. Change it if you want.": "{field}: كتبت {stated}، لكن المنصة تسمح من {min} إلى {max}، لذا تم استخدام {used}. غيّره إن أردت.",
+  "Revenue share offered to investors": "حصة الإيرادات المعروضة على المستثمرين",
+  "Repayment cap": "سقف السداد",
+  "Revenue-share term (months)": "مدة تقاسم الإيرادات (بالأشهر)",
 };

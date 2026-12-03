@@ -72,6 +72,8 @@ const projectSchema = z.object({
   founderName: z.string().min(2, "Enter the founder's name."),
   founderProfile: z.string().min(50, 'Tell investors a little more about the founder (at least 50 characters).'),
   shortSummary: z.string().min(20).max(300),
+  /** Anything else the founder wants the AI to use (plan, figures, terms), in their own words. Not shown to investors. */
+  founderNotes: z.string().max(8000).default(''),
   fullDescription: z.string().min(100),
   fundingRequestAmount: z.coerce.number().min(10),
   campaignDurationDays: z.coerce.number().int().min(CAMPAIGN_RULES.minDays, 'A raise must stay open for at least 1 month (30 days).').max(CAMPAIGN_RULES.maxDays, 'A raise can stay open for at most 3 months (90 days).'),
@@ -111,7 +113,7 @@ const projectSchema = z.object({
 type ProjectFormValues = z.infer<typeof projectSchema>;
 
 const FORM_DEFAULTS: ProjectFormValues = {
-    title: '', category: '', location: '', founderCountry: '', tradingMarkets: [], founderName: '', founderProfile: '', shortSummary: '', fullDescription: '',
+    title: '', category: '', location: '', founderCountry: '', tradingMarkets: [], founderName: '', founderProfile: '', shortSummary: '', founderNotes: '', fullDescription: '',
     fundingRequestAmount: 1000, campaignDurationDays: 30, minimumFundingThreshold: 80, useOfFunds: '',
     fundingType: 'Equity', equityOffered: 10, profitShareOffered: 5, royaltyRepaymentCap: 1.5, royaltyTermMonths: 60, royaltyPayoutFrequency: 'QUARTERLY', royaltyPayoutBasis: 'NET_COLLECTED_REVENUE', royaltyCommencementMonths: 0, royaltyGraceDays: 30, minimumInvestmentAmount: 10, maximumInvestmentAmount: 1000,
     revenueForecast: '', expenseForecast: '', profitForecast: '', cashFlowForecast: '', breakEvenAnalysis: '', investorReturnSimulation: '',
@@ -197,7 +199,14 @@ async function runAutopilot(form: any, replace: boolean) {
     const type = ownType ? v.fundingType : undefined;
     // Research already running for this business: wait for it rather than paying for it twice.
     if (earlyResearch?.key === JSON.stringify(researchSubject(v))) await earlyResearch.promise;
-    const draft = await runAiFeature<Partial<ProjectFormValues>>('RAISE_AUTOPILOT', {
+    const founderFields: Record<string, string | number> = {};
+    for (const k of AUTOPILOT_FIELDS) {
+        if (!(k === 'fundingType' ? ownType : own(k))) continue;
+        const value = v[k];
+        if (typeof value === 'number' || typeof value === 'string') founderFields[k] = typeof value === 'string' ? value.slice(0, 6000) : value;
+        else if (value !== undefined && value !== null && !Number.isNaN(Number(value))) founderFields[k] = Number(value);
+    }
+    const draft = await runAiFeature<Partial<ProjectFormValues> & { notices?: TermNotice[] }>('RAISE_AUTOPILOT', {
         title: v.title,
         category: v.category,
         location: v.location,
@@ -206,6 +215,8 @@ async function runAutopilot(form: any, replace: boolean) {
         founderProfile: v.founderProfile || undefined,
         founderCountry: v.founderCountry || undefined,
         tradingMarkets: v.tradingMarkets?.length ? v.tradingMarkets : undefined,
+        founderNotes: v.founderNotes?.trim() || undefined,
+        ...(Object.keys(founderFields).length ? { founderFields } : {}),
         ...(type ? { fundingType: type } : {}),
         ...(own('fundingRequestAmount') ? { fundingRequestAmount: Number(v.fundingRequestAmount) } : {}),
         ...(type === 'Equity' && own('equityOffered') ? { equityOffered: Number(v.equityOffered) } : {}),
@@ -224,8 +235,24 @@ async function runAutopilot(form: any, replace: boolean) {
         aiFilled.add(k);
         filled++;
     }
-    return { filled, kept };
+    return { filled, kept, notices: draft.notices ?? [] };
 }
+
+/** A term the founder gave that the platform rules do not allow, and the value used instead (from the server). */
+type TermNotice = { field: string; stated: number; used: number; min: number; max: number };
+type AutopilotResult = { filled: number; kept: number; notices: TermNotice[] };
+
+/** The form label of each term a notice can be about. */
+const NOTICE_LABELS: Record<string, string> = {
+    fundingRequestAmount: 'Requested Capital',
+    equityOffered: 'Equity offered to investors',
+    profitShareOffered: 'Revenue share offered to investors',
+    royaltyRepaymentCap: 'Repayment cap',
+    royaltyTermMonths: 'Revenue-share term (months)',
+    minimumInvestmentAmount: 'Minimum investment',
+    campaignDurationDays: 'Duration (Days)',
+    minimumFundingThreshold: 'Raise succeeds at (% of target)',
+};
 
 const DRAFT_COLLECTION = 'projectDrafts';
 const DRAFT_DOC = 'latest_deployment_node';
@@ -356,7 +383,7 @@ function AutopilotProgress({ seconds, researched }: { seconds: number; researche
     );
 }
 
-function StepBasic({ form, onAutopilot }: { form: any; onAutopilot: (r: { filled: number; kept: number }) => void }) {
+function StepBasic({ form, onAutopilot }: { form: any; onAutopilot: (r: AutopilotResult) => void }) {
     const { nextStep } = useStepper();
     const t = useT();
     const { user, refreshUser } = useAuth();
@@ -455,10 +482,18 @@ function StepBasic({ form, onAutopilot }: { form: any; onAutopilot: (r: { filled
             <FormField control={form.control} name="shortSummary" render={({ field }) => (
                 <FormItem><FormLabel className="text-xs font-bold">{t('Short summary (up to 300 characters)')}</FormLabel><FormControl><Textarea maxLength={300} {...field} className="border-2" /></FormControl><p className="text-xs text-muted-foreground tnum">{summary.length}/300</p><FormMessage /></FormItem>
             )} />
+            <FormField control={form.control} name="founderNotes" render={({ field }) => (
+                <FormItem>
+                    <FormLabel className="text-xs font-bold">{t('Everything else about your raise (optional)')}</FormLabel>
+                    <FormControl><Textarea rows={6} maxLength={8000} {...field} className="border-2" placeholder={t('For example: we are raising US$2 million for 15% of the company, minimum investment US$100, open 60 days. The money goes to machines (50%), collection points (30%) and working capital (20%). Last year we sold 40 tonnes…')} /></FormControl>
+                    <FormDescription className="text-xs">{t('Paste your plan, figures and terms in your own words. The AI uses exactly what you write here and in the summary, and only fills in what you leave out. Investors do not see this box.')}</FormDescription>
+                    <FormMessage />
+                </FormItem>
+            )} />
             {summary.trim().length >= 20 ? (
                 <div className="space-y-3 rounded-2xl border-2 border-primary/20 p-6">
                     <p className="flex items-center gap-2 text-sm font-bold"><Bot className="h-4 w-4 text-primary" /> {t('Let the AI do the rest')}</p>
-                    <p className="text-xs text-muted-foreground">{t('From what you wrote, the AI drafts the funding, offer terms, financials and pitch, within the platform rules. You check and change anything before you sign the declarations and submit.')}</p>
+                    <p className="text-xs text-muted-foreground">{t('What you wrote comes first: every figure and term you gave is used exactly. The AI drafts only what you left out (funding, offer terms, financials, pitch), within the platform rules. You check and change anything before you sign the declarations and submit.')}</p>
                     {askReplace !== null && !drafting && (
                         <div role="alertdialog" aria-label={t('Some of your raise is already filled in')} className="space-y-3 rounded-xl border-2 border-[#f2b84b]/50 bg-[#f2b84b]/5 p-4 text-sm">
                             <p className="font-bold">{t('{n} parts of your raise are already filled in, from a saved draft or your plan.', { n: askReplace })}</p>
@@ -887,7 +922,9 @@ const RISK_DRAFT_KEY = '3jn.raise.riskDraft';
 let lastRiskCheck: { key: string; projectId: string; risk: any } | null = null;
 
 /** What the server stores for the raise, from the form (the form keeps the success threshold as a %). */
-function raisePayload(values: ProjectFormValues, ownerId: string) {
+function raisePayload(all: ProjectFormValues, ownerId: string) {
+    // The founder's notes for the AI stay private to the draft.
+    const { founderNotes: _notes, ...values } = all;
     const { publicTarget } = calculateProjectFundingNode(values.fundingRequestAmount);
     return {
         ...values,
@@ -1093,7 +1130,7 @@ export default function CreateProjectPage() {
   const [draft, setDraft] = useState<Partial<ProjectFormValues> | null | undefined>(undefined);
   const [filledFromPlan, setFilledFromPlan] = useState(false);
   const [showChooser, setShowChooser] = useState(false);
-  const [autopiloted, setAutopiloted] = useState<{ filled: number; kept: number } | null>(null);
+  const [autopiloted, setAutopiloted] = useState<AutopilotResult | null>(null);
   const [revision, setRevision] = useState<{ note: string; changes: string[]; founderToDo: string[]; copy: boolean } | null>(null);
   const [loadedExisting, setLoadedExisting] = useState(false);
   const { toast } = useToast();
@@ -1245,6 +1282,21 @@ export default function CreateProjectPage() {
               ? t('The AI drafted {n} fields of your raise. Check each step, change anything you want, then sign the declarations and submit.', { n: autopiloted.filled })
               : t('Everything was already filled in, so the AI changed nothing.')}
             {autopiloted.kept > 0 && <> {t('{n} fields you had already filled in were kept.', { n: autopiloted.kept })}</>}
+            {autopiloted.notices.length > 0 && (
+              <ul className="mt-2 list-disc space-y-1 pl-4 font-normal">
+                {autopiloted.notices.map((n) => (
+                  <li key={n.field}>
+                    {t('{field}: you wrote {stated}, but the platform allows {min} to {max}, so {used} is used. Change it if you want.', {
+                      field: t(NOTICE_LABELS[n.field] ?? n.field),
+                      stated: n.stated.toLocaleString(),
+                      used: n.used.toLocaleString(),
+                      min: n.min.toLocaleString(),
+                      max: n.max.toLocaleString(),
+                    })}
+                  </li>
+                ))}
+              </ul>
+            )}
           </AlertDescription>
         </Alert>
       )}

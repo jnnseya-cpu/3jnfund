@@ -628,5 +628,21 @@
       "investorFaq": "Q: What do I own? A: 10% shared by all investors.",
       "campaignRiskNote": "Capital at risk."
     }
+  },
+  "raise-autopilot-facts": {
+    "output": {
+      "fundingType": null,
+      "amountUsd": null,
+      "equityPct": null,
+      "revenueSharePct": null,
+      "minimumInvestmentUsd": null,
+      "campaignDays": null,
+      "successThresholdPct": null,
+      "repaymentCap": null,
+      "termMonths": null,
+      "payoutFrequency": null,
+      "useOfFunds": null,
+      "facts": []
+    }
   }
 }

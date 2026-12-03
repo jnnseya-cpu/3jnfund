@@ -26,6 +26,10 @@ export const RaiseAutopilotInput = z.object({
   /** The stake (equity) or revenue share (royalty) the founder already chose, if any. */
   equityOffered: z.number().positive().max(100).optional(),
   profitShareOffered: z.number().positive().max(100).optional(),
+  /** Anything else the founder wrote for the AI (their plan, figures, terms), in their own words. */
+  founderNotes: z.string().trim().max(8000).optional(),
+  /** Parts of the raise the founder already filled in themselves (field name to value): kept exactly. */
+  founderFields: z.record(z.string().max(60), z.union([z.string().max(6000), z.number()])).optional(),
 });
 export type RaiseAutopilotInput = z.infer<typeof RaiseAutopilotInput>;
 
@@ -59,6 +63,9 @@ const Draft = z.object({
 
 const SYSTEM = `You help founders on 3JN Fund, a worldwide equity and revenue-share crowdfunding platform, prepare their raise.
 From the founder's own description of their business, draft every remaining part of the raise for the founder to review.
+What the founder wrote is the source of truth. Use every figure, term, name, plan and fact they gave exactly as they wrote it:
+never replace it with your own estimate, never round or "correct" it, and never contradict it in any text. Your own work
+(and the research) only fills what the founder left out, and adds context around what they said.
 Rules you must follow: amounts in US dollars; equity deals leave the founder at least ${EQUITY_RULES.founderMinPct}% (investors together at most ${EQUITY_RULES.investorPoolMaxPct}%);
 revenue share at most ${ROYALTY_RULES.revenueShareMaxPct}% of revenue, repaid up to ${ROYALTY_RULES.repaymentCapMin}-${ROYALTY_RULES.repaymentCapMax}x within ${ROYALTY_RULES.termMonthsMin}-${ROYALTY_RULES.termMonthsMax} months;
 a raise stays open ${CAMPAIGN_RULES.minDays}-${CAMPAIGN_RULES.maxDays} days.
@@ -66,6 +73,40 @@ Be realistic and specific to the business, sector and country. Never invent trac
 say where the founder must confirm a figure. Never promise returns. Write every text in the same language as the founder's summary.`;
 
 const TASK = 'raise-autopilot';
+
+/** The terms and facts the founder stated in their own words; null (or empty) when they said nothing about it. */
+const FounderFacts = z.object({
+  fundingType: z.enum(['Equity', 'Royalty']).nullable().describe('Equity if the founder offers shares or a stake in the company; Royalty if they offer a share of revenue or royalties. Null if they did not say.'),
+  amountUsd: z.number().nullable().describe('The amount the founder says they are raising, in US dollars (convert only if they wrote another currency). Null if not stated.'),
+  equityPct: z.number().nullable().describe('Percentage of the company offered to investors in total, as stated. Null if not stated.'),
+  revenueSharePct: z.number().nullable().describe('Percentage of revenue shared with investors, as stated. Null if not stated.'),
+  minimumInvestmentUsd: z.number().nullable().describe('Smallest investment accepted, as stated. Null if not stated.'),
+  campaignDays: z.number().nullable().describe('How long the raise stays open, in days (1 month = 30 days), as stated. Null if not stated.'),
+  successThresholdPct: z.number().nullable().describe('Percentage of the target the raise must reach to succeed, as stated. Null if not stated.'),
+  repaymentCap: z.number().nullable().describe('For a revenue share: the multiple investors are repaid (e.g. 1.5 for 1.5x), as stated. Null if not stated.'),
+  termMonths: z.number().nullable().describe('For a revenue share: the longest period revenue is shared, in months, as stated. Null if not stated.'),
+  payoutFrequency: z.enum(['MONTHLY', 'QUARTERLY', 'ANNUALLY']).nullable().describe('How often investors are paid, as stated. Null if not stated.'),
+  useOfFunds: z.string().nullable().describe("The founder's own breakdown of how the money will be spent, copied word for word. Null if not stated."),
+  facts: z.array(z.string()).describe('Every other fact, figure, name, plan or claim the founder wrote (revenue, sales, prices, customers, team, partners, licences, timeline, traction), each copied word for word. Empty if none.'),
+});
+type FounderFacts = z.output<typeof FounderFacts>;
+
+const FACTS_SYSTEM = `You read what a founder wrote about their business and their raise, and list exactly what they stated.
+Copy, never invent: do not infer, estimate, complete or improve anything. Anything they did not clearly state is null (or left out of the list).`;
+
+async function readFounderFacts(text: string): Promise<FounderFacts | null> {
+  try {
+    const r = await runAi({ task: TASK, schemaName: `${TASK}-facts`, system: FACTS_SYSTEM, user: `What the founder wrote:\n---\n${text}\n---`, output: FounderFacts, effort: 'low' });
+    return r.output;
+  } catch (e) {
+    // The figures written in plain words are still read without the AI (parseStatedTerms).
+    console.error('[raise-autopilot] could not read the founder facts', e instanceof Error ? e.message : e);
+    return null;
+  }
+}
+
+/** A term the founder gave that the platform rules do not allow, and the value used instead. */
+export type TermNotice = { field: string; stated: number; used: number; min: number; max: number };
 
 /** The research is about the business itself (not the founder's wording of the offer), so an early start is reused. */
 function researchFor(input: z.infer<typeof RaiseResearchInput>) {
@@ -94,28 +135,62 @@ const round1 = (v: number) => Math.round(v * 10) / 10;
 
 export async function raiseAutopilot(raw: unknown) {
   const input = RaiseAutopilotInput.parse(raw);
-  // What the founder wrote in their own words ("seeks US$2 million for a 15% equity stake") is the offer: it is used
-  // exactly, unless they entered a figure in the form, which wins.
-  const stated = parseStatedTerms(`${input.shortSummary}\n${input.founderProfile ?? ''}`.slice(0, 3000));
-  const fundingType = input.fundingType ?? stated.fundingType;
-  const amount = input.fundingRequestAmount ?? stated.amount;
-  const exactAmount = input.fundingRequestAmount === undefined && stated.amount !== undefined;
-  const equity = fundingType === 'Equity' ? (input.equityOffered ?? stated.equityPct) : undefined;
-  const revenueShare = fundingType === 'Royalty' ? (input.profitShareOffered ?? stated.revenueSharePct) : undefined;
+  const typed = input.founderFields ?? {};
+  const typedNum = (k: string) => (typeof typed[k] === 'number' && Number.isFinite(typed[k]) ? (typed[k] as number) : undefined);
+  const typedText = (k: string) => (typeof typed[k] === 'string' && (typed[k] as string).trim() ? (typed[k] as string).trim() : undefined);
+
+  // Everything the founder wrote is read for the terms and facts they stated. Order of precedence: what they typed in
+  // the form, then what they wrote in words (read by the AI, with a plain-text reader as a backstop), then the AI.
+  const words = [input.shortSummary, input.founderNotes ?? '', input.founderProfile ?? ''].filter(Boolean).join('\n\n');
+  const research = researchFor(input);
+  const [facts] = await Promise.all([
+    readFounderFacts(words),
+    // The research brief is written once (often already, while the founder filled in step 1).
+    prepareResearch({ task: TASK, system: SYSTEM, user: research.subject, research }),
+  ]);
+  const stated = parseStatedTerms(words.slice(0, 10_000));
+  const pick = <T>(...v: (T | null | undefined)[]) => v.find((x) => x !== undefined && x !== null) ?? undefined;
+  const typedType = typedText('fundingType');
+  const fundingType = pick<'Equity' | 'Royalty'>(input.fundingType, typedType === 'Equity' || typedType === 'Royalty' ? typedType : undefined, facts?.fundingType, stated.fundingType);
+  const fixed = {
+    fundingType,
+    fundingRequestAmount: pick(input.fundingRequestAmount, typedNum('fundingRequestAmount'), facts?.amountUsd, stated.amount),
+    exactAmount: true,
+    equityOffered: fundingType === 'Equity' ? pick(input.equityOffered, typedNum('equityOffered'), facts?.equityPct, stated.equityPct) : undefined,
+    profitShareOffered: fundingType === 'Royalty' ? pick(input.profitShareOffered, typedNum('profitShareOffered'), facts?.revenueSharePct, stated.revenueSharePct) : undefined,
+    minimumInvestmentAmount: pick(typedNum('minimumInvestmentAmount'), facts?.minimumInvestmentUsd),
+    campaignDurationDays: pick(typedNum('campaignDurationDays'), facts?.campaignDays),
+    successThresholdPct: pick(typedNum('minimumFundingThreshold'), facts?.successThresholdPct),
+    royaltyRepaymentCap: pick(typedNum('royaltyRepaymentCap'), facts?.repaymentCap),
+    royaltyTermMonths: pick(typedNum('royaltyTermMonths'), facts?.termMonths),
+    royaltyPayoutFrequency: pick(typedText('royaltyPayoutFrequency') as 'MONTHLY' | 'QUARTERLY' | 'ANNUALLY' | undefined, facts?.payoutFrequency),
+  };
   const usd = (n: number) => `US$${n.toLocaleString('en-US')}`;
   const offer = [
     fundingType ? `The founder chose a ${fundingType === 'Equity' ? 'equity' : 'revenue-share (royalty)'} deal: keep it.` : 'Choose the deal type that suits this business best.',
-    amount ? (exactAmount ? `The founder is raising ${usd(amount)}: use exactly this amount.` : `The founder needs about ${usd(amount)}: stay within 25% of it.`) : '',
-    equity ? `The founder offers investors ${equity}% of the company in total: use exactly this.` : '',
-    revenueShare ? `The founder offers investors ${revenueShare}% of revenue: use exactly this.` : '',
+    fixed.fundingRequestAmount ? `The founder is raising ${usd(fixed.fundingRequestAmount)}: use exactly this amount.` : '',
+    fixed.equityOffered ? `The founder offers investors ${fixed.equityOffered}% of the company in total: use exactly this.` : '',
+    fixed.profitShareOffered ? `The founder offers investors ${fixed.profitShareOffered}% of revenue: use exactly this.` : '',
+    fixed.minimumInvestmentAmount ? `Minimum investment: ${usd(fixed.minimumInvestmentAmount)}, as the founder said.` : '',
+    fixed.campaignDurationDays ? `The raise stays open ${fixed.campaignDurationDays} days, as the founder said.` : '',
+    fixed.successThresholdPct ? `The raise succeeds at ${fixed.successThresholdPct}% of the target, as the founder said.` : '',
+    fixed.royaltyRepaymentCap ? `Investors are repaid up to ${fixed.royaltyRepaymentCap}x, as the founder said.` : '',
+    fixed.royaltyTermMonths ? `Revenue is shared for at most ${fixed.royaltyTermMonths} months, as the founder said.` : '',
+    fixed.royaltyPayoutFrequency ? `Investors are paid ${fixed.royaltyPayoutFrequency.toLowerCase()}, as the founder said.` : '',
     'Every figure in the texts (use of funds, forecasts, investor returns, pitch, FAQ) must match this offer.',
   ].filter(Boolean);
-  const brief = `The founder's business:\n${JSON.stringify(input, null, 2)}\n\n${offer.join('\n')}`;
-  const research = researchFor(input);
-  // The research brief is written once (often already, while the founder filled in step 1), then the raise is
-  // written in parts at the same time: terms and the business story first, then forecasts, pitch and FAQ on the
-  // final terms, so every figure matches.
-  await prepareResearch({ task: TASK, system: SYSTEM, user: brief, research });
+  const useOfFunds = typedText('useOfFunds') ?? facts?.useOfFunds ?? undefined;
+  const ownTexts = Object.fromEntries(Object.entries(typed).filter(([, v]) => typeof v === 'string' && v.trim()));
+  const { founderNotes, founderFields: _ff, ...business } = input;
+  const written = [
+    founderNotes ? `Everything else the founder wrote (the source of truth; use all of it):\n---\n${founderNotes}\n---` : '',
+    Object.keys(ownTexts).length ? `Parts of the raise the founder already wrote themselves. They are kept exactly as they are; everything you write must agree with them:\n${JSON.stringify(ownTexts, null, 2)}` : '',
+    facts?.facts.length ? `Facts the founder stated (use each one as written; never contradict them):\n${facts.facts.map((f) => `- ${f}`).join('\n')}` : '',
+    useOfFunds ? `The founder's own use of funds. Use this breakdown exactly (you may only tidy its layout, and convert it to US dollars if needed):\n${useOfFunds}` : '',
+  ].filter(Boolean);
+  const brief = `The founder's business:\n${JSON.stringify(business, null, 2)}\n\n${written.join('\n\n')}${written.length ? '\n\n' : ''}The offer:\n${offer.join('\n')}`;
+  // The raise is written in parts at the same time: terms and the business story first, then forecasts, pitch and
+  // FAQ on the final terms, so every figure matches.
   const part = <T extends z.ZodTypeAny>(name: string, output: T, ask: string) =>
     runAi({ task: TASK, schemaName: `${TASK}-${name}`, system: SYSTEM, user: `${brief}\n\n${ask}`, output, effort: 'high', research }).then((r) => r.output as z.output<T>);
 
@@ -123,14 +198,15 @@ export async function raiseAutopilot(raw: unknown) {
     part('terms', TermsPart, 'Now set the offer: deal type, amount, terms and how the money will be used.'),
     part('story', StoryPart, 'Now write the business description and the risk note for investors.'),
   ]);
-  const terms = normaliseDraft(rawTerms, { fundingType, fundingRequestAmount: amount, exactAmount, equityOffered: equity, profitShareOffered: revenueShare });
+  const notices: TermNotice[] = [];
+  const terms = normaliseDraft(rawTerms, fixed, notices);
   const agreed = `The offer is now fixed; every figure you write must match it exactly:\n${JSON.stringify(offerSummary(terms), null, 2)}\n\nThe business description: ${story.fullDescription}`;
   const [forecasts, pitch, faq] = await Promise.all([
     part('forecasts', ForecastsPart, `${agreed}\n\nNow write the financial forecasts and what an investor could receive.`),
     part('pitch', PitchPart, `${agreed}\n\nNow write the campaign headline and pitches.`),
     part('faq', FaqPart, `${agreed}\n\nNow write the investor FAQ.`),
   ]);
-  return { ...story, ...forecasts, ...faq, ...terms, ...pitch, campaignHeadline: pitch.campaignHeadline.slice(0, 120) };
+  return { ...story, ...forecasts, ...faq, ...terms, ...pitch, campaignHeadline: pitch.campaignHeadline.slice(0, 120), notices };
 }
 
 /** The terms the texts are written on (no texts, so the prompt stays short). */
@@ -155,22 +231,45 @@ export async function raiseAutopilotResearch(raw: unknown) {
 /** Holds every term of an AI-drafted raise to the platform rules, whatever the AI suggested. */
 function normaliseDraft(
   d: z.output<typeof TermsPart> & { campaignHeadline?: string },
-  fixed: { fundingType?: 'Equity' | 'Royalty'; fundingRequestAmount?: number; exactAmount?: boolean; equityOffered?: number; profitShareOffered?: number },
+  fixed: {
+    fundingType?: 'Equity' | 'Royalty';
+    fundingRequestAmount?: number;
+    exactAmount?: boolean;
+    equityOffered?: number;
+    profitShareOffered?: number;
+    minimumInvestmentAmount?: number;
+    campaignDurationDays?: number;
+    successThresholdPct?: number;
+    royaltyRepaymentCap?: number;
+    royaltyTermMonths?: number;
+    royaltyPayoutFrequency?: 'MONTHLY' | 'QUARTERLY' | 'ANNUALLY';
+  },
+  notices: TermNotice[] = [],
 ) {
   const type = fixed.fundingType ?? d.fundingType;
-  const fundingRequestAmount = Math.round(
-    fixed.fundingRequestAmount && fixed.exactAmount
-      ? clamp(fixed.fundingRequestAmount, 1_000, 100_000_000)
-      : fixed.fundingRequestAmount
-        ? clamp(d.fundingRequestAmount, fixed.fundingRequestAmount * 0.75, fixed.fundingRequestAmount * 1.25)
-        : clamp(d.fundingRequestAmount, 1_000, 10_000_000),
-  );
-  // The founder's own stake or revenue share is kept, held to the platform's limits.
-  const equityOffered = type === 'Equity' ? round1(clamp(fixed.equityOffered ?? d.equityOffered, 1, EQUITY_RULES.investorPoolMaxPct)) : 0;
-  const profitShareOffered = type === 'Royalty' ? round1(clamp(fixed.profitShareOffered ?? d.profitShareOffered, 1, ROYALTY_RULES.revenueShareMaxPct)) : 0;
-  const royaltyRepaymentCap = round1(clamp(d.royaltyRepaymentCap, ROYALTY_RULES.repaymentCapMin, ROYALTY_RULES.repaymentCapMax));
-  const royaltyTermMonths = Math.round(clamp(d.royaltyTermMonths, ROYALTY_RULES.termMonthsMin, ROYALTY_RULES.termMonthsMax));
-  const minimumInvestmentAmount = Math.round(clamp(d.minimumInvestmentAmount, 10, 1_000));
+  /** The founder's value when they gave one (held to the rules, with a notice if a rule changed it), else the AI's. */
+  const term = (field: string, founder: number | undefined, ai: number, min: number, max: number, round: (v: number) => number) => {
+    if (founder === undefined) return round(clamp(ai, min, max));
+    const used = round(clamp(founder, min, max));
+    if (used !== founder) notices.push({ field, stated: founder, used, min, max });
+    return used;
+  };
+  const fundingRequestAmount =
+    fixed.fundingRequestAmount && !fixed.exactAmount
+      ? Math.round(clamp(d.fundingRequestAmount, fixed.fundingRequestAmount * 0.75, fixed.fundingRequestAmount * 1.25))
+      : term('fundingRequestAmount', fixed.fundingRequestAmount, d.fundingRequestAmount, 1_000, fixed.fundingRequestAmount ? 100_000_000 : 10_000_000, Math.round);
+  const equityOffered = type === 'Equity' ? term('equityOffered', fixed.equityOffered, d.equityOffered, 1, EQUITY_RULES.investorPoolMaxPct, round1) : 0;
+  const profitShareOffered = type === 'Royalty' ? term('profitShareOffered', fixed.profitShareOffered, d.profitShareOffered, 1, ROYALTY_RULES.revenueShareMaxPct, round1) : 0;
+  const royaltyRepaymentCap = term('royaltyRepaymentCap', type === 'Royalty' ? fixed.royaltyRepaymentCap : undefined, d.royaltyRepaymentCap, ROYALTY_RULES.repaymentCapMin, ROYALTY_RULES.repaymentCapMax, round1);
+  const royaltyTermMonths = term('royaltyTermMonths', type === 'Royalty' ? fixed.royaltyTermMonths : undefined, d.royaltyTermMonths, ROYALTY_RULES.termMonthsMin, ROYALTY_RULES.termMonthsMax, Math.round);
+  // The AI keeps the minimum low (at most $1,000) and the threshold at 50%+; a founder may choose any allowed value.
+  const minimumInvestmentAmount = fixed.minimumInvestmentAmount === undefined
+    ? Math.round(clamp(d.minimumInvestmentAmount, 10, 1_000))
+    : term('minimumInvestmentAmount', fixed.minimumInvestmentAmount, 0, 10, Math.max(10, fundingRequestAmount), Math.round);
+  const campaignDurationDays = term('campaignDurationDays', fixed.campaignDurationDays, d.campaignDurationDays, CAMPAIGN_RULES.minDays, CAMPAIGN_RULES.maxDays, (v) => clampCampaignDays(Math.round(v)));
+  const minimumFundingThreshold = fixed.successThresholdPct === undefined
+    ? Math.round(clamp(d.successThresholdPct, 50, 100))
+    : term('minimumFundingThreshold', fixed.successThresholdPct, 0, 1, 100, Math.round);
   const terms = { type, fundingTarget: fundingRequestAmount, equityOffered, profitShareOffered, royaltyRepaymentCap, royaltyTermMonths };
   const problem = termsProblem(terms);
   if (problem) throw new Error(`AI terms break a rule: ${problem}`);
@@ -182,8 +281,9 @@ function normaliseDraft(
     fundingRequestAmount,
     minimumInvestmentAmount,
     maximumInvestmentAmount,
-    minimumFundingThreshold: Math.round(clamp(d.successThresholdPct, 50, 100)),
-    campaignDurationDays: clampCampaignDays(d.campaignDurationDays),
+    minimumFundingThreshold,
+    campaignDurationDays,
+    ...(fixed.royaltyPayoutFrequency ? { royaltyPayoutFrequency: fixed.royaltyPayoutFrequency } : {}),
     equityOffered,
     profitShareOffered,
     royaltyRepaymentCap,

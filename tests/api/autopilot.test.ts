@@ -28,13 +28,29 @@ describe('raise autopilot', () => {
     expect(d.campaignFullPitch.length).toBeGreaterThan(10);
   });
 
-  it('lets a figure the founder typed in the form win over the summary', async () => {
+  it('lets a figure the founder typed in the form win over the summary, exactly', async () => {
     const { c } = await founder();
     const d = await run(c, { fundingType: 'Equity', fundingRequestAmount: 1_500_000, equityOffered: 12 });
-    // An amount typed in the form is a guide the AI may adjust within 25%; the stake is kept exactly.
-    expect(d.fundingRequestAmount).toBeGreaterThanOrEqual(1_125_000);
-    expect(d.fundingRequestAmount).toBeLessThanOrEqual(1_875_000);
-    expect(d.equityOffered).toBe(12);
+    expect(d).toMatchObject({ fundingRequestAmount: 1_500_000, equityOffered: 12, notices: [] });
+  });
+
+  it('keeps every term the founder gave, and says plainly when a platform rule changed one', async () => {
+    const { c } = await founder();
+    const d = await run(c, {
+      shortSummary: 'C-Recycle recycles plastic in Kinshasa, DRC. The company seeks US$2 million for a 60% equity stake.',
+      founderFields: { minimumInvestmentAmount: 5000, minimumFundingThreshold: 30, campaignDurationDays: 120, useOfFunds: 'Machines 50%, collection points 30%, working capital 20%.' },
+      founderNotes: 'We sold 40 tonnes of pellets last year.',
+    });
+    // The AI suggested a $50 minimum and 80% (the scripted answer): the founder's own values win.
+    expect(d).toMatchObject({ fundingRequestAmount: 2_000_000, minimumInvestmentAmount: 5000, minimumFundingThreshold: 30 });
+    // 60% and 120 days break the platform rules: the nearest allowed values are used and the founder is told.
+    expect(d.equityOffered).toBe(49);
+    expect(d.campaignDurationDays).toBe(90);
+    expect(d.notices).toEqual(expect.arrayContaining([
+      expect.objectContaining({ field: 'equityOffered', stated: 60, used: 49 }),
+      expect.objectContaining({ field: 'campaignDurationDays', stated: 120, used: 90 }),
+    ]));
+    expect(d.notices).toHaveLength(2);
   });
 });
 
@@ -59,8 +75,8 @@ describe('raise autopilot research started early', () => {
     expect(d).toMatchObject({ fundingType: 'Equity', fundingRequestAmount: 2_000_000, equityOffered: 15 });
     for (const k of ['fullDescription', 'useOfFunds', 'revenueForecast', 'campaignHeadline', 'campaignFullPitch', 'investorFaq', 'campaignRiskNote']) expect(d[k], k).toBeTruthy();
     expect(await count('raise-autopilot:research')).toBe(research0 + 1);
-    // Five parts: terms and story together, then forecasts, pitch and FAQ together.
-    expect(await count('raise-autopilot')).toBe(writes0 + 5);
+    // Reading what the founder wrote, then five parts: terms and story together, then forecasts, pitch and FAQ together.
+    expect(await count('raise-autopilot')).toBe(writes0 + 6);
   });
 
   it('is free but only for founders who can pay for the autopilot', async () => {

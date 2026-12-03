@@ -437,4 +437,12 @@ export const sw_public: Record<string, string> = {
   "Setting your offer and writing your business story": "Inaweka ofa yako na kuandika hadithi ya biashara yako",
   "Writing forecasts, pitch and investor questions on the final terms": "Inaandika makadirio, maelezo ya kuvutia na maswali ya wawekezaji kwa masharti ya mwisho",
   "Deep research takes time: usually 2 to 4 minutes. Keep this page open.": "Utafiti wa kina huchukua muda: kwa kawaida dakika 2 hadi 4. Acha ukurasa huu wazi.",
+  "Everything else about your raise (optional)": "Mengine yote kuhusu uchangishaji wako (si lazima)",
+  "For example: we are raising US$2 million for 15% of the company, minimum investment US$100, open 60 days. The money goes to machines (50%), collection points (30%) and working capital (20%). Last year we sold 40 tonnes…": "Kwa mfano: tunachangisha US$ milioni 2 kwa 15% ya kampuni, uwekezaji wa chini US$100, wazi siku 60. Pesa zinaenda kwa mashine (50%), vituo vya ukusanyaji (30%) na mtaji wa uendeshaji (20%). Mwaka jana tuliuza tani 40…",
+  "Paste your plan, figures and terms in your own words. The AI uses exactly what you write here and in the summary, and only fills in what you leave out. Investors do not see this box.": "Bandika mpango wako, takwimu na masharti kwa maneno yako mwenyewe. AI inatumia hasa unachoandika hapa na kwenye muhtasari, na inajaza tu kile ulichoacha. Wawekezaji hawaoni kisanduku hiki.",
+  "What you wrote comes first: every figure and term you gave is used exactly. The AI drafts only what you left out (funding, offer terms, financials, pitch), within the platform rules. You check and change anything before you sign the declarations and submit.": "Ulichoandika kinatangulia: kila takwimu na sharti ulilotoa linatumika kama lilivyo. AI inaandaa tu ulichoacha (ufadhili, masharti ya ofa, fedha, maelezo ya kuvutia), ndani ya kanuni za jukwaa. Unakagua na kubadilisha chochote kabla ya kusaini matamko na kuwasilisha.",
+  "{field}: you wrote {stated}, but the platform allows {min} to {max}, so {used} is used. Change it if you want.": "{field}: uliandika {stated}, lakini jukwaa linaruhusu {min} hadi {max}, kwa hiyo {used} inatumika. Ibadilishe ukipenda.",
+  "Revenue share offered to investors": "Sehemu ya mapato inayotolewa kwa wawekezaji",
+  "Repayment cap": "Kikomo cha marejesho",
+  "Revenue-share term (months)": "Muda wa kugawana mapato (miezi)",
 };
