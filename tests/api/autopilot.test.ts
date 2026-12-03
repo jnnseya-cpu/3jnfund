@@ -34,6 +34,20 @@ describe('raise autopilot', () => {
     expect(d).toMatchObject({ fundingRequestAmount: 1_500_000, equityOffered: 12, notices: [] });
   });
 
+  it('costs the full business: with no amount from the founder the raise is the full cost, and a smaller founder amount is flagged', async () => {
+    const { c } = await founder();
+    const plain = 'C-Recycle is building a plastic recycling business in Kinshasa, DRC, turning collected bottles into pellets.';
+    // The scripted costing adds up to US$40,000: that is the amount, not a smaller guess.
+    const own = await run(c, { shortSummary: plain });
+    expect(own).toMatchObject({ fundingRequestAmount: 40_000, scopeGap: null });
+    expect(own.budget).toBeUndefined();
+    // The founder's US$20,000 is kept, and they are told the business they describe needs about US$40,000.
+    const small = await run(c, { shortSummary: plain, fundingRequestAmount: 20_000 });
+    expect(small.fundingRequestAmount).toBe(20_000);
+    expect(small.scopeGap).toMatchObject({ neededUsd: 40_000, raisingUsd: 20_000 });
+    expect(small.scopeGap.items).toHaveLength(3);
+  });
+
   it('keeps every term the founder gave, and says plainly when a platform rule changed one', async () => {
     const { c } = await founder();
     const d = await run(c, {

@@ -301,7 +301,17 @@
           "title": "Invented",
           "url": "https://fabricated.example/nope"
         }
-      ]
+      ],
+      "fundingCheck": {
+        "needs": [
+          {
+            "item": "Equipment",
+            "costUsd": 1000,
+            "basis": "Test quote"
+          }
+        ],
+        "verdict": "The raise covers the business described."
+      }
     }
   },
   "agent_royalty-auditor": {
@@ -626,7 +636,24 @@
       "campaignShortPitch": "Investors together get 10% of Harbour Cold Store for $42,000.",
       "campaignFullPitch": "Full pitch. Legal entity: [Founder to confirm: the company that will issue the shares].",
       "investorFaq": "Q: What do I own? A: 10% shared by all investors.",
-      "campaignRiskNote": "Capital at risk."
+      "campaignRiskNote": "Capital at risk.",
+      "budget": [
+        {
+          "item": "Cold room equipment",
+          "costUsd": 25000,
+          "basis": "Test supplier quote"
+        },
+        {
+          "item": "Site rent and fit-out",
+          "costUsd": 10000,
+          "basis": "Test rent survey"
+        },
+        {
+          "item": "Working capital",
+          "costUsd": 5000,
+          "basis": "Six months of costs"
+        }
+      ]
     }
   },
   "raise-autopilot-facts": {

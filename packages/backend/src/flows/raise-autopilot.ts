@@ -122,6 +122,10 @@ const TermsPart = Draft.pick({
   fundingType: true, fundingRequestAmount: true, minimumInvestmentAmount: true, successThresholdPct: true, campaignDurationDays: true,
   equityOffered: true, profitShareOffered: true, royaltyRepaymentCap: true, royaltyTermMonths: true, royaltyPayoutFrequency: true,
   royaltyPayoutBasis: true, royaltyCommencementMonths: true, useOfFunds: true,
+}).extend({
+  budget: z
+    .array(z.object({ item: z.string(), costUsd: z.number(), basis: z.string() }))
+    .describe('Everything needed to build and run the business at the full scope the founder describes (never shrink it to a pilot unless the founder asks for one): land or rent, buildings (factory, warehouse, offices, shop), fit-out, parking, utilities and backup power, every machine and installation at the scale described (e.g. machines across a whole city), vehicles, licences and permits, insurance and security, staff until break-even, and working capital. A realistic local cost for each in US dollars from the research; basis says where it comes from.'),
 });
 const StoryPart = Draft.pick({ fullDescription: true, campaignRiskNote: true });
 const ForecastsPart = Draft.pick({
@@ -195,18 +199,28 @@ export async function raiseAutopilot(raw: unknown) {
     runAi({ task: TASK, schemaName: `${TASK}-${name}`, system: SYSTEM, user: `${brief}\n\n${ask}`, output, effort: 'high', research }).then((r) => r.output as z.output<T>);
 
   const [rawTerms, story] = await Promise.all([
-    part('terms', TermsPart, 'Now set the offer: deal type, amount, terms and how the money will be used.'),
+    part('terms', TermsPart, 'Now cost the whole business the founder describes, item by item (budget), then set the offer: deal type, amount, terms and how the money will be used. Unless the founder gave an amount, the amount is what the budget adds up to, and the use of funds follows the budget line by line.'),
     part('story', StoryPart, 'Now write the business description and the risk note for investors.'),
   ]);
   const notices: TermNotice[] = [];
+  const budget = (rawTerms.budget ?? []).filter((b) => Number.isFinite(b.costUsd) && b.costUsd > 0);
+  const neededUsd = Math.ceil(budget.reduce((a, b) => a + b.costUsd, 0) / 1000) * 1000;
+  // With no amount from the founder, the raise is the full cost of what they described, never a smaller guess.
+  if (!fixed.fundingRequestAmount && neededUsd > 0) rawTerms.fundingRequestAmount = neededUsd;
   const terms = normaliseDraft(rawTerms, fixed, notices);
-  const agreed = `The offer is now fixed; every figure you write must match it exactly:\n${JSON.stringify(offerSummary(terms), null, 2)}\n\nThe business description: ${story.fullDescription}`;
+  // The founder's own amount is kept; if it cannot pay for everything they described, they are told, with the costing.
+  const scopeGap = neededUsd > terms.fundingRequestAmount * 1.2 ? { neededUsd, raisingUsd: terms.fundingRequestAmount, items: budget } : null;
+  const gapNote = scopeGap
+    ? `\n\nThe full business described costs about US$${scopeGap.neededUsd.toLocaleString('en-US')} (${budget.map((b) => `${b.item}: US$${Math.round(b.costUsd).toLocaleString('en-US')}`).join('; ')}), more than this raise. Say plainly what this raise pays for, what it does not, and that the rest must be funded another way.`
+    : '';
+  const agreed = `The offer is now fixed; every figure you write must match it exactly:\n${JSON.stringify(offerSummary(terms), null, 2)}\n\nThe business description: ${story.fullDescription}${gapNote}`;
   const [forecasts, pitch, faq] = await Promise.all([
     part('forecasts', ForecastsPart, `${agreed}\n\nNow write the financial forecasts and what an investor could receive.`),
     part('pitch', PitchPart, `${agreed}\n\nNow write the campaign headline and pitches.`),
     part('faq', FaqPart, `${agreed}\n\nNow write the investor FAQ.`),
   ]);
-  return { ...story, ...forecasts, ...faq, ...terms, ...pitch, campaignHeadline: pitch.campaignHeadline.slice(0, 120), notices };
+  const { budget: _budget, ...draftTerms } = terms;
+  return { ...story, ...forecasts, ...faq, ...draftTerms, ...pitch, campaignHeadline: pitch.campaignHeadline.slice(0, 120), notices, scopeGap };
 }
 
 /** The terms the texts are written on (no texts, so the prompt stays short). */
@@ -230,7 +244,7 @@ export async function raiseAutopilotResearch(raw: unknown) {
 
 /** Holds every term of an AI-drafted raise to the platform rules, whatever the AI suggested. */
 function normaliseDraft(
-  d: z.output<typeof TermsPart> & { campaignHeadline?: string },
+  d: Omit<z.output<typeof TermsPart>, 'budget'> & { budget?: unknown; campaignHeadline?: string },
   fixed: {
     fundingType?: 'Equity' | 'Royalty';
     fundingRequestAmount?: number;
@@ -257,7 +271,7 @@ function normaliseDraft(
   const fundingRequestAmount =
     fixed.fundingRequestAmount && !fixed.exactAmount
       ? Math.round(clamp(d.fundingRequestAmount, fixed.fundingRequestAmount * 0.75, fixed.fundingRequestAmount * 1.25))
-      : term('fundingRequestAmount', fixed.fundingRequestAmount, d.fundingRequestAmount, 1_000, fixed.fundingRequestAmount ? 100_000_000 : 10_000_000, Math.round);
+      : term('fundingRequestAmount', fixed.fundingRequestAmount, d.fundingRequestAmount, 1_000, 100_000_000, Math.round);
   const equityOffered = type === 'Equity' ? term('equityOffered', fixed.equityOffered, d.equityOffered, 1, EQUITY_RULES.investorPoolMaxPct, round1) : 0;
   const profitShareOffered = type === 'Royalty' ? term('profitShareOffered', fixed.profitShareOffered, d.profitShareOffered, 1, ROYALTY_RULES.revenueShareMaxPct, round1) : 0;
   const royaltyRepaymentCap = term('royaltyRepaymentCap', type === 'Royalty' ? fixed.royaltyRepaymentCap : undefined, d.royaltyRepaymentCap, ROYALTY_RULES.repaymentCapMin, ROYALTY_RULES.repaymentCapMax, round1);

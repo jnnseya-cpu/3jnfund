@@ -206,7 +206,7 @@ async function runAutopilot(form: any, replace: boolean) {
         if (typeof value === 'number' || typeof value === 'string') founderFields[k] = typeof value === 'string' ? value.slice(0, 6000) : value;
         else if (value !== undefined && value !== null && !Number.isNaN(Number(value))) founderFields[k] = Number(value);
     }
-    const draft = await runAiFeature<Partial<ProjectFormValues> & { notices?: TermNotice[] }>('RAISE_AUTOPILOT', {
+    const draft = await runAiFeature<Partial<ProjectFormValues> & { notices?: TermNotice[]; scopeGap?: ScopeGap | null }>('RAISE_AUTOPILOT', {
         title: v.title,
         category: v.category,
         location: v.location,
@@ -235,12 +235,14 @@ async function runAutopilot(form: any, replace: boolean) {
         aiFilled.add(k);
         filled++;
     }
-    return { filled, kept, notices: draft.notices ?? [] };
+    return { filled, kept, notices: draft.notices ?? [], scopeGap: draft.scopeGap ?? null };
 }
 
 /** A term the founder gave that the platform rules do not allow, and the value used instead (from the server). */
 type TermNotice = { field: string; stated: number; used: number; min: number; max: number };
-type AutopilotResult = { filled: number; kept: number; notices: TermNotice[] };
+/** The business the founder describes costs more than the amount they chose (the AI's costing, from live research). */
+type ScopeGap = { neededUsd: number; raisingUsd: number; items: { item: string; costUsd: number; basis: string }[] };
+type AutopilotResult = { filled: number; kept: number; notices: TermNotice[]; scopeGap: ScopeGap | null };
 
 /** The form label of each term a notice can be about. */
 const NOTICE_LABELS: Record<string, string> = {
@@ -1282,6 +1284,15 @@ export default function CreateProjectPage() {
               ? t('The AI drafted {n} fields of your raise. Check each step, change anything you want, then sign the declarations and submit.', { n: autopiloted.filled })
               : t('Everything was already filled in, so the AI changed nothing.')}
             {autopiloted.kept > 0 && <> {t('{n} fields you had already filled in were kept.', { n: autopiloted.kept })}</>}
+            {autopiloted.scopeGap && (
+              <div className="mt-3 space-y-1 rounded-lg border border-[#f2b84b]/50 bg-[#f2b84b]/5 p-3 font-normal">
+                <p className="font-bold">{t('The business you describe needs about {needed} in total, but this raise asks for {raising}.', { needed: formatCurrency(autopiloted.scopeGap.neededUsd), raising: formatCurrency(autopiloted.scopeGap.raisingUsd) })}</p>
+                <ul className="list-disc space-y-0.5 pl-4">
+                  {autopiloted.scopeGap.items.map((i) => <li key={i.item}>{i.item}: {formatCurrency(i.costUsd)} <span className="text-muted-foreground">({i.basis})</span></li>)}
+                </ul>
+                <p>{t('Your use of funds says what this raise pays for and what it does not. Raise the amount on step 2, or show investors how the rest will be paid for.')}</p>
+              </div>
+            )}
             {autopiloted.notices.length > 0 && (
               <ul className="mt-2 list-disc space-y-1 pl-4 font-normal">
                 {autopiloted.notices.map((n) => (

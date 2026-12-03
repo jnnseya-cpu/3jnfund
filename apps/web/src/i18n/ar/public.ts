@@ -445,4 +445,6 @@ export const ar_public: Record<string, string> = {
   "Revenue share offered to investors": "حصة الإيرادات المعروضة على المستثمرين",
   "Repayment cap": "سقف السداد",
   "Revenue-share term (months)": "مدة تقاسم الإيرادات (بالأشهر)",
+  "The business you describe needs about {needed} in total, but this raise asks for {raising}.": "يحتاج المشروع الذي تصفه إلى نحو {needed} إجمالًا، لكن هذه الجولة تطلب {raising}.",
+  "Your use of funds says what this raise pays for and what it does not. Raise the amount on step 2, or show investors how the rest will be paid for.": "يوضح استخدامك للأموال ما تموله هذه الجولة وما لا تموله. ارفع المبلغ في الخطوة 2، أو بيّن للمستثمرين كيف سيُموَّل الباقي.",
 };

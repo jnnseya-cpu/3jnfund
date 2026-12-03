@@ -445,4 +445,6 @@ export const sw_public: Record<string, string> = {
   "Revenue share offered to investors": "Sehemu ya mapato inayotolewa kwa wawekezaji",
   "Repayment cap": "Kikomo cha marejesho",
   "Revenue-share term (months)": "Muda wa kugawana mapato (miezi)",
+  "The business you describe needs about {needed} in total, but this raise asks for {raising}.": "Biashara unayoeleza inahitaji takriban {needed} kwa jumla, lakini uchangishaji huu unaomba {raising}.",
+  "Your use of funds says what this raise pays for and what it does not. Raise the amount on step 2, or show investors how the rest will be paid for.": "Matumizi yako ya fedha yanaeleza uchangishaji huu unalipia nini na hauilipii nini. Ongeza kiasi katika hatua ya 2, au waonyeshe wawekezaji jinsi kilichobaki kitalipiwa.",
 };

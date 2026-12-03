@@ -477,7 +477,22 @@ const RiskOutput = z.object({
   questionsForFounder: z.array(z.string()).describe('3 to 5 questions a careful investor should ask the founder.'),
   sources: z.array(z.object({ title: z.string(), url: z.string() })).describe('The research sources this assessment relies on, copied from the research brief.').default([]),
   summary: z.string().describe('Two or three plain-English sentences an everyday investor can understand.'),
+  fundingCheck: z
+    .object({
+      needs: z
+        .array(z.object({ item: z.string(), costUsd: z.number(), basis: z.string() }))
+        .describe('Everything this business needs to operate as the listing describes it, whether or not the listing budgets it: land or rent, buildings (factory, warehouse, offices, shop), fit-out, parking, utilities and backup power, every machine and installation at the scale described (e.g. machines across a whole city), vehicles, licences and permits, insurance and security, staff until break-even, and working capital. Your own independent, realistic cost for each in US dollars, from the research where possible; basis says where the cost comes from.'),
+      verdict: z.string().describe('One or two plain sentences: does the money raised pay for the business described, and what is missing or underestimated?'),
+    })
+    .describe("An independent check that the raise can pay for the business the listing describes. Never accept the listing's own budget at face value."),
 });
+
+/** How much of the business described the raise pays for, from the analyst's independent costing. */
+function fundingCoverage(check: z.output<typeof RiskOutput>['fundingCheck'], raising: number) {
+  const needs = (check?.needs ?? []).filter((n) => Number.isFinite(n.costUsd) && n.costUsd > 0);
+  const neededUsd = Math.round(needs.reduce((a, n) => a + n.costUsd, 0));
+  return { needs, neededUsd, raising, pct: neededUsd > 0 ? Math.round((raising / neededUsd) * 100) : 100 };
+}
 
 const RISK_SYSTEM = `You are the investment risk analyst for 3JN Fund, an equity and share crowdfunding platform.
 Produce a deep, balanced risk assessment of one opportunity for everyday investors.
@@ -486,7 +501,12 @@ Score each of these dimensions from 1 (very low risk) to 5 (very high risk), wit
 ${RISK_DIMENSIONS.map((d) => `- ${d.key}: ${d.label}`).join('\n')}
 
 Guidance:
-- Base every point on the listing and the tool results. Where information is missing, that is itself a risk: say so and score higher.
+- Base every point on the listing, the tool results and the research. Where information is missing, that is itself a risk: say so and score higher.
+- Judge the plan against everything a business of this kind really needs in this place, not only what the listing mentions. Work out
+  the full scope the listing describes (sites, buildings, machines and installations at the scale promised, vehicles, licences, staff,
+  power, working capital) and cost it yourself from the research (fundingCheck). If the money raised cannot pay for that scope, that
+  is one of the most serious risks: say so plainly with your figures, and score financial health and execution 5.
+- List what the plan leaves out or underestimates (missing cost lines, unrealistic prices, wages, rents, timelines, volumes).
 - Consider stage (earlier = riskier), concentration of customers or suppliers, realism of forecasts versus the stage, how funds will be used, founder track record and verification, the country's currency and regulatory environment (state general, well-known conditions only; never invent statistics), the deal type (profit share depends on profits; equity depends on an exit), and that crowdfunding shares are illiquid.
 - Remember all early-stage investing is high risk; your scores compare opportunities on this platform.
 - Be fair: name genuine strengths too. Never recommend whether to invest.
@@ -517,22 +537,43 @@ export const riskAssessorAgent: AgentDef = {
       output: RiskOutput,
       effort: 'high',
       // Risk must be judged on evidence about this business, sector and country, not general knowledge.
-      research: { maxSearches: 8, focus: 'country and currency risk where the business is based and in every market it sells in, sector conditions, regulation and licences, named competitors, input costs and failure patterns of comparable businesses' },
+      research: { maxSearches: 10, focus: 'the real cost of setting up and running this kind of business at the scale described in this city (land and rents, buildings, equipment and installation prices, vehicles, licences, wages, power), what comparable businesses actually spent, country and currency risk where the business is based and in every market it sells in, sector conditions, regulation and licences, named competitors and failure patterns of comparable businesses' },
       // Each turn re-sends the whole brief; its lookups need only a few turns.
       maxTurns: 4,
     });
     const v = ai.output;
+    // The analyst's own costing of the business described, against the money raised (before the platform fee).
+    const funding = fundingCoverage(v.fundingCheck, Number(p.fundingRequestAmount) || 0);
+    const short = funding.pct < 80;
+    const usd = (n: number) => `US$${Math.round(n).toLocaleString('en-US')}`;
     // Exactly one score per dimension; a missing dimension counts as high risk.
     const dims = RISK_DIMENSIONS.map((d) => {
       const got = v.dimensions.find((x) => x.key === d.key);
-      return { key: d.key, label: d.label, score: got?.score ?? 4, note: got?.note ?? 'Not enough information to assess.' };
+      const base = { key: d.key, label: d.label, score: got?.score ?? 4, note: got?.note ?? 'Not enough information to assess.' };
+      // A raise that cannot pay for the business it describes is a serious financial and execution risk, by rule.
+      if (short && (d.key === 'financial' || d.key === 'execution')) {
+        const floor = funding.pct < 50 ? 5 : 4;
+        if (base.score < floor) return { ...base, score: floor, note: `${base.note} The raise covers only about ${funding.pct}% of the estimated ${usd(funding.neededUsd)} the business described needs.` };
+      }
+      return base;
     });
+    const keyRisks = v.keyRisks.slice(0, 6);
+    if (short) {
+      const top = [...funding.needs].sort((a, b) => b.costUsd - a.costUsd).slice(0, 6).map((n) => `${n.item} about ${usd(n.costUsd)}`).join('; ');
+      keyRisks.unshift({
+        title: `The raise pays for only about ${funding.pct}% of the business described`,
+        severity: 'high',
+        detail: `Costed independently from the research, everything this listing describes needs about ${usd(funding.neededUsd)} (${top}). The raise brings ${usd(funding.raising)}. ${v.fundingCheck?.verdict ?? ''}`.trim(),
+        mitigation: 'Ask the founder for a full costed budget with supplier quotes, and how the rest will be paid for (own money, loans, leases, grants or later raises) or which parts of the plan this raise leaves out.',
+      });
+    }
     const score = scoreFromDimensions(dims.map((d) => d.score), dims.map((d) => d.key));
     const assessment = {
       level: levelForScore(score),
       score,
       dimensions: dims,
-      keyRisks: v.keyRisks.slice(0, 6),
+      keyRisks: keyRisks.slice(0, 6),
+      fundingCheck: { neededUsd: funding.neededUsd, raisingUsd: funding.raising, coveragePct: funding.pct, needs: funding.needs.slice(0, 20), verdict: v.fundingCheck?.verdict ?? '' },
       strengths: v.strengths.slice(0, 4),
       questionsForFounder: v.questionsForFounder.slice(0, 5),
       sources: (v.sources ?? []).slice(0, 12),

@@ -445,4 +445,6 @@ export const pt_public: Record<string, string> = {
   "Revenue share offered to investors": "Parte da receita oferecida aos investidores",
   "Repayment cap": "Limite de reembolso",
   "Revenue-share term (months)": "Prazo da partilha de receita (meses)",
+  "The business you describe needs about {needed} in total, but this raise asks for {raising}.": "O negócio que descreve precisa de cerca de {needed} no total, mas esta captação pede {raising}.",
+  "Your use of funds says what this raise pays for and what it does not. Raise the amount on step 2, or show investors how the rest will be paid for.": "A sua utilização dos fundos indica o que esta captação paga e o que não paga. Aumente o montante no passo 2, ou mostre aos investidores como o resto será pago.",
 };
