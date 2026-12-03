@@ -1,5 +1,6 @@
 'use client';
 
+import { ShareRaise } from '@/components/project/share-raise';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, CheckCircle2, ChevronDown, ChevronUp, Circle, Download, ExternalLink, Landmark, Loader2, PlusCircle, Rocket, ShieldAlert, Sparkles } from 'lucide-react';
@@ -264,6 +265,7 @@ function RaiseCard({ r, onRemoved }: { r: Raise; onRemoved: () => void }) {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {['LIVE', 'FUNDED', 'CLOSED'].includes(r.status) && <Link href={`/projects/${r.slug}`} className="btn-ghost !h-9 !px-4 !text-sm">{t('View public page')}</Link>}
+            {['LIVE', 'FUNDED', 'CLOSED'].includes(r.status) && !r.hidden && <ShareRaise slug={r.slug} title={r.title} compact />}
             <DeleteRaiseButton r={r} onRemoved={onRemoved} />
           </div>
         </div>

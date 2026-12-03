@@ -469,4 +469,11 @@ export const ar_public: Record<string, string> = {
   "Read the founder's notes": "اقرأ ملاحظات المؤسس",
   "Read the founder's detailed forecast": "اقرأ توقعات المؤسس المفصلة",
   "This raise covers about {pct}% of what the business needs": "تغطي هذه الجولة نحو {pct}% مما يحتاجه النشاط",
+  "Copy this link": "انسخ هذا الرابط",
+  "Share": "مشاركة",
+  "Share this raise": "شارك حملة جمع التمويل هذه",
+  "Share from this device": "المشاركة من هذا الجهاز",
+  "Link copied": "تم نسخ الرابط",
+  "Copy link": "نسخ الرابط",
+  "{title} is raising money on 3JN Fund. Take a look:": "{title} يجمع التمويل على 3JN Fund. ألقِ نظرة:",
 };

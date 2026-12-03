@@ -11,6 +11,7 @@ import { LuxNav } from '@/components/landing/nav';
 import { LuxFooter } from '@/components/landing/sections';
 import { Concierge } from '@/components/concierge';
 import { InvestPanel } from '@/components/project/invest-panel';
+import { ShareRaise } from '@/components/project/share-raise';
 import { ProjectVideo } from '@/components/project/video';
 import { UseOfFundsChart, ForecastChart, FundingRing } from '@/components/project/project-charts';
 import { ReadinessBadge, ReadinessPanel } from '@/components/readiness';
@@ -200,6 +201,7 @@ export default async function ProjectPage({ params, searchParams }: Props) {
             <RiskBadge risk={project.risk} size="md" />
             <ReadinessBadge score={project.aiReadinessScore} size="md" />
             {project.status === 'FUNDED' && <span className="rounded-full bg-[#0aac23] px-3 py-1.5 text-sm font-extrabold text-white">{t('Fully funded')}</span>}
+            {['LIVE', 'FUNDED', 'CLOSED'].includes(project.status) && !project.hidden && <ShareRaise slug={project.slug} title={project.title} compact className="sm:ml-auto" />}
           </div>
           <h1 className="font-display mt-5 max-w-4xl text-5xl leading-[0.98] sm:text-6xl lg:text-7xl">{project.title}</h1>
           <p className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-[hsl(var(--lux-text)/0.75)]">

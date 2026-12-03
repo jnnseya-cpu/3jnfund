@@ -469,4 +469,11 @@ export const sw_public: Record<string, string> = {
   "Read the founder's notes": "Soma maelezo ya mwanzilishi",
   "Read the founder's detailed forecast": "Soma makadirio ya kina ya mwanzilishi",
   "This raise covers about {pct}% of what the business needs": "Uchangishaji huu unagharamia takriban {pct}% ya mahitaji ya biashara",
+  "Copy this link": "Nakili kiungo hiki",
+  "Share": "Shiriki",
+  "Share this raise": "Shiriki uchangishaji huu",
+  "Share from this device": "Shiriki kutoka kifaa hiki",
+  "Link copied": "Kiungo kimenakiliwa",
+  "Copy link": "Nakili kiungo",
+  "{title} is raising money on 3JN Fund. Take a look:": "{title} inachangisha fedha kwenye 3JN Fund. Tazama hapa:",
 };

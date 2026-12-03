@@ -474,4 +474,12 @@ export const fr_public: Record<string, string> = {
   "Read the founder's notes": "Lire les notes du fondateur",
   "Read the founder's detailed forecast": "Lire la prévision détaillée du fondateur",
   "This raise covers about {pct}% of what the business needs": "Cette levée couvre environ {pct} % des besoins de l’entreprise",
+  "Email": "E-mail",
+  "Copy this link": "Copiez ce lien",
+  "Share": "Partager",
+  "Share this raise": "Partager cette levée",
+  "Share from this device": "Partager depuis cet appareil",
+  "Link copied": "Lien copié",
+  "Copy link": "Copier le lien",
+  "{title} is raising money on 3JN Fund. Take a look:": "{title} lève des fonds sur 3JN Fund. Jetez un œil :",
 };
