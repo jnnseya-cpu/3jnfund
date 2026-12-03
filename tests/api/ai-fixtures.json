@@ -653,6 +653,68 @@
           "costUsd": 5000,
           "basis": "Six months of costs"
         }
+      ],
+      "allocation": [
+        {
+          "label": "Cold room equipment",
+          "amountUsd": 25000
+        },
+        {
+          "label": "Site rent and fit-out",
+          "amountUsd": 10000
+        },
+        {
+          "label": "Working capital",
+          "amountUsd": 5000
+        }
+      ],
+      "businessFlow": [
+        {
+          "step": "Fishers land their catch",
+          "detail": "Fishers at Tema harbour need cold storage the same day."
+        },
+        {
+          "step": "Cold rooms rent space",
+          "detail": "Space is rented by the crate per day."
+        },
+        {
+          "step": "Traders buy fresh fish",
+          "detail": "Fish stays fresh for buyers in Accra."
+        }
+      ],
+      "years": [
+        {
+          "year": 1,
+          "revenueUsd": 30000,
+          "costsUsd": 36000,
+          "profitUsd": -6000,
+          "cashUsd": 8000
+        },
+        {
+          "year": 2,
+          "revenueUsd": 60000,
+          "costsUsd": 48000,
+          "profitUsd": 12000,
+          "cashUsd": 20000
+        },
+        {
+          "year": 3,
+          "revenueUsd": 90000,
+          "costsUsd": 60000,
+          "profitUsd": 30000,
+          "cashUsd": 50000
+        }
+      ],
+      "breakEvenMonth": 14,
+      "milestones": [
+        {
+          "month": 6,
+          "what": "Cold rooms open"
+        },
+        {
+          "month": 1,
+          "what": "Site lease signed"
+        }
       ]
     }
   },

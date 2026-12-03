@@ -2,6 +2,7 @@ import { BASE_CURRENCY } from '@3jn/shared/currency';
 import { assertEmailConfirmed } from './email-verify';
 import 'server-only';
 import { z } from 'zod';
+import { cleanVisuals } from '@3jn/shared/visuals';
 import { and, desc, eq } from 'drizzle-orm';
 import { CAMPAIGN_RULES, EQUITY_RULES, clampCampaignDays, termsProblem } from '@3jn/shared/deal-terms';
 import { MAX_MARKETS, normaliseMarkets, tooManyMarkets } from '@3jn/shared/markets';
@@ -43,6 +44,8 @@ export const projectInput = z.object({
   imageUrl: text(2000).optional(),
   videoUrl: text(2000).optional(),
   documents: z.array(z.object({ name: text(200), url: text(2000) })).max(20).default([]),
+  /** Numbers behind the charts and workflows on the raise page; malformed data is dropped, never fatal. */
+  visuals: z.unknown().optional().transform((v) => cleanVisuals(v)),
   fundingRequestAmount: num().default(0),
   minimumFundingThreshold: num().default(0),
   minimumInvestmentAmount: num().default(0),
@@ -157,6 +160,7 @@ export function projectValues(input: ProjectInput) {
     campaignFullPitch: input.campaignFullPitch,
     investorFaq: input.investorFaq,
     campaignRiskNote: input.campaignRiskNote,
+    visuals: input.visuals,
     founderDeclaration: input.founderDeclaration,
     riskDisclosureAccepted: input.riskDisclosureAccepted,
     termsAccepted: input.termsAccepted,

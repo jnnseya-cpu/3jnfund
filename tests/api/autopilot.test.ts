@@ -41,6 +41,23 @@ describe('raise autopilot', () => {
     const own = await run(c, { shortSummary: plain });
     expect(own).toMatchObject({ fundingRequestAmount: 40_000, scopeGap: null });
     expect(own.budget).toBeUndefined();
+    // The chart numbers come with the texts: the split adds up to the amount, milestones in order.
+    expect(own.visuals.useOfFunds.reduce((a: number, i: { amountUsd: number }) => a + i.amountUsd, 0)).toBe(40_000);
+    expect(own.visuals.years).toHaveLength(3);
+    expect(own.visuals.businessFlow.length).toBeGreaterThanOrEqual(3);
+    expect(own.visuals.milestones.map((m: { month: number }) => m.month)).toEqual([1, 6]);
+    expect(own.visuals.scope).toMatchObject({ neededUsd: 40_000 });
+
+    // Saved with the raise and returned with it; malformed chart data is dropped instead of failing the raise.
+    const draft = await c.post('/api/v1/projects', {
+      title: 'C-Recycle', category: 'Energy & Environment', location: 'Kenya', investmentStage: 'Seed', fundingType: 'Equity',
+      shortSummary: plain, fundingRequestAmount: 40_000, minimumInvestmentAmount: 50, equityOffered: 10, status: 'DRAFT', visuals: own.visuals,
+    });
+    expect(draft.status).toBe(201);
+    const saved = await c.get(`/api/v1/projects/${draft.data.id ?? draft.data.project?.id}`);
+    expect(saved.data.visuals).toMatchObject({ breakEvenMonth: 14, years: own.visuals.years });
+    const bad = await c.post('/api/v1/projects', { title: 'Bad Charts', fundingType: 'Equity', fundingRequestAmount: 1000, equityOffered: 10, status: 'DRAFT', visuals: { years: 'lots' } });
+    expect(bad.status).toBe(201);
     // The founder's US$20,000 is kept, and they are told the business they describe needs about US$40,000.
     const small = await run(c, { shortSummary: plain, fundingRequestAmount: 20_000 });
     expect(small.fundingRequestAmount).toBe(20_000);

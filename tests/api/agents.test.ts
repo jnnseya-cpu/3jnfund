@@ -241,6 +241,8 @@ describe('risk assessor and full automation', () => {
     expect(['LOWER', 'MODERATE', 'HIGH', 'VERY_HIGH']).toContain(pub.data.risk.level);
     expect(pub.data.risk.dimensions).toHaveLength(8);
     expect(pub.data.risk.isSample).toBe(false);
+    // The analyst's own costing of the business is kept with the assessment and shown on the raise page.
+    expect(pub.data.risk.fundingCheck).toMatchObject({ neededUsd: 1000, raisingUsd: 30000 });
     // The level comes from the scores, not from the model.
     expect(pub.data.risk.score).toBeGreaterThanOrEqual(0);
 

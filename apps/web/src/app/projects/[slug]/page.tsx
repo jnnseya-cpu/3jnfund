@@ -19,6 +19,7 @@ import { DEAL_COLORS, formatMoney } from '@3jn/shared/format';
 import { EQUITY_RULES, basisMeta, frequencyLabel, periodWord } from '@3jn/shared/deal-terms';
 import { dealTypeLabel } from '@3jn/shared/project-options';
 import { parseShares, parseYearSeries } from '@3jn/shared/parse-figures';
+import { BusinessFlow, ForecastBars, FundingGap, FundsSplit, Milestones } from '@/components/project/raise-visuals';
 import type { Project } from '@3jn/shared/types';
 import { getLang, getT } from '@/lib/i18n-server';
 import { localeOf } from '@3jn/shared/i18n';
@@ -74,6 +75,28 @@ function Prose({ text }: { text: string }) {
   );
 }
 
+/** The founder's forecast texts, one card each. */
+function FinancialTexts({ project, t, hideRevenue }: { project: Project; t: Awaited<ReturnType<typeof getT>>; hideRevenue: boolean }) {
+  const rows = [
+    [t('Revenue forecast'), hideRevenue ? '' : project.revenueForecast],
+    [t('Expenses'), project.expenseForecast],
+    [t('Profit'), project.profitForecast],
+    [t('Cash flow'), project.cashFlowForecast],
+    [t('Break-even'), project.breakEvenAnalysis],
+    [t('Investor returns'), project.investorReturnSimulation],
+  ].filter(([, v]) => v);
+  return (
+    <dl className="mt-6 grid gap-4 text-sm sm:grid-cols-2">
+      {rows.map(([k, v]) => (
+        <div key={k} className="rounded-2xl bg-white/[0.03] p-4">
+          <dt className="text-xs font-semibold uppercase tracking-wider text-[hsl(var(--lux-muted))]">{k}</dt>
+          <dd className="mt-1.5 whitespace-pre-line">{v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
 export default async function ProjectPage({ params }: Props) {
   const project = await load((await params).slug);
   if (!project) notFound();
@@ -87,6 +110,15 @@ export default async function ProjectPage({ params }: Props) {
   const daysLeft = project.endDate ? Math.max(0, Math.ceil((new Date(project.endDate).getTime() - Date.now()) / 86400_000)) : null;
   const funds = parseShares(project.useOfFunds);
   const revenue = parseYearSeries(project.revenueForecast);
+  // The charts and workflows saved with the raise, as numbers (US dollars); older raises fall back to the texts.
+  const vis = project.visuals ?? null;
+  const visYears = vis?.years.length ? vis.years : null;
+  const check = project.risk?.fundingCheck;
+  const gap = check?.neededUsd
+    ? { neededUsd: check.neededUsd, raisingUsd: check.raisingUsd, items: check.needs, independent: true }
+    : vis?.scope?.neededUsd
+      ? { neededUsd: vis.scope.neededUsd, raisingUsd: project.fundingRequestAmount || project.fundingTarget, items: vis.scope.items, independent: false }
+      : null;
   const royalty = project.type === 'Royalty';
   const terms: [string, string][] = [
     [t('Type of offer'), t(dealTypeLabel(project.type))],
@@ -201,6 +233,7 @@ export default async function ProjectPage({ params }: Props) {
 
           <Section id="about" title={t('About the business')}>
             {project.videoUrl && <div className="mb-6"><ProjectVideo url={project.videoUrl} title={project.title} /></div>}
+            {vis && vis.businessFlow.length > 1 && <div className="mb-8"><BusinessFlow steps={vis.businessFlow} /></div>}
             <Prose text={project.fullDescription || project.campaignFullPitch || project.shortSummary} />
           </Section>
 
@@ -230,25 +263,43 @@ export default async function ProjectPage({ params }: Props) {
             <p className="mt-4 text-xs text-[hsl(var(--lux-faint))]">{t("Investors pay a 2% processing fee and the card or mobile-money provider's fee on top of their investment. The 5% founder success fee is already included in the target.")}</p>
           </Section>
 
-          {(funds || project.useOfFunds) && (
+          {(funds || project.useOfFunds || vis?.useOfFunds.length || gap) && (
             <Section id="funds" title={t('How the money will be used')}>
-              {funds ? <UseOfFundsChart items={funds} total={project.fundingRequestAmount || project.fundingTarget} currency={cur} /> : <Prose text={project.useOfFunds} />}
+              <div className="space-y-8">
+                {vis?.useOfFunds.length ? (
+                  <FundsSplit items={vis.useOfFunds} currency="USD" />
+                ) : funds ? (
+                  <UseOfFundsChart items={funds} total={project.fundingRequestAmount || project.fundingTarget} currency={cur} />
+                ) : (
+                  project.useOfFunds && <Prose text={project.useOfFunds} />
+                )}
+                {gap && <FundingGap {...gap} currency="USD" />}
+                {vis && vis.milestones.length > 0 && <Milestones items={vis.milestones} />}
+                {vis?.useOfFunds.length && project.useOfFunds ? (
+                  <details className="text-sm">
+                    <summary className="cursor-pointer text-[hsl(var(--lux-muted))]">{t("Read the founder's notes")}</summary>
+                    <div className="mt-3"><Prose text={project.useOfFunds} /></div>
+                  </details>
+                ) : null}
+              </div>
             </Section>
           )}
 
-          {(revenue || project.revenueForecast || project.profitForecast || project.breakEvenAnalysis) && (
+          {(visYears || revenue || project.revenueForecast || project.profitForecast || project.breakEvenAnalysis) && (
             <Section id="financials" title={t('Financials')}>
-              {revenue && <ForecastChart series={revenue} currency={cur} title={t('Revenue forecast')} />}
-              <dl className="mt-6 grid gap-4 text-sm sm:grid-cols-2">
-                {[[t('Revenue forecast'), revenue ? '' : project.revenueForecast], [t('Expenses'), project.expenseForecast], [t('Profit'), project.profitForecast], [t('Cash flow'), project.cashFlowForecast], [t('Break-even'), project.breakEvenAnalysis], [t('Investor returns'), project.investorReturnSimulation]]
-                  .filter(([, v]) => v)
-                  .map(([k, v]) => (
-                    <div key={k} className="rounded-2xl bg-white/[0.03] p-4">
-                      <dt className="text-xs font-semibold uppercase tracking-wider text-[hsl(var(--lux-muted))]">{k}</dt>
-                      <dd className="mt-1.5 whitespace-pre-line">{v}</dd>
-                    </div>
-                  ))}
-              </dl>
+              {visYears ? (
+                <ForecastBars years={visYears} breakEvenMonth={vis?.breakEvenMonth ?? null} currency="USD" />
+              ) : (
+                revenue && <ForecastChart series={revenue} currency={cur} title={t('Revenue forecast')} />
+              )}
+              {visYears ? (
+                <details className="mt-6 text-sm">
+                  <summary className="cursor-pointer text-[hsl(var(--lux-muted))]">{t("Read the founder's detailed forecast")}</summary>
+                  <FinancialTexts project={project} t={t} hideRevenue={false} />
+                </details>
+              ) : (
+                <FinancialTexts project={project} t={t} hideRevenue={!!revenue} />
+              )}
             </Section>
           )}
 

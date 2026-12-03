@@ -291,6 +291,8 @@ export const projects = pgTable(
     investorFaq: text('investor_faq').notNull().default(''),
     campaignRiskNote: text('campaign_risk_note').notNull().default(''),
     /** Search and social-share text written by AI for the public raise page (refreshed when it goes live). */
+    /** Numbers behind the raise page's charts and workflows (RaiseVisuals in @3jn/shared/visuals). */
+    visuals: jsonb('visuals'),
     seo: jsonb('seo').$type<{ title: string; description: string; keywords: string[]; ogTitle: string; ogDescription: string; generatedAt: string }>(),
 
     founderDeclaration: boolean('founder_declaration').notNull().default(false),
@@ -590,6 +592,8 @@ export const riskAssessments = pgTable(
     questionsForFounder: jsonb('questions_for_founder').$type<string[]>().notNull().default([]),
     /** Pages the AI analyst actually retrieved while researching this assessment. */
     sources: jsonb('sources').$type<{ title: string; url: string }[]>().notNull().default([]),
+    /** The analyst's own costing of the business described, against the money raised. */
+    fundingCheck: jsonb('funding_check').$type<{ neededUsd: number; raisingUsd: number; coveragePct: number; needs: { item: string; costUsd: number; basis: string }[]; verdict: string }>(),
     summary: text('summary').notNull(),
     provider: varchar('provider', { length: 20 }),
     model: varchar('model', { length: 80 }),

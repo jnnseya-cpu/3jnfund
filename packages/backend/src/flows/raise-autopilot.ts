@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prepareResearch, runAi } from '../ai/gateway';
 import { CAMPAIGN_RULES, EQUITY_RULES, ROYALTY_RULES, clampCampaignDays, maxInvestmentFor, termsProblem } from '@3jn/shared/deal-terms';
 import { parseStatedTerms } from '@3jn/shared/parse-figures';
+import { cleanVisuals } from '@3jn/shared/visuals';
 
 /**
  * Raise autopilot: once a founder has written the basics of their business (step 1 of "Start a raise"),
@@ -126,10 +127,28 @@ const TermsPart = Draft.pick({
   budget: z
     .array(z.object({ item: z.string(), costUsd: z.number(), basis: z.string() }))
     .describe('Everything needed to build and run the business at the full scope the founder describes (never shrink it to a pilot unless the founder asks for one): land or rent, buildings (factory, warehouse, offices, shop), fit-out, parking, utilities and backup power, every machine and installation at the scale described (e.g. machines across a whole city), vehicles, licences and permits, insurance and security, staff until break-even, and working capital. A realistic local cost for each in US dollars from the research; basis says where it comes from.'),
+  allocation: z
+    .array(z.object({ label: z.string(), amountUsd: z.number() }))
+    .describe("How this raise's amount is split (the use of funds as numbers): 3 to 8 items whose amounts add up exactly to the amount raised."),
 });
-const StoryPart = Draft.pick({ fullDescription: true, campaignRiskNote: true });
+const StoryPart = Draft.pick({ fullDescription: true, campaignRiskNote: true }).extend({
+  businessFlow: z
+    .array(z.object({ step: z.string(), detail: z.string() }))
+    .describe('How the business makes money, as 3 to 6 steps in order, from where its inputs come from to who pays it (e.g. "Bottles collected" -> "Return machines pay deposits" -> "Washing and pelletising" -> "Pellets sold to manufacturers"). Short step names, one sentence of detail each, specific to this business.'),
+});
+const ForecastSeries = {
+  years: z
+    .array(z.object({ year: z.number().int(), revenueUsd: z.number(), costsUsd: z.number(), profitUsd: z.number(), cashUsd: z.number() }))
+    .describe('Years 1, 2 and 3 as numbers in US dollars, exactly matching the forecast texts: revenue, total costs, profit (negative for a loss) and cash at the end of the year.'),
+  breakEvenMonth: z.number().int().nullable().describe('The month (counted from the raise closing) when monthly revenue first covers monthly costs, or null if not within 3 years.'),
+};
 const ForecastsPart = Draft.pick({
   revenueForecast: true, expenseForecast: true, profitForecast: true, cashFlowForecast: true, breakEvenAnalysis: true, investorReturnSimulation: true,
+}).extend({
+  ...ForecastSeries,
+  milestones: z
+    .array(z.object({ month: z.number().int(), what: z.string() }))
+    .describe('What the money does and when: 4 to 8 milestones in months after the raise closes (e.g. month 2 "site lease signed", month 6 "first machines installed").'),
 });
 const PitchPart = Draft.pick({ campaignHeadline: true, campaignShortPitch: true, campaignFullPitch: true });
 const FaqPart = Draft.pick({ investorFaq: true });
@@ -219,8 +238,22 @@ export async function raiseAutopilot(raw: unknown) {
     part('pitch', PitchPart, `${agreed}\n\nNow write the campaign headline and pitches.`),
     part('faq', FaqPart, `${agreed}\n\nNow write the investor FAQ.`),
   ]);
-  const { budget: _budget, ...draftTerms } = terms;
-  return { ...story, ...forecasts, ...faq, ...draftTerms, ...pitch, campaignHeadline: pitch.campaignHeadline.slice(0, 120), notices, scopeGap };
+  const { budget: _budget, allocation, ...draftTerms } = terms as typeof terms & { allocation?: { label: string; amountUsd: number }[] };
+  const { businessFlow, ...storyTexts } = story;
+  const { years, breakEvenMonth, milestones, ...forecastTexts } = forecasts;
+  // The use of funds as numbers, held to the amount raised (scaled if the AI's split does not add up exactly).
+  const split = (allocation ?? []).filter((a) => Number.isFinite(a.amountUsd) && a.amountUsd > 0);
+  const splitTotal = split.reduce((a, b) => a + b.amountUsd, 0);
+  const fundsSplit = splitTotal > 0 ? split.map((a) => ({ label: a.label, amountUsd: Math.round((a.amountUsd / splitTotal) * draftTerms.fundingRequestAmount) })) : [];
+  const visuals = cleanVisuals({
+    useOfFunds: fundsSplit,
+    years,
+    breakEvenMonth,
+    businessFlow,
+    milestones: [...(milestones ?? [])].sort((a, b) => a.month - b.month),
+    scope: neededUsd > 0 ? { neededUsd, items: budget.map((b) => ({ item: b.item, costUsd: Math.round(b.costUsd) })) } : null,
+  });
+  return { ...storyTexts, ...forecastTexts, ...faq, ...draftTerms, ...pitch, campaignHeadline: pitch.campaignHeadline.slice(0, 120), notices, scopeGap, visuals };
 }
 
 /** The terms the texts are written on (no texts, so the prompt stays short). */
@@ -244,7 +277,7 @@ export async function raiseAutopilotResearch(raw: unknown) {
 
 /** Holds every term of an AI-drafted raise to the platform rules, whatever the AI suggested. */
 function normaliseDraft(
-  d: Omit<z.output<typeof TermsPart>, 'budget'> & { budget?: unknown; campaignHeadline?: string },
+  d: Omit<z.output<typeof TermsPart>, 'budget' | 'allocation'> & { budget?: unknown; allocation?: unknown; campaignHeadline?: string },
   fixed: {
     fundingType?: 'Equity' | 'Royalty';
     fundingRequestAmount?: number;
@@ -382,7 +415,7 @@ export const RaiseFinancialsInput = z.object({
 });
 export type RaiseFinancialsInput = z.infer<typeof RaiseFinancialsInput>;
 
-const FinancialsDraft = Draft.pick({
+const FinancialsDraftTexts = Draft.pick({
   revenueForecast: true,
   expenseForecast: true,
   profitForecast: true,
@@ -390,6 +423,7 @@ const FinancialsDraft = Draft.pick({
   breakEvenAnalysis: true,
   investorReturnSimulation: true,
 });
+const FinancialsDraft = FinancialsDraftTexts.extend(ForecastSeries);
 
 export async function raiseFinancials(raw: unknown) {
   const input = RaiseFinancialsInput.parse(raw);
@@ -408,5 +442,7 @@ Use the amount and the use of funds above, and keep every figure consistent acro
     effort: 'high',
     research: { maxSearches: 6, focus: 'local selling prices, volumes, input costs, wages, rents, taxes, inflation and exchange rates for this exact business' },
   });
-  return r.output;
+  // The texts, plus the same figures as numbers for the charts.
+  const { years, breakEvenMonth, ...texts } = r.output;
+  return { ...texts, forecast: cleanVisuals({ years, breakEvenMonth }) };
 }

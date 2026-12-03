@@ -1,3 +1,4 @@
+import { cleanVisuals } from '@3jn/shared/visuals';
 import { publicReadiness } from '@3jn/shared/readiness';
 import 'server-only';
 import slugify from 'slugify';
@@ -63,6 +64,7 @@ export function toPublicProject(p: ProjectRow, ownerName = '') {
     campaignFullPitch: p.campaignFullPitch,
     investorFaq: p.investorFaq,
     campaignRiskNote: p.campaignRiskNote,
+    visuals: cleanVisuals(p.visuals),
     founderDeclaration: p.founderDeclaration,
     riskDisclosureAccepted: p.riskDisclosureAccepted,
     termsAccepted: p.termsAccepted,

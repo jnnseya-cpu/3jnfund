@@ -62,6 +62,8 @@ export interface ProjectRisk {
   questionsForFounder?: string[];
   /** Research sources behind the assessment. */
   sources?: { title: string; url: string }[];
+  /** The AI analyst's own costing of everything the business described, against the money raised. */
+  fundingCheck?: { neededUsd: number; raisingUsd: number; coveragePct: number; needs: { item: string; costUsd: number; basis: string }[]; verdict: string } | null;
 }
 
 export interface Project {
@@ -112,6 +114,8 @@ export interface Project {
   campaignFullPitch: string;
   investorFaq: string;
   campaignRiskNote: string;
+  /** Numbers behind the raise page's charts and workflows, when the AI or the founder provided them. */
+  visuals?: import('./visuals').RaiseVisuals | null;
   founderDeclaration: boolean;
   riskDisclosureAccepted: boolean;
   termsAccepted: boolean;

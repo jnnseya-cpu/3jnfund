@@ -1,0 +1,1 @@
+ALTER TABLE "risk_assessments" ADD COLUMN "funding_check" jsonb;

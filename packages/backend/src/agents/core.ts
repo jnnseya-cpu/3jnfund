@@ -31,6 +31,7 @@ export type RiskPublish = {
   strengths: string[];
   questionsForFounder: string[];
   sources?: { title: string; url: string }[];
+  fundingCheck?: { neededUsd: number; raisingUsd: number; coveragePct: number; needs: { item: string; costUsd: number; basis: string }[]; verdict: string };
   summary: string;
   provider: string | null;
   model: string | null;

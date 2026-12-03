@@ -103,6 +103,8 @@ const projectSchema = z.object({
   investorFaq: z.string().min(50),
   campaignRiskNote: z.string().min(50),
   /** The marketplace picture (required to submit) and an optional video: the founder's own uploads or a YouTube / Vimeo link. */
+  /** Numbers behind the raise page's charts and workflows (written by the AI with the raise). */
+  visuals: z.any().nullable().default(null),
   imageUrl: z.string().max(2000).default(''),
   videoUrl: z.string().max(2000).default(''),
   founderDeclaration: z.boolean().refine(v => v === true, "Mandatory declaration."),
@@ -118,7 +120,7 @@ const FORM_DEFAULTS: ProjectFormValues = {
     fundingType: 'Equity', equityOffered: 10, profitShareOffered: 5, royaltyRepaymentCap: 1.5, royaltyTermMonths: 60, royaltyPayoutFrequency: 'QUARTERLY', royaltyPayoutBasis: 'NET_COLLECTED_REVENUE', royaltyCommencementMonths: 0, royaltyGraceDays: 30, minimumInvestmentAmount: 10, maximumInvestmentAmount: 1000,
     revenueForecast: '', expenseForecast: '', profitForecast: '', cashFlowForecast: '', breakEvenAnalysis: '', investorReturnSimulation: '',
     campaignHeadline: '', campaignShortPitch: '', campaignFullPitch: '', investorFaq: '', campaignRiskNote: '',
-    imageUrl: '', videoUrl: '',
+    imageUrl: '', videoUrl: '', visuals: null,
     founderDeclaration: false, riskDisclosureAccepted: false, termsAccepted: false,
 };
 
@@ -206,7 +208,7 @@ async function runAutopilot(form: any, replace: boolean) {
         if (typeof value === 'number' || typeof value === 'string') founderFields[k] = typeof value === 'string' ? value.slice(0, 6000) : value;
         else if (value !== undefined && value !== null && !Number.isNaN(Number(value))) founderFields[k] = Number(value);
     }
-    const draft = await runAiFeature<Partial<ProjectFormValues> & { notices?: TermNotice[]; scopeGap?: ScopeGap | null }>('RAISE_AUTOPILOT', {
+    const draft = await runAiFeature<Partial<ProjectFormValues> & { notices?: TermNotice[]; scopeGap?: ScopeGap | null; visuals?: unknown }>('RAISE_AUTOPILOT', {
         title: v.title,
         category: v.category,
         location: v.location,
@@ -235,6 +237,8 @@ async function runAutopilot(form: any, replace: boolean) {
         aiFilled.add(k);
         filled++;
     }
+    // The numbers behind the charts and workflows on the raise page.
+    if (draft.visuals) form.setValue('visuals', draft.visuals, { shouldDirty: true });
     return { filled, kept, notices: draft.notices ?? [], scopeGap: draft.scopeGap ?? null };
 }
 
@@ -688,7 +692,7 @@ function StepFinancials({ form }: { form: any }) {
         const num = (x: unknown) => (Number.isFinite(Number(x)) ? Number(x) : undefined);
         setDrafting(true);
         try {
-            const draft = await runAiFeature<Partial<Record<(typeof FINANCIAL_FIELDS)[number], string>>>('RAISE_FINANCIALS', {
+            const draft = await runAiFeature<Partial<Record<(typeof FINANCIAL_FIELDS)[number], string>> & { forecast?: { years?: unknown[]; breakEvenMonth?: number | null } | null }>('RAISE_FINANCIALS', {
                 title: v.title,
                 category: v.category || undefined,
                 location: v.location || undefined,
@@ -712,6 +716,11 @@ function StepFinancials({ form }: { form: any }) {
                     form.setValue(k, text.trim(), { shouldDirty: true, shouldValidate: true });
                     filled++;
                 }
+            }
+            // The charts follow the new figures.
+            if (filled && draft.forecast?.years?.length) {
+                const cur = (form.getValues('visuals') ?? {}) as Record<string, unknown>;
+                form.setValue('visuals', { ...cur, years: draft.forecast.years, breakEvenMonth: draft.forecast.breakEvenMonth ?? null }, { shouldDirty: true });
             }
             toast({ title: t('Financials drafted'), description: t('The AI wrote {n} of your financial texts. Check the figures and change anything that is not right.', { n: filled }) });
         } catch (e: any) {

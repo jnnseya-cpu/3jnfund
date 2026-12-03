@@ -211,6 +211,20 @@
       "when": 1796284313075,
       "tag": "0029_project_hidden",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1796293486605,
+      "tag": "0030_project_visuals",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1796293755056,
+      "tag": "0031_risk_funding_check",
+      "breakpoints": true
     }
   ]
 }
