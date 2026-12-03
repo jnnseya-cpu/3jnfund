@@ -435,4 +435,10 @@ export const fr_public: Record<string, string> = {
   "Keep them, fill in only what is empty": "Les garder, remplir seulement ce qui est vide",
   "{n} fields you had already filled in were kept.": "{n} champs que vous aviez déjà remplis ont été conservés.",
   "My dashboard": "Mon tableau de bord",
+  "The AI is drafting your raise…": "L’IA rédige votre levée…",
+  "The AI is drafting your raise": "L’IA rédige votre levée",
+  "Researching your market live: prices, costs, competitors and rules in your country": "Recherche en direct sur votre marché : prix, coûts, concurrents et règles dans votre pays",
+  "Setting your offer and writing your business story": "Définition de votre offre et rédaction de l’histoire de votre entreprise",
+  "Writing forecasts, pitch and investor questions on the final terms": "Rédaction des prévisions, du pitch et des questions des investisseurs sur les conditions finales",
+  "Deep research takes time: usually 2 to 4 minutes. Keep this page open.": "Une recherche approfondie prend du temps : généralement 2 à 4 minutes. Gardez cette page ouverte.",
 };

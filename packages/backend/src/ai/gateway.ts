@@ -222,7 +222,17 @@ export interface RunOptions<T extends ZodTypeAny | undefined> {
    * that brief only. Sources the answer cites are kept only if the search
    * actually retrieved them.
    */
-  research?: { maxSearches?: number; focus?: string };
+  research?: {
+    maxSearches?: number;
+    focus?: string;
+    /**
+     * What to research, when it is not the whole request: the brief is then kept under this subject alone, so several
+     * calls (and a research started early with prepareResearch) share one brief.
+     */
+    subject?: string;
+  };
+  /** Name of the structured output (defaults to the task); lets one task ask for several shapes. */
+  schemaName?: string;
 }
 
 export interface RunResult<O> {
@@ -267,7 +277,8 @@ const SPECIFICITY_RULES = `Quality standard (applies to everything you write):
 const GROUNDED_RULES = `Use only facts from the research brief above, or clearly labelled assumptions. Be specific to this case: generic advice that would fit any business anywhere is not acceptable. If the brief has no evidence for something, say so. Where the answer has a "sources" field, list the URLs you relied on, copied exactly from the brief.`;
 
 async function researchOnProvider(adapter: ProviderAdapter, model: string, opts: RunOptions<ZodTypeAny | undefined>) {
-  const user = typeof opts.user === 'string' ? [{ type: 'text' as const, text: opts.user }] : opts.user;
+  const subject = opts.research?.subject;
+  const user = subject ? [{ type: 'text' as const, text: subject }] : typeof opts.user === 'string' ? [{ type: 'text' as const, text: opts.user }] : opts.user;
   const conv = adapter.start(model, {
     system: `${RESEARCH_SYSTEM}\n\nContext for this task:\n${opts.system}`,
     user: [...user, { type: 'text', text: `Research this now${opts.research?.focus ? `, focusing on: ${opts.research.focus}` : ''}. Today's date is ${new Date().toISOString().slice(0, 10)}.` }],
@@ -287,6 +298,8 @@ const BRIEF_TTL_MS = 24 * 3600_000;
 
 /** Identifies one research task: the task, its instructions, its input and its focus. Images are included by content. */
 function briefKey(opts: RunOptions<ZodTypeAny | undefined>) {
+  const subject = opts.research?.subject;
+  if (subject) return createHash('sha256').update(JSON.stringify([opts.task, 'subject', subject, opts.research?.focus ?? '', opts.research?.maxSearches ?? 8])).digest('hex');
   const user = typeof opts.user === 'string' ? opts.user : JSON.stringify(opts.user);
   return createHash('sha256').update(JSON.stringify([opts.task, opts.system, user, opts.research?.focus ?? '', opts.research?.maxSearches ?? 8])).digest('hex');
 }
@@ -341,7 +354,7 @@ async function runOnProvider<T extends ZodTypeAny | undefined>(
   model: string,
   opts: RunOptions<T>
 ): Promise<Omit<RunResult<T extends ZodTypeAny ? z.output<T> : string>, 'latencyMs' | 'costUsd' | 'sources'>> {
-  const jsonSchema = opts.output ? { name: opts.task.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60), schema: toPortableSchema(opts.output) } : undefined;
+  const jsonSchema = opts.output ? { name: (opts.schemaName ?? opts.task).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60), schema: toPortableSchema(opts.output) } : undefined;
   const req: ConversationRequest = {
     system: opts.system,
     user: typeof opts.user === 'string' ? [{ type: 'text', text: opts.user }] : opts.user,
@@ -415,6 +428,62 @@ async function executeTool(tools: Tool[], call: ToolCall, steps: RunResult<unkno
   }
 }
 
+/** Research briefs being written right now in this server, so calls that need the same brief wait for one run. */
+const briefsInFlight = new Map<string, Promise<{ brief: string; sources: WebSource[] }>>();
+
+/** The research brief for a request: kept from an earlier run (or one still running), or researched now and kept. */
+async function briefFor(adapter: ProviderAdapter, researchModel: string, opts: RunOptions<ZodTypeAny | undefined>) {
+  const key = briefKey(opts);
+  const kept = await cachedBrief(key);
+  if (kept) return { brief: kept.brief, sources: kept.sources as WebSource[] };
+  const running = briefsInFlight.get(key);
+  if (running) return running;
+  const work = (async () => {
+    const tr = Date.now();
+    const fresh = await researchOnProvider(adapter, researchModel, opts);
+    await saveBrief(key, opts.task, fresh.brief, fresh.sources, adapter.id, researchModel);
+    // Logged as soon as it is done, at its own model's price, so its cost counts even if the answer fails.
+    await logRequest({
+      ...opts,
+      task: `${opts.task}:research`.slice(0, 60),
+      provider: adapter.id,
+      model: researchModel,
+      status: 'SUCCESS',
+      usage: fresh.usage,
+      costUsd: await costFor(researchModel, fresh.usage.inputTokens, fresh.usage.outputTokens),
+      latencyMs: Date.now() - tr,
+    });
+    return { brief: fresh.brief, sources: fresh.sources };
+  })();
+  briefsInFlight.set(key, work);
+  try {
+    return await work;
+  } finally {
+    briefsInFlight.delete(key);
+  }
+}
+
+/**
+ * Runs only the live-research step of a task and keeps its brief, so a later runAi with the same research subject
+ * starts writing straight away (for example, research started while the founder is still filling in a form).
+ */
+export async function prepareResearch(opts: RunOptions<ZodTypeAny | undefined>): Promise<{ sources: number }> {
+  if (!opts.research) return { sources: 0 };
+  const candidates = await providerOrder(opts.task, opts.preferred);
+  if (!candidates.length) throw new AiNotConfiguredError();
+  const errors: string[] = [];
+  for (const { adapter, researchModel } of candidates) {
+    try {
+      const r = await briefFor(adapter, researchModel, opts);
+      return { sources: r.sources.length };
+    } catch (e) {
+      if (e instanceof ProviderRefusalError) throw e;
+      errors.push(`${adapter.id}: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+  throw new ProviderUnavailableError(candidates[0].adapter.id, `All AI providers failed (${errors.join(' | ')})`, false);
+}
+
 /**
  * Runs a task on the first available provider, failing over to the next on
  * outages, rate limits or missing keys. Every attempt is logged in ai_requests.
@@ -435,28 +504,7 @@ export async function runAi<T extends ZodTypeAny | undefined = undefined>(
       if (opts.research) {
         // Phase 1: deep research with live web search. Phase 2 (below): a fresh call that answers from the brief.
         // The brief is kept, so an answer cut off by the server's time limit resumes from it next time.
-        const key = briefKey(opts as RunOptions<ZodTypeAny | undefined>);
-        const kept = await cachedBrief(key);
-        let r1: { brief: string; sources: WebSource[] };
-        if (kept) {
-          r1 = { brief: kept.brief, sources: kept.sources as WebSource[] };
-        } else {
-          const tr = Date.now();
-          const fresh = await researchOnProvider(adapter, researchModel, opts as RunOptions<ZodTypeAny | undefined>);
-          r1 = fresh;
-          await saveBrief(key, opts.task, fresh.brief, fresh.sources, adapter.id, researchModel);
-          // Logged as soon as it is done, at its own model's price, so its cost counts even if the answer fails.
-          await logRequest({
-            ...opts,
-            task: `${opts.task}:research`.slice(0, 60),
-            provider: adapter.id,
-            model: researchModel,
-            status: 'SUCCESS',
-            usage: fresh.usage,
-            costUsd: await costFor(researchModel, fresh.usage.inputTokens, fresh.usage.outputTokens),
-            latencyMs: Date.now() - tr,
-          });
-        }
+        const r1 = await briefFor(adapter, researchModel, opts as RunOptions<ZodTypeAny | undefined>);
         sources = r1.sources;
         const list = sources.map((s, i) => `${i + 1}. ${s.title ? `${s.title} — ` : ''}${s.url}`).join('\n');
         const brief = `## Research brief (live web research, ${new Date().toISOString().slice(0, 10)})\n${r1.brief || 'No findings were returned.'}\n\n## Sources retrieved\n${list || 'None.'}\n\n${GROUNDED_RULES}`;

@@ -431,4 +431,10 @@ export const sw_public: Record<string, string> = {
   "Keep them, fill in only what is empty": "Zihifadhi, jaza tu kilicho tupu",
   "{n} fields you had already filled in were kept.": "Sehemu {n} ulizokuwa umejaza zimehifadhiwa.",
   "My dashboard": "Dashibodi yangu",
+  "The AI is drafting your raise…": "AI inaandaa uchangishaji wako…",
+  "The AI is drafting your raise": "AI inaandaa uchangishaji wako",
+  "Researching your market live: prices, costs, competitors and rules in your country": "Inatafiti soko lako moja kwa moja: bei, gharama, washindani na kanuni katika nchi yako",
+  "Setting your offer and writing your business story": "Inaweka ofa yako na kuandika hadithi ya biashara yako",
+  "Writing forecasts, pitch and investor questions on the final terms": "Inaandika makadirio, maelezo ya kuvutia na maswali ya wawekezaji kwa masharti ya mwisho",
+  "Deep research takes time: usually 2 to 4 minutes. Keep this page open.": "Utafiti wa kina huchukua muda: kwa kawaida dakika 2 hadi 4. Acha ukurasa huu wazi.",
 };

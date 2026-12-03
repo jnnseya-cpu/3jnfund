@@ -1,7 +1,7 @@
 
 'use client';
 
-import { Target, ImagePlus, Video, Eye } from 'lucide-react';
+import { Target, ImagePlus, Video, Eye, Check } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useForm, useWatch, type Control } from 'react-hook-form';
@@ -158,6 +158,32 @@ function prefilledFields(form: any) {
     return AUTOPILOT_FIELDS.filter((k) => !untouched(form, k) && !editedNow(form, k));
 }
 
+/** What the autopilot researches: the business itself (the server keys its research brief on exactly these). */
+function researchSubject(v: ProjectFormValues) {
+    return {
+        title: v.title,
+        category: v.category,
+        location: v.location,
+        shortSummary: v.shortSummary.trim(),
+        founderCountry: v.founderCountry || undefined,
+        tradingMarkets: v.tradingMarkets?.length ? v.tradingMarkets : undefined,
+    };
+}
+
+/** Live market research started while the founder is still on step 1, so the autopilot can start writing at once. */
+let earlyResearch: { key: string; started: number; done: boolean; promise: Promise<unknown> } | null = null;
+
+function startResearch(v: ProjectFormValues) {
+    const subject = researchSubject(v);
+    if (!subject.title || !subject.category || !subject.location || subject.shortSummary.length < 30) return;
+    const key = JSON.stringify(subject);
+    if (earlyResearch?.key === key) return;
+    const entry = { key, started: Date.now(), done: false, promise: Promise.resolve() as Promise<unknown> };
+    // Free (the autopilot pays for it); a failure only means the autopilot researches itself.
+    entry.promise = runAiFeature('RAISE_AUTOPILOT_RESEARCH', subject).catch(() => undefined).finally(() => { entry.done = true; });
+    earlyResearch = entry;
+}
+
 /**
  * Once step 1 is written, the AI drafts steps 2 to 5. What the founder typed on this visit is always kept. Fields
  * filled earlier (a saved draft or the plan) are replaced when `replace` is true, and kept otherwise. The amount,
@@ -169,6 +195,8 @@ async function runAutopilot(form: any, replace: boolean) {
     // A deal type the founder clicked counts as chosen, even when it is the default (Equity).
     const ownType = (form.getFieldState('fundingType').isDirty && !aiFilled.has('fundingType')) || own('fundingType');
     const type = ownType ? v.fundingType : undefined;
+    // Research already running for this business: wait for it rather than paying for it twice.
+    if (earlyResearch?.key === JSON.stringify(researchSubject(v))) await earlyResearch.promise;
     const draft = await runAiFeature<Partial<ProjectFormValues>>('RAISE_AUTOPILOT', {
         title: v.title,
         category: v.category,
@@ -298,6 +326,36 @@ function FormMarkets({ form }: { form: any }) {
     return <MarketsPicker value={markets} basedIn={based} onChange={(next) => form.setValue('tradingMarkets', next, { shouldDirty: true, shouldValidate: true })} />;
 }
 
+/** What the autopilot is doing while the founder waits: live research first, then the raise written in parts. */
+function AutopilotProgress({ seconds, researched }: { seconds: number; researched: boolean }) {
+    const t = useT();
+    const steps = [
+        t('Researching your market live: prices, costs, competitors and rules in your country'),
+        t('Setting your offer and writing your business story'),
+        t('Writing forecasts, pitch and investor questions on the final terms'),
+    ];
+    // Research usually takes 1 to 2 minutes, each writing stage about a minute (rough guide for the display only).
+    const stage = researched ? (seconds < 60 ? 1 : 2) : seconds < 90 ? 0 : seconds < 150 ? 1 : 2;
+    const clock = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+    return (
+        <div role="status" aria-live="polite" className="space-y-3 rounded-xl border-2 border-primary/20 bg-primary/5 p-4 text-sm">
+            <div className="flex items-center justify-between gap-3">
+                <p className="font-bold">{t('The AI is drafting your raise')}</p>
+                <span className="font-mono text-xs text-muted-foreground">{clock}</span>
+            </div>
+            <ol className="space-y-1.5">
+                {steps.map((label, i) => (
+                    <li key={label} className={cn('flex items-center gap-2 text-xs', i > stage && 'text-muted-foreground', i === stage && 'font-bold')}>
+                        {i < stage ? <Check className="h-3.5 w-3.5 text-primary" /> : i === stage ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <span className="h-3.5 w-3.5" />}
+                        {label}
+                    </li>
+                ))}
+            </ol>
+            <p className="text-xs text-muted-foreground">{t('Deep research takes time: usually 2 to 4 minutes. Keep this page open.')}</p>
+        </div>
+    );
+}
+
 function StepBasic({ form, onAutopilot }: { form: any; onAutopilot: (r: { filled: number; kept: number }) => void }) {
     const { nextStep } = useStepper();
     const t = useT();
@@ -307,6 +365,23 @@ function StepBasic({ form, onAutopilot }: { form: any; onAutopilot: (r: { filled
     const [profileSaved, setProfileSaved] = useState(false);
     /** Fields filled in before (a saved draft or the plan): the founder chooses whether the AI replaces them. */
     const [askReplace, setAskReplace] = useState<number | null>(null);
+    /** When the AI started drafting, for the progress shown meanwhile. */
+    const [startedAt, setStartedAt] = useState<number | null>(null);
+    const [now, setNow] = useState(() => Date.now());
+    useEffect(() => {
+        if (!startedAt) return;
+        const id = window.setInterval(() => setNow(Date.now()), 1000);
+        return () => window.clearInterval(id);
+    }, [startedAt]);
+
+    // Once the founder has written the business basics on this visit and pauses, the market research starts.
+    const [title, category, location, shortSummary] = form.watch(['title', 'category', 'location', 'shortSummary']);
+    useEffect(() => {
+        const typed = form.getFieldState('title').isDirty || form.getFieldState('shortSummary').isDirty;
+        if (!typed) return;
+        const id = window.setTimeout(() => startResearch(form.getValues()), 4000);
+        return () => window.clearTimeout(id);
+    }, [title, category, location, shortSummary, form]);
 
     /** Keeps the founder profile on the account, so every future raise starts with it filled in. */
     const saveProfile = async () => {
@@ -333,7 +408,10 @@ function StepBasic({ form, onAutopilot }: { form: any; onAutopilot: (r: { filled
         }
         setAskReplace(null);
         void saveProfile();
+        startResearch(form.getValues());
         setDrafting(true);
+        setStartedAt(Date.now());
+        setNow(Date.now());
         try {
             const result = await runAutopilot(form, replace ?? true);
             onAutopilot(result);
@@ -342,6 +420,7 @@ function StepBasic({ form, onAutopilot }: { form: any; onAutopilot: (r: { filled
             toast({ variant: 'destructive', title: t('The AI could not draft your raise'), description: t(e?.message || 'Please try again.') });
         } finally {
             setDrafting(false);
+            setStartedAt(null);
             refreshUser().catch(() => undefined);
         }
     };
@@ -390,10 +469,13 @@ function StepBasic({ form, onAutopilot }: { form: any; onAutopilot: (r: { filled
                             </div>
                         </div>
                     )}
+                    {drafting && startedAt && (
+                        <AutopilotProgress seconds={Math.max(0, Math.round((now - startedAt) / 1000))} researched={!!earlyResearch?.done} />
+                    )}
                     <div className="flex flex-wrap items-center justify-end gap-4">
                         <button type="button" onClick={() => { void saveProfile(); nextStep(); }} disabled={drafting} className="text-xs font-bold text-muted-foreground underline-offset-4 hover:underline">{t('I will fill it in myself')}</button>
                         <Button type="button" onClick={() => autopilot()} disabled={drafting} className="h-12 px-8 font-bold text-xs">
-                            {drafting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> {t('The AI is drafting your raise… this takes about a minute')}</> : <>{t('Continue: the AI fills in the rest ({n} credits)', { n: AUTOPILOT_ACU })} <ArrowRight className="ml-2 h-4 w-4"/></>}
+                            {drafting ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> {t('The AI is drafting your raise…')}</> : <>{t('Continue: the AI fills in the rest ({n} credits)', { n: AUTOPILOT_ACU })} <ArrowRight className="ml-2 h-4 w-4"/></>}
                         </Button>
                     </div>
                 </div>

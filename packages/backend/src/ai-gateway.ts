@@ -14,7 +14,7 @@ import { suggestProjects } from '@3jn/backend/flows/suggest-projects';
 import { generateShareAssets } from '@3jn/backend/flows/generate-share-assets';
 import { generateBlogPost } from '@3jn/backend/flows/generate-blog-post';
 import { suggestPlatformFees } from '@3jn/backend/flows/suggest-platform-fees';
-import { raiseAutopilot, raiseFinancials } from '@3jn/backend/flows/raise-autopilot';
+import { raiseAutopilot, raiseAutopilotResearch, raiseFinancials } from '@3jn/backend/flows/raise-autopilot';
 
 type Feature = {
   flow: (input: any) => Promise<unknown>;
@@ -22,6 +22,8 @@ type Feature = {
   acu: number;
   /** Who may use it. Staff can use every feature free of charge. */
   roles: Role[] | 'any';
+  /** A free step of a paid feature: the user must hold that feature's credits, and may start it this often per hour. */
+  prepaidBy?: { feature: string; perHour: number };
 };
 
 const ALL: Role[] | 'any' = 'any';
@@ -36,6 +38,8 @@ export const FEATURES: Record<string, Feature> = {
   PITCH_GENERATION: { flow: generateCampaignPitch, acu: 75, roles: ALL },
   /** Drafts funding, terms, financials and pitch of a raise from the founder's step 1 (Start a raise). */
   RAISE_AUTOPILOT: { flow: raiseAutopilot, acu: 150, roles: ['PROJECT_OWNER', ...STAFF] },
+  /** Starts the autopilot's live research while the founder is still on step 1 (paid for by RAISE_AUTOPILOT). */
+  RAISE_AUTOPILOT_RESEARCH: { flow: raiseAutopilotResearch, acu: 0, roles: ['PROJECT_OWNER', ...STAFF], prepaidBy: { feature: 'RAISE_AUTOPILOT', perHour: 6 } },
   /** Drafts the financial texts of a raise (step 4 of Start a raise) from the terms the founder entered. */
   RAISE_FINANCIALS: { flow: raiseFinancials, acu: 100, roles: ['PROJECT_OWNER', ...STAFF] },
   CHAT_ASSISTANT: { flow: chatAssistant, acu: 5, roles: ALL },
@@ -69,6 +73,11 @@ export const aiGatewayPOST = route(async (req) => {
 
   const charge = staff ? 0 : feature.acu;
   const balance = user.acuPaidBalance + user.acuPromoBalance;
+  if (feature.prepaidBy && !staff) {
+    const needed = FEATURES[feature.prepaidBy.feature]?.acu ?? 0;
+    if (balance < needed) throw new ApiError(402, `This needs ${needed} AI credits; you have ${balance}. Please top up your wallet.`, 'INSUFFICIENT_CREDITS');
+    await rateLimit(`ai:${input.feature}:${user.id}`, feature.prepaidBy.perHour, 3_600_000);
+  }
   if (balance < charge) {
     throw new ApiError(402, `This needs ${charge} AI credits; you have ${balance}. Please top up your wallet.`, 'INSUFFICIENT_CREDITS');
   }

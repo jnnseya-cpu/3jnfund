@@ -25,7 +25,8 @@ export function fakeAdapterFromEnv(): ProviderAdapter | null {
     defaultModel: () => 'fake-model',
     start(_model: string, req: ConversationRequest): Conversation {
       const name = req.jsonSchema?.name ?? 'text';
-      const fx = fixtures[name] ?? fixtures['*'];
+      const prefix = Object.keys(fixtures).filter((k) => name.startsWith(`${k}-`)).sort((a, b) => b.length - a.length)[0];
+      const fx = fixtures[name] ?? (prefix ? fixtures[prefix] : undefined) ?? fixtures['*'];
       let turn = 0;
       return {
         async next(results?: ToolResult[]): Promise<TurnResult> {

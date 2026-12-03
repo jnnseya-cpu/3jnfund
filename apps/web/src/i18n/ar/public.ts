@@ -431,4 +431,10 @@ export const ar_public: Record<string, string> = {
   "Keep them, fill in only what is empty": "الاحتفاظ بها وملء الفارغ فقط",
   "{n} fields you had already filled in were kept.": "تم الاحتفاظ بـ {n} حقول كنت قد ملأتها.",
   "My dashboard": "لوحة التحكم الخاصة بي",
+  "The AI is drafting your raise…": "يقوم الذكاء الاصطناعي بصياغة جولة التمويل الخاصة بك…",
+  "The AI is drafting your raise": "يقوم الذكاء الاصطناعي بصياغة جولة التمويل الخاصة بك",
+  "Researching your market live: prices, costs, competitors and rules in your country": "بحث مباشر في سوقك: الأسعار والتكاليف والمنافسون والقواعد في بلدك",
+  "Setting your offer and writing your business story": "تحديد عرضك وكتابة قصة مشروعك",
+  "Writing forecasts, pitch and investor questions on the final terms": "كتابة التوقعات والعرض التقديمي وأسئلة المستثمرين وفق الشروط النهائية",
+  "Deep research takes time: usually 2 to 4 minutes. Keep this page open.": "البحث المعمّق يستغرق وقتًا: عادةً من 2 إلى 4 دقائق. أبقِ هذه الصفحة مفتوحة.",
 };

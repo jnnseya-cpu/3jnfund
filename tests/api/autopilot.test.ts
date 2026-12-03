@@ -37,3 +37,36 @@ describe('raise autopilot', () => {
     expect(d.equityOffered).toBe(12);
   });
 });
+
+describe('raise autopilot research started early', () => {
+  const count = async (feature: string) => Number((await sql(`select count(*)::int as n from ai_requests where feature = $1`, [feature]))[0].n);
+
+  it('researches once while the founder is on step 1, then writes the raise in parts from that research', async () => {
+    const { c } = await founder();
+    const business = { title: `Early ${Date.now()}`, category: 'Industry & Manufacturing', location: 'Congo (DRC)', shortSummary: SUMMARY };
+    const research0 = await count('raise-autopilot:research');
+    const writes0 = await count('raise-autopilot');
+
+    const early = await c.post('/api/v1/ai-gateway', { feature: 'RAISE_AUTOPILOT_RESEARCH', context: business });
+    expect(early.status).toBe(200);
+    expect(JSON.parse(early.data.result)).toMatchObject({ ready: true });
+    expect(await count('raise-autopilot:research')).toBe(research0 + 1);
+
+    // The autopilot reuses that research (no second search), and the founder's profile does not change it.
+    const r = await c.post('/api/v1/ai-gateway', { feature: 'RAISE_AUTOPILOT', context: { ...business, founderProfile: 'Ten years running recycling collection in Kinshasa.' } });
+    expect(r.status).toBe(200);
+    const d = JSON.parse(r.data.result);
+    expect(d).toMatchObject({ fundingType: 'Equity', fundingRequestAmount: 2_000_000, equityOffered: 15 });
+    for (const k of ['fullDescription', 'useOfFunds', 'revenueForecast', 'campaignHeadline', 'campaignFullPitch', 'investorFaq', 'campaignRiskNote']) expect(d[k], k).toBeTruthy();
+    expect(await count('raise-autopilot:research')).toBe(research0 + 1);
+    // Five parts: terms and story together, then forecasts, pitch and FAQ together.
+    expect(await count('raise-autopilot')).toBe(writes0 + 5);
+  });
+
+  it('is free but only for founders who can pay for the autopilot', async () => {
+    const f = await signup('PROJECT_OWNER');
+    await sql(`update users set acu_promo_balance = 0, acu_paid_balance = 0 where id = $1`, [f.user.id]);
+    const r = await f.c.post('/api/v1/ai-gateway', { feature: 'RAISE_AUTOPILOT_RESEARCH', context: { title: 'X', category: 'Industry & Manufacturing', location: 'Congo (DRC)', shortSummary: SUMMARY } });
+    expect(r.status).toBe(402);
+  });
+});

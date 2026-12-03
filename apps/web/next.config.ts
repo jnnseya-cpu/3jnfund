@@ -61,7 +61,11 @@ const nextConfig: NextConfig = {
   // instead of bundling it (its loader hooks are not webpack-compatible).
   serverExternalPackages: ['handlebars', 'nodemailer'],
   // Vercel rejects request bodies over 4.5 MB, so uploads are checked in the browser first.
-  env: { NEXT_PUBLIC_UPLOAD_LIMIT_MB: process.env.VERCEL ? '4' : '' },
+  env: {
+    NEXT_PUBLIC_UPLOAD_LIMIT_MB: process.env.VERCEL ? '4' : '',
+    // The commit this build came from, so an open page can tell when a newer version is live.
+    NEXT_PUBLIC_BUILD_COMMIT: (process.env.VERCEL_GIT_COMMIT_SHA ?? '').slice(0, 7),
+  },
   // www vs. bare domain is left to the host's domain settings (on Vercel: Settings > Domains).
   // Redirecting here as well would loop when the host redirects the other way.
   async redirects() {

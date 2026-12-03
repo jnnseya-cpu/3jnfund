@@ -1,6 +1,6 @@
 import 'server-only';
 import { z } from 'zod';
-import { runAi } from '../ai/gateway';
+import { prepareResearch, runAi } from '../ai/gateway';
 import { CAMPAIGN_RULES, EQUITY_RULES, ROYALTY_RULES, clampCampaignDays, maxInvestmentFor, termsProblem } from '@3jn/shared/deal-terms';
 import { parseStatedTerms } from '@3jn/shared/parse-figures';
 
@@ -65,6 +65,30 @@ a raise stays open ${CAMPAIGN_RULES.minDays}-${CAMPAIGN_RULES.maxDays} days.
 Be realistic and specific to the business, sector and country. Never invent traction, customers, partners or figures the founder did not give: write forecasts as estimates with their assumptions, and
 say where the founder must confirm a figure. Never promise returns. Write every text in the same language as the founder's summary.`;
 
+const TASK = 'raise-autopilot';
+
+/** The research is about the business itself (not the founder's wording of the offer), so an early start is reused. */
+function researchFor(input: z.infer<typeof RaiseResearchInput>) {
+  const { title, category, location, shortSummary, founderCountry, tradingMarkets } = input;
+  return {
+    maxSearches: 6,
+    focus: 'this business in this location: local prices, volumes, costs, wages, rents, taxes, named competitors, comparable raises and regulation',
+    subject: `The founder's business:\n${JSON.stringify({ title, category, location, shortSummary: shortSummary.trim(), founderCountry, tradingMarkets }, null, 2)}`,
+  };
+}
+
+const TermsPart = Draft.pick({
+  fundingType: true, fundingRequestAmount: true, minimumInvestmentAmount: true, successThresholdPct: true, campaignDurationDays: true,
+  equityOffered: true, profitShareOffered: true, royaltyRepaymentCap: true, royaltyTermMonths: true, royaltyPayoutFrequency: true,
+  royaltyPayoutBasis: true, royaltyCommencementMonths: true, useOfFunds: true,
+});
+const StoryPart = Draft.pick({ fullDescription: true, campaignRiskNote: true });
+const ForecastsPart = Draft.pick({
+  revenueForecast: true, expenseForecast: true, profitForecast: true, cashFlowForecast: true, breakEvenAnalysis: true, investorReturnSimulation: true,
+});
+const PitchPart = Draft.pick({ campaignHeadline: true, campaignShortPitch: true, campaignFullPitch: true });
+const FaqPart = Draft.pick({ investorFaq: true });
+
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, Number.isFinite(v) ? v : lo));
 const round1 = (v: number) => Math.round(v * 10) / 10;
 
@@ -86,21 +110,51 @@ export async function raiseAutopilot(raw: unknown) {
     revenueShare ? `The founder offers investors ${revenueShare}% of revenue: use exactly this.` : '',
     'Every figure in the texts (use of funds, forecasts, investor returns, pitch, FAQ) must match this offer.',
   ].filter(Boolean);
-  const user = `The founder's business:\n${JSON.stringify(input, null, 2)}\n\n${offer.join('\n')}`;
-  const r = await runAi({
-    task: 'raise-autopilot',
-    system: SYSTEM,
-    user,
-    output: Draft,
-    effort: 'high',
-    research: { maxSearches: 6, focus: 'this business in this location: local prices, volumes, costs, wages, rents, taxes, named competitors, comparable raises and regulation' },
-  });
-  return normaliseDraft(r.output, { fundingType, fundingRequestAmount: amount, exactAmount, equityOffered: equity, profitShareOffered: revenueShare });
+  const brief = `The founder's business:\n${JSON.stringify(input, null, 2)}\n\n${offer.join('\n')}`;
+  const research = researchFor(input);
+  // The research brief is written once (often already, while the founder filled in step 1), then the raise is
+  // written in parts at the same time: terms and the business story first, then forecasts, pitch and FAQ on the
+  // final terms, so every figure matches.
+  await prepareResearch({ task: TASK, system: SYSTEM, user: brief, research });
+  const part = <T extends z.ZodTypeAny>(name: string, output: T, ask: string) =>
+    runAi({ task: TASK, schemaName: `${TASK}-${name}`, system: SYSTEM, user: `${brief}\n\n${ask}`, output, effort: 'high', research }).then((r) => r.output as z.output<T>);
+
+  const [rawTerms, story] = await Promise.all([
+    part('terms', TermsPart, 'Now set the offer: deal type, amount, terms and how the money will be used.'),
+    part('story', StoryPart, 'Now write the business description and the risk note for investors.'),
+  ]);
+  const terms = normaliseDraft(rawTerms, { fundingType, fundingRequestAmount: amount, exactAmount, equityOffered: equity, profitShareOffered: revenueShare });
+  const agreed = `The offer is now fixed; every figure you write must match it exactly:\n${JSON.stringify(offerSummary(terms), null, 2)}\n\nThe business description: ${story.fullDescription}`;
+  const [forecasts, pitch, faq] = await Promise.all([
+    part('forecasts', ForecastsPart, `${agreed}\n\nNow write the financial forecasts and what an investor could receive.`),
+    part('pitch', PitchPart, `${agreed}\n\nNow write the campaign headline and pitches.`),
+    part('faq', FaqPart, `${agreed}\n\nNow write the investor FAQ.`),
+  ]);
+  return { ...story, ...forecasts, ...faq, ...terms, ...pitch, campaignHeadline: pitch.campaignHeadline.slice(0, 120) };
+}
+
+/** The terms the texts are written on (no texts, so the prompt stays short). */
+function offerSummary(t: ReturnType<typeof normaliseDraft>) {
+  const { useOfFunds, ...rest } = t as Record<string, unknown>;
+  return { ...rest, useOfFunds };
+}
+
+/**
+ * Starts the live research for a raise while the founder is still on step 1, so the autopilot can start writing
+ * straight away. Free: the founder pays when the autopilot drafts the raise. The brief is kept for a day.
+ */
+export const RaiseResearchInput = RaiseAutopilotInput.pick({ title: true, category: true, location: true, shortSummary: true, founderCountry: true, tradingMarkets: true });
+
+export async function raiseAutopilotResearch(raw: unknown) {
+  const input = RaiseResearchInput.parse(raw);
+  const research = researchFor(input);
+  const r = await prepareResearch({ task: TASK, system: SYSTEM, user: research.subject, research });
+  return { ready: true, sources: r.sources };
 }
 
 /** Holds every term of an AI-drafted raise to the platform rules, whatever the AI suggested. */
 function normaliseDraft(
-  d: z.output<typeof Draft>,
+  d: z.output<typeof TermsPart> & { campaignHeadline?: string },
   fixed: { fundingType?: 'Equity' | 'Royalty'; fundingRequestAmount?: number; exactAmount?: boolean; equityOffered?: number; profitShareOffered?: number },
 ) {
   const type = fixed.fundingType ?? d.fundingType;
@@ -136,7 +190,7 @@ function normaliseDraft(
     royaltyTermMonths,
     royaltyCommencementMonths: Math.round(clamp(d.royaltyCommencementMonths, 0, 24)),
     royaltyGraceDays: 30,
-    campaignHeadline: d.campaignHeadline.slice(0, 120),
+    ...(d.campaignHeadline !== undefined ? { campaignHeadline: d.campaignHeadline.slice(0, 120) } : {}),
   };
 }
 
