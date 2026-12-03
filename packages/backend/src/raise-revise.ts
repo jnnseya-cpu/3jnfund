@@ -11,7 +11,7 @@ import { updateDraft } from './project-create';
 import { background } from './context';
 import { AiNotConfiguredError } from './ai/gateway';
 import { reviseRaise } from './flows/raise-autopilot';
-import { cleanVisuals } from '@3jn/shared/visuals';
+import { fillRaiseVisuals } from './flows/raise-visuals';
 
 /** AI credits for "Fix it with AI" (research plus a full revision of the raise). */
 export const REVISE_ACU = Number(process.env.RAISE_REVISE_ACU ?? 150);
@@ -158,13 +158,13 @@ export async function runRevision(id: string) {
       // The AI gives the success threshold as a % of the target; the raise stores the amount.
       minimumFundingThreshold: Math.ceil((target * minimumFundingThreshold) / 100),
     } as never);
-    // The charts are redrawn from the revised texts the next time the raise is opened (the costing of the whole business stays).
-    await db.update(schema.projects).set({ visuals: { scope: cleanVisuals(p.visuals)?.scope ?? null } }).where(eq(schema.projects.id, p.id));
     if (charge > 0) await adjustAcu({ userId: user.id, amount: -charge, type: 'AI_DEBIT', note: 'RAISE_REVISE' });
   } catch (e) {
     console.error('[revise] could not save', e instanceof Error ? e.message : e);
     return finish(id, { status: 'FAILED', error: 'The revision could not be saved. You have not been charged; please try again.' });
   }
   await audit({ actorId: user.id, action: 'raise.revised_with_ai', entityType: 'project', entityId: p.id, details: { changes: changes.length, toDo: founderToDo.length, credits: charge } });
+  // The charts are redrawn from the revised texts (the costing of the whole business stays).
+  await fillRaiseVisuals(p.id, { redraw: true }).catch(() => undefined);
   await finish(id, { status: 'DONE', result: { changes, founderToDo, creditsCharged: charge } });
 }

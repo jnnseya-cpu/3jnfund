@@ -23,6 +23,11 @@ describe('raise visuals', () => {
     expect(v!.scope!.items).toHaveLength(25);
   });
 
+  it('keeps cash unknown when the forecast does not give it, rather than showing zero', () => {
+    const v = cleanVisuals({ years: [{ year: 1, revenueUsd: 38400, costsUsd: 50328, profitUsd: -11928 }] });
+    expect(v!.years[0].cashUsd).toBeNull();
+  });
+
   it('returns nothing when there is nothing to draw', () => {
     expect(cleanVisuals(null)).toBeNull();
     expect(cleanVisuals({ years: 'soon' })).toBeNull();

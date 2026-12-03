@@ -233,9 +233,16 @@ export async function updateDraft(ownerId: string, projectId: string, patch: Par
       .limit(1);
     riskDone = !!latest && latest.at >= current.updatedAt && contentOf(current) === contentOf(projectValues(merged));
   }
+  // Figures edited by hand while the charts stayed as they were: the old charts would contradict the texts, so they
+  // are redrawn from the new texts (the costing of the whole business stays).
+  const values = projectValues(merged);
+  const FIGURES = ['useOfFunds', 'revenueForecast', 'expenseForecast', 'profitForecast', 'cashFlowForecast', 'breakEvenAnalysis', 'fullDescription', 'fundingRequestAmount'] as const;
+  const figuresChanged = FIGURES.some((k) => String(current[k] ?? '') !== String((values as Record<string, unknown>)[k] ?? ''));
+  const chartsKept = JSON.stringify(cleanVisuals(values.visuals)) === JSON.stringify(cleanVisuals(current.visuals));
+  if (figuresChanged && chartsKept && current.visuals) values.visuals = cleanVisuals({ scope: cleanVisuals(current.visuals)?.scope ?? null });
   const [row] = await db
     .update(schema.projects)
-    .set({ ...projectValues(merged), status: patch.submit ? 'PENDING_REVIEW' : current.status, submittedAt: patch.submit ? new Date() : current.submittedAt, updatedAt: new Date() })
+    .set({ ...values, status: patch.submit ? 'PENDING_REVIEW' : current.status, submittedAt: patch.submit ? new Date() : current.submittedAt, updatedAt: new Date() })
     .where(eq(schema.projects.id, projectId))
     .returning();
   if (patch.submit) {

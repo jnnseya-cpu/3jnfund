@@ -68,18 +68,18 @@ export function ForecastBars({ years, breakEvenMonth, currency }: { years: Raise
             [t('Revenue'), (y: RaiseVisuals['years'][number]) => y.revenueUsd],
             [t('Costs'), (y: RaiseVisuals['years'][number]) => y.costsUsd],
             [t('Profit or loss'), (y: RaiseVisuals['years'][number]) => y.profitUsd],
-            [t('Cash at year end'), (y: RaiseVisuals['years'][number]) => y.cashUsd],
+            ...(years.some((y) => y.cashUsd !== null) ? [[t('Cash at year end'), (y: RaiseVisuals['years'][number]) => y.cashUsd]] : []),
           ].map(([name, get]) => (
             <tr key={name as string} className="border-t border-white/5">
               <th className="py-1.5 text-left font-normal text-[hsl(var(--lux-muted))]">{name as string}</th>
               {years.map((y) => {
-                const v = (get as (y: RaiseVisuals['years'][number]) => number)(y);
+                const v = (get as (y: RaiseVisuals['years'][number]) => number | null)(y);
                 const signed = name === t('Profit or loss');
                 return (
                   <td key={y.year} className="py-1.5 font-semibold">
                     <span className="inline-flex items-center gap-1">
-                      {signed && (v < 0 ? <TrendingDown size={12} className="hidden sm:block" aria-label={t('Loss')} /> : <TrendingUp size={12} className="hidden sm:block" aria-label={t('Profit')} />)}
-                      {formatMoney(v, currency, true)}
+                      {v !== null && signed && (v < 0 ? <TrendingDown size={12} className="hidden sm:block" aria-label={t('Loss')} /> : <TrendingUp size={12} className="hidden sm:block" aria-label={t('Profit')} />)}
+                      {v === null ? '—' : formatMoney(v, currency, true)}
                     </span>
                   </td>
                 );

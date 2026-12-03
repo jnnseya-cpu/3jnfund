@@ -26,6 +26,8 @@ import { getLang, getT } from '@/lib/i18n-server';
 import { localeOf } from '@3jn/shared/i18n';
 
 export const dynamic = 'force-dynamic';
+// Long enough for a raise's charts to be drawn in the background after the page is sent.
+export const maxDuration = 300;
 
 type Props = { params: Promise<{ slug: string }>; searchParams?: Promise<{ preview?: string }> };
 

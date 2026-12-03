@@ -12,6 +12,8 @@ import { ApiError } from './http';
 import { audit } from './audit';
 import { emit, L } from './comms';
 import { createProject, updateDraft } from './project-create';
+import { fillRaiseVisuals } from './flows/raise-visuals';
+import { cleanVisuals } from '@3jn/shared/visuals';
 import { publicTargetFor } from './projects';
 import { EQUITY_RULES, ROYALTY_RULES, clampCampaignDays, maxInvestmentFor, termsProblem } from '@3jn/shared/deal-terms';
 import { runAgent } from './agents/core';
@@ -291,7 +293,19 @@ function draftFields(s: typeof schema.copilotSessions.$inferSelect, owner: { nam
     campaignFullPitch: pitch.fullPitch,
     investorFaq: pitch.faq.map((f) => `Q: ${f.q}\nA: ${f.a}`).join('\n\n'),
     campaignRiskNote: pitch.riskNote,
+    // The charts, from the figures the steps worked out (the workflow and milestones are drawn from the texts after).
+    visuals: copilotVisuals(proj, terms.fundingRequest),
   };
+}
+
+/** Use of funds as amounts that add up to the raise, and the 3-year forecast, as numbers for the raise page. */
+function copilotVisuals(proj: z.output<typeof ProjectionsOut> & { useOfFundsNormalised: { item: string; pct: number }[] }, amount: number) {
+  const parts = proj.useOfFundsNormalised.map((u) => ({ label: u.item.slice(0, 160), amountUsd: Math.round((amount * u.pct) / 100) }));
+  if (parts.length) parts[0].amountUsd += amount - parts.reduce((a, p) => a + p.amountUsd, 0);
+  return cleanVisuals({
+    useOfFunds: parts,
+    years: proj.years.map((y, i) => ({ year: i + 1, revenueUsd: y.revenue, costsUsd: y.expenses, profitUsd: y.profit, cashUsd: null })),
+  });
 }
 
 /* -------------------------------------------------------------------------- */
@@ -499,6 +513,9 @@ async function runSteps(sessionId: string) {
         await db.update(schema.projects).set({ aiReadinessScore: Math.round(readiness.score) }).where(eq(schema.projects.id, projectId));
       }
       await save(s.id, { projectId, stage: 'risk', steps: [...s.steps, { stage: 'assemble', status: 'DONE', credits: 0, provider: null, at: new Date().toISOString() }] });
+      // How the business makes money and its milestones, drawn from the finished texts while the risk check runs.
+      const drawId = projectId;
+      runLater(() => fillRaiseVisuals(drawId), 'raise-visuals');
       continue;
     }
     if (s.stage === 'risk') {

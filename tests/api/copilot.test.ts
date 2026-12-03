@@ -68,6 +68,10 @@ describe('AI Launch Copilot', () => {
     expect(draft.useOfFunds).toBe('Solar cold room 54%, Installation 20%, Working capital 15%, Contingency 11%');
     expect(draft.maximumInvestmentAmount).toBe(1607); // 2.5% of the company: 31,500 x 2.5 / 49
     expect(draft.minimumFundingThreshold).toBe(25200); // 80% of target
+    // The charts come with the raise: the money split adds up to the amount raised, and the forecast is in numbers.
+    expect(draft.visuals.useOfFunds.map((u: { amountUsd: number }) => u.amountUsd).reduce((a: number, b: number) => a + b, 0)).toBe(30000);
+    expect(draft.visuals.useOfFunds[0]).toEqual({ label: 'Solar cold room', amountUsd: 16200 });
+    expect(draft.visuals.years.map((y: { revenueUsd: number; cashUsd: number | null }) => [y.revenueUsd, y.cashUsd])).toEqual([[24000, null], [52000, null], [90000, null]]);
 
     // A real picture is required; the AI's placeholder does not count.
     expect(ready.project.hasOwnImage).toBe(false);

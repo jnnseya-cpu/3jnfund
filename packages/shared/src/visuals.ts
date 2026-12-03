@@ -13,7 +13,7 @@ export const RaiseVisuals = z.object({
   useOfFunds: z.array(z.object({ label, amountUsd: usd.min(0) })).max(12).default([]),
   /** Years 1 to 3 (or more), in US dollars. */
   years: z
-    .array(z.object({ year: z.number().int().min(1).max(10), revenueUsd: usd, costsUsd: usd, profitUsd: usd, cashUsd: usd }))
+    .array(z.object({ year: z.number().int().min(1).max(10), revenueUsd: usd, costsUsd: usd, profitUsd: usd, cashUsd: usd.nullable().default(null) }))
     .max(5)
     .default([]),
   /** The month the business is expected to start covering its costs, if it does within the forecast. */
@@ -64,7 +64,7 @@ export function cleanVisuals(v: unknown): RaiseVisuals | null {
       revenueUsd: y.revenueUsd as number,
       costsUsd: y.costsUsd as number,
       profitUsd: y.profitUsd ?? (y.revenueUsd as number) - (y.costsUsd as number),
-      cashUsd: y.cashUsd ?? 0,
+      cashUsd: y.cashUsd,
     }));
   const be = num(o.breakEvenMonth);
   const businessFlow = list(o.businessFlow)
