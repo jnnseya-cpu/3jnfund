@@ -430,4 +430,5 @@ export const sw_public: Record<string, string> = {
   "Replace them with the AI draft": "Zibadilishe kwa rasimu ya AI",
   "Keep them, fill in only what is empty": "Zihifadhi, jaza tu kilicho tupu",
   "{n} fields you had already filled in were kept.": "Sehemu {n} ulizokuwa umejaza zimehifadhiwa.",
+  "My dashboard": "Dashibodi yangu",
 };

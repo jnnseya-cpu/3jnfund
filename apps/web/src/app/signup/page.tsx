@@ -2,7 +2,7 @@
 
 import { PasswordInput } from '@/components/password-input';
 import Link from 'next/link';
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowRight, Check, Loader2 } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
@@ -22,9 +22,13 @@ const roles: { value: Role; title: string; body: string }[] = [
 
 function SignupForm() {
   const t = useT();
-  const { signup } = useAuth();
+  const { signup, user, loading } = useAuth();
   const router = useRouter();
   const params = useSearchParams();
+  // Already signed in (for example after pressing Back from the dashboard): go to the dashboard.
+  useEffect(() => {
+    if (!loading && user) router.replace('/dashboard');
+  }, [loading, user, router]);
   const [role, setRole] = useState<Role>(params.get('role') === 'owner' ? 'PROJECT_OWNER' : 'INVESTOR');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');

@@ -434,4 +434,5 @@ export const fr_public: Record<string, string> = {
   "Replace them with the AI draft": "Les remplacer par le brouillon de l’IA",
   "Keep them, fill in only what is empty": "Les garder, remplir seulement ce qui est vide",
   "{n} fields you had already filled in were kept.": "{n} champs que vous aviez déjà remplis ont été conservés.",
+  "My dashboard": "Mon tableau de bord",
 };

@@ -7,6 +7,7 @@ import { Menu, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { CurrencyPicker } from '@/lib/currency';
 import { LanguagePicker, useT } from '@/lib/i18n';
+import { useAuth } from '@/lib/auth';
 
 const links = [
   { href: '/projects', label: 'Opportunities' },
@@ -22,6 +23,8 @@ export function Wordmark({ className }: { className?: string }) {
 
 export function LuxNav() {
   const t = useT();
+  // Signed-in visitors see their dashboard, not "Sign in" (also after pressing Back from the dashboard).
+  const { user, loading } = useAuth();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -59,12 +62,20 @@ export function LuxNav() {
         <div className="hidden items-center gap-4 md:flex">
           <LanguagePicker compact />
           <CurrencyPicker compact />
-          <Link href="/login" className="text-[0.9rem] font-semibold text-[hsl(var(--lux-text)/0.75)] hover:text-white">
-            {t('Sign in')}
-          </Link>
-          <Link href="/signup" className="btn-gold !h-10 !px-5 !text-[0.85rem]">
-            {t('Get started')}
-          </Link>
+          {user ? (
+            <Link href="/dashboard" className="btn-gold !h-10 !px-5 !text-[0.85rem]">
+              {t('My dashboard')}
+            </Link>
+          ) : (
+            <>
+              <Link href="/login" className={cn('text-[0.9rem] font-semibold text-[hsl(var(--lux-text)/0.75)] hover:text-white', loading && 'invisible')}>
+                {t('Sign in')}
+              </Link>
+              <Link href="/signup" className={cn('btn-gold !h-10 !px-5 !text-[0.85rem]', loading && 'invisible')}>
+                {t('Get started')}
+              </Link>
+            </>
+          )}
         </div>
 
         <button
@@ -89,8 +100,14 @@ export function LuxNav() {
           <LanguagePicker className="mt-6" />
           <CurrencyPicker className="mt-4" />
           <div className="mt-6 flex gap-3">
-            <Link href="/login" className="btn-ghost flex-1 justify-center">{t('Sign in')}</Link>
-            <Link href="/signup" className="btn-gold flex-1 justify-center">{t('Get started')}</Link>
+            {user ? (
+              <Link href="/dashboard" className="btn-gold flex-1 justify-center">{t('My dashboard')}</Link>
+            ) : (
+              <>
+                <Link href="/login" className="btn-ghost flex-1 justify-center">{t('Sign in')}</Link>
+                <Link href="/signup" className="btn-gold flex-1 justify-center">{t('Get started')}</Link>
+              </>
+            )}
           </div>
         </div>
       )}

@@ -2,7 +2,7 @@
 
 import { PasswordInput } from '@/components/password-input';
 import Link from 'next/link';
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowRight, Loader2 } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
@@ -17,7 +17,7 @@ function safeNext(next: string | null) {
 
 function LoginForm() {
   const t = useT();
-  const { login, verifySecondStep } = useAuth();
+  const { login, verifySecondStep, user, loading } = useAuth();
   const router = useRouter();
   const params = useSearchParams();
   const [email, setEmail] = useState('');
@@ -28,6 +28,11 @@ function LoginForm() {
   // Set when the password was right and the account also needs a code from its authenticator app.
   const [challenge, setChallenge] = useState<string | null>(null);
   const [code, setCode] = useState('');
+
+  // Already signed in (for example after pressing Back from the dashboard): go straight on.
+  useEffect(() => {
+    if (!loading && user && !busy) router.replace(safeNext(params.get('next')));
+  }, [loading, user, busy, router, params]);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();

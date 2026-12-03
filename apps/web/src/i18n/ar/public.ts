@@ -430,4 +430,5 @@ export const ar_public: Record<string, string> = {
   "Replace them with the AI draft": "استبدالها بمسودة الذكاء الاصطناعي",
   "Keep them, fill in only what is empty": "الاحتفاظ بها وملء الفارغ فقط",
   "{n} fields you had already filled in were kept.": "تم الاحتفاظ بـ {n} حقول كنت قد ملأتها.",
+  "My dashboard": "لوحة التحكم الخاصة بي",
 };

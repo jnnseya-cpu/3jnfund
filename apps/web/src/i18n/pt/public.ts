@@ -430,4 +430,5 @@ export const pt_public: Record<string, string> = {
   "Replace them with the AI draft": "Substituí-las pelo rascunho da IA",
   "Keep them, fill in only what is empty": "Mantê-las, preencher só o que está vazio",
   "{n} fields you had already filled in were kept.": "{n} campos que já tinha preenchido foram mantidos.",
+  "My dashboard": "Meu painel",
 };

@@ -48,6 +48,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     refreshUser().finally(() => setLoading(false));
   }, [refreshUser]);
 
+  // Back/forward can show a page from the browser's cache with an old sign-in state: check it again.
+  useEffect(() => {
+    const onShow = (e: PageTransitionEvent) => {
+      if (e.persisted) void refreshUser();
+    };
+    window.addEventListener('pageshow', onShow);
+    return () => window.removeEventListener('pageshow', onShow);
+  }, [refreshUser]);
+
   const login = useCallback(async (email: string, password: string, humanToken?: string) => {
     const res = await apiRequest<{ user?: AppUser; twoFactorRequired?: boolean; challenge?: string }>('/auth/login', { method: 'POST', body: { email, password, humanToken } });
     if (res.twoFactorRequired && res.challenge) return { challenge: res.challenge };
