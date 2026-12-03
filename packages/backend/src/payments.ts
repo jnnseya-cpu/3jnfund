@@ -7,7 +7,7 @@ import { getStripe, isStripeConfigured } from '@3jn/backend/stripe';
 import { ApiError } from './http';
 import { adjustAcu } from './wallet';
 import { audit } from './audit';
-import { emit, L } from './comms';
+import { emit, emitToStaff, L } from './comms';
 import { createIntent, fetchStatus, isMobileProvider, providerEnabled, MOBILE_PROVIDERS, type MobileProvider } from './mobile-money';
 
 /** How someone pays: card (Stripe) or mobile money (BitriPay, KODA). */
@@ -195,6 +195,11 @@ export async function confirmInvestment(investmentId: string, paymentReference: 
       .set({ status: 'PAID', paymentReference, updatedAt: new Date() })
       .where(eq(schema.investments.id, inv.id));
 
+    // A payment that lands after its raise stopped taking money and went back to the founder (a withdrawn raise an
+    // admin restored as a draft, for example) does not count towards it: it is refunded below.
+    const [current] = await tx.select().from(schema.projects).where(eq(schema.projects.id, inv.projectId));
+    if (current && !['LIVE', 'FUNDED', 'CLOSED'].includes(current.status)) return { inv: { ...inv, status: 'PAID' as const, paymentReference }, project: current, late: true };
+
     const [{ priorPaid }] = await tx
       .select({ priorPaid: sql<number>`count(*)::int` })
       .from(schema.investments)
@@ -220,9 +225,28 @@ export async function confirmInvestment(investmentId: string, paymentReference: 
     if (project.status === 'LIVE' && project.raisedAmount >= project.fundingTarget && project.fundingTarget > 0) {
       await tx.update(schema.projects).set({ status: 'FUNDED' }).where(eq(schema.projects.id, project.id));
     }
-    return { inv, project };
+    return { inv, project, late: false };
   });
 
+  if (result?.late) {
+    const { refundInvestment } = await import('./lifecycle');
+    await audit({ actorId: result.inv.investorId, action: 'investment.paid_late', entityType: 'investment', entityId: result.inv.id, details: { amount: result.inv.amount, projectId: result.project.id, status: result.project.status, paymentReference } });
+    await refundInvestment(result.inv, result.project.title, 'withdrawn').catch(async (e) => {
+      // The daily job does not cover this case, so staff are told to refund it by hand.
+      await audit({ action: 'refund.failed', entityType: 'investment', entityId: result.inv.id, details: { error: e instanceof Error ? e.message : String(e), late: true } });
+      await emitToStaff(
+        'payments.manual_refund_needed',
+        L('Refund a late payment', 'Rembourser un paiement tardif', { es: 'Reembolsar un pago tardío', pt: 'Reembolsar um pagamento tardio', sw: 'Rejesha malipo yaliyochelewa', ar: 'استرداد دفعة متأخرة' }),
+        L(
+          `A payment of ${result.inv.amount.toLocaleString('en-US')} for ${result.project.title} arrived after the raise stopped taking money, and the automatic refund failed. Refund the investor by hand (investment ${result.inv.id}).`,
+          `Un paiement de ${result.inv.amount.toLocaleString('fr-FR')} pour ${result.project.title} est arrivé après la fin de la collecte, et le remboursement automatique a échoué. Remboursez l’investisseur manuellement (investissement ${result.inv.id}).`,
+        ),
+        '/dashboard/admin/investments',
+        ['ADMIN', 'SUPER_ADMIN', 'ACCOUNTING_OPERATOR'],
+      );
+    });
+    return result;
+  }
   if (result) {
     const { inv, project } = result;
     await emit('investment.confirmed', inv.investorId, L('Investment confirmed', 'Investissement confirmé', { es: 'Inversión confirmada', pt: 'Investimento confirmado', sw: 'Uwekezaji umethibitishwa', ar: 'تم تأكيد الاستثمار' }), L(`Your investment in ${project.title} is confirmed.`, `Votre investissement dans ${project.title} est confirmé.`, { es: `Su inversión en ${project.title} está confirmada.`, pt: `O seu investimento em ${project.title} está confirmado.`, sw: `Uwekezaji wako katika ${project.title} umethibitishwa.`, ar: `تم تأكيد استثمارك في ${project.title}.` }), '/dashboard/portfolio');

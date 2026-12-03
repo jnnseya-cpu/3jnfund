@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, Bot, Eye, EyeOff, ExternalLink, Loader2, PenLine, RefreshCw, Search, ShieldCheck, Trash2, XCircle } from 'lucide-react';
+import { AlertTriangle, Bot, Eye, EyeOff, ExternalLink, Loader2, PenLine, RefreshCw, RotateCcw, Search, ShieldCheck, Trash2, XCircle } from 'lucide-react';
 import type { ProjectRisk } from '@3jn/shared/types';
 import { localeOf } from '@3jn/shared/i18n';
 import { offerSummary } from '@3jn/shared/deal-terms';
@@ -46,6 +46,8 @@ type Item = {
   reviewNotes?: string | null;
   outcome?: string | null;
   hidden?: boolean;
+  withdrawn?: boolean;
+  withdrawnAt?: string | null;
   raisedAmount?: number;
   investorCount?: number;
   risk?: ProjectRisk;
@@ -309,6 +311,47 @@ function HideControl({ item, onChanged }: { item: Item; onChanged: (hidden: bool
   );
 }
 
+/**
+ * An admin restores a withdrawn raise. Investors were refunded, so it goes back to the founder as a draft with nothing
+ * raised; the founder submits it again and it is reviewed like any raise. The founder is told.
+ */
+function RestoreControl({ item, onRestored }: { item: Item; onRestored: () => void }) {
+  const { t } = useI18n();
+  const { toast } = useToast();
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  async function restore() {
+    setBusy(true);
+    try {
+      await apiRequest(`/admin/projects/${item.id}/restore`, { method: 'POST' });
+      toast({ title: t('Raise restored as a draft'), description: t('The founder has been told.') });
+      onRestored();
+    } catch (e) {
+      toast({ title: t('Not restored'), description: e instanceof Error ? t(e.message) : String(e), variant: 'destructive' });
+      setBusy(false);
+    }
+  }
+  if (!asking) {
+    return (
+      <button type="button" onClick={() => setAsking(true)} className="btn-ghost !h-9 !px-4 !text-sm">
+        <RotateCcw size={14} /> {t('Restore raise')}
+      </button>
+    );
+  }
+  return (
+    <div role="alertdialog" aria-label={t('Restore raise')} className="space-y-3 rounded-2xl border hairline bg-white/[0.03] p-4 text-sm">
+      <p className="font-bold">{t('Restore “{title}”?', { title: item.title })}</p>
+      <p className="text-[hsl(var(--lux-muted))]">{t('Its investors were refunded, so it goes back to the founder as a draft with nothing raised. The founder can change it and submit it for review again; it does not go live until it is approved. The founder is told by email.')}</p>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={restore} disabled={busy} className="btn-gold !h-10 !px-4 !text-sm disabled:opacity-50">
+          {busy ? <Loader2 size={14} className="animate-spin" /> : <RotateCcw size={14} />} {t('Restore as a draft')}
+        </button>
+        <button type="button" onClick={() => setAsking(false)} disabled={busy} className="btn-ghost !h-10 !px-4 !text-sm">{t('Cancel')}</button>
+      </div>
+    </div>
+  );
+}
+
 const STATUS_LABEL: Record<string, string> = {
   DRAFT: 'Draft',
   SUBMITTED: 'Submitted',
@@ -326,7 +369,7 @@ export function ProjectReview() {
   const { toast } = useToast();
   const { user } = useAuth();
   const isAdmin = user?.role === 'ADMIN' || user?.role === 'SUPER_ADMIN';
-  const [view, setView] = useState<'waiting' | 'decided' | 'all'>('waiting');
+  const [view, setView] = useState<'waiting' | 'decided' | 'all' | 'withdrawn'>('waiting');
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState('');
   const [items, setItems] = useState<Item[] | null>(null);
@@ -337,7 +380,7 @@ export function ProjectReview() {
 
   const load = useCallback((quiet = false) => {
     if (!quiet) setItems(null);
-    apiRequest<{ projects: Item[] }>(`/admin/projects/submitted?view=${view}${view === 'all' && search ? `&q=${encodeURIComponent(search)}` : ''}`)
+    apiRequest<{ projects: Item[] }>(`/admin/projects/submitted?view=${view}${(view === 'all' || view === 'withdrawn') && search ? `&q=${encodeURIComponent(search)}` : ''}`)
       .then((r) => setItems(r.projects))
       .catch((e) => {
         if (quiet) return; // A failed background refresh keeps what is on screen.
@@ -393,6 +436,7 @@ export function ProjectReview() {
           <button type="button" className="chip" aria-pressed={view === 'waiting'} onClick={() => setView('waiting')}>{t('Waiting for a decision')}</button>
           <button type="button" className="chip" aria-pressed={view === 'decided'} onClick={() => setView('decided')}>{t('Decided')}</button>
           <button type="button" className="chip" aria-pressed={view === 'all'} onClick={() => setView('all')}>{t('All raises')}</button>
+          {isAdmin && <button type="button" className="chip" aria-pressed={view === 'withdrawn'} onClick={() => setView('withdrawn')}>{t('Withdrawn')}</button>}
         </div>
         <button type="button" onClick={() => load()} className="btn-ghost !h-9 !px-4 !text-sm"><RefreshCw size={14} /> {t('Refresh')}</button>
       </div>
@@ -401,9 +445,11 @@ export function ProjectReview() {
           ? t('Every submitted raise gets an AI risk assessment and an AI listing review. The AI publishes a raise on its own only when it is ready and the founder is verified; anything else waits here for you.')
           : view === 'decided'
             ? t('The latest decided raises, with their risk assessment.')
-            : t('Every raise on the platform, drafts included, most recently changed first. Open one to delete it.')}
+            : view === 'all'
+              ? t('Every raise on the platform, drafts included, most recently changed first. Open one to delete it.')
+              : t('Raises withdrawn by their founder or by an admin, most recent first. Their investors were refunded. Open one to restore it as a draft.')}
       </p>
-      {view === 'all' && (
+      {(view === 'all' || view === 'withdrawn') && (
         <form onSubmit={(e) => { e.preventDefault(); setSearch(query.trim()); }} className="flex max-w-md gap-2" role="search">
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('Search by raise or founder')} aria-label={t('Search by raise or founder')} className="h-10 flex-1 rounded-xl border hairline bg-transparent px-3 text-sm" />
           <button type="submit" className="btn-ghost !h-10 !px-4 !text-sm"><Search size={14} /> {t('Search')}</button>
@@ -413,7 +459,7 @@ export function ProjectReview() {
       {!items ? (
         <div className="flex h-40 items-center justify-center"><Loader2 className="animate-spin" /></div>
       ) : items.length === 0 ? (
-        <p className="panel p-8 text-center text-sm text-[hsl(var(--lux-muted))]">{view === 'waiting' ? t('No projects waiting for a human decision. The AI reviewers have handled everything.') : view === 'all' ? t('No raises found.') : t('No decisions yet.')}</p>
+        <p className="panel p-8 text-center text-sm text-[hsl(var(--lux-muted))]">{view === 'waiting' ? t('No projects waiting for a human decision. The AI reviewers have handled everything.') : view === 'all' ? t('No raises found.') : view === 'withdrawn' ? t('No withdrawn raises.') : t('No decisions yet.')}</p>
       ) : (
         <div className="space-y-3">
           {items.map((p) => {
@@ -429,6 +475,7 @@ export function ProjectReview() {
                     </span>
                   </span>
                   <span className="flex flex-wrap items-center gap-2">
+                    {p.withdrawn && <span className="rounded-full bg-[#ff8a8a]/15 px-2.5 py-1 text-xs font-bold text-[#ff8a8a]">{t('Withdrawn')}</span>}
                     {p.hidden && <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-xs font-bold"><EyeOff size={12} /> {t('Hidden')}</span>}
                     <RiskBadge risk={p.risk} />
                     <ReadinessBadge score={p.aiReadinessScore} />
@@ -480,7 +527,13 @@ export function ProjectReview() {
                     ) : (
                       p.reviewNotes && <p className="rounded-xl bg-white/[0.04] p-3 text-sm"><strong>{t('Decision note')}:</strong> {p.reviewNotes}</p>
                     )}
-                    {isAdmin && (
+                    {isAdmin && p.withdrawn && (
+                      <div className="space-y-2 border-t hairline pt-4">
+                        <p className="text-xs text-[hsl(var(--lux-muted))]">{t('Withdrawn {date}', { date: fmt(p.withdrawnAt) })}</p>
+                        <RestoreControl item={p} onRestored={() => { setOpen(null); setItems((xs) => xs?.filter((x) => x.id !== p.id) ?? null); }} />
+                      </div>
+                    )}
+                    {isAdmin && !p.withdrawn && (
                       <div className="border-t hairline pt-4">
                         <AdminDelete
                           item={p}

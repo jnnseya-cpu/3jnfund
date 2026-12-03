@@ -1,5 +1,5 @@
 import 'server-only';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, eq, inArray, isNotNull } from 'drizzle-orm';
 import { getDb, schema } from './db';
 import { ApiError } from './http';
 import { audit } from './audit';
@@ -89,4 +89,49 @@ async function tellFounder(ownerId: string, title: string, refunded: boolean, re
         { es: `3JN Fund retiró ${title} de la plataforma.${why}\n\n¿Preguntas? Escriba a support@3jncrowdfunding.com.`, pt: `A 3JN Fund removeu ${title} da plataforma.${why}\n\nDúvidas? Escreva para support@3jncrowdfunding.com.`, sw: `3JN Fund imeondoa ${title} kwenye jukwaa.${why}\n\nMaswali? Andika kwa support@3jncrowdfunding.com.`, ar: `أزالت 3JN Fund ${title} من المنصة.${why}\n\nلديك أسئلة؟ راسلنا على support@3jncrowdfunding.com.` },
       );
   await emit('raise.removed', ownerId, L('Your raise was removed', 'Votre levée a été retirée', { es: 'Su ronda fue retirada', pt: 'A sua captação foi removida', sw: 'Uchangishaji wako umeondolewa', ar: 'تمت إزالة جولة التمويل الخاصة بك' }), body, '/dashboard');
+}
+
+/**
+ * An admin restores a withdrawn raise. Its investors were refunded, so it comes back to the founder as a draft with
+ * nothing raised: the founder can change it and submit it again, and it goes through review like any raise. Refused
+ * while a refund or a payment is still in progress. A raise deleted for good no longer exists and cannot be restored.
+ */
+export async function restoreProject(projectId: string, adminId: string) {
+  const db = getDb();
+  const p = schema.projects;
+  const [project] = await db.select().from(p).where(eq(p.id, projectId));
+  if (!project) throw new ApiError(404, 'Project not found.', 'NOT_FOUND');
+  if (!project.withdrawnAt) throw new ApiError(409, 'This raise was not withdrawn, so there is nothing to restore.', 'NOT_WITHDRAWN');
+  const open = await db
+    .select({ id: schema.investments.id })
+    .from(schema.investments)
+    .where(and(eq(schema.investments.projectId, projectId), inArray(schema.investments.status, ['PAID', 'HELD', 'PAYMENT_PENDING'])))
+    .limit(1);
+  if (open.length) {
+    throw new ApiError(409, 'Refunds or payments for this raise are still in progress. Try again once every investor has been refunded.', 'REFUNDS_PENDING');
+  }
+  const [restored] = await db
+    .update(p)
+    .set({ status: 'DRAFT', outcome: null, closedAt: null, withdrawnAt: null, hiddenAt: null, hiddenReason: null, launchedAt: null, endDate: null, submittedAt: null, raisedAmount: 0, investorCount: 0, updatedAt: new Date() })
+    .where(and(eq(p.id, projectId), isNotNull(p.withdrawnAt)))
+    .returning();
+  if (!restored) throw new ApiError(409, 'This raise just changed. Reload the page and try again.', 'CHANGED');
+  await audit({ actorId: adminId, action: 'project.restored', entityType: 'project', entityId: projectId, details: { title: project.title, withdrawnAt: project.withdrawnAt.toISOString() } });
+  await emit(
+    'raise.restored',
+    project.ownerId,
+    L('Your raise is back', 'Votre levée est de retour', { es: 'Su ronda ha vuelto', pt: 'A sua captação está de volta', sw: 'Uchangishaji wako umerudi', ar: 'عادت جولة التمويل الخاصة بك' }),
+    L(
+      `3JN Fund restored ${project.title}. It is back in your dashboard as a draft: investors were refunded, so it starts again from zero. Check it, change anything you need, and submit it for review when you are ready.`,
+      `3JN Fund a restauré ${project.title}. Elle est de retour dans votre tableau de bord en brouillon : les investisseurs ont été remboursés, elle repart donc de zéro. Vérifiez-la, modifiez ce qu’il faut et soumettez-la à l’examen quand vous êtes prêt.`,
+      {
+        es: `3JN Fund restauró ${project.title}. Vuelve a su panel como borrador: los inversores fueron reembolsados, así que empieza de nuevo desde cero. Revísela, cambie lo que necesite y envíela a revisión cuando esté listo.`,
+        pt: `A 3JN Fund restaurou ${project.title}. Está de volta ao seu painel como rascunho: os investidores foram reembolsados, por isso recomeça do zero. Reveja-a, altere o que for preciso e envie-a para análise quando estiver pronto.`,
+        sw: `3JN Fund imerejesha ${project.title}. Imerudi kwenye dashibodi yako kama rasimu: wawekezaji walirejeshewa pesa, kwa hiyo inaanza upya kutoka sifuri. Ikague, badilisha unachohitaji, na uiwasilishe kwa ukaguzi ukiwa tayari.`,
+        ar: `استعادت 3JN Fund ‏${project.title}. عادت إلى لوحة التحكم الخاصة بك كمسودة: تمت إعادة الأموال إلى المستثمرين، لذا تبدأ من جديد من الصفر. راجعها وغيّر ما تحتاج إليه وأرسلها للمراجعة عندما تكون جاهزًا.`,
+      },
+    ),
+    '/dashboard',
+  );
+  return restored;
 }

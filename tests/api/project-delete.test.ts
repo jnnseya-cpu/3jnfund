@@ -134,4 +134,38 @@ describe('founders deleting their raise', () => {
     expect(ids(await listed())).toContain(p.id);
     expect((await new Client().get(`/api/v1/projects/${p.slug}`)).status).toBe(200);
   });
+
+  it('lets an admin restore a withdrawn raise as a draft', async () => {
+    const admin = await staff('ADMIN');
+    const owner = await signup('PROJECT_OWNER');
+    await approveKyc(owner.user.id);
+    const p = await liveProject(owner, admin);
+    const i = await signup('INVESTOR');
+    await approveKyc(i.user.id);
+    expect((await i.c.post('/api/v1/investments', { projectId: p.id, amount: 500, acceptRisk: true })).status).toBe(201);
+    expect((await owner.c.req('DELETE', `/api/v1/projects/${p.id}`)).data.result).toBe('withdrawn');
+
+    // Listed for admins under "withdrawn"; a raise that was not withdrawn has nothing to restore.
+    const w = await admin.c.get(`/api/v1/admin/projects/submitted?view=withdrawn&q=${encodeURIComponent(p.title)}`);
+    expect(w.data.projects[0]).toMatchObject({ id: p.id, withdrawn: true });
+    const other = await liveProject(owner, admin);
+    expect((await admin.c.post(`/api/v1/admin/projects/${other.id}/restore`)).data.code).toBe('NOT_WITHDRAWN');
+    expect((await (await staff('COMPLIANCE_OFFICER')).c.post(`/api/v1/admin/projects/${p.id}/restore`)).status).toBe(403);
+
+    // Not while a refund is still open.
+    await sql(`update investments set status = 'HELD' where project_id = $1`, [p.id]);
+    expect((await admin.c.post(`/api/v1/admin/projects/${p.id}/restore`)).data.code).toBe('REFUNDS_PENDING');
+    await sql(`update investments set status = 'REFUNDED' where project_id = $1`, [p.id]);
+
+    const r = await admin.c.post(`/api/v1/admin/projects/${p.id}/restore`);
+    expect(r.status).toBe(200);
+    expect(r.data).toMatchObject({ status: 'DRAFT', raisedAmount: 0, investorCount: 0 });
+    const [row] = await sql('select outcome, withdrawn_at, closed_at, end_date from projects where id = $1', [p.id]);
+    expect(row).toEqual({ outcome: null, withdrawn_at: null, closed_at: null, end_date: null });
+    expect(JSON.stringify((await owner.c.get('/api/v1/dashboard/founder')).data)).toContain(p.id);
+    expect((await new Client().get(`/api/v1/projects/${p.slug}`)).status).toBe(404); // a draft again: not public
+    const notes = (await owner.c.get('/api/v1/notifications')).data;
+    expect(notes.some((n: any) => n.title === 'Your raise is back')).toBe(true);
+
+  });
 });

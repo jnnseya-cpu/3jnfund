@@ -196,6 +196,22 @@ describe('mobile money with BitriPay and KODA (on only when their keys are set)'
     expect(p).toMatchObject({ raised_amount: '500', investor_count: 1 });
   });
 
+  it('refunds a payment that arrives after its raise went back to the founder as a draft', async () => {
+    const { c } = await investor();
+    const projectId = await liveProject();
+    const r = await c.post('/api/v1/investments', { projectId, amount: 300, acceptRisk: true, method: 'bitripay' });
+    const intentId = r.data.checkoutUrl.split('/').pop();
+    // The raise was withdrawn and an admin restored it as a draft before the payment completed.
+    await sql(`update projects set status = 'DRAFT' where id = $1`, [projectId]);
+    await sql(`update investments set status = 'CANCELLED' where id = $1`, [r.data.investmentId]);
+    bitripay.intents.get(intentId)!.status = 'SUCCEEDED';
+    expect(await bitripayWebhook({ type: 'payment_intent.succeeded', data: { object: { id: intentId } } })).toBe(200);
+    const [inv] = await sql('select status from investments where id = $1', [r.data.investmentId]);
+    expect(inv.status).toBe('REFUNDED');
+    const [p] = await sql('select raised_amount, investor_count from projects where id = $1', [projectId]);
+    expect(p).toMatchObject({ raised_amount: '0', investor_count: 0 });
+  });
+
   it('KODA: the payer returns from checkout and the payment is checked with KODA', async () => {
     const { c } = await investor();
     const projectId = await liveProject();
