@@ -395,8 +395,10 @@ export function ProjectReview() {
   /** A draft note for the founder from what the AI found: the key risks, how to reduce them, and its questions. */
   function aiNote(p: Item) {
     const lines: string[] = [];
-    const issues = p.aiReview?.issues?.filter((i) => i.severity !== 'low') ?? [];
-    for (const i of issues.slice(0, 5)) lines.push(`• ${i.field}: ${i.problem}${i.fix ? ` ${t('Fix:')} ${i.fix}` : ''}`);
+    // Every issue the AI listing review found, most serious first, each with its fix.
+    const rank = { high: 0, medium: 1, low: 2 } as Record<string, number>;
+    const issues = [...(p.aiReview?.issues ?? [])].sort((a, b) => (rank[a.severity] ?? 1) - (rank[b.severity] ?? 1));
+    for (const i of issues.slice(0, 15)) lines.push(`• ${i.field}: ${i.problem}${i.fix ? ` ${t('Fix:')} ${i.fix}` : ''}`);
     for (const r of (p.risk?.keyRisks ?? []).filter((r) => r.severity === 'high').slice(0, 4)) lines.push(`• ${r.title}${r.mitigation ? `: ${r.mitigation}` : ''}`);
     const qs = (p.risk?.questionsForFounder ?? []).slice(0, 5);
     if (qs.length) lines.push('', t('Please also answer in your listing:'), ...qs.map((q) => `• ${q}`));
@@ -510,7 +512,16 @@ export function ProjectReview() {
                       <div className="space-y-3">
                         {overrulable && (
                           <div className="rounded-xl bg-white/[0.04] p-3 text-sm">
-                            {p.reviewNotes && <p className="whitespace-pre-line"><strong>{t('Decision note')}:</strong> {p.reviewNotes}</p>}
+                            {p.reviewNotes ? (
+                              <details>
+                                <summary className="cursor-pointer font-semibold">
+                                  {p.status === 'REVISION_REQUESTED' ? t('Sent to the founder to fix (see what they received)') : t('Sent to the founder (see what they received)')}
+                                </summary>
+                                <p className="mt-2 whitespace-pre-line">{p.reviewNotes}</p>
+                              </details>
+                            ) : (
+                              <p className="text-[hsl(var(--lux-muted))]">{t('No note was sent to the founder with this decision.')}</p>
+                            )}
                             <p className="mt-2 font-semibold">{t('Overrule this decision')}</p>
                             <p className="text-xs text-[hsl(var(--lux-muted))]">{t('You can still approve this raise, or change the decision. The founder is told straight away.')}</p>
                           </div>
@@ -529,9 +540,9 @@ export function ProjectReview() {
                         )}
                         <div className="flex flex-wrap gap-2">
                           <button type="button" disabled={busy === p.id} onClick={() => decide(p, 'LIVE')} className="btn-gold !h-10 disabled:opacity-50"><ShieldCheck size={15} /> {t('Approve and publish')}</button>
-                          {p.status !== 'REVISION_REQUESTED' && (
-                            <button type="button" disabled={busy === p.id} onClick={() => decide(p, 'REVISION_REQUESTED')} className="btn-ghost !h-10 disabled:opacity-50"><PenLine size={15} /> {t('Request changes')}</button>
-                          )}
+                          <button type="button" disabled={busy === p.id} onClick={() => decide(p, 'REVISION_REQUESTED')} className="btn-ghost !h-10 disabled:opacity-50">
+                            <PenLine size={15} /> {p.status === 'REVISION_REQUESTED' ? t('Send an updated list of changes') : t('Request changes')}
+                          </button>
                           {p.status !== 'REJECTED' && (
                             <button type="button" disabled={busy === p.id} onClick={() => decide(p, 'REJECTED')} className="btn-ghost !h-10 disabled:opacity-50"><XCircle size={15} /> {t('Reject')}</button>
                           )}

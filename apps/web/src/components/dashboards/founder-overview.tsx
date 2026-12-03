@@ -273,7 +273,7 @@ function RaiseCard({ r, onRemoved }: { r: Raise; onRemoved: () => void }) {
           <div className="rounded-2xl bg-white/[0.03] p-4 text-sm">
             <p className="flex items-center gap-2 font-bold"><Sparkles size={15} /> {t('AI review')}{r.aiReadinessScore ? ` · ${t('readiness')} ${r.aiReadinessScore}/100` : ''}</p>
             {r.reviewNotes ? <p className="mt-2 whitespace-pre-line text-[hsl(var(--lux-text)/0.85)]">{r.reviewNotes}</p> : r.aiReview?.summary ? <p className="mt-2 text-[hsl(var(--lux-text)/0.85)]">{r.aiReview.summary}</p> : <p className="mt-2 text-[hsl(var(--lux-muted))]">{r.status === 'DRAFT' ? t('Submit your project to get an AI review and risk assessment.') : t('Approved. No changes were requested.')}</p>}
-            {r.aiReview?.issues?.slice(0, 3).map((i, k) => <p key={k} className="mt-1.5 text-xs text-[hsl(var(--lux-muted))]">• <strong className="text-white/80">{i.field}:</strong> {i.fix}</p>)}
+            {(r.status === 'REVISION_REQUESTED' ? r.aiReview?.issues ?? [] : r.aiReview?.issues?.slice(0, 3) ?? []).map((i, k) => <p key={k} className="mt-1.5 text-xs text-[hsl(var(--lux-muted))]">• <strong className="text-white/80">{i.field}:</strong> {i.fix}</p>)}
           </div>
         </div>
 

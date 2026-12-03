@@ -63,7 +63,9 @@ export async function decideProject(opts: {
   // A raise waiting for review can be decided by anyone allowed; a person (never the AI) can also overrule an earlier
   // "changes requested" or "rejected" decision, for example one made by the AI reviewer.
   const waiting = ['PENDING_REVIEW', 'SUBMITTED'].includes(row.project.status);
-  const overrule = !!reviewerId && ['REVISION_REQUESTED', 'REJECTED'].includes(row.project.status) && row.project.status !== decision && !row.project.withdrawnAt;
+  // A person may also send the founder an updated list of changes on a raise already sent back.
+  const resend = row.project.status === 'REVISION_REQUESTED' && decision === 'REVISION_REQUESTED' && (notes ?? '').trim() !== (row.project.reviewNotes ?? '').trim();
+  const overrule = !!reviewerId && ['REVISION_REQUESTED', 'REJECTED'].includes(row.project.status) && (row.project.status !== decision || resend) && !row.project.withdrawnAt;
   if (!waiting && !overrule) throw new ApiError(400, 'This project is not waiting for review.');
   if (decision !== 'LIVE' && !notes?.trim()) throw new ApiError(400, 'Please explain the decision so the founder knows what to change.');
   if (decision === 'LIVE' && row.ownerKyc !== 'APPROVED') {

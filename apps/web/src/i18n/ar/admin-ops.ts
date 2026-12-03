@@ -551,4 +551,8 @@ export const ar_adminOps: Record<string, string> = {
   "Use the AI's findings": "استخدام نتائج الذكاء الاصطناعي",
   "Overrule this decision": "إلغاء هذا القرار",
   "You can still approve this raise, or change the decision. The founder is told straight away.": "لا يزال بإمكانك الموافقة على هذه الجولة أو تغيير القرار. يُبلَّغ المؤسس فورًا.",
+  "Sent to the founder to fix (see what they received)": "أُرسل إلى المؤسس لإصلاحه (اطّلع على ما تلقاه)",
+  "Sent to the founder (see what they received)": "أُرسل إلى المؤسس (اطّلع على ما تلقاه)",
+  "No note was sent to the founder with this decision.": "لم تُرسل أي ملاحظة إلى المؤسس مع هذا القرار.",
+  "Send an updated list of changes": "إرسال قائمة تعديلات محدّثة",
 };

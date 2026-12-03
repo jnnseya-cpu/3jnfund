@@ -14,8 +14,9 @@ describe('human reviewer overrules an earlier decision', () => {
     const id = p.data.id;
     const decide = (body: Record<string, unknown>) => admin.c.post(`/api/v1/admin/projects/${id}/decision`, body);
     expect((await decide({ decision: 'REVISION_REQUESTED', notes: 'Please add quotes.' })).status).toBe(200);
-    // The same decision again is not an overrule.
-    expect((await decide({ decision: 'REVISION_REQUESTED', notes: 'Again.' })).status).toBe(400);
+    // An updated list of changes can be sent; the identical note again cannot.
+    expect((await decide({ decision: 'REVISION_REQUESTED', notes: 'Please add quotes.' })).status).toBe(400);
+    expect((await decide({ decision: 'REVISION_REQUESTED', notes: 'Please add quotes and a buyer letter.' })).status).toBe(200);
     expect((await decide({ decision: 'REJECTED', notes: 'Not a fit.' })).status).toBe(200);
     expect((await decide({ decision: 'LIVE' })).status).toBe(200);
     // A live raise is not overruled from here.

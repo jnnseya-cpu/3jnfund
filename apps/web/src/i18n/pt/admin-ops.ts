@@ -551,4 +551,8 @@ export const pt_adminOps: Record<string, string> = {
   "Use the AI's findings": "Usar as conclusões da IA",
   "Overrule this decision": "Anular esta decisão",
   "You can still approve this raise, or change the decision. The founder is told straight away.": "Ainda pode aprovar esta captação ou alterar a decisão. O fundador é avisado de imediato.",
+  "Sent to the founder to fix (see what they received)": "Enviado ao fundador para corrigir (ver o que recebeu)",
+  "Sent to the founder (see what they received)": "Enviado ao fundador (ver o que recebeu)",
+  "No note was sent to the founder with this decision.": "Nenhuma nota foi enviada ao fundador com esta decisão.",
+  "Send an updated list of changes": "Enviar uma lista de alterações atualizada",
 };

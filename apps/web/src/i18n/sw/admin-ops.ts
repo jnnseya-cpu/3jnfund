@@ -551,4 +551,8 @@ export const sw_adminOps: Record<string, string> = {
   "Use the AI's findings": "Tumia matokeo ya AI",
   "Overrule this decision": "Batilisha uamuzi huu",
   "You can still approve this raise, or change the decision. The founder is told straight away.": "Bado unaweza kuidhinisha uchangishaji huu, au kubadilisha uamuzi. Mwanzilishi anaarifiwa mara moja.",
+  "Sent to the founder to fix (see what they received)": "Imetumwa kwa mwanzilishi kurekebisha (ona alichopokea)",
+  "Sent to the founder (see what they received)": "Imetumwa kwa mwanzilishi (ona alichopokea)",
+  "No note was sent to the founder with this decision.": "Hakuna maelezo yaliyotumwa kwa mwanzilishi pamoja na uamuzi huu.",
+  "Send an updated list of changes": "Tuma orodha mpya ya mabadiliko",
 };
