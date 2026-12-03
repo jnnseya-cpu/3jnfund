@@ -30,7 +30,12 @@ function ResetForm() {
     setBusy(true);
     setError(null);
     try {
-      await apiRequest('/auth/reset-password', { method: 'POST', body: { token, password } });
+      const r = await apiRequest<{ user: unknown }>('/auth/reset-password', { method: 'POST', body: { token, password } });
+      // With two-step sign-in on, the person signs in again with the new password and a code.
+      if (!r.user) {
+        router.replace('/login?next=/dashboard');
+        return;
+      }
       await refreshUser();
       router.replace('/dashboard');
     } catch (err) {

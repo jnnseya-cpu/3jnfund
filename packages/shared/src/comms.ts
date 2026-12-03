@@ -61,6 +61,7 @@ export const EVENTS: CommsEvent[] = [
 
   // Sign-in & security
   e('security.new_sign_in', 'Sign-in & security', 'New device signed in', 'warning', ['inapp', 'email'], 'user', { title: 'New sign-in to your account', body: 'Your account was signed in from a new device or browser (Chrome on Windows). If this was not you, reset your password now.', link: '/dashboard/account' }, true),
+  e('security.two_step_changed', 'Sign-in & security', 'Two-step sign-in turned on or off', 'warning', ['inapp', 'email'], 'user', { title: 'Two-step sign-in was turned on', body: 'Your account now asks for a code from your authenticator app when you sign in. If this was not you, reset your password now.', link: '/dashboard/account?tab=security' }, true),
   e('security.password_changed', 'Sign-in & security', 'Password changed', 'warning', ['inapp', 'email', 'sms', 'whatsapp'], 'user', { title: 'Your password was changed', body: 'Your password was changed and other devices were signed out. If this was not you, reset your password now.', link: '/forgot-password' }, true),
   e('security.password_reset', 'Sign-in & security', 'Password reset', 'warning', ['inapp', 'email', 'sms', 'whatsapp'], 'user', { title: 'Your password was reset', body: 'Your password was reset with an emailed link and every device was signed out. If this was not you, contact support@3jncrowdfunding.com.', link: '/dashboard/account' }, true),
 

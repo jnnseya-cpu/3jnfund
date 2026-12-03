@@ -4,6 +4,7 @@
 
 import { NotificationPreferences } from '@/components/notification-preferences';
 import { BankLinkCard } from '@/components/bank-link';
+import { TwoStepSettings } from '@/components/two-step-settings';
 import { CurrencyPicker } from '@/lib/currency';
 import { Suspense } from 'react';
 import { useForm } from 'react-hook-form';
@@ -280,6 +281,7 @@ function AccountSettingsPageContent() {
           <TabsTrigger value="verification" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-bold text-xs h-full px-8">{t('Compliance')}</TabsTrigger>
           <TabsTrigger value="payouts" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-bold text-xs h-full px-8">{t('Payouts')}</TabsTrigger>
           <TabsTrigger value="notifications" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-bold text-xs h-full px-8">{t('Notifications')}</TabsTrigger>
+          <TabsTrigger value="security" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground font-bold text-xs h-full px-8">{t('Security')}</TabsTrigger>
         </TabsList>
         
         <TabsContent value="profile" className="mt-10">
@@ -319,6 +321,12 @@ function AccountSettingsPageContent() {
             <VerificationTab />
         </TabsContent>
         
+        <TabsContent value="security" className="mt-10">
+            <div className="lux panel p-6">
+                <TwoStepSettings />
+            </div>
+        </TabsContent>
+
         <TabsContent value="notifications" className="mt-10">
             <div className="lux panel p-6">
                 <NotificationPreferences />

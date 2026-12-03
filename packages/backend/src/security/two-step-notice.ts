@@ -1,0 +1,13 @@
+import 'server-only';
+import { emit, L } from '../comms';
+
+/** Tells the account owner that two-step sign-in was turned on or off (a warning if it was not them). */
+export async function twoStepNotice(userId: string, on: boolean) {
+  const title = on
+    ? L('Two-step sign-in was turned on', 'La connexion en deux étapes a été activée', { es: 'Se activó el inicio de sesión en dos pasos', pt: 'O início de sessão em dois passos foi ativado', sw: 'Kuingia kwa hatua mbili kumewashwa', ar: 'تم تفعيل تسجيل الدخول بخطوتين' })
+    : L('Two-step sign-in was turned off', 'La connexion en deux étapes a été désactivée', { es: 'Se desactivó el inicio de sesión en dos pasos', pt: 'O início de sessão em dois passos foi desativado', sw: 'Kuingia kwa hatua mbili kumezimwa', ar: 'تم إيقاف تسجيل الدخول بخطوتين' });
+  const body = on
+    ? L('Your account now asks for a code from your authenticator app when you sign in. If this was not you, reset your password now.', 'Votre compte demande désormais un code de votre application d’authentification à la connexion. Si ce n’était pas vous, réinitialisez votre mot de passe maintenant.', { es: 'Su cuenta ahora pide un código de su aplicación de autenticación al iniciar sesión. Si no fue usted, restablezca su contraseña ahora.', pt: 'A sua conta pede agora um código da sua aplicação de autenticação ao iniciar sessão. Se não foi você, redefina a sua palavra-passe agora.', sw: 'Akaunti yako sasa inaomba msimbo kutoka programu yako ya uthibitishaji unapoingia. Ikiwa si wewe, weka upya nenosiri lako sasa.', ar: 'يطلب حسابك الآن رمزًا من تطبيق المصادقة عند تسجيل الدخول. إذا لم تكن أنت، فأعد تعيين كلمة المرور الآن.' })
+    : L('Your account no longer asks for a code when you sign in. If this was not you, reset your password now and turn two-step sign-in back on.', 'Votre compte ne demande plus de code à la connexion. Si ce n’était pas vous, réinitialisez votre mot de passe maintenant et réactivez la connexion en deux étapes.', { es: 'Su cuenta ya no pide un código al iniciar sesión. Si no fue usted, restablezca su contraseña ahora y vuelva a activar el inicio de sesión en dos pasos.', pt: 'A sua conta já não pede um código ao iniciar sessão. Se não foi você, redefina a sua palavra-passe agora e volte a ativar o início de sessão em dois passos.', sw: 'Akaunti yako haiombi tena msimbo unapoingia. Ikiwa si wewe, weka upya nenosiri lako sasa na uwashe tena kuingia kwa hatua mbili.', ar: 'لم يعد حسابك يطلب رمزًا عند تسجيل الدخول. إذا لم تكن أنت، فأعد تعيين كلمة المرور الآن وأعد تفعيل تسجيل الدخول بخطوتين.' });
+  await emit('security.two_step_changed', userId, title, body, '/dashboard/account?tab=security').catch(() => undefined);
+}

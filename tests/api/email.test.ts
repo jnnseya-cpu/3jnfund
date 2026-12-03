@@ -64,7 +64,11 @@ describe('email, password reset and the admin from settings', () => {
     const login = await c.post('/api/v1/auth/login', { email, password: 'Owner-pass-2026' });
     expect(login.status).toBe(200);
     expect(login.data.user.role).toBe('SUPER_ADMIN');
-    expect((await c.get('/api/v1/admin/users')).status).toBe(200);
+    // Staff tools wait until two-step sign-in is on.
+    const blocked = await c.get('/api/v1/admin/users');
+    expect(blocked.status).toBe(403);
+    expect(blocked.data.code).toBe('TWO_FACTOR_REQUIRED');
+    expect((await c.get('/api/v1/auth/2fa')).data.required).toBe(true);
   });
 
   it('asks new accounts to confirm their email before submitting a raise or investing', async () => {

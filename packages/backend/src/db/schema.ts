@@ -95,6 +95,15 @@ export const users = pgTable(
     lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
     /** When the person confirmed their email address with the link sent at sign-up. */
     emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
+    /** Two-step sign-in: the authenticator secret, encrypted (AES-256-GCM). */
+    totpSecretEnc: text('totp_secret_enc'),
+    /** A secret being set up, not yet confirmed with a code. */
+    totpPendingEnc: text('totp_pending_enc'),
+    totpEnabledAt: timestamp('totp_enabled_at', { withTimezone: true }),
+    /** The last 30-second step a code was accepted for, so a code cannot be used twice. */
+    totpLastStep: integer('totp_last_step'),
+    /** SHA-256 hashes of the unused recovery codes. */
+    totpRecoveryHashes: jsonb('totp_recovery_hashes').$type<string[]>(),
     ...timestamps,
   },
   (t) => ({

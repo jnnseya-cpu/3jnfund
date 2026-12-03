@@ -23,6 +23,10 @@ export interface User {
   kycStatus: KycStatus;
   /** False until the person confirms their email address (needed to submit a raise or invest). */
   emailVerified?: boolean;
+  /** True when sign-in also asks for a code from an authenticator app. */
+  twoFactorEnabled?: boolean;
+  /** Staff accounts must turn on two-step sign-in before they can use staff tools. */
+  twoFactorRequired?: boolean;
   stripeConnectStatus: StripeConnectStatus;
   stripeConnectedAccountId: string | null;
   wallet: {

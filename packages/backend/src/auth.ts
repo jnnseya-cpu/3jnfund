@@ -8,6 +8,7 @@ import { getDb, schema } from './db';
 import type { UserRow } from './db/schema';
 import { ApiError } from './http';
 import { emailConfirmed } from './email-verify';
+import { staffTwoFactorRequired } from './security/totp';
 
 const scrypt = promisify(_scrypt) as (pw: string, salt: Buffer, keylen: number, opts: object) => Promise<Buffer>;
 
@@ -132,7 +133,13 @@ export type Role = UserRow['role'];
 export const STAFF_ROLES: Role[] = ['ADMIN', 'SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'SUPPORT', 'ACCOUNTING_OPERATOR'];
 export const ADMIN_ROLES: Role[] = ['ADMIN', 'SUPER_ADMIN'];
 
-export function isStaff(user: Pick<UserRow, 'role'>) {
+/** True for a staff account that may use staff powers: two-step sign-in must be on (see staffTwoFactorRequired). */
+export function isStaff(user: Pick<UserRow, 'role' | 'totpEnabledAt'>) {
+  return hasStaffRole(user) && (!!user.totpEnabledAt || !staffTwoFactorRequired());
+}
+
+/** The role alone, whatever the sign-in setup (e.g. staff may never invest). */
+export function hasStaffRole(user: Pick<UserRow, 'role'>) {
   return STAFF_ROLES.includes(user.role);
 }
 
@@ -147,6 +154,9 @@ export async function requireRole(...roles: Role[]): Promise<UserRow> {
   // Super admins can do everything an admin can.
   const allowed = roles.includes(user.role) || (user.role === 'SUPER_ADMIN' && roles.includes('ADMIN'));
   if (!allowed) throw new ApiError(403, 'You do not have permission to do this.', 'FORBIDDEN');
+  if (roles.some((r) => STAFF_ROLES.includes(r)) && hasStaffRole(user) && !isStaff(user)) {
+    throw new ApiError(403, 'Turn on two-step sign-in in your account security settings to use staff tools.', 'TWO_FACTOR_REQUIRED');
+  }
   return user;
 }
 
@@ -168,6 +178,8 @@ export function toPublicUser(u: UserRow) {
     kycStatus: u.kycStatus,
     /** False only while the site can send email and the person has not yet clicked the confirmation link. */
     emailVerified: emailConfirmed(u),
+    twoFactorEnabled: !!u.totpEnabledAt,
+    twoFactorRequired: hasStaffRole(u) && staffTwoFactorRequired(),
     stripeConnectStatus: u.stripeConnectStatus,
     stripeConnectedAccountId: u.stripeAccountId,
     wallet: {

@@ -75,9 +75,10 @@ export async function signup(role: 'INVESTOR' | 'PROJECT_OWNER' = 'INVESTOR', ex
 }
 
 /** Creates a user via sign-up, then gives it a staff role directly in the database. */
-export async function staff(role: 'ADMIN' | 'SUPER_ADMIN' | 'COMPLIANCE_OFFICER') {
+export async function staff(role: 'ADMIN' | 'SUPER_ADMIN' | 'COMPLIANCE_OFFICER', opts: { twoStep?: boolean } = {}) {
   const s = await signup('INVESTOR');
-  await sql(`update users set role = $1, kyc_status = 'APPROVED' where id = $2`, [role, s.user.id]);
+  // Staff tools need two-step sign-in; mark it on (its own flow is tested in two-step.test.ts).
+  await sql(`update users set role = $1, kyc_status = 'APPROVED', totp_enabled_at = ${opts.twoStep === false ? 'null' : 'now()'} where id = $2`, [role, s.user.id]);
   return s;
 }
 

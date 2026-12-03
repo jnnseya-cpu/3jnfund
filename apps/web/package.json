@@ -10,7 +10,9 @@
     "lint": "next lint --dir src"
   },
   "dependencies": {
-    "@3jn/shared": "*"
+    "@3jn/shared": "*",
+    "@types/qrcode": "^1.5.5",
+    "qrcode": "^1.5.4"
   },
   "engines": {
     "node": "22.x"

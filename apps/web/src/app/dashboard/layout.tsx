@@ -213,7 +213,7 @@ function Shell({ children }: { children: React.ReactNode }) {
             </span>
           </Link>
         </header>
-        <main className="w-full min-w-0 max-w-[1500px] flex-1 px-4 py-8 sm:px-6 lg:px-10"><Suspense><ProviderReturn /></Suspense><ConfirmEmailBanner />{denied ? <NoAccess /> : children}</main>
+        <main className="w-full min-w-0 max-w-[1500px] flex-1 px-4 py-8 sm:px-6 lg:px-10"><Suspense><ProviderReturn /></Suspense><ConfirmEmailBanner /><StaffTwoStepBanner />{denied ? <NoAccess /> : children}</main>
       </div>
       <Concierge />
     </div>
@@ -270,6 +270,22 @@ function ConfirmEmailBanner() {
       ) : (
         <button type="button" onClick={resend} disabled={state === 'busy'} className="btn-ghost !h-9 !text-sm">{state === 'busy' ? t('Sending…') : t('Send the link again')}</button>
       )}
+    </div>
+  );
+}
+
+/** Staff accounts without two-step sign-in: staff tools stay locked until it is on. */
+function StaffTwoStepBanner() {
+  const t = useT();
+  const { user } = useAuth();
+  if (!user?.twoFactorRequired || user.twoFactorEnabled) return null;
+  return (
+    <div role="status" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#d28e05]/40 bg-[#d28e05]/[0.08] p-4 text-sm">
+      <p>
+        <strong className="text-[#f2b84b]">{t('Turn on two-step sign-in.')}</strong>{' '}
+        <span className="text-[hsl(var(--lux-muted))]">{t('Staff tools stay locked until your account asks for a code from an authenticator app when you sign in.')}</span>
+      </p>
+      <Link href="/dashboard/account?tab=security" className="btn-gold !h-9 !text-sm">{t('Set it up')}</Link>
     </div>
   );
 }

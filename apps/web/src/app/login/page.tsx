@@ -17,7 +17,7 @@ function safeNext(next: string | null) {
 
 function LoginForm() {
   const t = useT();
-  const { login } = useAuth();
+  const { login, verifySecondStep } = useAuth();
   const router = useRouter();
   const params = useSearchParams();
   const [email, setEmail] = useState('');
@@ -25,19 +25,67 @@ function LoginForm() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const human = useHumanCheck();
+  // Set when the password was right and the account also needs a code from its authenticator app.
+  const [challenge, setChallenge] = useState<string | null>(null);
+  const [code, setCode] = useState('');
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      await login(email, password, human.token);
+      const r = await login(email, password, human.token);
+      if ('challenge' in r) {
+        setChallenge(r.challenge);
+        setBusy(false);
+        return;
+      }
       router.replace(safeNext(params.get('next')));
     } catch (err) {
       setError(err instanceof Error ? t(err.message) : t('Sign in failed. Please try again.'));
       human.reset();
       setBusy(false);
     }
+  }
+
+  async function onCode(e: React.FormEvent) {
+    e.preventDefault();
+    if (!challenge) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await verifySecondStep(challenge, code);
+      router.replace(safeNext(params.get('next')));
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : '';
+      // The five-minute window passed: start again from the password.
+      if (/expired/i.test(msg)) setChallenge(null);
+      setError(msg ? t(msg) : t('Sign in failed. Please try again.'));
+      setBusy(false);
+    }
+  }
+
+  if (challenge) {
+    return (
+      <form onSubmit={onCode} className="space-y-8" noValidate>
+        <div>
+          <label htmlFor="code" className={luxLabel}>{t('Code from your authenticator app')}</label>
+          <input id="code" inputMode="numeric" autoComplete="one-time-code" autoFocus required maxLength={12} value={code} onChange={(e) => setCode(e.target.value.trim())} className={`${luxInput} tracking-[0.3em]`} placeholder="123456" />
+          <p className="mt-2 text-xs text-[hsl(var(--lux-muted))]">{t('Lost your phone? Enter one of your recovery codes instead.')}</p>
+        </div>
+        {error && (
+          <p role="alert" className="border-l-2 border-[hsl(var(--lux-danger))] pl-4 text-sm text-[hsl(var(--lux-danger))]">
+            {error}
+          </p>
+        )}
+        <button type="submit" disabled={busy || code.length < 6} className="btn-gold w-full justify-center disabled:opacity-50">
+          {busy ? <Loader2 className="animate-spin" size={16} /> : <>{t('Confirm and sign in')} <ArrowRight size={16} /></>}
+        </button>
+        <button type="button" onClick={() => { setChallenge(null); setCode(''); setError(null); human.reset(); }} className="text-sm text-[hsl(var(--lux-muted))] hover:text-white hover:underline">
+          {t('Back')}
+        </button>
+      </form>
+    );
   }
 
   return (

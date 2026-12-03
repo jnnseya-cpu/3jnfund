@@ -4,7 +4,7 @@ import { and, eq, inArray, sql } from 'drizzle-orm';
 import { EQUITY_RULES, equityStakeFor, maxInvestmentFor } from '@3jn/shared/deal-terms';
 import { getDb, schema } from '@3jn/backend/db';
 import { route, json, readJson, rateLimit, ApiError } from '@3jn/backend/http';
-import { requireUser, isStaff } from '@3jn/backend/auth';
+import { requireUser, hasStaffRole } from '@3jn/backend/auth';
 import { investorFeeFor } from '@3jn/backend/projects';
 import { resolveMethod, createCheckout, confirmInvestment } from '@3jn/backend/payments';
 import { audit } from '@3jn/backend/audit';
@@ -25,7 +25,7 @@ export const POST = route(async (req) => {
   await assertInvestmentsOpen();
   const input = await readJson(req, body);
 
-  if (isStaff(user)) throw new ApiError(403, 'Staff accounts cannot invest.', 'FORBIDDEN');
+  if (hasStaffRole(user)) throw new ApiError(403, 'Staff accounts cannot invest.', 'FORBIDDEN');
   if (user.kycStatus !== 'APPROVED') {
     throw new ApiError(403, 'Please complete identity verification before investing.', 'KYC_REQUIRED');
   }

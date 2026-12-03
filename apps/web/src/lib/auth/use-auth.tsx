@@ -17,7 +17,10 @@ export interface SignupInfo {
 interface AuthContextValue {
   user: AppUser | null;
   loading: boolean;
-  login: (email: string, password: string, humanToken?: string) => Promise<AppUser>;
+  /** Signs in, or returns a challenge when the account also needs a code from its authenticator app. */
+  login: (email: string, password: string, humanToken?: string) => Promise<AppUser | { challenge: string }>;
+  /** Second sign-in step: the code from the authenticator app, or a recovery code. */
+  verifySecondStep: (challenge: string, code: string) => Promise<AppUser>;
   signup: (email: string, password: string, info: SignupInfo) => Promise<AppUser>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
@@ -46,7 +49,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [refreshUser]);
 
   const login = useCallback(async (email: string, password: string, humanToken?: string) => {
-    const res = await apiRequest<{ user: AppUser }>('/auth/login', { method: 'POST', body: { email, password, humanToken } });
+    const res = await apiRequest<{ user?: AppUser; twoFactorRequired?: boolean; challenge?: string }>('/auth/login', { method: 'POST', body: { email, password, humanToken } });
+    if (res.twoFactorRequired && res.challenge) return { challenge: res.challenge };
+    setUser(res.user!);
+    return res.user!;
+  }, []);
+
+  const verifySecondStep = useCallback(async (challenge: string, code: string) => {
+    const res = await apiRequest<{ user: AppUser }>('/auth/2fa/verify', { method: 'POST', body: { challenge, code } });
     setUser(res.user);
     return res.user;
   }, []);
@@ -79,8 +89,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [router]);
 
   const value = useMemo(
-    () => ({ user, loading, login, signup, logout, refreshUser, setUser }),
-    [user, loading, login, signup, logout, refreshUser]
+    () => ({ user, loading, login, verifySecondStep, signup, logout, refreshUser, setUser }),
+    [user, loading, login, verifySecondStep, signup, logout, refreshUser]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
