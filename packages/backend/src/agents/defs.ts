@@ -1,6 +1,6 @@
 import 'server-only';
 import { z } from 'zod';
-import { and, desc, eq, gte, ilike, inArray, ne, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, ilike, inArray, isNull, ne, sql } from 'drizzle-orm';
 import { getDb, schema } from '../db';
 import type { Tool, UserPart } from '../ai/gateway';
 import { agentAi, type AgentDef } from './core';
@@ -180,7 +180,7 @@ function listingReviewTools(p: ProjectRowT, ownerKyc: string, ownerSince: Date):
         db
           .select({ title: schema.projects.title, category: schema.projects.category, location: schema.projects.location, target: schema.projects.fundingTarget, raised: schema.projects.raisedAmount, type: schema.projects.type, equity: schema.projects.equityOffered, profitShare: schema.projects.profitShareOffered, stage: schema.projects.investmentStage })
           .from(schema.projects)
-          .where(and(inArray(schema.projects.status, ['LIVE', 'FUNDED']), ilike(schema.projects.category, `%${String(i.keyword).slice(0, 40)}%`), ne(schema.projects.id, p.id)))
+          .where(and(inArray(schema.projects.status, ['LIVE', 'FUNDED']), isNull(schema.projects.hiddenAt), isNull(schema.projects.withdrawnAt), ilike(schema.projects.category, `%${String(i.keyword).slice(0, 40)}%`), ne(schema.projects.id, p.id)))
           .limit(5),
     },
     {

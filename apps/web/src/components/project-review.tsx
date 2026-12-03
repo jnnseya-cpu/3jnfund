@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, Bot, ExternalLink, Loader2, PenLine, RefreshCw, Search, ShieldCheck, Trash2, XCircle } from 'lucide-react';
+import { AlertTriangle, Bot, Eye, EyeOff, ExternalLink, Loader2, PenLine, RefreshCw, Search, ShieldCheck, Trash2, XCircle } from 'lucide-react';
 import type { ProjectRisk } from '@3jn/shared/types';
 import { localeOf } from '@3jn/shared/i18n';
 import { offerSummary } from '@3jn/shared/deal-terms';
@@ -45,6 +45,7 @@ type Item = {
   updatedAt?: string;
   reviewNotes?: string | null;
   outcome?: string | null;
+  hidden?: boolean;
   raisedAmount?: number;
   investorCount?: number;
   risk?: ProjectRisk;
@@ -198,15 +199,13 @@ function AiReviewCard({ review, projectId, onDone }: { review: Review | null; pr
  * An admin deletes any founder's raise. Without investor money it is removed for good; once investors have paid, it
  * is withdrawn and every investor refunded. The founder is told, with the reason. A funded raise cannot be deleted.
  */
-function AdminDelete({ item, onRemoved }: { item: Item; onRemoved: () => void }) {
+function AdminDelete({ item, onRemoved, onChanged }: { item: Item; onRemoved: () => void; onChanged: (hidden: boolean) => void }) {
   const { t } = useI18n();
   const { toast } = useToast();
   const [asking, setAsking] = useState(false);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
-  if (item.status === 'FUNDED' || item.outcome === 'SUCCESS') {
-    return <p className="text-xs text-[hsl(var(--lux-muted))]">{t('This raise reached its goal, so it cannot be deleted.')}</p>;
-  }
+  if (item.status === 'FUNDED' || item.outcome === 'SUCCESS') return <HideControl item={item} onChanged={onChanged} />;
   const paid = (item.investorCount ?? 0) > 0 || (item.raisedAmount ?? 0) > 0;
   async function remove() {
     setBusy(true);
@@ -241,6 +240,68 @@ function AdminDelete({ item, onRemoved }: { item: Item; onRemoved: () => void })
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={remove} disabled={busy} className="inline-flex h-10 items-center gap-2 rounded-full bg-[#c0392b] px-4 text-sm font-semibold text-white disabled:opacity-50">
           {busy ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />} {paid ? t('Withdraw and refund investors') : t('Delete for good')}
+        </button>
+        <button type="button" onClick={() => setAsking(false)} disabled={busy} className="btn-ghost !h-10 !px-4 !text-sm">{t('Cancel')}</button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * A funded raise cannot be deleted (investors hold agreements), but an admin can hide it from the public site and show
+ * it again. The founder, its investors and staff can still open it; the founder is told.
+ */
+function HideControl({ item, onChanged }: { item: Item; onChanged: (hidden: boolean) => void }) {
+  const { t } = useI18n();
+  const { toast } = useToast();
+  const [asking, setAsking] = useState(false);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function set(hidden: boolean) {
+    setBusy(true);
+    try {
+      await apiRequest(`/admin/projects/${item.id}/visibility`, { method: 'POST', body: { hidden, reason: reason.trim() || undefined } });
+      toast({ title: hidden ? t('Raise hidden from the site') : t('Raise shown on the site again'), description: t('The founder has been told.') });
+      setAsking(false);
+      setReason('');
+      onChanged(hidden);
+    } catch (e) {
+      toast({ title: t('Not saved'), description: e instanceof Error ? t(e.message) : String(e), variant: 'destructive' });
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (item.hidden) {
+    return (
+      <div className="flex flex-wrap items-center gap-3 text-sm">
+        <span className="text-[hsl(var(--lux-muted))]">{t('Hidden from the public site. The founder, its investors and staff can still open it.')}</span>
+        <button type="button" disabled={busy} onClick={() => set(false)} className="btn-ghost !h-9 !px-4 !text-sm disabled:opacity-50">
+          {busy ? <Loader2 size={14} className="animate-spin" /> : <Eye size={14} />} {t('Show on the site again')}
+        </button>
+      </div>
+    );
+  }
+  if (!asking) {
+    return (
+      <div className="space-y-2 text-sm">
+        <p className="text-xs text-[hsl(var(--lux-muted))]">{t('This raise reached its goal, so it cannot be deleted. You can hide it from the site instead.')}</p>
+        <button type="button" onClick={() => setAsking(true)} className="inline-flex items-center gap-1.5 text-[hsl(var(--lux-muted))] hover:text-white">
+          <EyeOff size={14} /> {t('Hide from the site')}
+        </button>
+      </div>
+    );
+  }
+  return (
+    <div role="alertdialog" aria-label={t('Hide from the site')} className="space-y-3 rounded-2xl border hairline bg-white/[0.03] p-4 text-sm">
+      <p className="font-bold">{t('Hide “{title}” from the site?', { title: item.title })}</p>
+      <p className="text-[hsl(var(--lux-muted))]">{t('It leaves the marketplace, search results and the sitemap. Agreements, payouts and royalties carry on, and the founder, its investors and staff can still open it. You can show it again at any time. The founder is told by email.')}</p>
+      <label className="block">
+        <span className="text-[hsl(var(--lux-muted))]">{t('Reason for the founder (optional)')}</span>
+        <textarea rows={3} maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} className="mt-1 w-full rounded-xl border hairline bg-transparent px-3 py-2 text-sm" />
+      </label>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => set(true)} disabled={busy} className="btn-gold !h-10 !px-4 !text-sm disabled:opacity-50">
+          {busy ? <Loader2 size={14} className="animate-spin" /> : <EyeOff size={14} />} {t('Hide from the site')}
         </button>
         <button type="button" onClick={() => setAsking(false)} disabled={busy} className="btn-ghost !h-10 !px-4 !text-sm">{t('Cancel')}</button>
       </div>
@@ -368,6 +429,7 @@ export function ProjectReview() {
                     </span>
                   </span>
                   <span className="flex flex-wrap items-center gap-2">
+                    {p.hidden && <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-xs font-bold"><EyeOff size={12} /> {t('Hidden')}</span>}
                     <RiskBadge risk={p.risk} />
                     <ReadinessBadge score={p.aiReadinessScore} />
                     {p.aiReview?.recommendation && (
@@ -420,7 +482,11 @@ export function ProjectReview() {
                     )}
                     {isAdmin && (
                       <div className="border-t hairline pt-4">
-                        <AdminDelete item={p} onRemoved={() => { setOpen(null); setItems((xs) => xs?.filter((x) => x.id !== p.id) ?? null); }} />
+                        <AdminDelete
+                          item={p}
+                          onRemoved={() => { setOpen(null); setItems((xs) => xs?.filter((x) => x.id !== p.id) ?? null); }}
+                          onChanged={(hidden) => setItems((xs) => xs?.map((x) => (x.id === p.id ? { ...x, hidden } : x)) ?? null)}
+                        />
                       </div>
                     )}
                   </div>

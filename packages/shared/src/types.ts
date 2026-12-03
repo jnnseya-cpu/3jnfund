@@ -120,6 +120,8 @@ export interface Project {
   readiness?: import('./readiness').Readiness | null;
   raisedAmount: number;
   investorCount: number;
+  /** Hidden from the public site by an admin. */
+  hidden?: boolean;
   currency: string;
   type: 'Equity' | 'Royalty';
   royaltyRepaymentCap: number;

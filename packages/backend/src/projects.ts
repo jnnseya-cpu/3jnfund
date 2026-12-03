@@ -1,7 +1,7 @@
 import { publicReadiness } from '@3jn/shared/readiness';
 import 'server-only';
 import slugify from 'slugify';
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { randomBytes } from 'node:crypto';
 import { getDb, schema } from './db';
 import type { ProjectRow } from './db/schema';
@@ -70,6 +70,7 @@ export function toPublicProject(p: ProjectRow, ownerName = '') {
     readiness: publicReadiness(p.readiness),
     raisedAmount: p.raisedAmount,
     investorCount: p.investorCount,
+    hidden: Boolean(p.hiddenAt),
     reviewNotes: p.reviewNotes ?? undefined,
     endDate: p.endDate?.toISOString() ?? '',
     launchedAt: p.launchedAt?.toISOString(),
@@ -94,3 +95,6 @@ export const SUCCESS_FEE_RATE = 0.05;
 export const INVESTOR_FEE_RATE = 0.02;
 export const publicTargetFor = (request: number) => Math.round(request) + Math.round(request * SUCCESS_FEE_RATE);
 export const investorFeeFor = (amount: number) => Math.round(amount * INVESTOR_FEE_RATE);
+
+/** Raises the public site may list: not withdrawn and not hidden by an admin (combine with a status filter). */
+export const listedPublicly = () => and(isNull(schema.projects.withdrawnAt), isNull(schema.projects.hiddenAt))!;

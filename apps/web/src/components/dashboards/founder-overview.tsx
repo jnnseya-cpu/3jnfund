@@ -277,6 +277,7 @@ function RaiseCard({ r, onRemoved }: { r: Raise; onRemoved: () => void }) {
               <span className="text-xs text-[hsl(var(--lux-muted))]">{t(dealTypeLabel(r.type))} · {r.investmentStage ? t(r.investmentStage) : t('Stage not set')}</span>
               <RiskBadge risk={r.risk} />
               <ReadinessBadge score={r.aiReadinessScore} />
+              {r.hidden && <span className="rounded-full bg-white/10 px-2.5 py-1 text-xs font-bold" title={t('3JN Fund hid this raise from the public site. You and your investors can still open it.')}>{t('Hidden from the site')}</span>}
             </div>
             <h3 className="font-display mt-3 text-2xl">{r.title}</h3>
           </div>

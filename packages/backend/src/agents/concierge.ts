@@ -1,6 +1,6 @@
 import 'server-only';
 import { z } from 'zod';
-import { and, desc, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
 import { getDb, schema } from '../db';
 import { runAi, type Tool } from '../ai/gateway';
 import type { UserRow } from '../db/schema';
@@ -55,7 +55,7 @@ function tools(user: UserRow | null): Tool[] {
       description: 'Full public details of one project by its slug.',
       parameters: obj({ slug: { type: 'string' } }, ['slug']),
       run: async (i) => {
-        const [p] = await db.select().from(schema.projects).where(and(eq(schema.projects.slug, String(i.slug)), inArray(schema.projects.status, ['LIVE', 'FUNDED', 'CLOSED'])));
+        const [p] = await db.select().from(schema.projects).where(and(eq(schema.projects.slug, String(i.slug)), inArray(schema.projects.status, ['LIVE', 'FUNDED', 'CLOSED']), isNull(schema.projects.hiddenAt), isNull(schema.projects.withdrawnAt)));
         if (!p) return 'No public project with that slug.';
         return {
           title: p.title, status: p.status, category: p.category, location: p.location, dealType: p.type, stage: p.investmentStage, summary: p.shortSummary,

@@ -4,7 +4,7 @@ import type { MarketplaceStats } from '@3jn/shared/marketplace';
 import { z } from 'zod';
 import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { getDb, schema } from './db';
-import { toPublicProject } from './projects';
+import { toPublicProject, listedPublicly } from './projects';
 import { SECTOR_FILTERS, DEAL_TYPES, categoryMatches } from '@3jn/shared/project-options';
 import { latestRisks } from './risk';
 
@@ -25,7 +25,7 @@ export type PublicProject = ReturnType<typeof toPublicProject> & { risk?: Awaite
 export async function listProjects(input: ListQuery = {}): Promise<PublicProject[]> {
   const f = listQuery.parse(input);
   const p = schema.projects;
-  const where: SQL[] = [f.status === 'LIVE' || f.status === 'FUNDED' ? eq(p.status, f.status) : inArray(p.status, ['LIVE', 'FUNDED'])];
+  const where: SQL[] = [f.status === 'LIVE' || f.status === 'FUNDED' ? eq(p.status, f.status) : inArray(p.status, ['LIVE', 'FUNDED']), listedPublicly()];
   if (f.type) where.push(eq(p.type, f.type));
   if (f.stage) where.push(eq(p.investmentStage, f.stage));
   if (f.country) where.push(eq(p.location, f.country));
@@ -70,7 +70,7 @@ export async function marketplaceStats(): Promise<MarketplaceStats> {
   const rows = await getDb()
     .select({ id: p.id, category: p.category, type: p.type, stage: p.investmentStage, location: p.location, status: p.status, raised: p.raisedAmount, target: p.fundingTarget, investors: p.investorCount, currency: p.currency })
     .from(p)
-    .where(inArray(p.status, ['LIVE', 'FUNDED']));
+    .where(and(inArray(p.status, ['LIVE', 'FUNDED']), listedPublicly()));
 
   const sum = <T>(xs: T[], f: (x: T) => number) => xs.reduce((s, x) => s + f(x), 0);
   const group = <K extends string>(key: (r: (typeof rows)[number]) => K) => {
@@ -92,7 +92,7 @@ export async function marketplaceStats(): Promise<MarketplaceStats> {
   const riskRows = await getDb().execute<{ level: string; n: number }>(sql`
     select ra.level, count(*)::int as n from projects p
     join lateral (select level from risk_assessments r where r.project_id = p.id order by created_at desc limit 1) ra on true
-    where p.status in ('LIVE','FUNDED') group by ra.level`);
+    where p.status in ('LIVE','FUNDED') and p.withdrawn_at is null and p.hidden_at is null group by ra.level`);
   const byRisk = (['LOWER', 'MODERATE', 'HIGH', 'VERY_HIGH'] as const).map((k) => ({ key: k, count: riskRows.rows.find((r) => r.level === k)?.n ?? 0 }));
 
   return {
@@ -123,7 +123,7 @@ export async function marketplaceFacets() {
   const rows = await getDb()
     .select({ location: p.location, stage: p.investmentStage })
     .from(p)
-    .where(inArray(p.status, ['LIVE', 'FUNDED']));
+    .where(and(inArray(p.status, ['LIVE', 'FUNDED']), listedPublicly()));
   const uniq = (xs: string[]) => [...new Set(xs.filter(Boolean))].sort();
   return { countries: uniq(rows.map((r) => r.location)), stages: uniq(rows.map((r) => r.stage)) };
 }

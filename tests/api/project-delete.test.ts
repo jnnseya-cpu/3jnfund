@@ -95,4 +95,43 @@ describe('founders deleting their raise', () => {
     const [log] = await sql(`select details from audit_logs where entity_id = $1 and action = 'project.withdrawn'`, [p.id]);
     expect(log.details).toMatchObject({ byAdmin: true, reason: 'Listing broke our rules.' });
   });
+
+  it('lets an admin hide a funded raise from the site and show it again', async () => {
+    const admin = await staff('ADMIN');
+    const owner = await signup('PROJECT_OWNER');
+    await approveKyc(owner.user.id);
+    const p = await liveProject(owner, admin);
+    const i = await signup('INVESTOR');
+    await approveKyc(i.user.id);
+    expect((await i.c.post('/api/v1/investments', { projectId: p.id, amount: 500, acceptRisk: true })).status).toBe(201);
+
+    // Only a funded raise can be hidden; others are deleted instead.
+    expect((await admin.c.post(`/api/v1/admin/projects/${p.id}/visibility`, { hidden: true })).data.code).toBe('NOT_FUNDED');
+    await sql(`update projects set status = 'FUNDED' where id = $1`, [p.id]);
+    const officer = await staff('COMPLIANCE_OFFICER');
+    expect((await officer.c.post(`/api/v1/admin/projects/${p.id}/visibility`, { hidden: true })).status).toBe(403);
+
+    const listed = async () => (await new Client().get(`/api/v1/projects?q=${encodeURIComponent(p.title)}&status=FUNDED`)).data;
+    const ids = (d: any) => (Array.isArray(d) ? d : d.projects ?? []).map((x: any) => x.id);
+    expect(ids(await listed())).toContain(p.id);
+
+    const h = await admin.c.post(`/api/v1/admin/projects/${p.id}/visibility`, { hidden: true, reason: 'Paused while we check a complaint.' });
+    expect(h.status).toBe(200);
+    expect(ids(await listed())).not.toContain(p.id);
+    expect(JSON.stringify((await new Client().get('/api/v1/sitemap')).data)).not.toContain(p.slug);
+    expect((await new Client().get(`/api/v1/projects/${p.slug}`)).status).toBe(404);
+    expect((await owner.c.get(`/api/v1/projects/${p.slug}`)).data.hidden).toBe(true);
+    expect((await i.c.get(`/api/v1/projects/${p.slug}`)).status).toBe(200);
+    // Still the founder's raise, and a funded raise still cannot be deleted.
+    expect(JSON.stringify((await owner.c.get('/api/v1/dashboard/founder')).data)).toContain(p.id);
+    expect((await admin.c.req('DELETE', `/api/v1/projects/${p.id}`)).status).toBe(409);
+    const notes = (await owner.c.get('/api/v1/notifications')).data;
+    expect(notes.some((n: any) => n.title === 'Your raise is hidden from the site' && n.description.includes('Paused while we check a complaint.'))).toBe(true);
+    const all = await admin.c.get(`/api/v1/admin/projects/submitted?view=all&q=${encodeURIComponent(p.title)}`);
+    expect(all.data.projects[0]).toMatchObject({ id: p.id, hidden: true });
+
+    expect((await admin.c.post(`/api/v1/admin/projects/${p.id}/visibility`, { hidden: false })).status).toBe(200);
+    expect(ids(await listed())).toContain(p.id);
+    expect((await new Client().get(`/api/v1/projects/${p.slug}`)).status).toBe(200);
+  });
 });

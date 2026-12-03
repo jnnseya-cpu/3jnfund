@@ -27,7 +27,7 @@ const cut = (s: string, n: number) => (s.length <= n ? s : `${s.slice(0, n - 1).
 export async function refreshProjectSeo(projectId: string) {
   const db = getDb();
   const [p] = await db.select().from(schema.projects).where(eq(schema.projects.id, projectId));
-  if (!p || !['LIVE', 'FUNDED'].includes(p.status)) return null;
+  if (!p || !['LIVE', 'FUNDED'].includes(p.status) || p.hiddenAt || p.withdrawnAt) return null;
   const risk = (await latestRisks([p.id])).get(p.id);
   const facts = {
     name: p.title,

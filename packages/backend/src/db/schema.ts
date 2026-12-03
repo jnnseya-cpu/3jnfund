@@ -312,6 +312,9 @@ export const projects = pgTable(
     closedAt: timestamp('closed_at', { withTimezone: true }),
     /** The founder withdrew and deleted this raise after investors had paid: hidden, investors refunded, records kept. */
     withdrawnAt: timestamp('withdrawn_at', { withTimezone: true }),
+    /** Hidden from the public site by an admin (a funded raise); founder, investors and staff still see it. */
+    hiddenAt: timestamp('hidden_at', { withTimezone: true }),
+    hiddenReason: text('hidden_reason'),
     ...timestamps,
   },
   (t) => ({

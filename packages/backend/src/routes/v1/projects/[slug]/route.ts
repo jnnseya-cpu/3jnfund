@@ -22,13 +22,15 @@ export const GET = route<Ctx>(async (_req, { params }) => {
     .limit(1);
   if (!row) throw new ApiError(404, 'Project not found.');
 
-  // A withdrawn raise: only staff and the people who invested in it can still open it.
-  if (row.project.withdrawnAt) {
+  // A withdrawn raise: only staff and the people who invested in it can still open it. A raise an admin hid from
+  // the site: the same, plus its founder.
+  if (row.project.withdrawnAt || row.project.hiddenAt) {
     const user = await getCurrentUser();
-    const invested = user
+    const founder = !!user && !!row.project.hiddenAt && !row.project.withdrawnAt && user.id === row.project.ownerId;
+    const invested = user && !founder
       ? (await getDb().select({ id: schema.investments.id }).from(schema.investments).where(and(eq(schema.investments.projectId, row.project.id), eq(schema.investments.investorId, user.id))).limit(1)).length > 0
       : false;
-    if (!user || (!invested && !isStaff(user))) throw new ApiError(404, 'Project not found.');
+    if (!user || (!founder && !invested && !isStaff(user))) throw new ApiError(404, 'Project not found.');
   }
   if (!['LIVE', 'FUNDED', 'CLOSED'].includes(row.project.status)) {
     const user = await getCurrentUser();

@@ -45,7 +45,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     : t('{title}: equity investment opportunity | 3JN Fund', { title: project.title }));
   const description = seo?.description || (project.shortSummary || t('Invest in {title} on 3JN Fund.', { title: project.title })).slice(0, 160);
   const url = `${siteUrl()}/projects/${project.slug}`;
-  const isPublic = ['LIVE', 'FUNDED', 'CLOSED'].includes(project.status);
+  const isPublic = ['LIVE', 'FUNDED', 'CLOSED'].includes(project.status) && !project.hidden;
   return {
     title,
     description,
@@ -133,8 +133,13 @@ export default async function ProjectPage({ params }: Props) {
           {project.status === 'DRAFT' || project.status === 'REVISION_REQUESTED' ? ` ${t('Close this tab to keep editing.')}` : ` ${t('It is waiting for review.')}`}
         </div>
       )}
+      {project.hidden && ['LIVE', 'FUNDED', 'CLOSED'].includes(project.status) && (
+        <div role="status" className="fixed inset-x-0 top-16 z-40 border-b border-white/20 bg-[#1b2234] px-4 py-2.5 text-center text-sm font-semibold">
+          {t('Hidden from the public site by 3JN Fund. Only its founder, its investors and staff can open this page.')}
+        </div>
+      )}
       {/* Room for the preview banner, so it never covers the top of the page. */}
-      {!['LIVE', 'FUNDED', 'CLOSED'].includes(project.status) && <div aria-hidden className="h-20 sm:h-12" />}
+      {(!['LIVE', 'FUNDED', 'CLOSED'].includes(project.status) || project.hidden) && <div aria-hidden className="h-20 sm:h-12" />}
 
       <header className="relative isolate overflow-hidden grain">
         {project.imageUrl && <Image src={project.imageUrl} alt="" fill priority sizes="100vw" className="-z-20 object-cover" />}
