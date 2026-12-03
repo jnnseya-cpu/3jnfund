@@ -524,4 +524,5 @@ export const pt_founderAi: Record<string, string> = {
   "Founded by {name}, based in {country}": "Fundada por {name}, residente em {country}",
   "Choose up to 5 countries where the business sells, or worldwide.": "Escolha até 5 países onde a empresa vende, ou todo o mundo.",
   "Where you and your business are": "Onde estão você e a sua empresa",
+  "You can leave this page: the AI keeps working, and the revision is waiting for you when you come back.": "Pode sair desta página: a IA continua a trabalhar e a revisão estará à sua espera quando voltar.",
 };

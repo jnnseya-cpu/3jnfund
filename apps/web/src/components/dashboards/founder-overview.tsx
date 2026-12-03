@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, CheckCircle2, ChevronDown, ChevronUp, Circle, Download, ExternalLink, Landmark, Loader2, PlusCircle, Rocket, ShieldAlert, Sparkles } from 'lucide-react';
 import { apiRequest } from '@/lib/api-client';
 import { DeleteRaiseButton } from '@/components/delete-raise';
@@ -164,14 +164,49 @@ function ReviseActions({ r }: { r: Raise }) {
   const [error, setError] = useState<string | null>(null);
   const edit = `/dashboard/create-project?project=${r.id}`;
 
+  type Run = { status: 'RUNNING' | 'DONE' | 'FAILED'; error?: string | null; changes?: string[]; founderToDo?: string[] } | null;
+  const alive = useRef(true);
+  useEffect(() => () => { alive.current = false; }, []);
+
+  /** The revision runs on the server in the background; this checks on it until it is saved (or stops). */
+  const follow = useCallback(async (first: Run) => {
+    let run = first;
+    while (alive.current && run?.status === 'RUNNING') {
+      await new Promise((res) => setTimeout(res, 4000));
+      try {
+        run = await apiRequest<Run>(`/projects/${r.id}/revise`);
+      } catch {
+        // A dropped connection: keep checking.
+      }
+    }
+    if (!alive.current) return;
+    if (run?.status === 'DONE') {
+      try { sessionStorage.setItem(`3jn.raise.revision.${r.id}`, JSON.stringify({ changes: run.changes ?? [], founderToDo: run.founderToDo ?? [] })); } catch { /* storage unavailable */ }
+      refreshUser().catch(() => undefined);
+      window.location.href = edit;
+      return;
+    }
+    setError(run?.error ? t(run.error) : t('Please try again.'));
+    setBusy(false);
+  }, [r.id, edit, refreshUser, t]);
+
+  // Back on the dashboard while a revision is still running: show it and carry on following it.
+  useEffect(() => {
+    apiRequest<Run>(`/projects/${r.id}/revise`)
+      .then((run) => {
+        if (run?.status === 'RUNNING' && alive.current) {
+          setBusy(true);
+          void follow(run);
+        }
+      })
+      .catch(() => undefined);
+  }, [r.id, follow]);
+
   async function fixWithAi() {
     setBusy(true);
     setError(null);
     try {
-      const res = await apiRequest<{ changes: string[]; founderToDo: string[] }>(`/projects/${r.id}/revise`, { method: 'POST' });
-      try { sessionStorage.setItem(`3jn.raise.revision.${r.id}`, JSON.stringify(res)); } catch { /* storage unavailable */ }
-      refreshUser().catch(() => undefined);
-      window.location.href = edit;
+      await follow(await apiRequest<Run>(`/projects/${r.id}/revise`, { method: 'POST' }));
     } catch (e) {
       setError(e instanceof Error ? t(e.message) : t('Please try again.'));
       setBusy(false);
@@ -195,6 +230,7 @@ function ReviseActions({ r }: { r: Raise }) {
         </button>
         <Link href={edit} className="btn-ghost !h-10 !px-4 !text-sm">{t('Edit it myself')}</Link>
       </div>
+      {busy && <p className="text-xs text-[hsl(var(--lux-muted))]">{t('You can leave this page: the AI keeps working, and the revision is waiting for you when you come back.')}</p>}
       {error && <p role="alert" className="text-sm text-[#ff8a8a]">{error}</p>}
     </div>
   );

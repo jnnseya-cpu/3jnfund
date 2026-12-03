@@ -868,6 +868,27 @@ export const royaltyEntitlements = pgTable(
  * stage: niches -> plan -> terms -> projections -> pitch -> assemble -> done
  * status: RUNNING | CHOOSE_NICHE | NEEDS_CREDITS | READY | FAILED | SUBMITTED
  */
+/**
+ * "Fix it with AI" runs: the AI revises a raise sent back for changes, in the background (it can take minutes).
+ * A run cut off by the server time limit is started again by the founder's next check, at most 3 times.
+ */
+export const raiseRevisions = pgTable(
+  'raise_revisions',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    projectId: uuid('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
+    ownerId: uuid('owner_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    /** RUNNING | DONE | FAILED */
+    status: varchar('status', { length: 12 }).notNull().default('RUNNING'),
+    result: jsonb('result').$type<{ changes: string[]; founderToDo: string[]; creditsCharged: number }>(),
+    error: text('error'),
+    attempts: integer('attempts').notNull().default(1),
+    leaseUntil: timestamp('lease_until', { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => ({ projectIdx: index('raise_revisions_project_idx').on(t.projectId) })
+);
+
 export const copilotSessions = pgTable(
   'copilot_sessions',
   {

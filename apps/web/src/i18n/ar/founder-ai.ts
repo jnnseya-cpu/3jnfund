@@ -524,4 +524,5 @@ export const ar_founderAi: Record<string, string> = {
   "Founded by {name}, based in {country}": "أسسها {name}، المقيم في {country}",
   "Choose up to 5 countries where the business sells, or worldwide.": "اختر حتى 5 دول يبيع فيها النشاط، أو حول العالم.",
   "Where you and your business are": "أين أنت ونشاطك",
+  "You can leave this page: the AI keeps working, and the revision is waiting for you when you come back.": "يمكنك مغادرة هذه الصفحة: يواصل الذكاء الاصطناعي العمل، وستجد المراجعة بانتظارك عند عودتك.",
 };

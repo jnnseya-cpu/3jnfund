@@ -120,8 +120,19 @@ describe('changes requested: fix it with AI, then resubmit', () => {
     expect((await owner.c.post(`/api/v1/projects/${id}/revise`, {})).data.code).toBe('INSUFFICIENT_CREDITS');
     await sql(`update users set acu_promo_balance = 200 where id = $1`, [owner.user.id]);
 
-    const r = await owner.c.post(`/api/v1/projects/${id}/revise`, {});
-    expect(r.status).toBe(200);
+    // It runs in the background: the page starts it, then checks on it until it is saved.
+    const start = await owner.c.post(`/api/v1/projects/${id}/revise`, {});
+    expect(start.status).toBe(200);
+    expect(['RUNNING', 'DONE']).toContain(start.data.status);
+    // Pressing again while it works does not start (or charge for) a second one.
+    const again = await owner.c.post(`/api/v1/projects/${id}/revise`, {});
+    if (again.data.status === 'RUNNING') expect(again.data.id).toBe(start.data.id);
+    let r = start;
+    for (let i = 0; i < 100 && r.data.status === 'RUNNING'; i++) {
+      await new Promise((res) => setTimeout(res, 100));
+      r = await owner.c.get(`/api/v1/projects/${id}/revise`);
+    }
+    expect(r.data.status).toBe('DONE');
     expect(r.data.creditsCharged).toBe(150);
     expect(r.data.founderToDo).toEqual(['The company that will issue the shares.']);
     expect((await owner.c.get('/api/v1/wallet')).data.balance.total).toBe(50);

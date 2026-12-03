@@ -371,24 +371,66 @@ implies, the minimum investment), remove or qualify claims the evidence does not
 answer each reviewer question in the pitch, FAQ or risk note. Where only the founder can supply a fact, write
 "[Founder to confirm: <what is needed>]" at that place in the text and list it in founderToDo. Keep what was already good.`;
 
+const RevisionMeta = {
+  changes: z.array(z.string()).describe('What you changed in these parts and why, one plain line per change, in the order of the feedback.'),
+  founderToDo: z.array(z.string()).describe('Facts only the founder can supply (e.g. the legal entity, letters of intent, a written funding commitment), one per line, matching the [Founder to confirm: ...] markers you left in these texts.'),
+};
+// No costing of the whole business here: the revision answers the feedback on the offer as it stands.
+const ReviseTerms = TermsPart.omit({ budget: true, allocation: true }).extend(RevisionMeta);
+const ReviseStory = Draft.pick({ fullDescription: true, campaignRiskNote: true }).extend({ shortSummary: Revision.shape.shortSummary, ...RevisionMeta });
+const ReviseForecasts = Draft.pick({
+  revenueForecast: true, expenseForecast: true, profitForecast: true, cashFlowForecast: true, breakEvenAnalysis: true, investorReturnSimulation: true,
+}).extend(RevisionMeta);
+const RevisePitch = PitchPart.extend(RevisionMeta);
+const ReviseFaq = FaqPart.extend(RevisionMeta);
+
+/**
+ * Revises a raise sent back for changes. Written in parts at the same time (the offer and the story first, then the
+ * forecasts, pitch and FAQ on the agreed offer), so it finishes well within a server request and every figure matches.
+ */
 export async function reviseRaise(raw: unknown) {
   const input = ReviseInput.parse(raw);
   const p = input.project as Record<string, unknown>;
   const type = p.type === 'Royalty' ? 'Royalty' : 'Equity';
-  const r = await runAi({
-    task: 'raise-revise',
-    system: REVISE_SYSTEM,
-    user: `The raise as it stands:\n${JSON.stringify(p, null, 2)}\n\nThe feedback to answer:\n${JSON.stringify(input.feedback, null, 2)}\n\nKeep the ${type === 'Equity' ? 'equity' : 'revenue-share (royalty)'} deal type. The founder needs about $${Number(p.fundingRequestAmount) || 0}: stay within 25% of it unless the feedback requires otherwise.`,
-    output: Revision,
-    effort: 'high',
-    research: { maxSearches: 4, focus: 'facts needed to answer the reviewer: competitors, prices, regulation and costs for this business in this country' },
-  });
-  const { changes, founderToDo, shortSummary, ...draft } = r.output;
+  const research = {
+    maxSearches: 4,
+    focus: 'facts needed to answer the reviewer: competitors, prices, regulation and costs for this business in this country',
+    subject: `Revising the raise "${String(p.title ?? '')}" (${String(p.category ?? '')}, ${String(p.location ?? '')}): ${String(p.shortSummary ?? '')}\nThe reviewer asked for: ${input.feedback.reviewerNote.slice(0, 3000)}`,
+  };
+  // One research brief, shared by every part.
+  await prepareResearch({ task: 'raise-revise', system: REVISE_SYSTEM, user: research.subject, research });
+  const brief = `The raise as it stands:\n${JSON.stringify(p, null, 2)}\n\nThe feedback to answer:\n${JSON.stringify(input.feedback, null, 2)}\n\nKeep the ${type === 'Equity' ? 'equity' : 'revenue-share (royalty)'} deal type. The founder needs about $${Number(p.fundingRequestAmount) || 0}: stay within 25% of it unless the feedback requires otherwise.`;
+  const part = <T extends z.ZodTypeAny>(name: string, output: T, ask: string) =>
+    runAi({ task: 'raise-revise', schemaName: `raise-revise-${name}`, system: REVISE_SYSTEM, user: `${brief}\n\n${ask}`, output, effort: 'high', research }).then((r) => r.output as z.output<T>);
+
+  const [termsOut, storyOut] = await Promise.all([
+    part('terms', ReviseTerms, 'Revise only the offer and the use of funds now (the other parts are revised separately on the offer you set).'),
+    part('story', ReviseStory, 'Revise only the short summary, the business description and the risk note now.'),
+  ]);
+  const { changes: c1, founderToDo: t1, ...rawTerms } = termsOut;
+  const terms = normaliseDraft(rawTerms, { fundingType: type, fundingRequestAmount: Number(p.fundingRequestAmount) || undefined });
+  const { changes: c2, founderToDo: t2, shortSummary, ...story } = storyOut;
+  const agreed = `The revised offer is now fixed; every figure you write must match it exactly:\n${JSON.stringify(offerSummary(terms), null, 2)}\n\nThe revised business description: ${story.fullDescription}`;
+  const [forecastsOut, pitchOut, faqOut] = await Promise.all([
+    part('forecasts', ReviseForecasts, `${agreed}\n\nRevise only the financial forecasts and the investor return now.`),
+    part('pitch', RevisePitch, `${agreed}\n\nRevise only the campaign headline and pitches now.`),
+    part('faq', ReviseFaq, `${agreed}\n\nRevise only the investor FAQ now.`),
+  ]);
+  const { changes: c3, founderToDo: t3, ...forecasts } = forecastsOut;
+  const { changes: c4, founderToDo: t4, ...pitch } = pitchOut;
+  const { changes: c5, founderToDo: t5, ...faq } = faqOut;
+  const uniq = (xs: string[]) => [...new Set(xs.map((x) => x.trim()).filter(Boolean))];
+  const { budget: _b, allocation: _a, ...termTexts } = terms as typeof terms & { budget?: unknown; allocation?: unknown };
   return {
-    ...normaliseDraft(draft, { fundingType: type, fundingRequestAmount: Number(p.fundingRequestAmount) || undefined }),
+    ...termTexts,
+    ...story,
+    ...forecasts,
+    ...pitch,
+    ...faq,
+    campaignHeadline: pitch.campaignHeadline.slice(0, 120),
     shortSummary: shortSummary.trim().slice(0, 300),
-    changes: changes.filter(Boolean).slice(0, 20),
-    founderToDo: founderToDo.filter(Boolean).slice(0, 15),
+    changes: uniq([...c1, ...c2, ...c3, ...c4, ...c5]).slice(0, 25),
+    founderToDo: uniq([...t1, ...t2, ...t3, ...t4, ...t5]).slice(0, 15),
   };
 }
 

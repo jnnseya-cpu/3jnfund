@@ -524,4 +524,5 @@ export const sw_founderAi: Record<string, string> = {
   "Founded by {name}, based in {country}": "Imeanzishwa na {name}, anayeishi {country}",
   "Choose up to 5 countries where the business sells, or worldwide.": "Chagua hadi nchi 5 ambapo biashara inauza, au duniani kote.",
   "Where you and your business are": "Wewe na biashara yako mko wapi",
+  "You can leave this page: the AI keeps working, and the revision is waiting for you when you come back.": "Unaweza kuondoka kwenye ukurasa huu: AI inaendelea kufanya kazi, na marekebisho yatakusubiri utakaporudi.",
 };

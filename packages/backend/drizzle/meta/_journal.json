@@ -232,6 +232,13 @@
       "when": 1796301442858,
       "tag": "0032_copilot_lease",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1796302453959,
+      "tag": "0033_raise_revisions",
+      "breakpoints": true
     }
   ]
 }
