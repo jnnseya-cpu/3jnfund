@@ -93,6 +93,8 @@ export const users = pgTable(
     /** AI credit units granted for free (welcome bonus, promotions). */
     acuPromoBalance: integer('acu_promo_balance').notNull().default(0),
     lastLoginAt: timestamp('last_login_at', { withTimezone: true }),
+    /** When the person confirmed their email address with the link sent at sign-up. */
+    emailVerifiedAt: timestamp('email_verified_at', { withTimezone: true }),
     ...timestamps,
   },
   (t) => ({

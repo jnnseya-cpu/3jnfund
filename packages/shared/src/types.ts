@@ -21,6 +21,8 @@ export interface User {
   accountStatus: AccountStatus;
   profileStatus: 'INCOMPLETE' | 'COMPLETE';
   kycStatus: KycStatus;
+  /** False until the person confirms their email address (needed to submit a raise or invest). */
+  emailVerified?: boolean;
   stripeConnectStatus: StripeConnectStatus;
   stripeConnectedAccountId: string | null;
   wallet: {

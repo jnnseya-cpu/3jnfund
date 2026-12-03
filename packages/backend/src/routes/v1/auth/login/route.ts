@@ -8,14 +8,16 @@ import { audit } from '@3jn/backend/audit';
 import { emit, L } from '@3jn/backend/comms';
 import { savedLang } from '@3jn/backend/request-lang';
 import { emailSchema } from '@3jn/backend/validation';
+import { assertHuman } from '@3jn/backend/human-check';
 
-const body = z.object({ email: emailSchema, password: z.string().min(1, 'Enter your password.').max(200) });
+const body = z.object({ email: emailSchema, password: z.string().min(1, 'Enter your password.').max(200), humanToken: z.string().max(4096).optional() });
 
 export const POST = route(async (req) => {
   const ip = clientIp(req);
   rateLimitIp(req, 'login-ip', 30, 15 * 60_000);
   const input = await readJson(req, body);
   rateLimit(`login-email:${input.email}`, 8, 15 * 60_000);
+  await assertHuman(req, input.humanToken);
 
   const db = getDb();
   const [user] = await db.select().from(schema.users).where(eq(schema.users.email, input.email)).limit(1);

@@ -8,8 +8,9 @@ import { audit } from '@3jn/backend/audit';
 import { emailEnabled, emailHtml, replyToFor, sendEmail } from '@3jn/backend/email';
 import { emailSchema } from '@3jn/backend/validation';
 import { isLang, type Lang } from '@3jn/shared/i18n';
+import { assertHuman } from '@3jn/backend/human-check';
 
-const body = z.object({ email: emailSchema });
+const body = z.object({ email: emailSchema, humanToken: z.string().max(4096).optional() });
 const VALID_MINUTES = 60;
 
 type ResetEmail = { text: string; subject: string; heading: string; button: string; footer?: string };
@@ -65,7 +66,8 @@ const RESET_EMAIL: Record<Lang, (first: string) => ResetEmail> = {
  */
 export const POST = route(async (req) => {
   rateLimitIp(req, 'pwreset-ip', 10, 60 * 60_000);
-  const { email } = await readJson(req, body);
+  const { email, humanToken } = await readJson(req, body);
+  await assertHuman(req, humanToken);
   rateLimit(`pwreset-email:${email}`, 3, 60 * 60_000);
 
   const db = getDb();

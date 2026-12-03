@@ -66,4 +66,36 @@ describe('email, password reset and the admin from settings', () => {
     expect(login.data.user.role).toBe('SUPER_ADMIN');
     expect((await c.get('/api/v1/admin/users')).status).toBe(200);
   });
+
+  it('asks new accounts to confirm their email before submitting a raise or investing', async () => {
+    const { c, email, user } = await signup('PROJECT_OWNER', { unconfirmed: true });
+    expect(user.emailVerified).toBe(false);
+    const mail = sentEmails(email).find((m) => m.subject === 'Confirm your email for 3JN Fund');
+    expect(mail).toBeTruthy();
+    const token = /verify-email\?token=([A-Za-z0-9_.-]+)/.exec(mail!.text)![1];
+
+    const raise = { title: 'Unconfirmed Solar', category: 'Renewable Energy', location: 'Kenya', investmentStage: 'Seed', fundingType: 'Equity', fundingRequestAmount: 20000, minimumInvestmentAmount: 100, equityOffered: 15, founderDeclaration: true, riskDisclosureAccepted: true, termsAccepted: true, imageUrl: '/images/projects/solar.jpg', status: 'PENDING_REVIEW' };
+    const blocked = await c.post('/api/v1/projects', raise);
+    expect(blocked.status).toBe(403);
+    expect(blocked.data.code).toBe('EMAIL_NOT_VERIFIED');
+
+    // A forged or altered link is refused; the real one confirms the address, and can be opened again.
+    expect((await new Client().post('/api/v1/auth/verify-email', { token: token.slice(0, -2) + 'xx' })).status).toBe(400);
+    expect((await new Client().post('/api/v1/auth/verify-email', { token })).status).toBe(200);
+    expect((await new Client().post('/api/v1/auth/verify-email', { token })).status).toBe(200);
+    expect((await c.get('/api/v1/auth/me')).data.user.emailVerified).toBe(true);
+    expect((await c.post('/api/v1/projects', raise)).status).toBe(201);
+  });
+
+  it('sends the confirmation link again on request', async () => {
+    const { c, email } = await signup('INVESTOR', { unconfirmed: true });
+    const before = sentEmails(email).length;
+    const r = await c.post('/api/v1/auth/verify-email/resend', {});
+    expect(r.status).toBe(200);
+    expect(sentEmails(email).length).toBe(before + 1);
+  });
+
+  it('has no "I am human" check until its keys are set', async () => {
+    expect((await new Client().get('/api/v1/auth/human-check')).data).toEqual({ provider: null, siteKey: null });
+  });
 });

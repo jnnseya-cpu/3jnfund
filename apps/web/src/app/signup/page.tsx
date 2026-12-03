@@ -11,6 +11,7 @@ import { countries } from '@/lib/countries';
 import { cn } from '@/lib/utils';
 import { gtm } from '@/lib/gtm';
 import { useT } from '@/lib/i18n';
+import { useHumanCheck } from '@/components/human-check';
 
 type Role = 'INVESTOR' | 'PROJECT_OWNER';
 
@@ -33,6 +34,7 @@ function SignupForm() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  const human = useHumanCheck();
   const pwOk = password.length >= 8 && /[A-Za-z]/.test(password) && /\d/.test(password);
 
   async function onSubmit(e: React.FormEvent) {
@@ -44,7 +46,7 @@ function SignupForm() {
     setBusy(true);
     setError(null);
     try {
-      await signup(email, password, { name, role, country });
+      await signup(email, password, { name, role, country, humanToken: human.token });
       try {
         gtm.push({ event: 'signup_complete', role });
       } catch {
@@ -53,6 +55,7 @@ function SignupForm() {
       router.replace('/dashboard');
     } catch (err) {
       setError(err instanceof Error ? t(err.message) : t('Sign up failed. Please try again.'));
+      human.reset();
       setBusy(false);
     }
   }
@@ -117,13 +120,15 @@ function SignupForm() {
         </span>
       </label>
 
+      {human.element}
+
       {error && (
         <p role="alert" className="border-l-2 border-[hsl(var(--lux-danger))] pl-4 text-sm text-[hsl(var(--lux-danger))]">
           {error}
         </p>
       )}
 
-      <button type="submit" disabled={busy || !name || !email || !pwOk} className="btn-gold w-full justify-center disabled:opacity-50">
+      <button type="submit" disabled={busy || !name || !email || !pwOk || !human.ready} className="btn-gold w-full justify-center disabled:opacity-50">
         {busy ? <Loader2 className="animate-spin" size={16} /> : <>{t('Create account')} <ArrowRight size={16} /></>}
       </button>
 

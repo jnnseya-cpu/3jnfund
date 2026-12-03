@@ -1,4 +1,5 @@
 import { BASE_CURRENCY } from '@3jn/shared/currency';
+import { assertEmailConfirmed } from './email-verify';
 import 'server-only';
 import { z } from 'zod';
 import { and, desc, eq } from 'drizzle-orm';
@@ -167,6 +168,7 @@ export async function createProject(owner: Owner, raw: unknown) {
   const input = projectInput.parse(raw);
   const submit = input.status !== 'DRAFT';
   if (submit) assertSubmittable(input);
+  if (submit) await assertEmailConfirmed(owner.id, 'submit');
   const values = projectValues(input);
   const [row] = await getDb()
     .insert(schema.projects)
@@ -214,6 +216,7 @@ export async function updateDraft(ownerId: string, projectId: string, patch: Par
     status: patch.submit ? 'PENDING_REVIEW' : 'DRAFT',
   });
   if (patch.submit) assertSubmittable(merged);
+  if (patch.submit) await assertEmailConfirmed(ownerId, 'submit');
   // A raise assessed for risk just before submission (Start a raise does this automatically) is not
   // assessed again on submission, as long as nothing was changed since the assessment.
   let riskDone = false;

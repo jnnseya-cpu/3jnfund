@@ -66,8 +66,11 @@ export async function sql(query: string, params: unknown[] = []) {
 export async function signup(role: 'INVESTOR' | 'PROJECT_OWNER' = 'INVESTOR', extra: Record<string, unknown> = {}) {
   const c = new Client();
   const email = uniqueEmail(role.toLowerCase());
-  const r = await c.post('/api/v1/auth/signup', { email, password: 'Secret-pass-1', name: 'Test Person', role, country: 'Kenya', ...extra });
+  const { unconfirmed: _u, ...fields } = extra;
+  const r = await c.post('/api/v1/auth/signup', { email, password: 'Secret-pass-1', name: 'Test Person', role, country: 'Kenya', ...fields });
   if (r.status !== 201) throw new Error(`signup failed: ${r.status} ${JSON.stringify(r.data)}`);
+  // Test users have confirmed their email (the confirmation flow has its own test in email.test.ts).
+  if (!extra.unconfirmed) await sql(`update users set email_verified_at = now() where id = $1`, [r.data.user.id]);
   return { c, email, user: r.data.user };
 }
 

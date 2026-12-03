@@ -7,6 +7,7 @@ import { and, eq, gt, lt } from 'drizzle-orm';
 import { getDb, schema } from './db';
 import type { UserRow } from './db/schema';
 import { ApiError } from './http';
+import { emailConfirmed } from './email-verify';
 
 const scrypt = promisify(_scrypt) as (pw: string, salt: Buffer, keylen: number, opts: object) => Promise<Buffer>;
 
@@ -165,6 +166,8 @@ export function toPublicUser(u: UserRow) {
     accountStatus: u.accountStatus,
     profileStatus: u.profileStatus,
     kycStatus: u.kycStatus,
+    /** False only while the site can send email and the person has not yet clicked the confirmation link. */
+    emailVerified: emailConfirmed(u),
     stripeConnectStatus: u.stripeConnectStatus,
     stripeConnectedAccountId: u.stripeAccountId,
     wallet: {

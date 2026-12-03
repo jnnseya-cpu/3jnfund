@@ -98,7 +98,7 @@ const cron = () => fetch(`${BASE}/api/v1/agents/cron`, { headers: { authorizatio
 async function investor() {
   const c = new Client(BASE);
   const r = await c.post('/api/v1/auth/signup', { email: uniqueEmail('mm'), password: 'Secret-pass-1', name: 'Mobile Investor', role: 'INVESTOR', country: 'Congo, Democratic Republic of the' });
-  await sql(`update users set kyc_status = 'APPROVED' where id = $1`, [r.data.user.id]);
+  await sql(`update users set kyc_status = 'APPROVED', email_verified_at = now() where id = $1`, [r.data.user.id]);
   return { c, user: r.data.user };
 }
 

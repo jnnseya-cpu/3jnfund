@@ -10,12 +10,14 @@ export interface SignupInfo {
   role: UserRole;
   country?: string;
   phone?: string;
+  /** The answer from the "I am human" check, when the site has one. */
+  humanToken?: string;
 }
 
 interface AuthContextValue {
   user: AppUser | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<AppUser>;
+  login: (email: string, password: string, humanToken?: string) => Promise<AppUser>;
   signup: (email: string, password: string, info: SignupInfo) => Promise<AppUser>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
@@ -43,8 +45,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     refreshUser().finally(() => setLoading(false));
   }, [refreshUser]);
 
-  const login = useCallback(async (email: string, password: string) => {
-    const res = await apiRequest<{ user: AppUser }>('/auth/login', { method: 'POST', body: { email, password } });
+  const login = useCallback(async (email: string, password: string, humanToken?: string) => {
+    const res = await apiRequest<{ user: AppUser }>('/auth/login', { method: 'POST', body: { email, password, humanToken } });
     setUser(res.user);
     return res.user;
   }, []);
@@ -59,6 +61,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         role: info.role,
         country: info.country,
         phone: info.phone,
+        humanToken: info.humanToken,
       },
     });
     setUser(res.user);

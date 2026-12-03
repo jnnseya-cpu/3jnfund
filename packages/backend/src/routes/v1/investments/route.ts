@@ -9,6 +9,7 @@ import { investorFeeFor } from '@3jn/backend/projects';
 import { resolveMethod, createCheckout, confirmInvestment } from '@3jn/backend/payments';
 import { audit } from '@3jn/backend/audit';
 import { providerFeeLine } from '@3jn/backend/payment-fees';
+import { assertEmailConfirmed } from '@3jn/backend/email-verify';
 
 const body = z.object({
   projectId: z.string().uuid(),
@@ -28,6 +29,7 @@ export const POST = route(async (req) => {
   if (user.kycStatus !== 'APPROVED') {
     throw new ApiError(403, 'Please complete identity verification before investing.', 'KYC_REQUIRED');
   }
+  await assertEmailConfirmed(user.id, 'invest');
 
   const db = getDb();
   const [project] = await db.select().from(schema.projects).where(eq(schema.projects.id, input.projectId));

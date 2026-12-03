@@ -8,6 +8,8 @@ import { audit } from '@3jn/backend/audit';
 import { emit, L } from '@3jn/backend/comms';
 import { emailSchema, passwordSchema, countrySchema } from '@3jn/backend/validation';
 import { requestLang } from '@3jn/backend/request-lang';
+import { assertHuman } from '@3jn/backend/human-check';
+import { sendVerificationEmail } from '@3jn/backend/email-verify';
 
 const body = z.object({
   email: emailSchema,
@@ -17,11 +19,14 @@ const body = z.object({
   role: z.enum(['INVESTOR', 'PROJECT_OWNER']).default('INVESTOR'),
   country: countrySchema,
   phone: z.string().trim().max(40).optional(),
+  /** The answer from the "I am human" widget (when the check is set up). */
+  humanToken: z.string().max(4096).optional(),
 });
 
 export const POST = route(async (req) => {
   rateLimitIp(req, 'signup', 10, 60 * 60_000);
   const input = await readJson(req, body);
+  await assertHuman(req, input.humanToken);
   const db = getDb();
 
   const existing = await db.select({ id: schema.users.id }).from(schema.users).where(eq(schema.users.email, input.email)).limit(1);
@@ -58,6 +63,8 @@ export const POST = route(async (req) => {
   await audit({ actorId: user.id, action: 'user.signup', entityType: 'user', entityId: user.id, details: { role: user.role }, ip: clientIp(req) });
   await emit('account.welcome', user.id, L('Welcome to 3JN Fund', 'Bienvenue sur 3JN Fund', { es: 'Bienvenido a 3JN Fund', pt: 'Bem-vindo à 3JN Fund', sw: 'Karibu 3JN Fund', ar: 'مرحبًا بك في 3JN Fund' }), L('Complete identity verification to start investing or raising.', 'Vérifiez votre identité pour commencer à investir ou à lever des fonds.', { es: 'Complete la verificación de identidad para empezar a invertir o recaudar fondos.', pt: 'Conclua a verificação de identidade para começar a investir ou angariar fundos.', sw: 'Kamilisha uthibitishaji wa utambulisho ili uanze kuwekeza au kuchangisha mtaji.', ar: 'أكمل التحقق من هويتك لبدء الاستثمار أو جمع التمويل.' }), '/kyc');
 
+  // The link to confirm the email address (needed to submit a raise or invest). A failure here never blocks sign-up.
+  await sendVerificationEmail(user).catch(() => false);
   const [fresh] = await db.select().from(schema.users).where(eq(schema.users.id, user.id));
   return json({ user: toPublicUser(fresh) }, 201);
 });

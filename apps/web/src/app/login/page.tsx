@@ -8,6 +8,7 @@ import { ArrowRight, Loader2 } from 'lucide-react';
 import { useAuth } from '@/lib/auth';
 import { AuthShell, luxInput, luxLabel } from '@/components/landing/auth-shell';
 import { useT } from '@/lib/i18n';
+import { useHumanCheck } from '@/components/human-check';
 
 function safeNext(next: string | null) {
   // Only allow same-site relative paths to avoid open redirects.
@@ -23,16 +24,18 @@ function LoginForm() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const human = useHumanCheck();
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError(null);
     try {
-      await login(email, password);
+      await login(email, password, human.token);
       router.replace(safeNext(params.get('next')));
     } catch (err) {
       setError(err instanceof Error ? t(err.message) : t('Sign in failed. Please try again.'));
+      human.reset();
       setBusy(false);
     }
   }
@@ -49,13 +52,15 @@ function LoginForm() {
         <Link href="/forgot-password" className="mt-2 inline-block text-xs text-[hsl(var(--lux-muted))] hover:text-white hover:underline">{t('Forgot your password?')}</Link>
       </div>
 
+      {human.element}
+
       {error && (
         <p role="alert" className="border-l-2 border-[hsl(var(--lux-danger))] pl-4 text-sm text-[hsl(var(--lux-danger))]">
           {error}
         </p>
       )}
 
-      <button type="submit" disabled={busy || !email || !password} className="btn-gold w-full justify-center disabled:opacity-50">
+      <button type="submit" disabled={busy || !email || !password || !human.ready} className="btn-gold w-full justify-center disabled:opacity-50">
         {busy ? <Loader2 className="animate-spin" size={16} /> : <>{t('Sign in')} <ArrowRight size={16} /></>}
       </button>
 

@@ -213,7 +213,7 @@ function Shell({ children }: { children: React.ReactNode }) {
             </span>
           </Link>
         </header>
-        <main className="w-full min-w-0 max-w-[1500px] flex-1 px-4 py-8 sm:px-6 lg:px-10"><Suspense><ProviderReturn /></Suspense>{denied ? <NoAccess /> : children}</main>
+        <main className="w-full min-w-0 max-w-[1500px] flex-1 px-4 py-8 sm:px-6 lg:px-10"><Suspense><ProviderReturn /></Suspense><ConfirmEmailBanner />{denied ? <NoAccess /> : children}</main>
       </div>
       <Concierge />
     </div>
@@ -237,6 +237,39 @@ function NoAccess() {
       <h1 className="font-display mt-4 text-2xl">{t('This page is not available to your account.')}</h1>
       <p className="mt-2 text-sm text-[hsl(var(--lux-muted))]">{t('It belongs to another type of account (for example founders or the 3JN Fund team).')}</p>
       <Link href="/dashboard" className="btn-gold mt-6">{t('Back to your dashboard')}</Link>
+    </div>
+  );
+}
+
+/** Until the email address is confirmed: a reminder with a button to send the link again. */
+function ConfirmEmailBanner() {
+  const t = useT();
+  const { user } = useAuth();
+  const [state, setState] = useState<'idle' | 'busy' | 'sent' | 'error'>('idle');
+  const [error, setError] = useState('');
+  if (!user || user.emailVerified !== false) return null;
+  const resend = async () => {
+    setState('busy');
+    try {
+      await apiRequest('/auth/verify-email/resend', { method: 'POST' });
+      setState('sent');
+    } catch (e) {
+      setError(e instanceof Error ? t(e.message) : t('Something went wrong. Please try again.'));
+      setState('error');
+    }
+  };
+  return (
+    <div role="status" className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#d28e05]/40 bg-[#d28e05]/[0.08] p-4 text-sm">
+      <p>
+        <strong className="text-[#f2b84b]">{t('Confirm your email address.')}</strong>{' '}
+        <span className="text-[hsl(var(--lux-muted))]">{t('We sent a link to {email}. You need it to submit a raise or to invest.', { email: user.email })}</span>
+        {state === 'error' && <span className="block text-[#ff8a8a]">{error}</span>}
+      </p>
+      {state === 'sent' ? (
+        <span className="font-semibold text-[#5ee6a0]">{t('Sent. Check your inbox and spam folder.')}</span>
+      ) : (
+        <button type="button" onClick={resend} disabled={state === 'busy'} className="btn-ghost !h-9 !text-sm">{state === 'busy' ? t('Sending…') : t('Send the link again')}</button>
+      )}
     </div>
   );
 }
