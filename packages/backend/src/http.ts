@@ -2,6 +2,7 @@ import 'server-only';
 import { runInRequest } from './context';
 import { ZodError, type ZodTypeAny, type z } from 'zod';
 import { limit as durableLimit } from './security/limits';
+import { recordError } from './error-watch';
 
 export class ApiError extends Error {
   constructor(
@@ -58,6 +59,7 @@ export function route<C = { params: Promise<Record<string, string>> }>(fn: Handl
         return json({ error: msg, code: 'VALIDATION_ERROR', details: err.flatten() }, 400);
       }
       console.error('[api] unhandled error', err);
+      await recordError({ source: 'server', route: new URL(req.url).pathname, method: req.method, error: err });
       return json({ error: 'Something went wrong. Please try again.', code: 'INTERNAL' }, 500);
     }
   }

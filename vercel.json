@@ -9,9 +9,23 @@
     }
   },
   "rewrites": [
-    { "source": "/(.*)", "destination": { "service": "web" } }
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "web"
+      }
+    }
   ],
   "crons": [
-    { "path": "/api/v1/agents/cron", "schedule": "7 6 * * *" }
-  ]
+    {
+      "path": "/api/v1/agents/cron",
+      "schedule": "7 6 * * *"
+    }
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "autofix/*": false,
+      "dependabot/*": false
+    }
+  }
 }

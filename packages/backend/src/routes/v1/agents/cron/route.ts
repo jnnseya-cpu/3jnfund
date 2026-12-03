@@ -11,6 +11,7 @@ import { refreshRatesIfStale } from '@3jn/backend/fx';
 import { reconcileProviderPayments, reconcileStripeCheckouts } from '@3jn/backend/payments';
 import { runDocumentChores } from '@3jn/backend/documents';
 import { sweepLimits } from '@3jn/backend/security/limits';
+import { reportNewErrors } from '@3jn/backend/error-watch';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -48,6 +49,8 @@ export const GET = route(async (req) => {
   const fxRefreshed = await refreshRatesIfStale().catch(() => 0);
   // Expired sign-in and request limits.
   await sweepLimits().catch(() => undefined);
+  // New errors from the live site: AI triage, then a GitHub issue (server errors also get an auto-fix pull request).
+  const errorReports = await reportNewErrors().catch((e) => ({ error: e instanceof Error ? e.message : String(e) }));
 
   const kycMissed = await db
     .select({ id: schema.kycApplications.id })
@@ -73,5 +76,5 @@ export const GET = route(async (req) => {
   }
   const briefing = await runAgent(opsMonitorAgent, { trigger: 'schedule' });
 
-  return json({ lifecycle, royalties, documents, kycReviewed: kycMissed.length, projectsReviewed: projectsMissed.length, risksRefreshed: stale.rows.length, seoWritten, briefing: briefing?.status ?? 'skipped', fxRefreshed, mobileMoney, cardPayments });
+  return json({ lifecycle, royalties, documents, kycReviewed: kycMissed.length, projectsReviewed: projectsMissed.length, risksRefreshed: stale.rows.length, seoWritten, briefing: briefing?.status ?? 'skipped', fxRefreshed, mobileMoney, cardPayments, errorReports });
 });

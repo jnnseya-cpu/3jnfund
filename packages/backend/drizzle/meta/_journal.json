@@ -190,6 +190,13 @@
       "when": 1796277167150,
       "tag": "0026_two_step_sign_in",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796278651376,
+      "tag": "0027_error_events",
+      "breakpoints": true
     }
   ]
 }

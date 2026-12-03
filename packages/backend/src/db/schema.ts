@@ -903,3 +903,34 @@ export const rateLimits = pgTable('rate_limits', {
   count: integer('count').notNull().default(0),
   resetAt: timestamp('reset_at', { withTimezone: true }).notNull(),
 });
+
+/** Errors seen on the server or in visitors' browsers, grouped by fingerprint, for triage and automatic bug reports. */
+export const errorEvents = pgTable(
+  'error_events',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /** SHA-256 of source + route + normalised message: one row per distinct problem. */
+    fingerprint: varchar('fingerprint', { length: 64 }).notNull(),
+    /** 'server' or 'client'. */
+    source: varchar('source', { length: 10 }).notNull(),
+    route: varchar('route', { length: 300 }).notNull(),
+    method: varchar('method', { length: 10 }),
+    name: varchar('name', { length: 120 }),
+    /** Message and stack with emails, tokens, numbers and query strings removed. */
+    message: text('message').notNull(),
+    stack: text('stack'),
+    count: integer('count').notNull().default(1),
+    firstSeenAt: timestamp('first_seen_at', { withTimezone: true }).notNull().defaultNow(),
+    lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),
+    /** open → reported (issue filed) → resolved / ignored. A resolved error that happens again reopens. */
+    status: varchar('status', { length: 12 }).notNull().default('open'),
+    issueUrl: text('issue_url'),
+    reportedAt: timestamp('reported_at', { withTimezone: true }),
+    /** The AI triage: severity, likely cause and where to look. */
+    triage: jsonb('triage').$type<{ title?: string; severity?: string; likelyCause?: string; whereToLook?: string[]; userImpact?: string }>(),
+  },
+  (t) => ({
+    fingerprintIdx: uniqueIndex('error_events_fingerprint_idx').on(t.fingerprint),
+    statusIdx: index('error_events_status_idx').on(t.status, t.lastSeenAt),
+  })
+);

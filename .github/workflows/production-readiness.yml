@@ -42,6 +42,10 @@ jobs:
       - name: Protected modules check
         run: npm run healthcheck
 
+      # Fails on critical known vulnerabilities in what runs in production (Dependabot proposes the updates).
+      - name: Dependency vulnerabilities
+        run: npm audit --omit=dev --audit-level=critical
+
       - name: Type check
         run: npm run typecheck
 

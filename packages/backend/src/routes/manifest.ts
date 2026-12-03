@@ -21,111 +21,114 @@ import * as r18 from './v1/admin/documents/agreements/[id]/void/route';
 import * as r19 from './v1/admin/documents/requests/[id]/cancel/route';
 import * as r20 from './v1/admin/documents/requests/[id]/review/route';
 import * as r21 from './v1/admin/documents/route';
-import * as r22 from './v1/admin/fx/route';
-import * as r23 from './v1/admin/health/route';
-import * as r24 from './v1/admin/investments/ledger/route';
-import * as r25 from './v1/admin/kyc/applications/[id]/review/route';
-import * as r26 from './v1/admin/kyc/pending/route';
-import * as r27 from './v1/admin/matching/notify/route';
-import * as r28 from './v1/admin/matching/route';
-import * as r29 from './v1/admin/newsletters/history/route';
-import * as r30 from './v1/admin/newsletters/preview/route';
-import * as r31 from './v1/admin/newsletters/send/route';
-import * as r32 from './v1/admin/payments/[id]/refunded/route';
-import * as r33 from './v1/admin/payments/manual-refunds/route';
-import * as r34 from './v1/admin/payouts/[id]/retry/route';
-import * as r35 from './v1/admin/payouts/pending/route';
-import * as r36 from './v1/admin/platform/route';
-import * as r37 from './v1/admin/projects/[id]/decision/route';
-import * as r38 from './v1/admin/projects/submitted/route';
-import * as r39 from './v1/admin/royalty/periods/route';
-import * as r40 from './v1/admin/settings/[key]/route';
-import * as r41 from './v1/admin/stripe/monitor/route';
-import * as r42 from './v1/admin/telemetry/route';
-import * as r43 from './v1/admin/users/[id]/route';
-import * as r44 from './v1/admin/users/route';
-import * as r45 from './v1/agents/continue/route';
-import * as r46 from './v1/agents/cron/route';
-import * as r47 from './v1/ai-gateway/route';
-import * as r48 from './v1/assistant/route';
-import * as r49 from './v1/auth/2fa/disable/route';
-import * as r50 from './v1/auth/2fa/enable/route';
-import * as r51 from './v1/auth/2fa/recovery-codes/route';
-import * as r52 from './v1/auth/2fa/route';
-import * as r53 from './v1/auth/2fa/setup/route';
-import * as r54 from './v1/auth/2fa/verify/route';
-import * as r55 from './v1/auth/forgot-password/route';
-import * as r56 from './v1/auth/human-check/route';
-import * as r57 from './v1/auth/login/route';
-import * as r58 from './v1/auth/logout/route';
-import * as r59 from './v1/auth/me/route';
-import * as r60 from './v1/auth/password/route';
-import * as r61 from './v1/auth/reset-password/route';
-import * as r62 from './v1/auth/signup/route';
-import * as r63 from './v1/auth/verify-email/resend/route';
-import * as r64 from './v1/auth/verify-email/route';
-import * as r65 from './v1/bank/[id]/route';
-import * as r66 from './v1/bank/exchange/route';
-import * as r67 from './v1/bank/link-token/route';
-import * as r68 from './v1/bank/route';
-import * as r69 from './v1/bank/webhook/route';
-import * as r70 from './v1/blog/[slug]/route';
-import * as r71 from './v1/blog/route';
-import * as r72 from './v1/copilot/sessions/[id]/choose/route';
-import * as r73 from './v1/copilot/sessions/[id]/continue/route';
-import * as r74 from './v1/copilot/sessions/[id]/media/route';
-import * as r75 from './v1/copilot/sessions/[id]/redo/route';
-import * as r76 from './v1/copilot/sessions/[id]/route';
-import * as r77 from './v1/copilot/sessions/[id]/submit/route';
-import * as r78 from './v1/copilot/sessions/route';
-import * as r79 from './v1/dashboard/founder/route';
-import * as r80 from './v1/dashboard/investor/route';
-import * as r81 from './v1/documents/agreements/[id]/print/route';
-import * as r82 from './v1/documents/agreements/[id]/route';
-import * as r83 from './v1/documents/agreements/[id]/sign/route';
-import * as r84 from './v1/documents/requests/[id]/submit/route';
-import * as r85 from './v1/documents/route';
-import * as r86 from './v1/drafts/[...key]/route';
-import * as r87 from './v1/files/[id]/route';
-import * as r88 from './v1/files/route';
-import * as r89 from './v1/fx/route';
-import * as r90 from './v1/investments/route';
-import * as r91 from './v1/kyc/status/route';
-import * as r92 from './v1/kyc/submit/route';
-import * as r93 from './v1/notifications/read/route';
-import * as r94 from './v1/notifications/route';
-import * as r95 from './v1/partners/nichefinder/handoff/[token]/route';
-import * as r96 from './v1/partners/nichefinder/handoff/route';
-import * as r97 from './v1/partners/nichefinder/pack/route';
-import * as r98 from './v1/payments/bitripay/webhook/route';
-import * as r99 from './v1/payments/koda/webhook/route';
-import * as r100 from './v1/payments/methods/route';
-import * as r101 from './v1/payments/provider/[id]/sync/route';
-import * as r102 from './v1/payments/stripe/confirm/route';
-import * as r103 from './v1/projects/[slug]/revise/route';
-import * as r104 from './v1/projects/[slug]/route';
-import * as r105 from './v1/projects/drafts/[id]/submit/route';
-import * as r106 from './v1/projects/facets/route';
-import * as r107 from './v1/projects/risk-check/route';
-import * as r108 from './v1/projects/route';
-import * as r109 from './v1/projects/stats/route';
-import * as r110 from './v1/royalty/mine/route';
-import * as r111 from './v1/royalty/periods/[id]/approve/route';
-import * as r112 from './v1/royalty/periods/[id]/dispute/route';
-import * as r113 from './v1/royalty/periods/[id]/evidence/route';
-import * as r114 from './v1/royalty/periods/[id]/pay/route';
-import * as r115 from './v1/sitemap/route';
-import * as r116 from './v1/stripe/create-connected-account/route';
-import * as r117 from './v1/stripe/refresh-status/route';
-import * as r118 from './v1/stripe/webhook/route';
-import * as r119 from './v1/user/campaigns/route';
-import * as r120 from './v1/user/investments/route';
-import * as r121 from './v1/user/notifications/route';
-import * as r122 from './v1/user/profile/route';
-import * as r123 from './v1/version/route';
-import * as r124 from './v1/wallet/reconcile/route';
-import * as r125 from './v1/wallet/route';
-import * as r126 from './v1/wallet/topup/route';
+import * as r22 from './v1/admin/errors/[id]/route';
+import * as r23 from './v1/admin/errors/route';
+import * as r24 from './v1/admin/fx/route';
+import * as r25 from './v1/admin/health/route';
+import * as r26 from './v1/admin/investments/ledger/route';
+import * as r27 from './v1/admin/kyc/applications/[id]/review/route';
+import * as r28 from './v1/admin/kyc/pending/route';
+import * as r29 from './v1/admin/matching/notify/route';
+import * as r30 from './v1/admin/matching/route';
+import * as r31 from './v1/admin/newsletters/history/route';
+import * as r32 from './v1/admin/newsletters/preview/route';
+import * as r33 from './v1/admin/newsletters/send/route';
+import * as r34 from './v1/admin/payments/[id]/refunded/route';
+import * as r35 from './v1/admin/payments/manual-refunds/route';
+import * as r36 from './v1/admin/payouts/[id]/retry/route';
+import * as r37 from './v1/admin/payouts/pending/route';
+import * as r38 from './v1/admin/platform/route';
+import * as r39 from './v1/admin/projects/[id]/decision/route';
+import * as r40 from './v1/admin/projects/submitted/route';
+import * as r41 from './v1/admin/royalty/periods/route';
+import * as r42 from './v1/admin/settings/[key]/route';
+import * as r43 from './v1/admin/stripe/monitor/route';
+import * as r44 from './v1/admin/telemetry/route';
+import * as r45 from './v1/admin/users/[id]/route';
+import * as r46 from './v1/admin/users/route';
+import * as r47 from './v1/agents/continue/route';
+import * as r48 from './v1/agents/cron/route';
+import * as r49 from './v1/ai-gateway/route';
+import * as r50 from './v1/assistant/route';
+import * as r51 from './v1/auth/2fa/disable/route';
+import * as r52 from './v1/auth/2fa/enable/route';
+import * as r53 from './v1/auth/2fa/recovery-codes/route';
+import * as r54 from './v1/auth/2fa/route';
+import * as r55 from './v1/auth/2fa/setup/route';
+import * as r56 from './v1/auth/2fa/verify/route';
+import * as r57 from './v1/auth/forgot-password/route';
+import * as r58 from './v1/auth/human-check/route';
+import * as r59 from './v1/auth/login/route';
+import * as r60 from './v1/auth/logout/route';
+import * as r61 from './v1/auth/me/route';
+import * as r62 from './v1/auth/password/route';
+import * as r63 from './v1/auth/reset-password/route';
+import * as r64 from './v1/auth/signup/route';
+import * as r65 from './v1/auth/verify-email/resend/route';
+import * as r66 from './v1/auth/verify-email/route';
+import * as r67 from './v1/bank/[id]/route';
+import * as r68 from './v1/bank/exchange/route';
+import * as r69 from './v1/bank/link-token/route';
+import * as r70 from './v1/bank/route';
+import * as r71 from './v1/bank/webhook/route';
+import * as r72 from './v1/blog/[slug]/route';
+import * as r73 from './v1/blog/route';
+import * as r74 from './v1/copilot/sessions/[id]/choose/route';
+import * as r75 from './v1/copilot/sessions/[id]/continue/route';
+import * as r76 from './v1/copilot/sessions/[id]/media/route';
+import * as r77 from './v1/copilot/sessions/[id]/redo/route';
+import * as r78 from './v1/copilot/sessions/[id]/route';
+import * as r79 from './v1/copilot/sessions/[id]/submit/route';
+import * as r80 from './v1/copilot/sessions/route';
+import * as r81 from './v1/dashboard/founder/route';
+import * as r82 from './v1/dashboard/investor/route';
+import * as r83 from './v1/documents/agreements/[id]/print/route';
+import * as r84 from './v1/documents/agreements/[id]/route';
+import * as r85 from './v1/documents/agreements/[id]/sign/route';
+import * as r86 from './v1/documents/requests/[id]/submit/route';
+import * as r87 from './v1/documents/route';
+import * as r88 from './v1/drafts/[...key]/route';
+import * as r89 from './v1/errors/route';
+import * as r90 from './v1/files/[id]/route';
+import * as r91 from './v1/files/route';
+import * as r92 from './v1/fx/route';
+import * as r93 from './v1/investments/route';
+import * as r94 from './v1/kyc/status/route';
+import * as r95 from './v1/kyc/submit/route';
+import * as r96 from './v1/notifications/read/route';
+import * as r97 from './v1/notifications/route';
+import * as r98 from './v1/partners/nichefinder/handoff/[token]/route';
+import * as r99 from './v1/partners/nichefinder/handoff/route';
+import * as r100 from './v1/partners/nichefinder/pack/route';
+import * as r101 from './v1/payments/bitripay/webhook/route';
+import * as r102 from './v1/payments/koda/webhook/route';
+import * as r103 from './v1/payments/methods/route';
+import * as r104 from './v1/payments/provider/[id]/sync/route';
+import * as r105 from './v1/payments/stripe/confirm/route';
+import * as r106 from './v1/projects/[slug]/revise/route';
+import * as r107 from './v1/projects/[slug]/route';
+import * as r108 from './v1/projects/drafts/[id]/submit/route';
+import * as r109 from './v1/projects/facets/route';
+import * as r110 from './v1/projects/risk-check/route';
+import * as r111 from './v1/projects/route';
+import * as r112 from './v1/projects/stats/route';
+import * as r113 from './v1/royalty/mine/route';
+import * as r114 from './v1/royalty/periods/[id]/approve/route';
+import * as r115 from './v1/royalty/periods/[id]/dispute/route';
+import * as r116 from './v1/royalty/periods/[id]/evidence/route';
+import * as r117 from './v1/royalty/periods/[id]/pay/route';
+import * as r118 from './v1/sitemap/route';
+import * as r119 from './v1/stripe/create-connected-account/route';
+import * as r120 from './v1/stripe/refresh-status/route';
+import * as r121 from './v1/stripe/webhook/route';
+import * as r122 from './v1/user/campaigns/route';
+import * as r123 from './v1/user/investments/route';
+import * as r124 from './v1/user/notifications/route';
+import * as r125 from './v1/user/profile/route';
+import * as r126 from './v1/version/route';
+import * as r127 from './v1/wallet/reconcile/route';
+import * as r128 from './v1/wallet/route';
+import * as r129 from './v1/wallet/topup/route';
 
 export const ROUTES: { pattern: string; mod: Record<string, unknown> }[] = [
   { pattern: '/api/ai-gateway', mod: r0 },
@@ -150,109 +153,112 @@ export const ROUTES: { pattern: string; mod: Record<string, unknown> }[] = [
   { pattern: '/api/v1/admin/documents/requests/[id]/cancel', mod: r19 },
   { pattern: '/api/v1/admin/documents/requests/[id]/review', mod: r20 },
   { pattern: '/api/v1/admin/documents', mod: r21 },
-  { pattern: '/api/v1/admin/fx', mod: r22 },
-  { pattern: '/api/v1/admin/health', mod: r23 },
-  { pattern: '/api/v1/admin/investments/ledger', mod: r24 },
-  { pattern: '/api/v1/admin/kyc/applications/[id]/review', mod: r25 },
-  { pattern: '/api/v1/admin/kyc/pending', mod: r26 },
-  { pattern: '/api/v1/admin/matching/notify', mod: r27 },
-  { pattern: '/api/v1/admin/matching', mod: r28 },
-  { pattern: '/api/v1/admin/newsletters/history', mod: r29 },
-  { pattern: '/api/v1/admin/newsletters/preview', mod: r30 },
-  { pattern: '/api/v1/admin/newsletters/send', mod: r31 },
-  { pattern: '/api/v1/admin/payments/[id]/refunded', mod: r32 },
-  { pattern: '/api/v1/admin/payments/manual-refunds', mod: r33 },
-  { pattern: '/api/v1/admin/payouts/[id]/retry', mod: r34 },
-  { pattern: '/api/v1/admin/payouts/pending', mod: r35 },
-  { pattern: '/api/v1/admin/platform', mod: r36 },
-  { pattern: '/api/v1/admin/projects/[id]/decision', mod: r37 },
-  { pattern: '/api/v1/admin/projects/submitted', mod: r38 },
-  { pattern: '/api/v1/admin/royalty/periods', mod: r39 },
-  { pattern: '/api/v1/admin/settings/[key]', mod: r40 },
-  { pattern: '/api/v1/admin/stripe/monitor', mod: r41 },
-  { pattern: '/api/v1/admin/telemetry', mod: r42 },
-  { pattern: '/api/v1/admin/users/[id]', mod: r43 },
-  { pattern: '/api/v1/admin/users', mod: r44 },
-  { pattern: '/api/v1/agents/continue', mod: r45 },
-  { pattern: '/api/v1/agents/cron', mod: r46 },
-  { pattern: '/api/v1/ai-gateway', mod: r47 },
-  { pattern: '/api/v1/assistant', mod: r48 },
-  { pattern: '/api/v1/auth/2fa/disable', mod: r49 },
-  { pattern: '/api/v1/auth/2fa/enable', mod: r50 },
-  { pattern: '/api/v1/auth/2fa/recovery-codes', mod: r51 },
-  { pattern: '/api/v1/auth/2fa', mod: r52 },
-  { pattern: '/api/v1/auth/2fa/setup', mod: r53 },
-  { pattern: '/api/v1/auth/2fa/verify', mod: r54 },
-  { pattern: '/api/v1/auth/forgot-password', mod: r55 },
-  { pattern: '/api/v1/auth/human-check', mod: r56 },
-  { pattern: '/api/v1/auth/login', mod: r57 },
-  { pattern: '/api/v1/auth/logout', mod: r58 },
-  { pattern: '/api/v1/auth/me', mod: r59 },
-  { pattern: '/api/v1/auth/password', mod: r60 },
-  { pattern: '/api/v1/auth/reset-password', mod: r61 },
-  { pattern: '/api/v1/auth/signup', mod: r62 },
-  { pattern: '/api/v1/auth/verify-email/resend', mod: r63 },
-  { pattern: '/api/v1/auth/verify-email', mod: r64 },
-  { pattern: '/api/v1/bank/[id]', mod: r65 },
-  { pattern: '/api/v1/bank/exchange', mod: r66 },
-  { pattern: '/api/v1/bank/link-token', mod: r67 },
-  { pattern: '/api/v1/bank', mod: r68 },
-  { pattern: '/api/v1/bank/webhook', mod: r69 },
-  { pattern: '/api/v1/blog/[slug]', mod: r70 },
-  { pattern: '/api/v1/blog', mod: r71 },
-  { pattern: '/api/v1/copilot/sessions/[id]/choose', mod: r72 },
-  { pattern: '/api/v1/copilot/sessions/[id]/continue', mod: r73 },
-  { pattern: '/api/v1/copilot/sessions/[id]/media', mod: r74 },
-  { pattern: '/api/v1/copilot/sessions/[id]/redo', mod: r75 },
-  { pattern: '/api/v1/copilot/sessions/[id]', mod: r76 },
-  { pattern: '/api/v1/copilot/sessions/[id]/submit', mod: r77 },
-  { pattern: '/api/v1/copilot/sessions', mod: r78 },
-  { pattern: '/api/v1/dashboard/founder', mod: r79 },
-  { pattern: '/api/v1/dashboard/investor', mod: r80 },
-  { pattern: '/api/v1/documents/agreements/[id]/print', mod: r81 },
-  { pattern: '/api/v1/documents/agreements/[id]', mod: r82 },
-  { pattern: '/api/v1/documents/agreements/[id]/sign', mod: r83 },
-  { pattern: '/api/v1/documents/requests/[id]/submit', mod: r84 },
-  { pattern: '/api/v1/documents', mod: r85 },
-  { pattern: '/api/v1/drafts/[...key]', mod: r86 },
-  { pattern: '/api/v1/files/[id]', mod: r87 },
-  { pattern: '/api/v1/files', mod: r88 },
-  { pattern: '/api/v1/fx', mod: r89 },
-  { pattern: '/api/v1/investments', mod: r90 },
-  { pattern: '/api/v1/kyc/status', mod: r91 },
-  { pattern: '/api/v1/kyc/submit', mod: r92 },
-  { pattern: '/api/v1/notifications/read', mod: r93 },
-  { pattern: '/api/v1/notifications', mod: r94 },
-  { pattern: '/api/v1/partners/nichefinder/handoff/[token]', mod: r95 },
-  { pattern: '/api/v1/partners/nichefinder/handoff', mod: r96 },
-  { pattern: '/api/v1/partners/nichefinder/pack', mod: r97 },
-  { pattern: '/api/v1/payments/bitripay/webhook', mod: r98 },
-  { pattern: '/api/v1/payments/koda/webhook', mod: r99 },
-  { pattern: '/api/v1/payments/methods', mod: r100 },
-  { pattern: '/api/v1/payments/provider/[id]/sync', mod: r101 },
-  { pattern: '/api/v1/payments/stripe/confirm', mod: r102 },
-  { pattern: '/api/v1/projects/[slug]/revise', mod: r103 },
-  { pattern: '/api/v1/projects/[slug]', mod: r104 },
-  { pattern: '/api/v1/projects/drafts/[id]/submit', mod: r105 },
-  { pattern: '/api/v1/projects/facets', mod: r106 },
-  { pattern: '/api/v1/projects/risk-check', mod: r107 },
-  { pattern: '/api/v1/projects', mod: r108 },
-  { pattern: '/api/v1/projects/stats', mod: r109 },
-  { pattern: '/api/v1/royalty/mine', mod: r110 },
-  { pattern: '/api/v1/royalty/periods/[id]/approve', mod: r111 },
-  { pattern: '/api/v1/royalty/periods/[id]/dispute', mod: r112 },
-  { pattern: '/api/v1/royalty/periods/[id]/evidence', mod: r113 },
-  { pattern: '/api/v1/royalty/periods/[id]/pay', mod: r114 },
-  { pattern: '/api/v1/sitemap', mod: r115 },
-  { pattern: '/api/v1/stripe/create-connected-account', mod: r116 },
-  { pattern: '/api/v1/stripe/refresh-status', mod: r117 },
-  { pattern: '/api/v1/stripe/webhook', mod: r118 },
-  { pattern: '/api/v1/user/campaigns', mod: r119 },
-  { pattern: '/api/v1/user/investments', mod: r120 },
-  { pattern: '/api/v1/user/notifications', mod: r121 },
-  { pattern: '/api/v1/user/profile', mod: r122 },
-  { pattern: '/api/v1/version', mod: r123 },
-  { pattern: '/api/v1/wallet/reconcile', mod: r124 },
-  { pattern: '/api/v1/wallet', mod: r125 },
-  { pattern: '/api/v1/wallet/topup', mod: r126 },
+  { pattern: '/api/v1/admin/errors/[id]', mod: r22 },
+  { pattern: '/api/v1/admin/errors', mod: r23 },
+  { pattern: '/api/v1/admin/fx', mod: r24 },
+  { pattern: '/api/v1/admin/health', mod: r25 },
+  { pattern: '/api/v1/admin/investments/ledger', mod: r26 },
+  { pattern: '/api/v1/admin/kyc/applications/[id]/review', mod: r27 },
+  { pattern: '/api/v1/admin/kyc/pending', mod: r28 },
+  { pattern: '/api/v1/admin/matching/notify', mod: r29 },
+  { pattern: '/api/v1/admin/matching', mod: r30 },
+  { pattern: '/api/v1/admin/newsletters/history', mod: r31 },
+  { pattern: '/api/v1/admin/newsletters/preview', mod: r32 },
+  { pattern: '/api/v1/admin/newsletters/send', mod: r33 },
+  { pattern: '/api/v1/admin/payments/[id]/refunded', mod: r34 },
+  { pattern: '/api/v1/admin/payments/manual-refunds', mod: r35 },
+  { pattern: '/api/v1/admin/payouts/[id]/retry', mod: r36 },
+  { pattern: '/api/v1/admin/payouts/pending', mod: r37 },
+  { pattern: '/api/v1/admin/platform', mod: r38 },
+  { pattern: '/api/v1/admin/projects/[id]/decision', mod: r39 },
+  { pattern: '/api/v1/admin/projects/submitted', mod: r40 },
+  { pattern: '/api/v1/admin/royalty/periods', mod: r41 },
+  { pattern: '/api/v1/admin/settings/[key]', mod: r42 },
+  { pattern: '/api/v1/admin/stripe/monitor', mod: r43 },
+  { pattern: '/api/v1/admin/telemetry', mod: r44 },
+  { pattern: '/api/v1/admin/users/[id]', mod: r45 },
+  { pattern: '/api/v1/admin/users', mod: r46 },
+  { pattern: '/api/v1/agents/continue', mod: r47 },
+  { pattern: '/api/v1/agents/cron', mod: r48 },
+  { pattern: '/api/v1/ai-gateway', mod: r49 },
+  { pattern: '/api/v1/assistant', mod: r50 },
+  { pattern: '/api/v1/auth/2fa/disable', mod: r51 },
+  { pattern: '/api/v1/auth/2fa/enable', mod: r52 },
+  { pattern: '/api/v1/auth/2fa/recovery-codes', mod: r53 },
+  { pattern: '/api/v1/auth/2fa', mod: r54 },
+  { pattern: '/api/v1/auth/2fa/setup', mod: r55 },
+  { pattern: '/api/v1/auth/2fa/verify', mod: r56 },
+  { pattern: '/api/v1/auth/forgot-password', mod: r57 },
+  { pattern: '/api/v1/auth/human-check', mod: r58 },
+  { pattern: '/api/v1/auth/login', mod: r59 },
+  { pattern: '/api/v1/auth/logout', mod: r60 },
+  { pattern: '/api/v1/auth/me', mod: r61 },
+  { pattern: '/api/v1/auth/password', mod: r62 },
+  { pattern: '/api/v1/auth/reset-password', mod: r63 },
+  { pattern: '/api/v1/auth/signup', mod: r64 },
+  { pattern: '/api/v1/auth/verify-email/resend', mod: r65 },
+  { pattern: '/api/v1/auth/verify-email', mod: r66 },
+  { pattern: '/api/v1/bank/[id]', mod: r67 },
+  { pattern: '/api/v1/bank/exchange', mod: r68 },
+  { pattern: '/api/v1/bank/link-token', mod: r69 },
+  { pattern: '/api/v1/bank', mod: r70 },
+  { pattern: '/api/v1/bank/webhook', mod: r71 },
+  { pattern: '/api/v1/blog/[slug]', mod: r72 },
+  { pattern: '/api/v1/blog', mod: r73 },
+  { pattern: '/api/v1/copilot/sessions/[id]/choose', mod: r74 },
+  { pattern: '/api/v1/copilot/sessions/[id]/continue', mod: r75 },
+  { pattern: '/api/v1/copilot/sessions/[id]/media', mod: r76 },
+  { pattern: '/api/v1/copilot/sessions/[id]/redo', mod: r77 },
+  { pattern: '/api/v1/copilot/sessions/[id]', mod: r78 },
+  { pattern: '/api/v1/copilot/sessions/[id]/submit', mod: r79 },
+  { pattern: '/api/v1/copilot/sessions', mod: r80 },
+  { pattern: '/api/v1/dashboard/founder', mod: r81 },
+  { pattern: '/api/v1/dashboard/investor', mod: r82 },
+  { pattern: '/api/v1/documents/agreements/[id]/print', mod: r83 },
+  { pattern: '/api/v1/documents/agreements/[id]', mod: r84 },
+  { pattern: '/api/v1/documents/agreements/[id]/sign', mod: r85 },
+  { pattern: '/api/v1/documents/requests/[id]/submit', mod: r86 },
+  { pattern: '/api/v1/documents', mod: r87 },
+  { pattern: '/api/v1/drafts/[...key]', mod: r88 },
+  { pattern: '/api/v1/errors', mod: r89 },
+  { pattern: '/api/v1/files/[id]', mod: r90 },
+  { pattern: '/api/v1/files', mod: r91 },
+  { pattern: '/api/v1/fx', mod: r92 },
+  { pattern: '/api/v1/investments', mod: r93 },
+  { pattern: '/api/v1/kyc/status', mod: r94 },
+  { pattern: '/api/v1/kyc/submit', mod: r95 },
+  { pattern: '/api/v1/notifications/read', mod: r96 },
+  { pattern: '/api/v1/notifications', mod: r97 },
+  { pattern: '/api/v1/partners/nichefinder/handoff/[token]', mod: r98 },
+  { pattern: '/api/v1/partners/nichefinder/handoff', mod: r99 },
+  { pattern: '/api/v1/partners/nichefinder/pack', mod: r100 },
+  { pattern: '/api/v1/payments/bitripay/webhook', mod: r101 },
+  { pattern: '/api/v1/payments/koda/webhook', mod: r102 },
+  { pattern: '/api/v1/payments/methods', mod: r103 },
+  { pattern: '/api/v1/payments/provider/[id]/sync', mod: r104 },
+  { pattern: '/api/v1/payments/stripe/confirm', mod: r105 },
+  { pattern: '/api/v1/projects/[slug]/revise', mod: r106 },
+  { pattern: '/api/v1/projects/[slug]', mod: r107 },
+  { pattern: '/api/v1/projects/drafts/[id]/submit', mod: r108 },
+  { pattern: '/api/v1/projects/facets', mod: r109 },
+  { pattern: '/api/v1/projects/risk-check', mod: r110 },
+  { pattern: '/api/v1/projects', mod: r111 },
+  { pattern: '/api/v1/projects/stats', mod: r112 },
+  { pattern: '/api/v1/royalty/mine', mod: r113 },
+  { pattern: '/api/v1/royalty/periods/[id]/approve', mod: r114 },
+  { pattern: '/api/v1/royalty/periods/[id]/dispute', mod: r115 },
+  { pattern: '/api/v1/royalty/periods/[id]/evidence', mod: r116 },
+  { pattern: '/api/v1/royalty/periods/[id]/pay', mod: r117 },
+  { pattern: '/api/v1/sitemap', mod: r118 },
+  { pattern: '/api/v1/stripe/create-connected-account', mod: r119 },
+  { pattern: '/api/v1/stripe/refresh-status', mod: r120 },
+  { pattern: '/api/v1/stripe/webhook', mod: r121 },
+  { pattern: '/api/v1/user/campaigns', mod: r122 },
+  { pattern: '/api/v1/user/investments', mod: r123 },
+  { pattern: '/api/v1/user/notifications', mod: r124 },
+  { pattern: '/api/v1/user/profile', mod: r125 },
+  { pattern: '/api/v1/version', mod: r126 },
+  { pattern: '/api/v1/wallet/reconcile', mod: r127 },
+  { pattern: '/api/v1/wallet', mod: r128 },
+  { pattern: '/api/v1/wallet/topup', mod: r129 },
 ];

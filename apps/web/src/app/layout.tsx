@@ -13,6 +13,7 @@ import { siteUrl } from '@3jn/shared/site';
 import { getLang } from '@/lib/i18n-server';
 import { dirOf } from '@3jn/shared/i18n';
 import { PwaRegister } from '@/components/pwa-register';
+import { ErrorReporter } from '@/components/error-reporter';
 
 const META = {
   en: { title: "3JN Fund: Worldwide Equity & Revenue-Share Crowdfunding", description: "The crowdfunding platform to own real shares or a cut of the revenue in vetted, AI risk-rated businesses worldwide. Full refund if a raise falls short." },
@@ -106,6 +107,7 @@ export default async function RootLayout({
         )}
         <Providers lang={lang}>{children}</Providers>
         <PwaRegister />
+        <ErrorReporter />
       </body>
     </html>
   );

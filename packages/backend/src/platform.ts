@@ -8,6 +8,7 @@ import { providerEnabled } from './mobile-money';
 import { plaidEnabled } from './plaid';
 import { channelStatus } from './comms';
 import { humanCheckStatus } from './human-check';
+import { errorWatchStatus } from './error-watch';
 
 /** Platform switches staff can change (stored in settings under "platform"). */
 export type PlatformControls = { investmentsPaused: boolean; pauseMessage: string };
@@ -47,6 +48,8 @@ export function integrationStatus() {
     { area: 'Payments', name: 'Mobile money (KODA)', on: providerEnabled('koda'), detail: has('KODA_WEBHOOK_SECRET') ? 'Webhook secret set' : 'Optional', settings: 'KODA_SECRET_KEY, KODA_WEBHOOK_SECRET' },
     { area: 'Payments', name: 'Simulated payments (testing only)', on: process.env.PAYMENTS_SIMULATE === 'true', detail: 'Ignored once a real payment method is set up. Remove before taking real money.', settings: 'PAYMENTS_SIMULATE' },
     { area: 'Security', name: 'Bot check ("I am human")', ...humanCheckStatus(), settings: 'TURNSTILE_SECRET_KEY + TURNSTILE_SITE_KEY (Cloudflare, recommended), or RECAPTCHA_SECRET_KEY + RECAPTCHA_SITE_KEY, or HCAPTCHA_SECRET_KEY + HCAPTCHA_SITE_KEY' },
+    { area: 'Security', name: 'Two-step sign-in for staff', on: process.env.STAFF_2FA_REQUIRED !== 'false', detail: process.env.STAFF_2FA_REQUIRED !== 'false' ? 'Staff tools need a code from an authenticator app' : 'Turned off: staff sign in with a password alone', settings: 'STAFF_2FA_REQUIRED (on unless set to false), TOTP_ENCRYPTION_KEY' },
+    { area: 'Security', name: 'Automatic bug reports', on: errorWatchStatus().issues, detail: errorWatchStatus().issues ? `Errors are filed as GitHub issues in ${errorWatchStatus().repo}${errorWatchStatus().autofix ? '; server errors get an auto-fix pull request' : ''}` : 'Errors are recorded on the Errors page; add a GitHub token to file them as issues', settings: 'GITHUB_ISSUES_TOKEN (fine-grained token, Issues: read and write), GITHUB_REPO (optional on Vercel), ERROR_AUTOFIX' },
     { area: 'Security', name: 'Email confirmation', on: emailEnabled(), detail: emailEnabled() ? 'New accounts confirm their email before submitting a raise or investing' : 'Needs email to be set up', settings: 'Uses the email settings' },
     { area: 'Messages', name: 'Email', on: emailEnabled(), detail: emailProvider() === 'smtp' ? `SMTP ${process.env.SMTP_HOST}` : emailProvider() ?? 'Not set up', settings: 'SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, EMAIL_FROM' },
     { area: 'Messages', name: 'SMS', on: comms.sms.wired, detail: 'Twilio', settings: 'TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN, TWILIO_FROM' },
