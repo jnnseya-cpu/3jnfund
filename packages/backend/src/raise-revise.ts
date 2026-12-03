@@ -1,5 +1,5 @@
 import 'server-only';
-import { and, desc, eq, isNull, lt, or } from 'drizzle-orm';
+import { and, desc, eq, isNull, lt, or, sql } from 'drizzle-orm';
 import { getDb, schema } from './db';
 import { ApiError } from './http';
 import { isStaff } from './auth';
@@ -10,7 +10,7 @@ import { publicTargetFor } from './projects';
 import { updateDraft } from './project-create';
 import { background } from './context';
 import { AiNotConfiguredError } from './ai/gateway';
-import { reviseRaise } from './flows/raise-autopilot';
+import { reviseRaise, RevisionPaused } from './flows/raise-autopilot';
 import { fillRaiseVisuals } from './flows/raise-visuals';
 
 /** AI credits for "Fix it with AI" (research plus a full revision of the raise). */
@@ -39,11 +39,17 @@ async function latest(projectId: string) {
   return r ?? null;
 }
 
+const PARTS = ['terms', 'story', 'forecasts', 'pitch', 'faq'];
+/** A request stops starting new parts after this long, leaving time to finish the ones under way. */
+const PAUSE_AFTER_MS = 60_000;
+
 const view = (r: Revision) => ({
   id: r.id,
   status: (r.status === 'SAVING' ? 'RUNNING' : r.status) as 'RUNNING' | 'DONE' | 'FAILED',
   error: r.error,
   startedAt: r.createdAt.toISOString(),
+  partsDone: PARTS.filter((k) => k in (r.progress ?? {})).length,
+  partsTotal: PARTS.length,
   ...(r.result ?? {}),
 });
 
@@ -122,6 +128,7 @@ export async function runRevision(id: string) {
   // What the AI may read: the raise itself, never account or payment details.
   const { ownerId: _o, raisedAmount: _r, investorCount: _i, seo: _s, ...listing } = p;
 
+  const started = Date.now();
   let revised: Awaited<ReturnType<typeof reviseRaise>>;
   try {
     revised = await reviseRaise({
@@ -132,8 +139,23 @@ export async function runRevision(id: string) {
         keyRisks: (risk?.keyRisks ?? []).slice(0, 10),
         questions: (risk?.questionsForFounder ?? []).slice(0, 10),
       },
+    }, {
+      done: run.progress ?? {},
+      // Each part is kept as soon as it is written; making progress resets the count of cut-off attempts.
+      keep: async (name, output) => {
+        await db
+          .update(schema.raiseRevisions)
+          .set({ progress: sql`${schema.raiseRevisions.progress} || ${JSON.stringify({ [name]: output })}::jsonb`, attempts: 1, updatedAt: new Date() })
+          .where(and(eq(schema.raiseRevisions.id, id), eq(schema.raiseRevisions.status, 'RUNNING')));
+      },
+      pause: () => Date.now() - started > PAUSE_AFTER_MS,
     });
   } catch (e) {
+    if (e instanceof RevisionPaused) {
+      // Hand over to the next request (the founder's page asks every few seconds); the parts written are kept.
+      await db.update(schema.raiseRevisions).set({ leaseUntil: null, updatedAt: new Date() }).where(and(eq(schema.raiseRevisions.id, id), eq(schema.raiseRevisions.status, 'RUNNING')));
+      return;
+    }
     const message = e instanceof AiNotConfiguredError ? 'AI features are not configured yet.' : 'The AI could not revise your raise. You have not been charged; please try again.';
     if (!(e instanceof AiNotConfiguredError)) console.error('[revise]', e instanceof Error ? e.message : e);
     return finish(id, { status: 'FAILED', error: message });

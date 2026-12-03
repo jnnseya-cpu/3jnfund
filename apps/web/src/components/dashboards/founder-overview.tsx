@@ -164,7 +164,8 @@ function ReviseActions({ r }: { r: Raise }) {
   const [error, setError] = useState<string | null>(null);
   const edit = `/dashboard/create-project?project=${r.id}`;
 
-  type Run = { status: 'RUNNING' | 'DONE' | 'FAILED'; error?: string | null; changes?: string[]; founderToDo?: string[] } | null;
+  type Run = { status: 'RUNNING' | 'DONE' | 'FAILED'; error?: string | null; changes?: string[]; founderToDo?: string[]; partsDone?: number; partsTotal?: number } | null;
+  const [parts, setParts] = useState<{ done: number; total: number } | null>(null);
   const alive = useRef(true);
   useEffect(() => () => { alive.current = false; }, []);
 
@@ -172,6 +173,7 @@ function ReviseActions({ r }: { r: Raise }) {
   const follow = useCallback(async (first: Run) => {
     let run = first;
     while (alive.current && run?.status === 'RUNNING') {
+      if (run.partsTotal) setParts({ done: run.partsDone ?? 0, total: run.partsTotal });
       await new Promise((res) => setTimeout(res, 4000));
       try {
         run = await apiRequest<Run>(`/projects/${r.id}/revise`);
@@ -226,11 +228,11 @@ function ReviseActions({ r }: { r: Raise }) {
       <p className="text-xs text-[hsl(var(--lux-muted))]">{t('The AI can revise your raise to answer every point above; anything only you know is marked for you to fill in. Either way you check every step, preview it and decide when to resubmit.')}</p>
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={fixWithAi} disabled={busy} className="btn-gold !h-10 !px-4 !text-sm disabled:opacity-50">
-          {busy ? <><Loader2 size={14} className="animate-spin" /> {t('The AI is revising your raise… this takes a few minutes')}</> : <><Sparkles size={14} /> {t('Fix it with AI ({n} credits)', { n: REVISE_ACU })}</>}
+          {busy ? <><Loader2 size={14} className="animate-spin" /> {parts ? t('The AI is revising your raise: {n} of {total} parts written', { n: parts.done, total: parts.total }) : t('The AI is revising your raise… this takes a few minutes')}</> : <><Sparkles size={14} /> {t('Fix it with AI ({n} credits)', { n: REVISE_ACU })}</>}
         </button>
         <Link href={edit} className="btn-ghost !h-10 !px-4 !text-sm">{t('Edit it myself')}</Link>
       </div>
-      {busy && <p className="text-xs text-[hsl(var(--lux-muted))]">{t('You can leave this page: the AI keeps working, and the revision is waiting for you when you come back.')}</p>}
+      {busy && <p className="text-xs text-[hsl(var(--lux-muted))]">{t('Keep this page open while the AI works. If you leave, it carries on from where it stopped when you come back.')}</p>}
       {error && <p role="alert" className="text-sm text-[#ff8a8a]">{error}</p>}
     </div>
   );

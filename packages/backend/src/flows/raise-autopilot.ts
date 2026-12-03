@@ -388,8 +388,21 @@ const ReviseFaq = FaqPart.extend(RevisionMeta);
  * Revises a raise sent back for changes. Written in parts at the same time (the offer and the story first, then the
  * forecasts, pitch and FAQ on the agreed offer), so it finishes well within a server request and every figure matches.
  */
-export async function reviseRaise(raw: unknown) {
+/** Thrown between parts when this server request should stop and let the next one carry on (nothing is lost). */
+export class RevisionPaused extends Error {}
+
+export type RevisionSteps = {
+  /** Parts already written by an earlier request, by name. */
+  done?: Record<string, unknown>;
+  /** Keeps a part as soon as it is written. */
+  keep?: (name: string, output: unknown) => Promise<void>;
+  /** Whether to stop before starting the next set of parts (this request has used most of its time). */
+  pause?: () => boolean;
+};
+
+export async function reviseRaise(raw: unknown, steps: RevisionSteps = {}) {
   const input = ReviseInput.parse(raw);
+  const done = steps.done ?? {};
   const p = input.project as Record<string, unknown>;
   const type = p.type === 'Royalty' ? 'Royalty' : 'Equity';
   const research = {
@@ -397,12 +410,21 @@ export async function reviseRaise(raw: unknown) {
     focus: 'facts needed to answer the reviewer: competitors, prices, regulation and costs for this business in this country',
     subject: `Revising the raise "${String(p.title ?? '')}" (${String(p.category ?? '')}, ${String(p.location ?? '')}): ${String(p.shortSummary ?? '')}\nThe reviewer asked for: ${input.feedback.reviewerNote.slice(0, 3000)}`,
   };
-  // One research brief, shared by every part.
-  await prepareResearch({ task: 'raise-revise', system: REVISE_SYSTEM, user: research.subject, research });
+  // One research brief, shared by every part (kept, so a later request reuses it).
+  if (!done.terms || !done.story) await prepareResearch({ task: 'raise-revise', system: REVISE_SYSTEM, user: research.subject, research });
   const brief = `The raise as it stands:\n${JSON.stringify(p, null, 2)}\n\nThe feedback to answer:\n${JSON.stringify(input.feedback, null, 2)}\n\nKeep the ${type === 'Equity' ? 'equity' : 'revenue-share (royalty)'} deal type. The founder needs about $${Number(p.fundingRequestAmount) || 0}: stay within 25% of it unless the feedback requires otherwise.`;
-  const part = <T extends z.ZodTypeAny>(name: string, output: T, ask: string) =>
-    runAi({ task: 'raise-revise', schemaName: `raise-revise-${name}`, system: REVISE_SYSTEM, user: `${brief}\n\n${ask}`, output, effort: 'high', research }).then((r) => r.output as z.output<T>);
+  const part = async <T extends z.ZodTypeAny>(name: string, output: T, ask: string): Promise<z.output<T>> => {
+    const kept = output.safeParse(done[name]);
+    if (kept.success) return kept.data;
+    const r = await runAi({ task: 'raise-revise', schemaName: `raise-revise-${name}`, system: REVISE_SYSTEM, user: `${brief}\n\n${ask}`, output, effort: 'high', research });
+    await steps.keep?.(name, r.output);
+    return r.output as z.output<T>;
+  };
+  const between = () => {
+    if (steps.pause?.()) throw new RevisionPaused();
+  };
 
+  if (!(done.terms && done.story)) between();
   const [termsOut, storyOut] = await Promise.all([
     part('terms', ReviseTerms, 'Revise only the offer and the use of funds now (the other parts are revised separately on the offer you set).'),
     part('story', ReviseStory, 'Revise only the short summary, the business description and the risk note now.'),
@@ -411,6 +433,7 @@ export async function reviseRaise(raw: unknown) {
   const terms = normaliseDraft(rawTerms, { fundingType: type, fundingRequestAmount: Number(p.fundingRequestAmount) || undefined });
   const { changes: c2, founderToDo: t2, shortSummary, ...story } = storyOut;
   const agreed = `The revised offer is now fixed; every figure you write must match it exactly:\n${JSON.stringify(offerSummary(terms), null, 2)}\n\nThe revised business description: ${story.fullDescription}`;
+  if (!(done.forecasts && done.pitch && done.faq)) between();
   const [forecastsOut, pitchOut, faqOut] = await Promise.all([
     part('forecasts', ReviseForecasts, `${agreed}\n\nRevise only the financial forecasts and the investor return now.`),
     part('pitch', RevisePitch, `${agreed}\n\nRevise only the campaign headline and pitches now.`),

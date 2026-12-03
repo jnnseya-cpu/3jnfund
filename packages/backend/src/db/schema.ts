@@ -882,6 +882,8 @@ export const raiseRevisions = pgTable(
     status: varchar('status', { length: 12 }).notNull().default('RUNNING'),
     result: jsonb('result').$type<{ changes: string[]; founderToDo: string[]; creditsCharged: number }>(),
     error: text('error'),
+    /** The parts of the revision already written (by part name), so a run cut off by the server carries on from them. */
+    progress: jsonb('progress').$type<Record<string, unknown>>().notNull().default({}),
     attempts: integer('attempts').notNull().default(1),
     leaseUntil: timestamp('lease_until', { withTimezone: true }),
     ...timestamps,

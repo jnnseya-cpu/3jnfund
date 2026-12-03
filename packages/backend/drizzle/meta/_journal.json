@@ -239,6 +239,13 @@
       "when": 1796302453959,
       "tag": "0033_raise_revisions",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796304358182,
+      "tag": "0034_raise_revision_progress",
+      "breakpoints": true
     }
   ]
 }

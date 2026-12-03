@@ -1,0 +1,1 @@
+ALTER TABLE "raise_revisions" ADD COLUMN "progress" jsonb DEFAULT '{}'::jsonb NOT NULL;

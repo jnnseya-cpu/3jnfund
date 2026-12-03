@@ -133,6 +133,7 @@ describe('changes requested: fix it with AI, then resubmit', () => {
       r = await owner.c.get(`/api/v1/projects/${id}/revise`);
     }
     expect(r.data.status).toBe('DONE');
+    expect([r.data.partsDone, r.data.partsTotal]).toEqual([5, 5]);
     expect(r.data.creditsCharged).toBe(150);
     expect(r.data.founderToDo).toEqual(['The company that will issue the shares.']);
     expect((await owner.c.get('/api/v1/wallet')).data.balance.total).toBe(50);
@@ -144,6 +145,30 @@ describe('changes requested: fix it with AI, then resubmit', () => {
     expect(p.campaignShortPitch).toContain('10%');
     expect(p.campaignFullPitch).toContain('[Founder to confirm');
     expect(p.minimumFundingThreshold).toBe(Math.ceil(p.fundingTarget * 0.8));
+  });
+
+  it('carries on a revision the server cut off from the parts already written, and charges once', async () => {
+    const { owner, id } = await fundedRaise();
+    await sql(`update projects set status = 'REVISION_REQUESTED', review_notes = 'Say what investors get.' where id = $1`, [id]);
+    await sql(`update users set acu_promo_balance = 200 where id = $1`, [owner.user.id]);
+    // A run cut off after writing the offer and the story: its lease ran out with two parts kept.
+    const kept = { changes: ['Kept from the first request.'], founderToDo: [] };
+    const terms = { fundingType: 'Equity', fundingRequestAmount: 40000, minimumInvestmentAmount: 50, successThresholdPct: 80, campaignDurationDays: 60, equityOffered: 10, profitShareOffered: 0, royaltyRepaymentCap: 1.5, royaltyTermMonths: 48, royaltyPayoutFrequency: 'QUARTERLY', royaltyPayoutBasis: 'NET_COLLECTED_REVENUE', royaltyCommencementMonths: 0, useOfFunds: 'Cold rooms 60%, solar 30%, working capital 10%.', ...kept };
+    const story = { fullDescription: 'Kept description of the cold store.', campaignRiskNote: 'Capital at risk.', shortSummary: 'Cold rooms for Tema fishers.', ...kept };
+    await sql(
+      `insert into raise_revisions (project_id, owner_id, status, attempts, lease_until, progress) values ($1, $2, 'RUNNING', 2, now() - interval '1 minute', $3::jsonb)`,
+      [id, owner.user.id, JSON.stringify({ terms, story })]
+    );
+    let r = await owner.c.get(`/api/v1/projects/${id}/revise`);
+    expect(r.data.partsDone).toBe(2);
+    for (let i = 0; i < 100 && r.data.status === 'RUNNING'; i++) {
+      await new Promise((res) => setTimeout(res, 100));
+      r = await owner.c.get(`/api/v1/projects/${id}/revise`);
+    }
+    expect(r.data.status).toBe('DONE');
+    expect(r.data.changes).toContain('Kept from the first request.');
+    expect((await owner.c.get(`/api/v1/projects/${id}`)).data.fullDescription).toBe('Kept description of the cold store.');
+    expect((await owner.c.get('/api/v1/wallet')).data.balance.total).toBe(50);
   });
 });
 
