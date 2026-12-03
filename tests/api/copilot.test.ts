@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Client, signup, approveKyc, PNG } from './helpers';
+import { Client, signup, approveKyc, PNG, sql } from './helpers';
 
 async function upload(c: Client, purpose: string, bytes: Buffer, name: string) {
   const form = new FormData();
@@ -129,6 +129,26 @@ describe('AI Launch Copilot', () => {
     const ready = await waitFor(f.c, start.data.id, ['READY']);
     expect(ready.creditsSpent).toBe(240);
     expect(ready.terms).toMatchObject({ type: 'Royalty', revenueSharePct: 8, repaymentCap: 1.6, termMonths: 48, equityOffered: 0 });
+  });
+
+  it('carries on a run the server cut off, and stops after repeated cut-offs', async () => {
+    const f = await signup('PROJECT_OWNER');
+    await f.c.post('/api/v1/wallet/topup', { package_usd: 10 });
+    const start = await f.c.post('/api/v1/copilot/sessions', {
+      mode: 'existing', country: 'Congo (DRC)', sector: 'Construction', amountNeeded: 20000,
+      notes: 'Make hollow and solid cement blocks on a rented plot in Kinshasa and sell them delivered to households and contractors.',
+    });
+    await waitFor(f.c, start.data.id, ['READY']);
+    // As if the server stopped the request in the middle of the terms step: still "running", nobody working on it.
+    await sql(`update copilot_sessions set status = 'RUNNING', stage = 'terms', lease_until = null, stage_tries = 1 where id = $1`, [start.data.id]);
+    const again = await waitFor(f.c, start.data.id, ['READY']);
+    expect(again.stage).toBe('done');
+    // A step cut off three times is not retried forever: the founder is asked to try again.
+    await sql(`update copilot_sessions set status = 'RUNNING', stage = 'terms', lease_until = null, stage_tries = 3 where id = $1`, [start.data.id]);
+    const failed = await waitFor(f.c, start.data.id, ['FAILED']);
+    expect(failed.error).toMatch(/cut off/);
+    expect((await f.c.post(`/api/v1/copilot/sessions/${start.data.id}/continue`, {})).status).toBe(200);
+    await waitFor(f.c, start.data.id, ['READY']);
   });
 
   it('keeps each founder’s runs private', async () => {

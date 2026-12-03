@@ -890,6 +890,10 @@ export const copilotSessions = pgTable(
     creditsSpent: integer('credits_spent').notNull().default(0),
     creditsNeeded: integer('credits_needed').notNull().default(0),
     error: text('error'),
+    /** While a server request is working on the session; after it, the next check carries on. */
+    leaseUntil: timestamp('lease_until', { withTimezone: true }),
+    /** How many times the current step was started without finishing (the server cut it off). */
+    stageTries: integer('stage_tries').notNull().default(0),
     ...timestamps,
   },
   (t) => ({ ownerIdx: index('copilot_sessions_owner_idx').on(t.ownerId) })

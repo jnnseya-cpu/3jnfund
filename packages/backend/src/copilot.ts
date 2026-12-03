@@ -3,7 +3,7 @@ import { BASE_CURRENCY } from '@3jn/shared/currency';
 import 'server-only';
 import { background as runLater } from './context';
 import { z } from 'zod';
-import { and, desc, eq, inArray, lt, or } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, lt, or } from 'drizzle-orm';
 import { getDb, schema } from './db';
 import { runAi, AiNotConfiguredError, ProviderRefusalError } from './ai/gateway';
 import { FEATURES } from './ai-gateway';
@@ -301,7 +301,9 @@ function draftFields(s: typeof schema.copilotSessions.$inferSelect, owner: { nam
 type Session = typeof schema.copilotSessions.$inferSelect;
 
 async function save(id: string, patch: Partial<typeof schema.copilotSessions.$inferInsert>) {
-  const [row] = await getDb().update(schema.copilotSessions).set({ ...patch, updatedAt: new Date() }).where(eq(schema.copilotSessions.id, id)).returning();
+  // A step that finished (the stage moved on, or the session stopped running) starts the next one with no cut-offs.
+  const reset = patch.stage !== undefined || (patch.status !== undefined && patch.status !== 'RUNNING') ? { stageTries: 0 } : {};
+  const [row] = await getDb().update(schema.copilotSessions).set({ ...reset, ...patch, updatedAt: new Date() }).where(eq(schema.copilotSessions.id, id)).returning();
   return row;
 }
 
@@ -391,12 +393,63 @@ async function runStage(s: Session, stage: Exclude<StageKey, 'assemble' | 'risk'
   } as Partial<typeof schema.copilotSessions.$inferInsert>);
 }
 
-/** Runs steps until the copilot needs the founder (a choice, credits, or review). */
+/**
+ * A server request may run for at most 5 minutes, and one AI step (live research, then writing) can take most of
+ * that. So each request works on the session under a lease and does one step; the next check (the founder's open
+ * page, or the scheduled job) takes the lease and does the next. A step cut off by the time limit is started again
+ * (its research is kept, so the retry is quicker), and after 3 cut-offs the founder is asked to try again.
+ */
+const LEASE_MS = 295_000;
+const MAX_TRIES = 3;
+
+/** Carries on a running session if no request is working on it. Cheap to call on every check. */
+export async function kick(id: string) {
+  const now = new Date();
+  const [row] = await getDb()
+    .update(schema.copilotSessions)
+    .set({ leaseUntil: new Date(now.getTime() + LEASE_MS) })
+    .where(and(eq(schema.copilotSessions.id, id), eq(schema.copilotSessions.status, 'RUNNING'), or(isNull(schema.copilotSessions.leaseUntil), lt(schema.copilotSessions.leaseUntil, now))))
+    .returning({ id: schema.copilotSessions.id });
+  if (row) background(() => runChain(id));
+  return !!row;
+}
+
+/** Sessions left running with nobody working on them (the founder closed the page): the scheduled job carries them on. */
+export async function kickAbandoned() {
+  const rows = await getDb()
+    .select({ id: schema.copilotSessions.id })
+    .from(schema.copilotSessions)
+    .where(and(eq(schema.copilotSessions.status, 'RUNNING'), or(isNull(schema.copilotSessions.leaseUntil), lt(schema.copilotSessions.leaseUntil, new Date()))))
+    .limit(20);
+  let n = 0;
+  for (const r of rows) if (await kick(r.id)) n++;
+  return n;
+}
+
+/** Runs steps until the copilot needs the founder (a choice, credits, or review), one AI step per request. */
 export async function runChain(sessionId: string) {
+  try {
+    await runSteps(sessionId);
+  } finally {
+    await getDb().update(schema.copilotSessions).set({ leaseUntil: null }).where(eq(schema.copilotSessions.id, sessionId)).catch(() => undefined);
+  }
+}
+
+async function runSteps(sessionId: string) {
   const db = getDb();
+  const started = Date.now();
   for (let guard = 0; guard < 10; guard++) {
     const [s] = await db.select().from(schema.copilotSessions).where(eq(schema.copilotSessions.id, sessionId));
     if (!s || s.status !== 'RUNNING') return;
+    if (s.stage === 'done') return;
+    // One AI step per request: after one has finished here, the next check starts the next step in a fresh request.
+    if (guard > 0 && Date.now() - started > 20_000) return;
+    if (s.stageTries >= MAX_TRIES) {
+      const message = 'This step was cut off by the server time limit several times. Try again; you have not been charged for it.';
+      await save(s.id, { status: 'FAILED', error: message, stageTries: 0, steps: [...s.steps, { stage: s.stage, status: 'FAILED', credits: 0, provider: null, at: new Date().toISOString(), error: message }] });
+      return;
+    }
+    await db.update(schema.copilotSessions).set({ stageTries: s.stageTries + 1 }).where(eq(schema.copilotSessions.id, s.id));
     const [owner] = await db.select().from(schema.users).where(eq(schema.users.id, s.ownerId));
     const payer = { id: owner.id, staff: !['INVESTOR', 'PROJECT_OWNER'].includes(owner.role) };
 
@@ -483,7 +536,7 @@ async function claim(id: string, patch: Partial<typeof schema.copilotSessions.$i
   const stale = new Date(Date.now() - 10 * 60_000);
   const [row] = await getDb()
     .update(schema.copilotSessions)
-    .set({ ...patch, status: 'RUNNING', error: null, updatedAt: new Date() })
+    .set({ ...patch, status: 'RUNNING', error: null, stageTries: 0, leaseUntil: new Date(Date.now() + LEASE_MS), updatedAt: new Date() })
     .where(and(eq(schema.copilotSessions.id, id), or(inArray(schema.copilotSessions.status, ['CHOOSE_NICHE', 'NEEDS_CREDITS', 'READY', 'FAILED']), and(eq(schema.copilotSessions.status, 'RUNNING'), lt(schema.copilotSessions.updatedAt, stale)))))
     .returning();
   if (!row) throw new ApiError(409, 'The copilot is already working on this, or it has been submitted.', 'BUSY');
@@ -501,6 +554,7 @@ export async function startSession(owner: { id: string }, raw: unknown) {
       intake,
       stage: existing ? 'plan' : 'niches',
       status: 'RUNNING',
+      leaseUntil: new Date(Date.now() + LEASE_MS),
       chosenNiche: existing ? { name: 'Your idea', description: intake.notes, sector: intake.sector } : null,
     })
     .returning();
