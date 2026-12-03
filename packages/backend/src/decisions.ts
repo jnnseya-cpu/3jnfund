@@ -60,7 +60,11 @@ export async function decideProject(opts: {
     .innerJoin(schema.users, eq(schema.projects.ownerId, schema.users.id))
     .where(eq(schema.projects.id, projectId));
   if (!row) throw new ApiError(404, 'Project not found.');
-  if (!['PENDING_REVIEW', 'SUBMITTED'].includes(row.project.status)) throw new ApiError(400, 'This project is not waiting for review.');
+  // A raise waiting for review can be decided by anyone allowed; a person (never the AI) can also overrule an earlier
+  // "changes requested" or "rejected" decision, for example one made by the AI reviewer.
+  const waiting = ['PENDING_REVIEW', 'SUBMITTED'].includes(row.project.status);
+  const overrule = !!reviewerId && ['REVISION_REQUESTED', 'REJECTED'].includes(row.project.status) && row.project.status !== decision && !row.project.withdrawnAt;
+  if (!waiting && !overrule) throw new ApiError(400, 'This project is not waiting for review.');
   if (decision !== 'LIVE' && !notes?.trim()) throw new ApiError(400, 'Please explain the decision so the founder knows what to change.');
   if (decision === 'LIVE' && row.ownerKyc !== 'APPROVED') {
     throw new ApiError(400, "The founder's identity must be verified before the project can go live.", 'OWNER_KYC_REQUIRED');

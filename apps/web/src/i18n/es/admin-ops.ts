@@ -549,4 +549,6 @@ export const es_adminOps: Record<string, string> = {
   "Note drafted from the AI findings": "Nota redactada a partir de los hallazgos de la IA",
   "Check it, change anything you want, then click again to send it to the founder.": "Revísela, cambie lo que quiera y vuelva a hacer clic para enviarla al fundador.",
   "Use the AI's findings": "Usar los hallazgos de la IA",
+  "Overrule this decision": "Anular esta decisión",
+  "You can still approve this raise, or change the decision. The founder is told straight away.": "Aún puede aprobar esta ronda o cambiar la decisión. El fundador recibe el aviso de inmediato.",
 };

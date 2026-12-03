@@ -549,4 +549,6 @@ export const sw_adminOps: Record<string, string> = {
   "Note drafted from the AI findings": "Dokezo limeandaliwa kutokana na matokeo ya AI",
   "Check it, change anything you want, then click again to send it to the founder.": "Ikague, badilisha chochote unachotaka, kisha bofya tena kuituma kwa mwanzilishi.",
   "Use the AI's findings": "Tumia matokeo ya AI",
+  "Overrule this decision": "Batilisha uamuzi huu",
+  "You can still approve this raise, or change the decision. The founder is told straight away.": "Bado unaweza kuidhinisha uchangishaji huu, au kubadilisha uamuzi. Mwanzilishi anaarifiwa mara moja.",
 };

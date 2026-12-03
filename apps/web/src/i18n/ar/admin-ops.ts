@@ -549,4 +549,6 @@ export const ar_adminOps: Record<string, string> = {
   "Note drafted from the AI findings": "تمت صياغة الملاحظة من نتائج الذكاء الاصطناعي",
   "Check it, change anything you want, then click again to send it to the founder.": "راجعها وعدّل ما تشاء، ثم انقر مرة أخرى لإرسالها إلى المؤسس.",
   "Use the AI's findings": "استخدام نتائج الذكاء الاصطناعي",
+  "Overrule this decision": "إلغاء هذا القرار",
+  "You can still approve this raise, or change the decision. The founder is told straight away.": "لا يزال بإمكانك الموافقة على هذه الجولة أو تغيير القرار. يُبلَّغ المؤسس فورًا.",
 };

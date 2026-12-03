@@ -465,6 +465,8 @@ export function ProjectReview() {
           {items.map((p) => {
             const isOpen = open === p.id;
             const waiting = p.status === 'PENDING_REVIEW' || p.status === 'SUBMITTED';
+            // A person can overrule an earlier "changes requested" or "rejected" decision (often the AI reviewer's).
+            const overrulable = !p.withdrawn && (p.status === 'REVISION_REQUESTED' || p.status === 'REJECTED');
             return (
               <div key={p.id} className="panel overflow-hidden">
                 <button type="button" onClick={() => setOpen(isOpen ? null : p.id)} className="flex w-full flex-wrap items-center justify-between gap-3 p-4 text-start hover:bg-white/[0.03]" aria-expanded={isOpen}>
@@ -504,8 +506,15 @@ export function ProjectReview() {
                     <AiReviewCard review={p.aiReview} projectId={p.id} onDone={refresh} />
                     {p.readiness && <ReadinessPanel score={p.aiReadinessScore} readiness={p.readiness} />}
 
-                    {waiting ? (
+                    {waiting || overrulable ? (
                       <div className="space-y-3">
+                        {overrulable && (
+                          <div className="rounded-xl bg-white/[0.04] p-3 text-sm">
+                            {p.reviewNotes && <p className="whitespace-pre-line"><strong>{t('Decision note')}:</strong> {p.reviewNotes}</p>}
+                            <p className="mt-2 font-semibold">{t('Overrule this decision')}</p>
+                            <p className="text-xs text-[hsl(var(--lux-muted))]">{t('You can still approve this raise, or change the decision. The founder is told straight away.')}</p>
+                          </div>
+                        )}
                         <label className="block text-sm">
                           <span className="text-[hsl(var(--lux-muted))]">{t('Note to the founder (required to request changes or reject; optional when approving)')}</span>
                           <textarea
@@ -520,8 +529,12 @@ export function ProjectReview() {
                         )}
                         <div className="flex flex-wrap gap-2">
                           <button type="button" disabled={busy === p.id} onClick={() => decide(p, 'LIVE')} className="btn-gold !h-10 disabled:opacity-50"><ShieldCheck size={15} /> {t('Approve and publish')}</button>
-                          <button type="button" disabled={busy === p.id} onClick={() => decide(p, 'REVISION_REQUESTED')} className="btn-ghost !h-10 disabled:opacity-50"><PenLine size={15} /> {t('Request changes')}</button>
-                          <button type="button" disabled={busy === p.id} onClick={() => decide(p, 'REJECTED')} className="btn-ghost !h-10 disabled:opacity-50"><XCircle size={15} /> {t('Reject')}</button>
+                          {p.status !== 'REVISION_REQUESTED' && (
+                            <button type="button" disabled={busy === p.id} onClick={() => decide(p, 'REVISION_REQUESTED')} className="btn-ghost !h-10 disabled:opacity-50"><PenLine size={15} /> {t('Request changes')}</button>
+                          )}
+                          {p.status !== 'REJECTED' && (
+                            <button type="button" disabled={busy === p.id} onClick={() => decide(p, 'REJECTED')} className="btn-ghost !h-10 disabled:opacity-50"><XCircle size={15} /> {t('Reject')}</button>
+                          )}
                         </div>
                       </div>
                     ) : (
