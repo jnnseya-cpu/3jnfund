@@ -492,6 +492,7 @@ export const ar_public: Record<string, string> = {
   "On iPhone this works from Safari.": "على iPhone يعمل هذا من Safari.",
   "You are reading the founder's original text.": "أنت تقرأ النص الأصلي للمؤسس.",
   "Show it in {language}": "اعرضه بـ{language}",
+  "{percent}% translated so far.": "تمت ترجمة {percent}% حتى الآن.",
   "Translating this raise into {language} for you\u2026 it appears here in a moment.": "جارٍ ترجمة هذه الحملة إلى {language} من أجلك… ستظهر هنا بعد لحظات.",
   "The automatic translation is not available right now. Please try again later.": "الترجمة التلقائية غير متاحة حاليًا. يرجى المحاولة لاحقًا.",
   "Translated automatically by AI from {language}.": "تُرجم تلقائيًا بالذكاء الاصطناعي من {language}.",

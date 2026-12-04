@@ -7,7 +7,7 @@ import { Languages, Loader2 } from 'lucide-react';
 import { LANGS } from '@3jn/shared/i18n';
 import { useT } from '@/lib/i18n';
 
-type Translation = { lang: string; status: 'READY' | 'PENDING' | 'SAME' | 'FAILED'; from: string | null } | null | undefined;
+type Translation = { lang: string; status: 'READY' | 'PENDING' | 'SAME' | 'FAILED'; from: string | null; progress?: { done: number; total: number } } | null | undefined;
 
 const ENGLISH_NAMES: Record<string, string> = { en: 'English', fr: 'French', es: 'Spanish', pt: 'Portuguese', sw: 'Swahili', ar: 'Arabic' };
 
@@ -19,18 +19,21 @@ export function TranslationNotice({ slug, translation, original, lang }: { slug:
   const t = useT();
   const router = useRouter();
   const pending = !original && translation?.status === 'PENDING';
+  const shown = translation?.progress?.done ?? 0;
 
+  // Checks on the translation and shows each new part as it arrives (a long raise is translated in parts).
   useEffect(() => {
     if (!pending) return;
     let alive = true;
     let tries = 0;
     const id = window.setInterval(async () => {
-      if (++tries > 75) return window.clearInterval(id); // about 5 minutes
+      if (++tries > 225) return window.clearInterval(id); // about 15 minutes
       try {
         const res = await fetch(`/api/v1/projects/${encodeURIComponent(slug)}/translation?lang=${lang}`, { cache: 'no-store' });
         const body = res.ok ? ((await res.json()) as { translation: Translation }) : null;
-        const s = body?.translation?.status;
-        if (alive && s && s !== 'PENDING') {
+        const now = body?.translation;
+        if (!alive || !now) return;
+        if (now.status !== 'PENDING' || (now.progress?.done ?? 0) > shown) {
           window.clearInterval(id);
           router.refresh();
         }
@@ -42,7 +45,7 @@ export function TranslationNotice({ slug, translation, original, lang }: { slug:
       alive = false;
       window.clearInterval(id);
     };
-  }, [pending, slug, lang, router]);
+  }, [pending, shown, slug, lang, router]);
 
   const from = translation?.from ? t(ENGLISH_NAMES[translation.from] ?? translation.from) : null;
   const here = LANGS.find((l) => l.code === lang)?.label ?? lang;
@@ -60,6 +63,9 @@ export function TranslationNotice({ slug, translation, original, lang }: { slug:
     return (
       <Notice icon={<Loader2 size={15} className="animate-spin" aria-hidden />}>
         {t('Translating this raise into {language} for you… it appears here in a moment.', { language: here })}
+        {translation.progress && translation.progress.total > 0 && (
+          <> {t('{percent}% translated so far.', { percent: Math.round((translation.progress.done / translation.progress.total) * 100) })}</>
+        )}
       </Notice>
     );
   }

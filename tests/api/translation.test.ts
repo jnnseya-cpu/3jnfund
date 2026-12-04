@@ -63,6 +63,8 @@ describe('raises in the reader’s language', () => {
     const again = (await visitor.get(`/api/v1/projects/${slug}?lang=es`)).data;
     expect(again.translation.status).toBe('PENDING');
     expect(again.title).toBe('Chambre froide du port');
+    // Only the changed text is translated again: the rest is kept and counted as done.
+    expect(again.translation.progress.done).toBe(again.translation.progress.total - 1);
     expect(await until(slug, 'es')).toMatchObject({ status: 'READY' });
   });
 

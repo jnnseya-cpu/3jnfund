@@ -907,6 +907,8 @@ export const projectTranslations = pgTable(
     status: varchar('status', { length: 12 }).notNull().default('RUNNING'),
     /** Translated text by path (e.g. "p.fullDescription", "r.keyRisks.0.detail"). */
     items: jsonb('items').$type<Record<string, string>>().notNull().default({}),
+    /** A short digest of the original text each path was translated from: a text is done when its digest matches. */
+    sourceDigests: jsonb('source_digests').$type<Record<string, string>>().notNull().default({}),
     /** The language the founder wrote in (as detected). */
     sourceLang: varchar('source_lang', { length: 8 }),
     error: text('error'),

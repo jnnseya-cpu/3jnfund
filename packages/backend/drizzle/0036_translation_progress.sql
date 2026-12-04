@@ -1,0 +1,1 @@
+ALTER TABLE "project_translations" ADD COLUMN "source_digests" jsonb DEFAULT '{}'::jsonb NOT NULL;

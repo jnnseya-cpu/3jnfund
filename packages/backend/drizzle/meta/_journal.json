@@ -253,6 +253,13 @@
       "when": 1796372348108,
       "tag": "0035_project_translations",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796374667704,
+      "tag": "0036_translation_progress",
+      "breakpoints": true
     }
   ]
 }

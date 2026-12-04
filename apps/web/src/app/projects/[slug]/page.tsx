@@ -26,6 +26,7 @@ import { BusinessFlow, ForecastBars, FundingGap, FundsSplit, Milestones } from '
 import type { Project } from '@3jn/shared/types';
 import { getLang, getT } from '@/lib/i18n-server';
 import { localeOf } from '@3jn/shared/i18n';
+import { localCountry } from '@3jn/shared/country-names';
 
 export const dynamic = 'force-dynamic';
 // Long enough for a raise's charts to be drawn in the background after the page is sent.
@@ -210,17 +211,17 @@ export default async function ProjectPage({ params, searchParams }: Props) {
           <TranslationNotice slug={project.slug} translation={project.translation} original={original} lang={lang} />
           <h1 className="font-display mt-5 max-w-4xl text-5xl leading-[0.98] sm:text-6xl lg:text-7xl">{project.title}</h1>
           <p className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-[hsl(var(--lux-text)/0.75)]">
-            <span className="inline-flex items-center gap-1.5"><MapPin size={15} />{t('Based in {country}', { country: project.location })}</span>
+            <span className="inline-flex items-center gap-1.5"><MapPin size={15} />{t('Based in {country}', { country: localCountry(project.location, lang) })}</span>
             <span className="inline-flex items-center gap-1.5">
               <Globe2 size={15} />
               {project.tradingMarkets?.includes('Worldwide')
                 ? t('Sells worldwide')
-                : t('Sells in {countries}', { countries: (project.tradingMarkets?.length ? project.tradingMarkets : [project.location]).join(', ') })}
+                : t('Sells in {countries}', { countries: (project.tradingMarkets?.length ? project.tradingMarkets : [project.location]).map((c) => localCountry(c, lang)).join(', ') })}
             </span>
             <span>{t(project.category)}</span>
             <span>
               {project.founderCountry && project.founderCountry !== project.location
-                ? t('Founded by {name}, based in {country}', { name: project.founderName || project.ownerName, country: project.founderCountry })
+                ? t('Founded by {name}, based in {country}', { name: project.founderName || project.ownerName, country: localCountry(project.founderCountry, lang) })
                 : t('Founded by {name}', { name: project.founderName || project.ownerName })}
             </span>
           </p>

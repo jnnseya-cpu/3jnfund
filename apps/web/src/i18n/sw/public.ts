@@ -492,6 +492,7 @@ export const sw_public: Record<string, string> = {
   "On iPhone this works from Safari.": "Kwenye iPhone hii inafanya kazi kupitia Safari.",
   "You are reading the founder's original text.": "Unasoma maandishi asilia ya mwanzilishi.",
   "Show it in {language}": "Ionyeshe kwa {language}",
+  "{percent}% translated so far.": "Asilimia {percent} imetafsiriwa hadi sasa.",
   "Translating this raise into {language} for you\u2026 it appears here in a moment.": "Tunatafsiri uchangishaji huu kwa {language} kwa ajili yako… utaonekana hapa baada ya muda mfupi.",
   "The automatic translation is not available right now. Please try again later.": "Tafsiri ya kiotomatiki haipatikani kwa sasa. Tafadhali jaribu tena baadaye.",
   "Translated automatically by AI from {language}.": "Imetafsiriwa kiotomatiki na AI kutoka {language}.",

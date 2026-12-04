@@ -498,6 +498,7 @@ export const fr_public: Record<string, string> = {
   "On iPhone this works from Safari.": "Sur iPhone, cela fonctionne depuis Safari.",
   "You are reading the founder's original text.": "Vous lisez le texte original du fondateur.",
   "Show it in {language}": "L’afficher en {language}",
+  "{percent}% translated so far.": "{percent} % déjà traduit.",
   "Translating this raise into {language} for you\u2026 it appears here in a moment.": "Traduction de cette levée en {language} pour vous… elle apparaîtra ici dans un instant.",
   "The automatic translation is not available right now. Please try again later.": "La traduction automatique n’est pas disponible pour le moment. Veuillez réessayer plus tard.",
   "Translated automatically by AI from {language}.": "Traduit automatiquement par IA (langue d’origine : {language}).",

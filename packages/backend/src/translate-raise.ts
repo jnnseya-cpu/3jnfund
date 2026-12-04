@@ -1,7 +1,7 @@
 import 'server-only';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import { getDb, schema } from './db';
 import { runAi } from './ai/gateway';
 import { background } from './context';
@@ -100,13 +100,20 @@ Return every id you were given, once.`;
 const Batch = z.object({ items: z.array(z.object({ id: z.string(), text: z.string() })) });
 const Detected = z.object({ language: z.enum(LANGS.map((l) => l.code) as [Lang, ...Lang[]]).nullable().describe('The language the texts are written in, if it is one of these; null otherwise.') });
 
+/** A short fingerprint of one original text: its translation is current while this matches. */
+const digestOf = (text: string) => createHash('sha256').update(text).digest('hex').slice(0, 16);
+
+/** What readers see first goes first, so the top of the page is translated within moments. */
+const FIRST = new Set(['p.title', 'p.shortSummary', 'p.campaignHeadline', 'p.campaignShortPitch']);
+
 /** Groups texts into requests of a manageable size (a long text goes alone). */
-function batches(entries: Entry[], maxChars = 9000) {
+function batches(entries: Entry[], maxChars = 4500) {
+  const ordered = [...entries.filter(([p]) => FIRST.has(p)), ...entries.filter(([p]) => !FIRST.has(p))];
   const out: Entry[][] = [];
   let cur: Entry[] = [];
   let size = 0;
-  for (const e of entries) {
-    if (cur.length && size + e[1].length > maxChars) {
+  for (const e of ordered) {
+    if (cur.length && (size + e[1].length > maxChars || (FIRST.has(cur[0][0]) && !FIRST.has(e[0])))) {
       out.push(cur);
       cur = [];
       size = 0;
@@ -118,18 +125,13 @@ function batches(entries: Entry[], maxChars = 9000) {
   return out;
 }
 
-async function inParallel<T>(jobs: (() => Promise<T>)[], limit = 4) {
-  const results: T[] = [];
+async function inParallel(jobs: (() => Promise<void>)[], limit = 5) {
   let next = 0;
   await Promise.all(
     Array.from({ length: Math.min(limit, jobs.length) }, async () => {
-      while (next < jobs.length) {
-        const i = next++;
-        results[i] = await jobs[i]();
-      }
+      while (next < jobs.length) await jobs[next++]();
     })
   );
-  return results;
 }
 
 async function detectLanguage(projectId: string, entries: Entry[]) {
@@ -142,29 +144,72 @@ async function detectLanguage(projectId: string, entries: Entry[]) {
   return r.output.language;
 }
 
-async function translateAll(projectId: string, lang: Lang, entries: Entry[]) {
+type Row = typeof schema.projectTranslations.$inferSelect;
+
+/** The texts whose translation is current, and the ones still to translate. */
+function coverage(row: Pick<Row, 'items' | 'sourceDigests'> | undefined, entries: Entry[]) {
   const items: Record<string, string> = {};
-  const jobs = batches(entries).map((group) => async () => {
-    const r = await runAi({
-      task: 'raise-translate',
-      system: SYSTEM,
-      user: `Translate each text into ${langName(lang)}.\n\n${JSON.stringify(group.map(([id, text]) => ({ id, text })), null, 1)}`,
-      output: Batch,
-      effort: 'low',
-      maxTokens: 16000,
-      projectId,
-    });
-    const wanted = new Map(group);
-    for (const { id, text } of r.output.items) if (wanted.has(id) && text.trim()) items[id] = text;
+  const missing: Entry[] = [];
+  for (const [path, text] of entries) {
+    if (row?.sourceDigests?.[path] !== digestOf(text)) missing.push([path, text]);
+    else if (row.items[path]) items[path] = row.items[path];
+  }
+  return { items, missing, done: entries.length - missing.length, total: entries.length };
+}
+
+/** Saves one batch the moment it is translated (so nothing is lost if the server stops midway). */
+async function saveBatch(rowId: string, items: Record<string, string>, digests: Record<string, string>) {
+  const t = schema.projectTranslations;
+  await getDb()
+    .update(t)
+    .set({ items: sql`${t.items} || ${JSON.stringify(items)}::jsonb`, sourceDigests: sql`${t.sourceDigests} || ${JSON.stringify(digests)}::jsonb`, updatedAt: new Date() })
+    .where(eq(t.id, rowId));
+}
+
+async function translateBatch(projectId: string, lang: Lang, group: Entry[]) {
+  const r = await runAi({
+    task: 'raise-translate',
+    system: SYSTEM,
+    user: `Translate each text into ${langName(lang)}.\n\n${JSON.stringify(group.map(([id, text]) => ({ id, text })), null, 1)}`,
+    output: Batch,
+    effort: 'low',
+    maxTokens: 16000,
+    projectId,
   });
-  await inParallel(jobs);
+  const wanted = new Map(group);
+  const items: Record<string, string> = {};
+  for (const { id, text } of r.output.items) if (wanted.has(id) && text.trim()) items[id] = text;
   return items;
 }
 
-const STALE_MS = 5 * 60_000;
-const RETRY_FAILED_MS = 30 * 60_000;
+/**
+ * Translates the texts still missing, a few requests at a time, saving each as it comes back. A request that fails
+ * is tried once more; a text the AI leaves out is asked for again on its own, then kept in the original.
+ */
+async function translateMissing(projectId: string, lang: Lang, rowId: string, missing: Entry[]) {
+  let failures = 0;
+  let lastError = '';
+  const run = async (group: Entry[], retry: boolean): Promise<void> => {
+    let items: Record<string, string>;
+    try {
+      items = await translateBatch(projectId, lang, group);
+    } catch (e) {
+      lastError = e instanceof Error ? e.message : 'failed';
+      if (retry) return run(group, false);
+      failures++;
+      return;
+    }
+    const left = group.filter(([p]) => !items[p]);
+    const finished = retry && left.length ? group.filter(([p]) => items[p]) : group;
+    if (finished.length) await saveBatch(rowId, items, Object.fromEntries(finished.map(([p, text]) => [p, digestOf(text)])));
+    if (retry && left.length) await run(left, false);
+  };
+  await inParallel(batches(missing).map((g) => () => run(g, true)));
+  if (failures) throw new Error(lastError || 'Some texts could not be translated.');
+}
 
-type Row = typeof schema.projectTranslations.$inferSelect;
+const STALE_MS = 3 * 60_000;
+const RETRY_FAILED_MS = 5 * 60_000;
 
 async function upsert(projectId: string, lang: string, patch: Partial<typeof schema.projectTranslations.$inferInsert> & { sourceHash: string }) {
   const values = { projectId, lang, ...patch, updatedAt: new Date() };
@@ -174,25 +219,26 @@ async function upsert(projectId: string, lang: string, patch: Partial<typeof sch
     .onConflictDoUpdate({ target: [schema.projectTranslations.projectId, schema.projectTranslations.lang], set: values });
 }
 
-/** Claims the job (one per raise and language at a time). */
-async function claim(projectId: string, lang: Lang, hash: string, row: Row | undefined) {
+/** Claims the job (one per raise and language at a time); what was translated before is kept. */
+async function claim(projectId: string, lang: Lang, hash: string, row: Row | undefined): Promise<string | null> {
   if (!row) {
     const inserted = await getDb()
       .insert(schema.projectTranslations)
       .values({ projectId, lang, sourceHash: hash, status: 'RUNNING' })
       .onConflictDoNothing()
       .returning({ id: schema.projectTranslations.id });
-    return inserted.length > 0;
+    return inserted[0]?.id ?? null;
   }
   const claimed = await getDb()
     .update(schema.projectTranslations)
     .set({ sourceHash: hash, status: 'RUNNING', error: null, updatedAt: new Date() })
     .where(and(eq(schema.projectTranslations.id, row.id), eq(schema.projectTranslations.updatedAt, row.updatedAt)))
     .returning({ id: schema.projectTranslations.id });
-  return claimed.length > 0;
+  return claimed[0]?.id ?? null;
 }
 
-async function runJob(projectId: string, lang: Lang, entries: Entry[], hash: string, knownSource: string | null) {
+async function runJob(projectId: string, lang: Lang, rowId: string, entries: Entry[], hash: string, knownSource: string | null) {
+  const t = schema.projectTranslations;
   try {
     let source = knownSource;
     if (!source) {
@@ -200,22 +246,35 @@ async function runJob(projectId: string, lang: Lang, entries: Entry[], hash: str
       await upsert(projectId, 'src', { sourceHash: hash, status: 'READY', sourceLang: source });
     }
     if (source === lang) {
-      await upsert(projectId, lang, { sourceHash: hash, status: 'SAME', items: {}, sourceLang: source });
+      await getDb().update(t).set({ status: 'SAME', sourceLang: source, updatedAt: new Date() }).where(eq(t.id, rowId));
       return;
     }
-    const items = await translateAll(projectId, lang, entries);
-    await upsert(projectId, lang, { sourceHash: hash, status: 'READY', items, sourceLang: source, error: null });
+    await getDb().update(t).set({ sourceLang: source }).where(eq(t.id, rowId));
+    const row = (await getDb().select().from(t).where(eq(t.id, rowId)))[0];
+    await translateMissing(projectId, lang, rowId, coverage(row, entries).missing);
+    await getDb().update(t).set({ status: 'READY', error: null, updatedAt: new Date() }).where(eq(t.id, rowId));
   } catch (e) {
     console.error('[translate] could not translate the raise', projectId, lang, e instanceof Error ? e.message : e);
-    await upsert(projectId, lang, { sourceHash: hash, status: 'FAILED', error: e instanceof Error ? e.message.slice(0, 500) : 'failed' }).catch(() => undefined);
+    // What was translated stays; the rest is tried again a little later.
+    await getDb()
+      .update(t)
+      .set({ status: 'FAILED', error: e instanceof Error ? e.message.slice(0, 500) : 'failed', updatedAt: new Date() })
+      .where(eq(t.id, rowId))
+      .catch(() => undefined);
   }
 }
 
-export type TranslationState = { lang: Lang; status: 'READY' | 'PENDING' | 'SAME' | 'FAILED'; from: string | null };
+export type TranslationState = {
+  lang: Lang;
+  status: 'READY' | 'PENDING' | 'SAME' | 'FAILED';
+  from: string | null;
+  /** How many of the raise's texts are translated so far. */
+  progress?: { done: number; total: number };
+};
 
 /**
- * The raise in the reader's language: translated texts when they are ready; otherwise the original, with the
- * translation started in the background (the page checks back and shows it when done).
+ * The raise in the reader's language: every text translated so far is shown straight away; the rest is translated
+ * in the background (the page checks back and fills it in as it comes).
  */
 export async function translated<P extends Loose, R extends Loose | null | undefined>(
   projectId: string,
@@ -236,30 +295,27 @@ export async function translated<P extends Loose, R extends Loose | null | undef
   const src = rows.find((r) => r.lang === 'src');
   const row = rows.find((r) => r.lang === lang);
   const source = src?.sourceLang ?? null;
-  if (source === lang) return { project, risk, translation: { lang, status: 'SAME', from: source } };
+  if (source === lang || row?.status === 'SAME') return { project, risk, translation: { lang, status: 'SAME', from: source } };
 
-  const current = row?.sourceHash === hash;
-  if (current && row?.status === 'READY') {
-    const applied = applyTexts(project, risk, row.items);
-    return { ...applied, translation: { lang, status: 'READY', from: row.sourceLang } };
-  }
-  if (current && row?.status === 'SAME') return { project, risk, translation: { lang, status: 'SAME', from: row.sourceLang } };
+  const cover = coverage(row, entries);
+  const applied = applyTexts(project, risk, cover.items);
+  const from = row?.sourceLang ?? source;
+  if (!cover.missing.length) return { ...applied, translation: { lang, status: 'READY', from } };
 
   const age = row ? Date.now() - row.updatedAt.getTime() : Infinity;
-  const busy = current && row?.status === 'RUNNING' && age < STALE_MS;
-  const resting = current && row?.status === 'FAILED' && age < RETRY_FAILED_MS;
-  if (!busy && !resting && opts.start !== false && (await claim(projectId, lang, hash, row))) {
-    background(() => runJob(projectId, lang, entries, hash, src?.sourceHash === hash ? source : null), 'translate');
+  const busy = row?.status === 'RUNNING' && age < STALE_MS;
+  const resting = row?.status === 'FAILED' && age < RETRY_FAILED_MS;
+  if (!busy && !resting && opts.start !== false) {
+    const rowId = await claim(projectId, lang, hash, row);
+    if (rowId) background(() => runJob(projectId, lang, rowId, entries, hash, src?.sourceHash === hash ? source : null), 'translate');
   }
-  // An older translation (before the texts changed) is still far better than none while the new one is made.
-  if (row && !current && row.status === 'READY' && Object.keys(row.items).length) {
-    const applied = applyTexts(project, risk, row.items);
-    return { ...applied, translation: { lang, status: 'PENDING', from: row.sourceLang } };
-  }
-  return { project, risk, translation: { lang, status: resting ? 'FAILED' : 'PENDING', from: source } };
+  const progress = { done: cover.done, total: cover.total };
+  return { ...applied, translation: { lang, status: resting ? 'FAILED' : 'PENDING', from, progress } };
 }
 
-/** Raise cards in a list: translated title and summary where a translation is ready; missing ones are started. */
+const CARD_FIELDS = ['title', 'shortSummary', 'campaignHeadline'] as const;
+
+/** Raise cards in a list: translated title and summary where they are ready; missing ones are started. */
 export async function translateCards<P extends Loose & { id: string }>(projects: P[], lang: string | null | undefined, startLimit = 3) {
   if (!isLang(lang) || !projects.length) return projects;
   const rows = await getDb()
@@ -273,12 +329,12 @@ export async function translateCards<P extends Loose & { id: string }>(projects:
       const src = rows.find((r) => r.projectId === p.id && r.lang === 'src');
       if (src?.sourceLang === lang) return p;
       const row = rows.find((r) => r.projectId === p.id && r.lang === lang);
-      if (row?.status === 'READY') {
-        const cardItems = Object.fromEntries(Object.entries(row.items).filter(([k]) => ['p.title', 'p.shortSummary', 'p.campaignHeadline'].includes(k)));
-        return applyTexts(p, null, cardItems).project;
+      if (row) {
+        const cardEntries = CARD_FIELDS.flatMap((f) => (typeof p[f] === 'string' ? [[`p.${f}`, p[f] as string] as Entry] : []));
+        return applyTexts(p, null, coverage(row, cardEntries).items).project;
       }
       // Cards carry only part of the raise; the full translation is made from the raise itself.
-      if (!row && started < startLimit && p.status === 'LIVE') {
+      if (started < startLimit && p.status === 'LIVE') {
         started++;
         const id = p.id;
         background(async () => {
@@ -308,11 +364,7 @@ export async function translateAllLanguages(projectId: string, opts: { budgetMs?
     source = (await detectLanguage(projectId, entries)) ?? 'other';
     await upsert(projectId, 'src', { sourceHash: hash, status: 'READY', sourceLang: source });
   }
-  const todo = LANGS.map((l) => l.code).filter((lang) => {
-    if (lang === source) return false;
-    const row = rows.find((r) => r.lang === lang);
-    return !(row && row.sourceHash === hash && ['READY', 'SAME'].includes(row.status));
-  });
+  const todo = LANGS.map((l) => l.code).filter((lang) => lang !== source && coverage(rows.find((r) => r.lang === lang), entries).missing.length > 0);
   const done: string[] = [];
   const left = [...todo];
   // Two languages at a time; a request that has used its time hands the rest over to a fresh one.
@@ -322,9 +374,10 @@ export async function translateAllLanguages(projectId: string, opts: { budgetMs?
     await Promise.all(
       pair.map(async (lang) => {
         const row = (await getDb().select().from(schema.projectTranslations).where(and(eq(schema.projectTranslations.projectId, projectId), eq(schema.projectTranslations.lang, lang))))[0];
-        const busy = row?.sourceHash === hash && row.status === 'RUNNING' && Date.now() - row.updatedAt.getTime() < STALE_MS;
-        if (busy || !(await claim(projectId, lang, hash, row))) return;
-        await runJob(projectId, lang, entries, hash, source);
+        const busy = row?.status === 'RUNNING' && Date.now() - row.updatedAt.getTime() < STALE_MS;
+        const rowId = busy ? null : await claim(projectId, lang, hash, row);
+        if (!rowId) return;
+        await runJob(projectId, lang, rowId, entries, hash, source);
         done.push(lang);
       })
     );
@@ -363,7 +416,7 @@ export async function translateOutdated(limit = 5) {
     const hash = hashOf(entries);
     const rows = await db.select().from(schema.projectTranslations).where(eq(schema.projectTranslations.projectId, id));
     const source = rows.find((r) => r.lang === 'src' && r.sourceHash === hash)?.sourceLang;
-    const complete = !!source && LANGS.every((l) => l.code === source || rows.some((r) => r.lang === l.code && r.sourceHash === hash && ['READY', 'SAME'].includes(r.status)));
+    const complete = !!source && LANGS.every((l) => l.code === source || coverage(rows.find((r) => r.lang === l.code), entries).missing.length === 0);
     if (complete) continue;
     queued++;
     await queueTranslations(id).catch((e) => console.error('[translate] could not queue', id, e instanceof Error ? e.message : e));
