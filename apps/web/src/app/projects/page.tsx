@@ -5,7 +5,7 @@ import { MarketPageClient } from '@/components/landing/market-page-client';
 import { Concierge } from '@/components/concierge';
 import { backendGet } from '@/lib/backend';
 import type { Project } from '@3jn/shared/types';
-import { getT } from '@/lib/i18n-server';
+import { getLang, getT } from '@/lib/i18n-server';
 
 export const dynamic = 'force-dynamic';
 export async function generateMetadata(): Promise<Metadata> {
@@ -27,7 +27,7 @@ export default async function ProjectsPage({ searchParams }: Props) {
   let facets = { countries: [] as string[], stages: [] as string[] };
   try {
     const query = new URLSearchParams({ ...Object.fromEntries(Object.entries({ ...initial, type: '' }).filter(([, v]) => v)), limit: '100' });
-    const [list, f] = await Promise.all([backendGet<Project[]>(`/v1/projects?${query}`), backendGet<typeof facets>('/v1/projects/facets')]);
+    const [list, f] = await Promise.all([backendGet<Project[]>(`/v1/projects?${query}&lang=${await getLang()}`), backendGet<typeof facets>('/v1/projects/facets')]);
     projects = list ?? [];
     if (f) facets = f;
   } catch (e) {

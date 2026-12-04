@@ -7,12 +7,13 @@ import { toPublicProject } from '@3jn/backend/projects';
 import { latestRisks } from '@3jn/backend/risk';
 import { background } from '@3jn/backend/context';
 import { fillRaiseVisuals, needsVisuals } from '@3jn/backend/flows/raise-visuals';
+import { translated } from '@3jn/backend/translate-raise';
 
 export const dynamic = 'force-dynamic';
 type Ctx = { params: Promise<{ slug: string }> };
 
 /** Public for live/funded/closed projects; drafts are visible to their owner and staff only. */
-export const GET = route<Ctx>(async (_req, { params }) => {
+export const GET = route<Ctx>(async (req, { params }) => {
   const { slug } = await params;
   const isUuid = /^[0-9a-f-]{36}$/i.test(slug);
   const p = schema.projects;
@@ -47,7 +48,14 @@ export const GET = route<Ctx>(async (_req, { params }) => {
   // The founder-fit details (about a person) are for the founder and staff only.
   const viewer = await getCurrentUser();
   const own = !!viewer && (viewer.id === row.project.ownerId || isStaff(viewer));
-  return json({ ...toPublicProject(row.project, row.ownerName), risk, seo: row.project.seo ?? null, ...(own ? { readiness: row.project.readiness ?? null } : {}) });
+  // ?lang=: a public raise in the reader's language (the AI translates it once; ?original=1 shows the founder's own text).
+  const q = new URL(req.url).searchParams;
+  const pub = ['LIVE', 'FUNDED', 'CLOSED'].includes(row.project.status) && !row.project.hiddenAt && !row.project.withdrawnAt;
+  const base = toPublicProject(row.project, row.ownerName) as Record<string, unknown>;
+  const t = pub && q.get('original') !== '1'
+    ? await translated(row.project.id, q.get('lang'), base, (risk ?? null) as Record<string, unknown> | null)
+    : { project: base, risk: (risk ?? null) as Record<string, unknown> | null, translation: null };
+  return json({ ...t.project, risk: t.risk ?? undefined, translation: t.translation, seo: row.project.seo ?? null, ...(own ? { readiness: row.project.readiness ?? null } : {}) });
 });
 
 /** The founder (or an admin) deletes the raise; see deleteProject for what happens to investor money. */

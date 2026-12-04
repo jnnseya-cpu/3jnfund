@@ -1,3 +1,4 @@
+import { getLang } from '@/lib/i18n-server';
 import { LuxNav } from '@/components/landing/nav';
 import { LuxFooter } from '@/components/landing/sections';
 import { LandingClient } from '@/components/landing/landing-client';
@@ -17,7 +18,7 @@ export const metadata: Metadata = { alternates: { canonical: '/' } };
 async function load() {
   try {
     const [projects, stats, facets] = await Promise.all([
-      backendGet<Project[]>('/v1/projects?limit=60'),
+      backendGet<Project[]>(`/v1/projects?limit=60&lang=${await getLang()}`),
       backendGet<NonNullable<Stats>>('/v1/projects/stats'),
       backendGet<Facets>('/v1/projects/facets'),
     ]);

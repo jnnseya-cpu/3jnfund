@@ -10,7 +10,7 @@ import { DEAL_COLORS, ProgressBar, ProgressRing, formatMoney } from '@/component
 import { cn } from '@/lib/utils';
 import { ReadinessBadge } from '@/components/readiness';
 import { RiskBadge, RISK_LEVELS, RISK_META } from '@/components/risk';
-import { useI18n, useT } from '@/lib/i18n';
+import { useI18n } from '@/lib/i18n';
 import { localeOf } from '@3jn/shared/i18n';
 
 export type MarketFilters = {
@@ -137,7 +137,7 @@ export function Marketplace({
   /** On phones, show the cards as a swipeable row (used on the landing page). */
   mobileCarousel?: boolean;
 }) {
-  const t = useT();
+  const { t, lang } = useI18n();
   const [projects, setProjects] = useState(initialProjects);
   const [loading, setLoading] = useState(false);
   const [showMore, setShowMore] = useState(false);
@@ -162,6 +162,7 @@ export function Marketplace({
       setLoading(true);
       const qs = new URLSearchParams(Object.entries({ ...filters, limit: String(limit) }).filter(([, v]) => v) as [string, string][]);
       try {
+        qs.set('lang', lang);
         const res = await fetch(`/api/v1/projects?${qs}`, { signal: ctrl.signal });
         if (res.ok) setProjects(await res.json());
       } catch {
@@ -174,7 +175,7 @@ export function Marketplace({
       clearTimeout(timer);
       ctrl.abort();
     };
-  }, [filters, limit, initialProjects]);
+  }, [filters, limit, initialProjects, lang]);
 
   return (
     <div>

@@ -891,6 +891,30 @@ export const raiseRevisions = pgTable(
   (t) => ({ projectIdx: index('raise_revisions_project_idx').on(t.projectId) })
 );
 
+/**
+ * A raise's texts translated into one language by the AI (title, story, forecasts, FAQ, chart labels, the risk
+ * assessment), so investors can read it in their own language. Kept until the source texts change (sourceHash).
+ * lang "src" holds the detected language the founder wrote in.
+ */
+export const projectTranslations = pgTable(
+  'project_translations',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    projectId: uuid('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
+    lang: varchar('lang', { length: 8 }).notNull(),
+    sourceHash: varchar('source_hash', { length: 64 }).notNull(),
+    /** RUNNING | READY | SAME (already in this language) | FAILED */
+    status: varchar('status', { length: 12 }).notNull().default('RUNNING'),
+    /** Translated text by path (e.g. "p.fullDescription", "r.keyRisks.0.detail"). */
+    items: jsonb('items').$type<Record<string, string>>().notNull().default({}),
+    /** The language the founder wrote in (as detected). */
+    sourceLang: varchar('source_lang', { length: 8 }),
+    error: text('error'),
+    ...timestamps,
+  },
+  (t) => ({ projectLangIdx: uniqueIndex('project_translations_project_lang_idx').on(t.projectId, t.lang) })
+);
+
 export const copilotSessions = pgTable(
   'copilot_sessions',
   {

@@ -780,5 +780,28 @@
         }
       ]
     }
+  },
+  "raise-language": {
+    "output": {
+      "language": "en"
+    }
+  },
+  "raise-translate": {
+    "output": {
+      "items": [
+        {
+          "id": "p.title",
+          "text": "Chambre froide du port"
+        },
+        {
+          "id": "p.shortSummary",
+          "text": "Des chambres froides pour les pêcheurs du port de Tema."
+        },
+        {
+          "id": "p.unknown",
+          "text": "ignoré"
+        }
+      ]
+    }
   }
 }

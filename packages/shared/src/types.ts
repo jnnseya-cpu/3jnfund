@@ -67,6 +67,8 @@ export interface ProjectRisk {
 }
 
 export interface Project {
+  /** The raise in the reader's language: translated by AI, being translated, or already in that language. */
+  translation?: { lang: string; status: 'READY' | 'PENDING' | 'SAME' | 'FAILED'; from: string | null } | null;
   id: string;
   risk?: ProjectRisk;
   /** Where the founder lives (may differ from where the business is based, `location`). */

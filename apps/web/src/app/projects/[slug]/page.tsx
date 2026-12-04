@@ -12,6 +12,7 @@ import { LuxFooter } from '@/components/landing/sections';
 import { Concierge } from '@/components/concierge';
 import { InvestPanel } from '@/components/project/invest-panel';
 import { ShareRaise } from '@/components/project/share-raise';
+import { TranslationNotice } from '@/components/project/translation-notice';
 import { ProjectVideo } from '@/components/project/video';
 import { UseOfFundsChart, ForecastChart, FundingRing } from '@/components/project/project-charts';
 import { ReadinessBadge, ReadinessPanel } from '@/components/readiness';
@@ -30,11 +31,13 @@ export const dynamic = 'force-dynamic';
 // Long enough for a raise's charts to be drawn in the background after the page is sent.
 export const maxDuration = 300;
 
-type Props = { params: Promise<{ slug: string }>; searchParams?: Promise<{ preview?: string }> };
+type Props = { params: Promise<{ slug: string }>; searchParams?: Promise<{ preview?: string; original?: string }> };
 
 /** Drafts are returned only to their owner and staff, so the visitor's session is forwarded. */
-async function load(slug: string): Promise<Project | null> {
-  return backendGet<Project>(`/v1/projects/${encodeURIComponent(slug)}`, { asVisitor: true });
+/** In the reader's language (the AI translates a public raise once); `original` shows the founder's own text. */
+async function load(slug: string, opts: { original?: boolean } = {}): Promise<Project | null> {
+  const lang = await getLang();
+  return backendGet<Project>(`/v1/projects/${encodeURIComponent(slug)}?lang=${lang}${opts.original ? '&original=1' : ''}`, { asVisitor: true });
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -103,7 +106,8 @@ function FinancialTexts({ project, t, hideRevenue }: { project: Project; t: Awai
 
 export default async function ProjectPage({ params, searchParams }: Props) {
   const { slug } = await params;
-  const project = await load(slug);
+  const original = (await searchParams)?.original === '1';
+  const project = await load(slug, { original });
   if (!project) {
     // A founder opening their preview while signed out (e.g. a link opened in a phone's in-app browser):
     // sign in first, then come straight back, instead of a bare "page not found".
@@ -203,6 +207,7 @@ export default async function ProjectPage({ params, searchParams }: Props) {
             {project.status === 'FUNDED' && <span className="rounded-full bg-[#0aac23] px-3 py-1.5 text-sm font-extrabold text-white">{t('Fully funded')}</span>}
             {['LIVE', 'FUNDED', 'CLOSED'].includes(project.status) && !project.hidden && <ShareRaise slug={project.slug} title={project.title} compact className="sm:ml-auto" />}
           </div>
+          <TranslationNotice slug={project.slug} translation={project.translation} original={original} lang={lang} />
           <h1 className="font-display mt-5 max-w-4xl text-5xl leading-[0.98] sm:text-6xl lg:text-7xl">{project.title}</h1>
           <p className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1 text-[hsl(var(--lux-text)/0.75)]">
             <span className="inline-flex items-center gap-1.5"><MapPin size={15} />{t('Based in {country}', { country: project.location })}</span>

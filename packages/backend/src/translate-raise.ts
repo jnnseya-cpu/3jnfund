@@ -1,0 +1,293 @@
+import 'server-only';
+import { createHash } from 'node:crypto';
+import { z } from 'zod';
+import { and, eq, inArray } from 'drizzle-orm';
+import { getDb, schema } from './db';
+import { runAi } from './ai/gateway';
+import { background } from './context';
+import { LANGS, isLang, type Lang } from '@3jn/shared/i18n';
+
+/**
+ * Automatic translation of a raise, so investors read it in their own language: people invest only in what they
+ * understand. Everything written about the raise is translated (the founder's texts, the chart labels and
+ * workflow, the AI risk assessment), once per language, and kept until the texts change. The founder's
+ * original stays the official version; the page says so and can show it.
+ */
+
+/** The founder's texts that are translated (figures, terms and names are not). */
+const PROJECT_FIELDS = [
+  'title', 'shortSummary', 'campaignHeadline', 'campaignShortPitch', 'fullDescription', 'useOfFunds', 'revenueForecast', 'expenseForecast',
+  'profitForecast', 'cashFlowForecast', 'breakEvenAnalysis', 'investorReturnSimulation', 'campaignFullPitch', 'investorFaq', 'campaignRiskNote',
+  'founderProfile',
+] as const;
+/** In charts, the risk assessment and the readiness score: the keys whose text is read by investors. */
+const TEXT_KEYS = new Set(['label', 'step', 'detail', 'what', 'item', 'basis', 'note', 'summary', 'title', 'mitigation', 'verdict']);
+const TEXT_LISTS = new Set(['strengths', 'questionsForFounder']);
+
+type Entry = [path: string, text: string];
+type Loose = Record<string, unknown>;
+
+const translatable = (s: string) => s.trim().length > 1 && /\p{L}/u.test(s) && !/^https?:\/\/\S+$/.test(s.trim());
+
+function walk(node: unknown, path: string, out: Entry[], key = '') {
+  if (typeof node === 'string') {
+    if ((TEXT_KEYS.has(key) || TEXT_LISTS.has(key)) && translatable(node)) out.push([path, node]);
+    return;
+  }
+  if (Array.isArray(node)) {
+    node.forEach((v, i) => walk(v, `${path}.${i}`, out, TEXT_LISTS.has(key) ? key : ''));
+    return;
+  }
+  if (node && typeof node === 'object') {
+    for (const [k, v] of Object.entries(node as Loose)) {
+      // Research sources are titles of real pages: kept as published.
+      if (k === 'sources' || k === 'founderFit' || k === 'supporting') continue;
+      walk(v, `${path}.${k}`, out, k);
+    }
+  }
+}
+
+/** Every text a reader sees, by path: "p.title", "v.businessFlow.0.step", "r.keyRisks.2.detail". */
+export function collectTexts(project: Loose, risk: Loose | null | undefined): Entry[] {
+  const out: Entry[] = [];
+  for (const f of PROJECT_FIELDS) {
+    const v = project[f];
+    if (typeof v === 'string' && translatable(v)) out.push([`p.${f}`, v]);
+  }
+  if (project.visuals) walk(project.visuals, 'v', out);
+  if (project.readiness && typeof project.readiness === 'object') walk((project.readiness as Loose).components, 'q', out);
+  if (risk) walk(risk, 'r', out);
+  return out;
+}
+
+const hashOf = (entries: Entry[]) => createHash('sha256').update(JSON.stringify(entries)).digest('hex');
+
+function setPath(root: Loose, parts: string[], value: string) {
+  let o: unknown = root;
+  for (let i = 0; i < parts.length - 1; i++) {
+    if (!o || typeof o !== 'object') return;
+    o = (o as Loose)[parts[i]];
+  }
+  if (o && typeof o === 'object' && typeof (o as Loose)[parts[parts.length - 1]] === 'string') (o as Loose)[parts[parts.length - 1]] = value;
+}
+
+/** The project and risk with the translated texts in place (copies; the originals are untouched). */
+export function applyTexts<P extends Loose, R extends Loose | null | undefined>(project: P, risk: R, items: Record<string, string>) {
+  const p = structuredClone(project) as P;
+  const r = (risk ? structuredClone(risk) : risk) as R;
+  for (const [path, text] of Object.entries(items)) {
+    const [root, ...rest] = path.split('.');
+    if (root === 'p') setPath(p, rest, text);
+    else if (root === 'v' && p.visuals) setPath(p.visuals as Loose, rest, text);
+    else if (root === 'q' && p.readiness) setPath((p.readiness as Loose).components as Loose, rest, text);
+    else if (root === 'r' && r) setPath(r as Loose, rest, text);
+  }
+  return { project: p, risk: r };
+}
+
+const langName = (l: string) => ({ en: 'English', fr: 'French', es: 'Spanish', pt: 'Portuguese (Portugal)', sw: 'Swahili', ar: 'Arabic' })[l] ?? l;
+
+const SYSTEM = `You translate an investment raise on a crowdfunding platform so ordinary investors can understand it in their own language.
+Rules:
+- Translate faithfully and completely: never summarise, shorten, soften, add or leave anything out. Risks and warnings keep their full force.
+- Keep exactly as written: every number, amount, percentage, currency code and date; names of people, companies, brands, places, laws and websites; URLs; e-mail addresses.
+- Keep the layout: line breaks, bullets (•, -), numbering and headings.
+- Keep these markers in English, character for character, because the page reads them: "Year 1:", "Year 2:" (any "Year N:"), "Q:" and "A:" at the start of a line, and anything inside [Founder to confirm: ...].
+- Use plain, natural, professional language a non-specialist understands; use the usual local term for financial words.
+- If a text is already in the target language, return it unchanged.
+Return every id you were given, once.`;
+
+const Batch = z.object({ items: z.array(z.object({ id: z.string(), text: z.string() })) });
+const Detected = z.object({ language: z.enum(LANGS.map((l) => l.code) as [Lang, ...Lang[]]).nullable().describe('The language the texts are written in, if it is one of these; null otherwise.') });
+
+/** Groups texts into requests of a manageable size (a long text goes alone). */
+function batches(entries: Entry[], maxChars = 9000) {
+  const out: Entry[][] = [];
+  let cur: Entry[] = [];
+  let size = 0;
+  for (const e of entries) {
+    if (cur.length && size + e[1].length > maxChars) {
+      out.push(cur);
+      cur = [];
+      size = 0;
+    }
+    cur.push(e);
+    size += e[1].length;
+  }
+  if (cur.length) out.push(cur);
+  return out;
+}
+
+async function inParallel<T>(jobs: (() => Promise<T>)[], limit = 4) {
+  const results: T[] = [];
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(limit, jobs.length) }, async () => {
+      while (next < jobs.length) {
+        const i = next++;
+        results[i] = await jobs[i]();
+      }
+    })
+  );
+  return results;
+}
+
+async function detectLanguage(projectId: string, entries: Entry[]) {
+  const sample = entries
+    .filter(([p]) => p.startsWith('p.'))
+    .map(([, t]) => t)
+    .join('\n')
+    .slice(0, 1500);
+  const r = await runAi({ task: 'raise-language', system: 'You identify the language a text is written in.', user: sample, output: Detected, effort: 'low', projectId });
+  return r.output.language;
+}
+
+async function translateAll(projectId: string, lang: Lang, entries: Entry[]) {
+  const items: Record<string, string> = {};
+  const jobs = batches(entries).map((group) => async () => {
+    const r = await runAi({
+      task: 'raise-translate',
+      system: SYSTEM,
+      user: `Translate each text into ${langName(lang)}.\n\n${JSON.stringify(group.map(([id, text]) => ({ id, text })), null, 1)}`,
+      output: Batch,
+      effort: 'low',
+      maxTokens: 16000,
+      projectId,
+    });
+    const wanted = new Map(group);
+    for (const { id, text } of r.output.items) if (wanted.has(id) && text.trim()) items[id] = text;
+  });
+  await inParallel(jobs);
+  return items;
+}
+
+const STALE_MS = 5 * 60_000;
+const RETRY_FAILED_MS = 30 * 60_000;
+
+type Row = typeof schema.projectTranslations.$inferSelect;
+
+async function upsert(projectId: string, lang: string, patch: Partial<typeof schema.projectTranslations.$inferInsert> & { sourceHash: string }) {
+  const values = { projectId, lang, ...patch, updatedAt: new Date() };
+  await getDb()
+    .insert(schema.projectTranslations)
+    .values(values)
+    .onConflictDoUpdate({ target: [schema.projectTranslations.projectId, schema.projectTranslations.lang], set: values });
+}
+
+/** Claims the job (one per raise and language at a time). */
+async function claim(projectId: string, lang: Lang, hash: string, row: Row | undefined) {
+  if (!row) {
+    const inserted = await getDb()
+      .insert(schema.projectTranslations)
+      .values({ projectId, lang, sourceHash: hash, status: 'RUNNING' })
+      .onConflictDoNothing()
+      .returning({ id: schema.projectTranslations.id });
+    return inserted.length > 0;
+  }
+  const claimed = await getDb()
+    .update(schema.projectTranslations)
+    .set({ sourceHash: hash, status: 'RUNNING', error: null, updatedAt: new Date() })
+    .where(and(eq(schema.projectTranslations.id, row.id), eq(schema.projectTranslations.updatedAt, row.updatedAt)))
+    .returning({ id: schema.projectTranslations.id });
+  return claimed.length > 0;
+}
+
+async function runJob(projectId: string, lang: Lang, entries: Entry[], hash: string, knownSource: string | null) {
+  try {
+    let source = knownSource;
+    if (!source) {
+      source = (await detectLanguage(projectId, entries)) ?? 'other';
+      await upsert(projectId, 'src', { sourceHash: hash, status: 'READY', sourceLang: source });
+    }
+    if (source === lang) {
+      await upsert(projectId, lang, { sourceHash: hash, status: 'SAME', items: {}, sourceLang: source });
+      return;
+    }
+    const items = await translateAll(projectId, lang, entries);
+    await upsert(projectId, lang, { sourceHash: hash, status: 'READY', items, sourceLang: source, error: null });
+  } catch (e) {
+    console.error('[translate] could not translate the raise', projectId, lang, e instanceof Error ? e.message : e);
+    await upsert(projectId, lang, { sourceHash: hash, status: 'FAILED', error: e instanceof Error ? e.message.slice(0, 500) : 'failed' }).catch(() => undefined);
+  }
+}
+
+export type TranslationState = { lang: Lang; status: 'READY' | 'PENDING' | 'SAME' | 'FAILED'; from: string | null };
+
+/**
+ * The raise in the reader's language: translated texts when they are ready; otherwise the original, with the
+ * translation started in the background (the page checks back and shows it when done).
+ */
+export async function translated<P extends Loose, R extends Loose | null | undefined>(
+  projectId: string,
+  lang: string | null | undefined,
+  project: P,
+  risk: R,
+  opts: { start?: boolean } = {}
+): Promise<{ project: P; risk: R; translation: TranslationState | null }> {
+  if (!isLang(lang)) return { project, risk, translation: null };
+  const entries = collectTexts(project, risk);
+  if (!entries.length) return { project, risk, translation: null };
+  const hash = hashOf(entries);
+  const rows = await getDb()
+    .select()
+    .from(schema.projectTranslations)
+    .where(and(eq(schema.projectTranslations.projectId, projectId), inArray(schema.projectTranslations.lang, [lang, 'src'])))
+    .catch(() => [] as Row[]);
+  const src = rows.find((r) => r.lang === 'src');
+  const row = rows.find((r) => r.lang === lang);
+  const source = src?.sourceLang ?? null;
+  if (source === lang) return { project, risk, translation: { lang, status: 'SAME', from: source } };
+
+  const current = row?.sourceHash === hash;
+  if (current && row?.status === 'READY') {
+    const applied = applyTexts(project, risk, row.items);
+    return { ...applied, translation: { lang, status: 'READY', from: row.sourceLang } };
+  }
+  if (current && row?.status === 'SAME') return { project, risk, translation: { lang, status: 'SAME', from: row.sourceLang } };
+
+  const age = row ? Date.now() - row.updatedAt.getTime() : Infinity;
+  const busy = current && row?.status === 'RUNNING' && age < STALE_MS;
+  const resting = current && row?.status === 'FAILED' && age < RETRY_FAILED_MS;
+  if (!busy && !resting && opts.start !== false && (await claim(projectId, lang, hash, row))) {
+    background(() => runJob(projectId, lang, entries, hash, src?.sourceHash === hash ? source : null), 'translate');
+  }
+  // An older translation (before the texts changed) is still far better than none while the new one is made.
+  if (row && !current && row.status === 'READY' && Object.keys(row.items).length) {
+    const applied = applyTexts(project, risk, row.items);
+    return { ...applied, translation: { lang, status: 'PENDING', from: row.sourceLang } };
+  }
+  return { project, risk, translation: { lang, status: resting ? 'FAILED' : 'PENDING', from: source } };
+}
+
+/** Raise cards in a list: translated title and summary where a translation is ready; missing ones are started. */
+export async function translateCards<P extends Loose & { id: string }>(projects: P[], lang: string | null | undefined, startLimit = 3) {
+  if (!isLang(lang) || !projects.length) return projects;
+  const rows = await getDb()
+    .select()
+    .from(schema.projectTranslations)
+    .where(and(inArray(schema.projectTranslations.projectId, projects.map((p) => p.id)), inArray(schema.projectTranslations.lang, [lang, 'src'])))
+    .catch(() => [] as Row[]);
+  let started = 0;
+  return Promise.all(
+    projects.map(async (p) => {
+      const src = rows.find((r) => r.projectId === p.id && r.lang === 'src');
+      if (src?.sourceLang === lang) return p;
+      const row = rows.find((r) => r.projectId === p.id && r.lang === lang);
+      if (row?.status === 'READY') {
+        const cardItems = Object.fromEntries(Object.entries(row.items).filter(([k]) => ['p.title', 'p.shortSummary', 'p.campaignHeadline'].includes(k)));
+        return applyTexts(p, null, cardItems).project;
+      }
+      // Cards carry only part of the raise; the full translation is made from the raise itself.
+      if (!row && started < startLimit && p.status === 'LIVE') {
+        started++;
+        const id = p.id;
+        background(async () => {
+          const { loadForTranslation } = await import('./translate-load');
+          const full = await loadForTranslation(id);
+          if (full) await translated(id, lang, full.project, full.risk);
+        }, 'translate');
+      }
+      return p;
+    })
+  );
+}
