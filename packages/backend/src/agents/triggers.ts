@@ -21,11 +21,15 @@ export const onKycSubmitted = (applicationId: string) =>
  */
 export const onProjectSubmitted = (projectId: string, opts: { riskDone?: boolean } = {}) =>
   background(async () => {
+    // Investors and reviewers read every raise in their own language: translated once its risk assessment exists.
+    const translate = () => import('../translate-raise').then((m) => m.queueTranslations(projectId)).catch((e) => console.error('[translate]', projectId, e instanceof Error ? e.message : e));
     if (opts.riskDone) {
+      await translate();
       await runAgent(listingReviewAgent, { trigger: 'event', subjectId: projectId });
       return;
     }
     await runAgent(riskAssessorAgent, { trigger: 'event', subjectId: projectId });
+    await translate();
     // The listing review gets its own request (and its own time) once the risk assessment is done.
     const { continueInNewRequest } = await import('./continue');
     if (!(await continueInNewRequest('listing-review', projectId))) await runAgent(listingReviewAgent, { trigger: 'event', subjectId: projectId });
@@ -47,6 +51,9 @@ export const onProjectLive = (projectId: string) =>
     if (!latest || Date.now() - latest.at.getTime() > 86400_000) {
       await runAgent(riskAssessorAgent, { trigger: 'event', subjectId: projectId });
     }
+    // Every language ready for investors (only what changed since submission is translated again).
+    const { queueTranslations } = await import('../translate-raise');
+    await queueTranslations(projectId).catch((e) => console.error('[translate]', projectId, e instanceof Error ? e.message : e));
   });
 
 /** A founder reported a royalty period: the auditor checks it and approves clean reports. */

@@ -14,6 +14,7 @@ import { sweepLimits } from '@3jn/backend/security/limits';
 import { reportNewErrors } from '@3jn/backend/error-watch';
 import { kickAbandoned } from '@3jn/backend/copilot';
 import { fillMissingVisuals } from '@3jn/backend/flows/raise-visuals';
+import { translateOutdated } from '@3jn/backend/translate-raise';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -57,6 +58,8 @@ export const GET = route(async (req) => {
   const copilotResumed = await kickAbandoned().catch((e) => ({ error: e instanceof Error ? e.message : String(e) }));
   // Raises whose charts could not be drawn when they were saved.
   const chartsDrawn = await fillMissingVisuals().catch((e) => ({ error: e instanceof Error ? e.message : String(e) }));
+  // Raises whose translations are missing or older than their texts (e.g. after a weekly risk update).
+  const translations = await translateOutdated().catch((e) => ({ error: e instanceof Error ? e.message : String(e) }));
 
   const kycMissed = await db
     .select({ id: schema.kycApplications.id })
@@ -82,5 +85,5 @@ export const GET = route(async (req) => {
   }
   const briefing = await runAgent(opsMonitorAgent, { trigger: 'schedule' });
 
-  return json({ lifecycle, royalties, documents, kycReviewed: kycMissed.length, projectsReviewed: projectsMissed.length, risksRefreshed: stale.rows.length, seoWritten, briefing: briefing?.status ?? 'skipped', fxRefreshed, mobileMoney, cardPayments, errorReports, copilotResumed, chartsDrawn });
+  return json({ lifecycle, royalties, documents, kycReviewed: kycMissed.length, projectsReviewed: projectsMissed.length, risksRefreshed: stale.rows.length, seoWritten, briefing: briefing?.status ?? 'skipped', fxRefreshed, mobileMoney, cardPayments, errorReports, copilotResumed, chartsDrawn, translations });
 });

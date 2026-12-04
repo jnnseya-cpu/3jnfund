@@ -6,7 +6,7 @@ import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
  * 300 seconds, so two research-heavy agents run back to back in one request can never both finish. This starts an
  * agent in a fresh request of our own server, signed so nobody else can trigger it.
  */
-export const CONTINUABLE_AGENTS = ['listing-review', 'risk-assessor'] as const;
+export const CONTINUABLE_AGENTS = ['listing-review', 'risk-assessor', 'translate'] as const;
 export type ContinuableAgent = (typeof CONTINUABLE_AGENTS)[number];
 
 function key() {

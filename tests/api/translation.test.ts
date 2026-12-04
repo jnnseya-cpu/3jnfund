@@ -66,10 +66,29 @@ describe('raises in the reader’s language', () => {
     expect(await until(slug, 'es')).toMatchObject({ status: 'READY' });
   });
 
-  it('does not translate drafts or offer a translation of a raise that is not public', async () => {
+  it('lets the founder read a draft translated, keeps it private, and translates a submitted raise into every language', async () => {
     const owner = await signup('PROJECT_OWNER');
     const p = await owner.c.post('/api/v1/projects', { title: `Draft ${Date.now()}`, category: 'Agriculture', location: 'Ghana', investmentStage: 'Growth', fundingType: 'Equity', shortSummary: 'A draft raise that is not public yet.', fundingRequestAmount: 40000, minimumInvestmentAmount: 50, equityOffered: 10, status: 'DRAFT' });
-    expect((await owner.c.get(`/api/v1/projects/${p.data.id}?lang=fr`)).data.translation).toBeNull();
+    expect((await owner.c.get(`/api/v1/projects/${p.data.id}?lang=fr`)).data.translation).toMatchObject({ status: 'PENDING' });
+    // Not public: nobody else can ask for it.
     expect((await visitor.get(`/api/v1/projects/${p.data.slug}/translation?lang=fr`)).status).toBe(404);
+    for (let i = 0; i < 100; i++) {
+      const r = await owner.c.get(`/api/v1/projects/${p.data.slug}/translation?lang=fr`);
+      if (r.data.translation.status !== 'PENDING') break;
+      await new Promise((res) => setTimeout(res, 100));
+    }
+    expect((await owner.c.get(`/api/v1/projects/${p.data.id}?lang=fr`)).data.title).toBe('Chambre froide du port');
+
+  });
+
+  it('translates live raises into every language without waiting for a reader (daily job)', async () => {
+    const { id } = await liveRaise();
+    const r = await new Client().get('/api/v1/agents/cron', { Authorization: 'Bearer test-cron-secret' });
+    expect(r.status).toBe(200);
+    const rows = await sql(`select lang, status from project_translations where project_id = $1 order by lang`, [id]);
+    const by = Object.fromEntries((rows as { lang: string; status: string }[]).map((x) => [x.lang, x.status]));
+    // Written in English: translated into the five other languages the site speaks.
+    expect(by).toMatchObject({ src: 'READY', fr: 'READY', es: 'READY', pt: 'READY', sw: 'READY', ar: 'READY' });
+    expect(by.en).toBeUndefined();
   });
 });

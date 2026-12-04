@@ -1,7 +1,7 @@
 import 'server-only';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
-import { and, eq, inArray } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNull } from 'drizzle-orm';
 import { getDb, schema } from './db';
 import { runAi } from './ai/gateway';
 import { background } from './context';
@@ -290,4 +290,83 @@ export async function translateCards<P extends Loose & { id: string }>(projects:
       return p;
     })
   );
+}
+
+/** Every language the site speaks, translated now (each one skipped when already up to date). */
+export async function translateAllLanguages(projectId: string, opts: { budgetMs?: number } = {}) {
+  const started = Date.now();
+  const { loadForTranslation } = await import('./translate-load');
+  const full = await loadForTranslation(projectId);
+  if (!full) return { done: [] as string[], left: [] as string[] };
+  const entries = collectTexts(full.project, full.risk);
+  if (!entries.length) return { done: [], left: [] };
+  const hash = hashOf(entries);
+  const rows = await getDb().select().from(schema.projectTranslations).where(eq(schema.projectTranslations.projectId, projectId));
+  // The language the founder wrote in, found once for these texts.
+  let source = rows.find((r) => r.lang === 'src' && r.sourceHash === hash)?.sourceLang ?? null;
+  if (!source) {
+    source = (await detectLanguage(projectId, entries)) ?? 'other';
+    await upsert(projectId, 'src', { sourceHash: hash, status: 'READY', sourceLang: source });
+  }
+  const todo = LANGS.map((l) => l.code).filter((lang) => {
+    if (lang === source) return false;
+    const row = rows.find((r) => r.lang === lang);
+    return !(row && row.sourceHash === hash && ['READY', 'SAME'].includes(row.status));
+  });
+  const done: string[] = [];
+  const left = [...todo];
+  // Two languages at a time; a request that has used its time hands the rest over to a fresh one.
+  while (left.length) {
+    if (opts.budgetMs && Date.now() - started > opts.budgetMs) break;
+    const pair = left.splice(0, 2);
+    await Promise.all(
+      pair.map(async (lang) => {
+        const row = (await getDb().select().from(schema.projectTranslations).where(and(eq(schema.projectTranslations.projectId, projectId), eq(schema.projectTranslations.lang, lang))))[0];
+        const busy = row?.sourceHash === hash && row.status === 'RUNNING' && Date.now() - row.updatedAt.getTime() < STALE_MS;
+        if (busy || !(await claim(projectId, lang, hash, row))) return;
+        await runJob(projectId, lang, entries, hash, source);
+        done.push(lang);
+      })
+    );
+  }
+  return { done, left };
+}
+
+/**
+ * Translates a raise into every language in its own server requests (as many as it takes), so investors find it
+ * already in their language. Called when a raise is submitted, when it goes live and by the daily job.
+ */
+export async function queueTranslations(projectId: string) {
+  const { continueInNewRequest } = await import('./agents/continue');
+  if (await continueInNewRequest('translate', projectId)) return;
+  // No way to start a new request here (local runs, tests): translate in this one.
+  await translateAllLanguages(projectId);
+}
+
+/** Public raises and raises under review whose translations are missing or out of date (a few per run). */
+export async function translateOutdated(limit = 5) {
+  const db = getDb();
+  const projects = await db
+    .select({ id: schema.projects.id })
+    .from(schema.projects)
+    .where(and(inArray(schema.projects.status, ['LIVE', 'FUNDED', 'PENDING_REVIEW', 'SUBMITTED']), isNull(schema.projects.withdrawnAt)))
+    .orderBy(desc(schema.projects.updatedAt))
+    .limit(200);
+  const { loadForTranslation } = await import('./translate-load');
+  let queued = 0;
+  for (const { id } of projects) {
+    if (queued >= limit) break;
+    const full = await loadForTranslation(id);
+    if (!full) continue;
+    const entries = collectTexts(full.project, full.risk);
+    if (!entries.length) continue;
+    const hash = hashOf(entries);
+    const rows = await db.select().from(schema.projectTranslations).where(eq(schema.projectTranslations.projectId, id));
+    const source = rows.find((r) => r.lang === 'src' && r.sourceHash === hash)?.sourceLang;
+    const complete = !!source && LANGS.every((l) => l.code === source || rows.some((r) => r.lang === l.code && r.sourceHash === hash && ['READY', 'SAME'].includes(r.status)));
+    if (complete) continue;
+    queued++;
+    await queueTranslations(id).catch((e) => console.error('[translate] could not queue', id, e instanceof Error ? e.message : e));
+  }
+  return { queued };
 }

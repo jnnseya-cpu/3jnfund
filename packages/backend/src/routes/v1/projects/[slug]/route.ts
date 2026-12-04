@@ -50,9 +50,9 @@ export const GET = route<Ctx>(async (req, { params }) => {
   const own = !!viewer && (viewer.id === row.project.ownerId || isStaff(viewer));
   // ?lang=: a public raise in the reader's language (the AI translates it once; ?original=1 shows the founder's own text).
   const q = new URL(req.url).searchParams;
-  const pub = ['LIVE', 'FUNDED', 'CLOSED'].includes(row.project.status) && !row.project.hiddenAt && !row.project.withdrawnAt;
+  // (Anyone allowed to open the raise reads it translated: investors, and the founder and reviewers before it is live.)
   const base = toPublicProject(row.project, row.ownerName) as Record<string, unknown>;
-  const t = pub && q.get('original') !== '1'
+  const t = q.get('original') !== '1'
     ? await translated(row.project.id, q.get('lang'), base, (risk ?? null) as Record<string, unknown> | null)
     : { project: base, risk: (risk ?? null) as Record<string, unknown> | null, translation: null };
   return json({ ...t.project, risk: t.risk ?? undefined, translation: t.translation, seo: row.project.seo ?? null, ...(own ? { readiness: row.project.readiness ?? null } : {}) });
