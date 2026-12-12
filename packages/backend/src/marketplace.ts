@@ -57,7 +57,8 @@ export async function listProjects(input: ListQuery = {}): Promise<PublicProject
     .orderBy(...order)
     .limit(f.limit);
   const risks = await latestRisks(rows.map((r) => r.project.id));
-  return rows.map((r) => ({ ...toPublicProject(r.project, r.ownerName), risk: risks.get(r.project.id) }));
+  // Reviewer notes stay off public lists (the founder sees them on their dashboard).
+  return rows.map((r) => ({ ...toPublicProject(r.project, r.ownerName), reviewNotes: undefined, risk: risks.get(r.project.id) }));
 }
 
 export function sectorOf(category: string) {

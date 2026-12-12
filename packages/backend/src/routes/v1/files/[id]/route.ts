@@ -1,7 +1,15 @@
 import { eq } from 'drizzle-orm';
 import { getDb, schema } from '@3jn/backend/db';
 import { route, ApiError } from '@3jn/backend/http';
-import { getCurrentUser, isStaff } from '@3jn/backend/auth';
+import { getCurrentUser, isStaff, type Role } from '@3jn/backend/auth';
+import { audit } from '@3jn/backend/audit';
+
+const STAFF_FOR: Record<string, Role[]> = {
+  kyc: ['SUPER_ADMIN', 'ADMIN', 'COMPLIANCE_OFFICER'],
+  requested_document: ['SUPER_ADMIN', 'ADMIN', 'COMPLIANCE_OFFICER'],
+  royalty_evidence: ['SUPER_ADMIN', 'ADMIN', 'COMPLIANCE_OFFICER', 'ACCOUNTING_OPERATOR'],
+  default: ['SUPER_ADMIN', 'ADMIN', 'COMPLIANCE_OFFICER'],
+};
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -13,8 +21,11 @@ export const GET = route<Ctx>(async (req, { params }) => {
 
   if (!file.isPublic) {
     const user = await getCurrentUser();
-    // Private files (KYC documents): only the owner and compliance/admin staff.
-    if (!user || (user.id !== file.ownerId && !isStaff(user))) throw new ApiError(404, 'File not found.');
+    // Private files: the owner, and only the staff whose work needs that kind of file (identity documents are not
+    // for support or accounting). Every staff read is logged.
+    const staffMayRead = !!user && isStaff(user) && (STAFF_FOR[file.purpose] ?? STAFF_FOR.default).includes(user.role);
+    if (!user || (user.id !== file.ownerId && !staffMayRead)) throw new ApiError(404, 'File not found.');
+    if (user.id !== file.ownerId) await audit({ actorId: user.id, action: 'file.staff_read', entityType: 'file', entityId: file.id, details: { purpose: file.purpose, ownerId: file.ownerId } });
   }
 
   const headers: Record<string, string> = {

@@ -1,5 +1,5 @@
 import 'server-only';
-import { ApiError } from './http';
+import { ApiError, clientIp } from './http';
 
 /**
  * "Are you human?" check on sign-up, sign-in and password reset, so bots cannot create accounts or try passwords.
@@ -64,7 +64,7 @@ export async function assertHuman(req: Request, token: string | null | undefined
   if (!c) return;
   if (!token) throw new ApiError(400, 'Please complete the "I am human" check.', 'HUMAN_CHECK_REQUIRED');
   const form = new URLSearchParams({ secret: c.secret, response: token.slice(0, 4096) });
-  const ip = req.headers.get('cf-connecting-ip') ?? req.headers.get('x-real-ip') ?? req.headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+  const ip = clientIp(req);
   if (ip) form.set('remoteip', ip);
   let result: { success?: boolean; score?: number } = {};
   try {

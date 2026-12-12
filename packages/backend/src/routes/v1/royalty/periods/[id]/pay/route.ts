@@ -5,6 +5,7 @@ import { requireRole } from '@3jn/backend/auth';
 import { z } from 'zod';
 import { resolveMethod, createCheckout } from '@3jn/backend/payments';
 import { providerFeeLine } from '@3jn/backend/payment-fees';
+import { getStripe } from '@3jn/backend/stripe';
 import { confirmRoyaltyFunding, periodView } from '@3jn/backend/royalty';
 
 type Ctx = { params: Promise<{ id: string }> };
@@ -33,6 +34,18 @@ export const POST = route<Ctx>(async (req, { params }) => {
     await confirmRoyaltyFunding(period.id, `SIMULATED-ROYALTY-${period.id}`);
     const [updated] = await db.select().from(schema.royaltyPeriods).where(eq(schema.royaltyPeriods.id, period.id));
     return json({ period: periodView(updated), simulated: true });
+  }
+  // A card checkout already open for this period is reused (or closed first), so a double click or a second tab
+  // can never take the payment twice.
+  if (period.paymentReference?.startsWith('cs_')) {
+    const stripe = getStripe();
+    const previous = await stripe.checkout.sessions.retrieve(period.paymentReference).catch(() => null);
+    if (previous?.status === 'open') {
+      if (mode === 'card' && previous.url) return json({ checkoutUrl: previous.url });
+      await stripe.checkout.sessions.expire(previous.id).catch(() => undefined);
+    } else if (previous?.status === 'complete') {
+      throw new ApiError(409, 'This period is already paid. It may take a minute to show.', 'NOT_PAYABLE');
+    }
   }
   // Investors receive the full amount; the founder pays the provider's fee on top.
   const due = Number(period.fundingMinor) / 100;

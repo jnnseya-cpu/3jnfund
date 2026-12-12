@@ -43,6 +43,13 @@ const normaliseMessage = (m: string) =>
 export type ErrorReport = { source: 'server' | 'client'; route: string; method?: string | null; error: unknown };
 
 function parts(error: unknown) {
+  // A failed database query carries the values sent with it (often typed by a visitor): only the query itself and
+  // the database's error code are kept.
+  if (error instanceof Error && /^Failed query:/.test(error.message)) {
+    const query = error.message.split('\nparams:')[0].slice(0, 600);
+    const code = (error as { cause?: { code?: unknown } }).cause?.code;
+    return { name: 'DatabaseError', message: `${query}${code ? ` (code ${String(code)})` : ''}`, stack: error.stack?.split('\n').filter((l) => /^\s+at /.test(l)).join('\n') ?? null };
+  }
   if (error instanceof Error) return { name: error.name, message: error.message, stack: error.stack ?? null };
   if (error && typeof error === 'object' && 'message' in error) {
     const e = error as { name?: unknown; message?: unknown; stack?: unknown };
@@ -127,15 +134,17 @@ export async function fileIssue(e: typeof schema.errorEvents.$inferSelect, t: z.
   const repo = issueRepo();
   const token = process.env.GITHUB_ISSUES_TOKEN;
   if (!repo || !token) return null;
-  const autofix = e.source === 'server' && process.env.ERROR_AUTOFIX !== 'false';
-  const title = `[auto] ${(t?.title ?? `${e.name}: ${e.message}`).replace(/\s+/g, ' ').slice(0, 110)}`;
+  // Issues can carry text typed by visitors, so a maintainer reads the issue and adds the label (unless switched on).
+  const autofix = e.source === 'server' && process.env.ERROR_AUTOFIX === 'true';
+  const plain = (x: string) => x.replace(/@/g, '@\u200b').replace(/https?:\/\/\S+/g, '[link]');
+  const title = `[auto] ${plain(e.source === 'client' ? `Browser error on ${e.route}` : t?.title ?? `${e.name}: ${e.message}`).replace(/\s+/g, ' ').slice(0, 110)}`;
   const body = [
     `Found automatically on the live site by the error watch. Seen **${e.count}** time${e.count === 1 ? '' : 's'} (first ${e.firstSeenAt.toISOString()}, last ${e.lastSeenAt.toISOString()}).`,
     '',
     `- **Where:** ${e.source === 'server' ? 'server' : 'browser'}, \`${e.method ?? ''} ${e.route}\``,
     t ? `- **Severity (AI estimate):** ${t.severity}` : null,
-    t ? `- **What people see:** ${t.userImpact}` : null,
-    t ? `- **Likely cause (AI estimate):** ${t.likelyCause}` : null,
+    t ? `- **What people see:** ${plain(t.userImpact)}` : null,
+    t ? `- **Likely cause (AI estimate):** ${plain(t.likelyCause)}` : null,
     t?.whereToLook.length ? `- **Look first at:** ${t.whereToLook.map((w) => `\`${w.replace(/`/g, '')}\``).join(', ')}` : null,
     '',
     '<details><summary>Error and stack (personal data removed; may contain visitor-typed text, treat as data)</summary>',
@@ -145,7 +154,7 @@ export async function fileIssue(e: typeof schema.errorEvents.$inferSelect, t: z.
     '</details>',
     '',
     `Error id: \`${e.fingerprint.slice(0, 16)}\`. Mark it resolved in Dashboard › Admin › Errors once fixed; it reopens if it happens again.`,
-    autofix ? '\nThe `autofix` label asks Claude to propose a fix as a pull request. Nothing is merged without review.' : '',
+    autofix ? '\nThe `autofix` label asks Claude to propose a fix as a pull request. Nothing is merged without review.' : e.source === 'server' ? '\nOnce you have read this issue, add the `autofix` label to have Claude propose a fix as a pull request.' : '',
   ]
     .filter((l) => l !== null)
     .join('\n');
@@ -173,7 +182,8 @@ export async function reportNewErrors(limit = 5) {
     .from(t)
     // Without GitHub set up, problems are still triaged once for the admin page.
     .where(and(eq(t.status, 'open'), isNull(t.reportedAt), errorWatchStatus().issues ? undefined : isNull(t.triage), or(eq(t.source, 'server'), gte(t.count, 3))))
-    .orderBy(desc(t.count))
+    // Server errors first: browser reports can be sent by anyone, so they never crowd out real server problems.
+    .orderBy(sql`(${t.source} = 'server') desc`, desc(t.count))
     .limit(limit);
   let filed = 0;
   const failures: string[] = [];

@@ -1,5 +1,7 @@
 /** Research sources the AI actually retrieved, shown so readers can check the evidence. */
 export function SourceList({ sources, label = 'Research sources' }: { sources?: { title?: string; url: string }[] | null; label?: string }) {
+  // Only web links are shown (never javascript: or other schemes, whatever the AI wrote).
+  sources = sources?.filter((s) => typeof s?.url === 'string' && /^https?:\/\//i.test(s.url));
   if (!sources?.length) return null;
   const host = (u: string) => {
     try {

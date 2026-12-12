@@ -3,12 +3,12 @@ import { BASE_CURRENCY } from '@3jn/shared/currency';
 import 'server-only';
 import { background as runLater } from './context';
 import { z } from 'zod';
-import { and, desc, eq, inArray, isNull, lt, or } from 'drizzle-orm';
+import { and, desc, eq, gt, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import { getDb, schema } from './db';
 import { runAi, AiNotConfiguredError, ProviderRefusalError } from './ai/gateway';
 import { FEATURES } from './ai-gateway';
 import { adjustAcu } from './wallet';
-import { ApiError } from './http';
+import { ApiError, rateLimit } from './http';
 import { audit } from './audit';
 import { emit, L } from './comms';
 import { createProject, updateDraft } from './project-create';
@@ -564,6 +564,13 @@ async function claim(id: string, patch: Partial<typeof schema.copilotSessions.$i
 export async function startSession(owner: { id: string }, raw: unknown) {
   const intake = intakeSchema.parse(raw);
   const existing = intake.mode === 'existing';
+  // Two raises at a time at most: each step is paid for as it finishes, so many running together could outrun the
+  // founder's credits.
+  const [{ running }] = await getDb()
+    .select({ running: sql<number>`count(*)::int` })
+    .from(schema.copilotSessions)
+    .where(and(eq(schema.copilotSessions.ownerId, owner.id), eq(schema.copilotSessions.status, 'RUNNING'), gt(schema.copilotSessions.leaseUntil, new Date())));
+  if (running >= 2) throw new ApiError(429, 'Two raises are already being prepared. Please wait for one to finish.', 'TOO_MANY_RUNNING');
   const [row] = await getDb()
     .insert(schema.copilotSessions)
     .values({
@@ -600,6 +607,8 @@ export async function redo(ownerId: string, id: string, stage: StageKey) {
   if (s.status === 'SUBMITTED') throw new ApiError(409, 'This raise has been submitted.', 'ALREADY_SUBMITTED');
   if (stage === 'assemble' || (stage === 'risk' && !s.projectId) || (stage === 'niches' && (s.intake as Intake).mode === 'existing')) throw new ApiError(400, 'This step cannot be redone.');
   if (ORDER.indexOf(stage) > ORDER.indexOf(s.stage as StageKey) && s.stage !== 'done') throw new ApiError(409, 'That step has not run yet.');
+  // The independent risk assessment is not something to rerun until it says what one hopes.
+  if (stage === 'risk') await rateLimit(`copilot-risk-redo:${ownerId}`, 3, 24 * 3600_000);
   return claim(id, { stage, ...(stage === 'niches' ? { chosenNiche: null } : {}) });
 }
 

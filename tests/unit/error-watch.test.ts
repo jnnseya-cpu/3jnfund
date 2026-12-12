@@ -4,6 +4,7 @@ import { fileIssue, normaliseRoute, scrub } from '@3jn/backend/error-watch';
 afterEach(() => {
   delete process.env.GITHUB_ISSUES_TOKEN;
   delete process.env.GITHUB_REPO;
+  delete process.env.ERROR_AUTOFIX;
   vi.unstubAllGlobals();
 });
 
@@ -34,9 +35,21 @@ describe('error watch', () => {
     expect(normaliseRoute('/r/12345')).toBe('/r/:id');
   });
 
-  it('files a GitHub issue, then adds the autofix label for server errors', async () => {
+  it('files a GitHub issue, leaving the autofix label to a person unless switched on', async () => {
     process.env.GITHUB_ISSUES_TOKEN = 'token';
     process.env.GITHUB_REPO = 'owner/repo';
+    {
+      const seen: string[] = [];
+      vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+        seen.push(url);
+        return new Response(JSON.stringify({ number: 6, html_url: 'https://github.com/owner/repo/issues/6' }), { status: 201 });
+      }));
+      // Off by default: issues can carry text typed by visitors, so a person reads the issue before adding the label.
+      delete process.env.ERROR_AUTOFIX;
+      await fileIssue(row as never, null);
+      expect(seen).toEqual(['https://api.github.com/repos/owner/repo/issues']);
+    }
+    process.env.ERROR_AUTOFIX = 'true';
     const calls: { url: string; body: any }[] = [];
     vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit) => {
       calls.push({ url, body: JSON.parse(String(init.body)) });

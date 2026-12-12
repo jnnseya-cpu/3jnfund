@@ -77,10 +77,13 @@ export function otpauthUrl(secret: string, email: string) {
 
 /* ------------------------------ secret storage ------------------------------ */
 
-const encKey = () =>
-  createHash('sha256')
-    .update(process.env.TOTP_ENCRYPTION_KEY || process.env.SESSION_SECRET || `totp|${process.env.DATABASE_URL ?? ''}`)
-    .digest();
+const derive = (v: string) => createHash('sha256').update(v).digest();
+/** The key secrets are sealed with, then older keys still accepted when reading (so setting a key later breaks nothing). */
+const encKeys = () =>
+  [process.env.TOTP_ENCRYPTION_KEY, process.env.SESSION_SECRET, `totp|${process.env.DATABASE_URL ?? ''}`]
+    .filter((k): k is string => Boolean(k))
+    .map(derive);
+const encKey = () => encKeys()[0];
 
 export function seal(plain: string) {
   const iv = randomBytes(12);
@@ -92,9 +95,17 @@ export function seal(plain: string) {
 export function unseal(sealed: string) {
   const [v, iv, ct, tag] = sealed.split('.');
   if (v !== 'v1' || !iv || !ct || !tag) throw new Error('Unknown secret format');
-  const d = createDecipheriv('aes-256-gcm', encKey(), Buffer.from(iv, 'base64url'));
-  d.setAuthTag(Buffer.from(tag, 'base64url'));
-  return Buffer.concat([d.update(Buffer.from(ct, 'base64url')), d.final()]).toString('utf8');
+  let last: unknown;
+  for (const key of encKeys()) {
+    try {
+      const d = createDecipheriv('aes-256-gcm', key, Buffer.from(iv, 'base64url'));
+      d.setAuthTag(Buffer.from(tag, 'base64url'));
+      return Buffer.concat([d.update(Buffer.from(ct, 'base64url')), d.final()]).toString('utf8');
+    } catch (e) {
+      last = e;
+    }
+  }
+  throw last instanceof Error ? last : new Error('Could not read the secret');
 }
 
 /* ------------------------------ recovery codes ------------------------------ */
@@ -115,21 +126,28 @@ export function newRecoveryCodes(n = 10) {
 const challengeKey = () => process.env.SESSION_SECRET || createHash('sha256').update(`2fa-challenge|${process.env.DATABASE_URL ?? ''}`).digest('hex');
 const CHALLENGE_MS = 5 * 60_000;
 
+/**
+ * A fingerprint of what the challenge was issued against: a password change, or two-step sign-in being turned off
+ * and on again, makes any challenge issued before it useless.
+ */
+export const challengeStamp = (u: { passwordHash: string | null; totpEnabledAt: Date | null }) =>
+  createHash('sha256').update(`${u.passwordHash ?? ''}|${u.totpEnabledAt?.toISOString() ?? ''}`).digest('base64url').slice(0, 16);
+
 /** Proof that the password was right, valid for five minutes, exchanged for a session with a code. */
-export function signChallenge(userId: string, now = Date.now()) {
-  const payload = `${userId}.${now + CHALLENGE_MS}`;
+export function signChallenge(user: { id: string; passwordHash: string | null; totpEnabledAt: Date | null }, now = Date.now()) {
+  const payload = `${user.id}.${now + CHALLENGE_MS}.${challengeStamp(user)}`;
   const sig = createHmac('sha256', challengeKey()).update(`2fa|${payload}`).digest('base64url');
   return `${payload}.${sig}`;
 }
 
 export function readChallenge(token: string, now = Date.now()) {
   const parts = token.split('.');
-  if (parts.length !== 3) return null;
-  const [userId, exp, sig] = parts;
-  const want = createHmac('sha256', challengeKey()).update(`2fa|${userId}.${exp}`).digest('base64url');
+  if (parts.length !== 4) return null;
+  const [userId, exp, stamp, sig] = parts;
+  const want = createHmac('sha256', challengeKey()).update(`2fa|${userId}.${exp}.${stamp}`).digest('base64url');
   if (sig.length !== want.length || !timingSafeEqual(Buffer.from(sig), Buffer.from(want))) return null;
   if (!(Number(exp) > now)) return null;
-  return userId;
+  return { userId, stamp };
 }
 
 /* --------------------------------- checks ---------------------------------- */

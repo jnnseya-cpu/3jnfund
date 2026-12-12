@@ -3,6 +3,9 @@ import { getDb, schema } from '@3jn/backend/db';
 import { route, json, ApiError } from '@3jn/backend/http';
 import { requireUser, isStaff } from '@3jn/backend/auth';
 
+/** Agreements (with the signer's address and device) are for compliance, accounting and admins, not support. */
+const agreementStaff = (u: Parameters<typeof isStaff>[0] & { role: string }) => isStaff(u) && ['SUPER_ADMIN', 'ADMIN', 'COMPLIANCE_OFFICER', 'ACCOUNTING_OPERATOR'].includes(u.role);
+
 type Ctx = { params: Promise<{ id: string }> };
 export const dynamic = 'force-dynamic';
 
@@ -16,9 +19,9 @@ export const GET = route<Ctx>(async (_req, { params }) => {
     .from(schema.agreements)
     .innerJoin(schema.projects, eq(schema.agreements.projectId, schema.projects.id))
     .where(eq(schema.agreements.id, id));
-  if (!a || (a.a.partyId !== user.id && !isStaff(user))) throw new ApiError(404, 'Agreement not found.', 'NOT_FOUND');
+  if (!a || (a.a.partyId !== user.id && !agreementStaff(user))) throw new ApiError(404, 'Agreement not found.', 'NOT_FOUND');
   const { signerIp, signerUserAgent, ...rest } = a.a;
   return json({
-    agreement: { ...rest, project: a.project, slug: a.slug, mine: a.a.partyId === user.id, ...(isStaff(user) ? { signerIp, signerUserAgent } : {}) },
+    agreement: { ...rest, project: a.project, slug: a.slug, mine: a.a.partyId === user.id, ...(agreementStaff(user) ? { signerIp, signerUserAgent } : {}) },
   });
 });

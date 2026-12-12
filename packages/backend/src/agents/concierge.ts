@@ -142,6 +142,6 @@ export async function askConcierge(opts: { user: UserRow | null; message: string
     userId: opts.user?.id ?? null,
   });
   // Only keep in-site links.
-  const links = res.output.links.filter((l) => l.href.startsWith('/') && !l.href.startsWith('//')).slice(0, 3);
+  const links = res.output.links.filter((l) => /^\/(?![/\\])[^\s\\]*$/.test(l.href)).slice(0, 3);
   return { ...res.output, links, provider: res.provider, costUsd: res.costUsd };
 }

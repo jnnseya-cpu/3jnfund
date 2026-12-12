@@ -95,7 +95,7 @@ export const kycComplianceAgent: AgentDef = {
           const rows = await db
             .select({ userId: schema.kycApplications.userId, status: schema.kycApplications.status, createdAt: schema.kycApplications.createdAt })
             .from(schema.kycApplications)
-            .where(and(ilike(schema.kycApplications.firstName, k.firstName), ilike(schema.kycApplications.lastName, k.lastName), eq(schema.kycApplications.dateOfBirth, k.dateOfBirth ?? ''), ne(schema.kycApplications.userId, k.userId)));
+            .where(and(sql`lower(${schema.kycApplications.firstName}) = lower(${k.firstName})`, sql`lower(${schema.kycApplications.lastName}) = lower(${k.lastName})`, eq(schema.kycApplications.dateOfBirth, k.dateOfBirth ?? ''), ne(schema.kycApplications.userId, k.userId)));
           return { matches: rows.length, accounts: rows };
         },
       },
@@ -712,11 +712,11 @@ export const royaltyAuditorAgent: AgentDef = {
     const v = ai.output;
     const clean = v.verdict === 'CONSISTENT' && v.confidence >= 0.8 && report.arithmeticOk && period.evidence.length > 0;
     const { recordReconciliation } = await import('../royalty');
-    await recordReconciliation(period.id, { ...v, reviewer: 'AI Royalty Auditor', provider: ai.provider, model: ai.model, at: new Date().toISOString() }, clean);
+    await recordReconciliation(period.id, { ...v, reviewer: 'AI Royalty Auditor', provider: ai.provider, model: ai.model, at: new Date().toISOString() }, clean, period.submittedAt);
     return {
       output: v,
       ai,
-      action: { type: 'royalty.approve' as const, periodId: period.id, notes: v.summary },
+      action: { type: 'royalty.approve' as const, periodId: period.id, notes: v.summary, submittedAt: period.submittedAt?.toISOString() ?? null },
       safeToAutoApply: clean,
     };
   },

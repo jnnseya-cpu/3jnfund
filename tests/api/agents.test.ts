@@ -85,18 +85,19 @@ describe('KYC compliance agent', () => {
     expect((await officer.c.post(`/api/v1/admin/agents/runs/${run.id}/decision`, { approve: true })).status).toBe(400);
   });
 
-  it('acts on its own in auto mode when its safety rules are met', async () => {
+  it('never approves an identity on its own, even in auto mode: a person confirms it in one click', async () => {
     await officer.c.req('PUT', '/api/v1/admin/ai', { agents: { 'kyc-compliance': { autonomy: 'auto' } } });
     const applicant = await signup();
     const kycId = await submitKyc(applicant.c);
     const run = await waitForRun(officer.c, 'kyc-compliance', kycId);
-    expect(run.status).toBe('APPLIED');
+    // The documents and details come from the applicant, so an approval always waits for a person.
+    expect(run.status).toBe('AWAITING_APPROVAL');
+    expect(run.output.recommendation).toBe('APPROVE');
+    expect((await applicant.c.get('/api/v1/auth/me')).data.user.kycStatus).not.toBe('APPROVED');
+    expect((await officer.c.post(`/api/v1/admin/agents/runs/${run.id}/decision`, { approve: true })).status).toBe(200);
     expect((await applicant.c.get('/api/v1/auth/me')).data.user.kycStatus).toBe('APPROVED');
-    const [log] = await sql(`select details from audit_logs where action = 'kyc.approved' and entity_id = $1`, [kycId]);
-    expect(log.details.by).toBe('ai-agent');
-    // Decided applications list who decided: here, the AI agent.
     const decided = (await officer.c.get('/api/v1/admin/kyc/pending?view=decided')).data.applications.find((a: any) => a.kycId === kycId);
-    expect(decided).toMatchObject({ status: 'APPROVED', decidedBy: 'AI agent' });
+    expect(decided).toMatchObject({ status: 'APPROVED' });
     expect(decided.ai.recommendation).toBe('APPROVE');
     await officer.c.req('PUT', '/api/v1/admin/ai', { agents: { 'kyc-compliance': { autonomy: 'recommend' } } });
   });
@@ -222,7 +223,7 @@ describe('AI features gateway', () => {
 });
 
 describe('risk assessor and full automation', () => {
-  it('assesses risk on submission and, in auto mode, takes a clean listing live by itself', async () => {
+  it('assesses risk on submission and, in auto mode, takes a clean listing live once a person confirms', async () => {
     const admin = await staff('ADMIN');
     await admin.c.req('PUT', '/api/v1/admin/ai', { agents: { 'listing-review': { autonomy: 'auto' }, 'risk-assessor': { autonomy: 'auto' } } });
     const owner = await signup('PROJECT_OWNER');
@@ -234,7 +235,11 @@ describe('risk assessor and full automation', () => {
     const risk = await waitForRun(admin.c, 'risk-assessor', p.data.id);
     expect(risk.status).toBe('APPLIED');
     const review = await waitForRun(admin.c, 'listing-review', p.data.id);
-    expect(review.status).toBe('APPLIED');
+    // Putting a raise in front of investors always waits for a person, even in auto mode (the AI reads the
+    // founder's own texts); one click applies the AI's recommendation.
+    expect(review.status).toBe('AWAITING_APPROVAL');
+    expect((await new Client().get(`/api/v1/projects/${p.data.slug}`)).status).toBe(404);
+    expect((await admin.c.post(`/api/v1/admin/agents/runs/${review.id}/decision`, { approve: true })).status).toBe(200);
 
     const pub = await new Client().get(`/api/v1/projects/${p.data.slug}`);
     expect(pub.data.status).toBe('LIVE');

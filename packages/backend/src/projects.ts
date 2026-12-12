@@ -96,7 +96,8 @@ export async function uniqueSlug(title: string) {
 export const SUCCESS_FEE_RATE = 0.05;
 export const INVESTOR_FEE_RATE = 0.02;
 export const publicTargetFor = (request: number) => Math.round(request) + Math.round(request * SUCCESS_FEE_RATE);
-export const investorFeeFor = (amount: number) => Math.round(amount * INVESTOR_FEE_RATE);
+/** The 2% fee in whole dollars, rounded up so small tickets cannot avoid it (cents are rounded first to avoid float noise). */
+export const investorFeeFor = (amount: number) => Math.ceil(Math.round(amount * INVESTOR_FEE_RATE * 100) / 100);
 
 /** Raises the public site may list: not withdrawn and not hidden by an admin (combine with a status filter). */
 export const listedPublicly = () => and(isNull(schema.projects.withdrawnAt), isNull(schema.projects.hiddenAt))!;

@@ -1,4 +1,5 @@
 import 'server-only';
+import { paymentsSimulated } from './payments';
 import { and, asc, eq, inArray, isNull, lt, ne, sql } from 'drizzle-orm';
 import { getDb, schema } from './db';
 import { getStripe, isStripeConfigured } from '@3jn/backend/stripe';
@@ -25,7 +26,7 @@ import { addMonths, allocatePeriod, majorToMinor, multipleToHundredths, pctToBps
  * entitlement is unique per period, so a holder is never paid twice.
  */
 
-const simulated = () => !isStripeConfigured() && process.env.PAYMENTS_SIMULATE === 'true';
+const simulated = () => paymentsSimulated();
 const STAFF_ALERT_ROLES = ['ADMIN', 'SUPER_ADMIN', 'COMPLIANCE_OFFICER', 'ACCOUNTING_OPERATOR'] as const;
 const DONE_ENTITLEMENT = ['PAID', 'CARRIED_FORWARD', 'ROLLED_FORWARD', 'NIL'];
 
@@ -176,11 +177,18 @@ export async function submitEvidence(opts: {
 /* Reviewer: reconcile, approve or dispute                                     */
 /* -------------------------------------------------------------------------- */
 
-export async function recordReconciliation(periodId: string, findings: Record<string, unknown>, consistent: boolean) {
+/** Saves an audit's findings, only if the report it read is still the current one (not resubmitted meanwhile). */
+export async function recordReconciliation(periodId: string, findings: Record<string, unknown>, consistent: boolean, submittedAt?: Date | null) {
   await getDb()
     .update(schema.royaltyPeriods)
     .set({ reconciliation: findings, reconciledAt: new Date(), ...(consistent ? { status: 'RECONCILED' } : {}), updatedAt: new Date() })
-    .where(and(eq(schema.royaltyPeriods.id, periodId), inArray(schema.royaltyPeriods.status, ['EVIDENCE_RECEIVED', 'RECONCILED'])));
+    .where(
+      and(
+        eq(schema.royaltyPeriods.id, periodId),
+        inArray(schema.royaltyPeriods.status, ['EVIDENCE_RECEIVED', 'RECONCILED']),
+        submittedAt ? eq(schema.royaltyPeriods.submittedAt, submittedAt) : undefined
+      )
+    );
 }
 
 /**
@@ -188,7 +196,7 @@ export async function recordReconciliation(periodId: string, findings: Record<st
  * the founder to fund the payout. The approver is a staff member or the AI
  * auditor, never the founder or whoever submitted the figures.
  */
-export async function approvePeriod(opts: { periodId: string; approverId: string | null; agentRunId?: string | null; now?: Date }) {
+export async function approvePeriod(opts: { periodId: string; approverId: string | null; agentRunId?: string | null; now?: Date; submittedAt?: string | null }) {
   const now = opts.now ?? new Date();
   const db = getDb();
   const { project } = await loadPeriod(opts.periodId);
@@ -199,6 +207,10 @@ export async function approvePeriod(opts: { periodId: string; approverId: string
     const [period] = await tx.select().from(schema.royaltyPeriods).where(eq(schema.royaltyPeriods.id, opts.periodId)).for('update');
     if (!['EVIDENCE_RECEIVED', 'RECONCILED', 'DISPUTED'].includes(period.status)) {
       throw new ApiError(409, period.status === 'OPEN' || period.status === 'OVERDUE' ? 'Nothing to approve: the founder has not reported this period with evidence yet.' : 'This period is already approved.', 'NOT_APPROVABLE');
+    }
+    // An approval is for the figures that were reviewed: if the founder reported again since, it no longer applies.
+    if (opts.submittedAt !== undefined && (period.submittedAt?.toISOString() ?? null) !== opts.submittedAt) {
+      throw new ApiError(409, 'The founder changed this report after it was reviewed. It needs reviewing again.', 'REPORT_CHANGED');
     }
     if (opts.approverId && opts.approverId === period.submittedBy) throw new ApiError(403, 'Whoever submitted the figures cannot approve them.', 'APPROVAL_SEPARATION');
     if (period.basisMinor === null || !period.evidence.length) throw new ApiError(409, 'Unsettled data: the period needs a reported amount and evidence before approval.', 'UNSETTLED_DATA');
@@ -304,7 +316,21 @@ export async function confirmRoyaltyFunding(periodId: string, paymentReference: 
     .set({ status: 'PAYING', fundedAt: new Date(), paymentReference, updatedAt: new Date() })
     .where(and(eq(schema.royaltyPeriods.id, periodId), eq(schema.royaltyPeriods.status, 'PAYABLE')))
     .returning();
-  if (!updated) return null; // Already funded: a duplicate payment event changes nothing.
+  if (!updated) {
+    // The same payment seen again changes nothing; a second, different payment is money to give back.
+    const [current] = await db.select().from(schema.royaltyPeriods).where(eq(schema.royaltyPeriods.id, periodId));
+    if (current && current.paymentReference !== paymentReference && !String(current.paymentReference ?? '').startsWith('cs_')) {
+      await audit({ action: 'royalty.duplicate_payment', entityType: 'royalty_period', entityId: periodId, details: { paymentReference, kept: current.paymentReference } });
+      await emitToStaff(
+        'payments.manual_refund_needed',
+        L('Refund a duplicate royalty payment', 'Rembourser un paiement de redevance en double', { es: 'Reembolsar un pago de regalías duplicado', pt: 'Reembolsar um pagamento de royalties duplicado', sw: 'Rejesha malipo ya mrabaha yaliyorudiwa', ar: 'استرداد دفعة إتاوات مكررة' }),
+        L(`A second payment (${paymentReference}) arrived for a royalty period that was already paid. Refund it to the founder.`, `Un second paiement (${paymentReference}) est arrivé pour une période de redevance déjà payée. Remboursez-le au fondateur.`),
+        '/dashboard/admin/payouts',
+        ['ADMIN', 'SUPER_ADMIN', 'ACCOUNTING_OPERATOR']
+      );
+    }
+    return null;
+  }
   await audit({ action: 'royalty.period_funded', entityType: 'royalty_period', entityId: periodId, details: { paymentReference, fundingMinor: String(updated.fundingMinor) } });
   await remitPeriod(periodId);
   return updated;

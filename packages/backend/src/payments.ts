@@ -34,6 +34,13 @@ export function resolveMethod(requested?: string | null): PayMethod | 'simulated
   return requested as PayMethod;
 }
 
+/**
+ * True only when payments are simulated for testing: switched on, and no real payment method at all is set up.
+ * Founder payouts, refunds and royalty transfers use this same rule, so real money is never marked paid without a
+ * transfer.
+ */
+export const paymentsSimulated = () => process.env.PAYMENTS_SIMULATE === 'true' && availableMethods().length === 0;
+
 /** @deprecated use resolveMethod */
 export const paymentMode = () => resolveMethod();
 
@@ -73,6 +80,8 @@ export async function createCheckout(opts: {
     payment_intent_data: { metadata: { kind: opts.kind, refId: opts.refId } },
     success_url: `${base}${opts.successPath}${opts.successPath.includes('?') ? '&' : '?'}cs={CHECKOUT_SESSION_ID}`,
     cancel_url: `${base}${opts.cancelPath}`,
+    // A checkout holds its place in the raise; an abandoned one frees it after two hours.
+    expires_at: Math.floor(Date.now() / 1000) + 2 * 3600,
   });
   return { id: session.id, url: session.url };
 }
@@ -124,9 +133,24 @@ type ProviderRow = typeof schema.providerPayments.$inferSelect;
  */
 export async function syncProviderPayment(row: ProviderRow): Promise<ProviderRow['status']> {
   if (row.status !== 'PENDING' || !isMobileProvider(row.provider)) return row.status;
-  const { status, raw } = await fetchStatus(row.provider, row.intentId);
+  const fetched = await fetchStatus(row.provider, row.intentId);
+  const { raw } = fetched;
+  let { status } = fetched;
   const db = getDb();
   const pp = schema.providerPayments;
+  // A payment for less than was asked, or in another currency, is not accepted as the full payment.
+  const short = status === 'succeeded' && ((fetched.paidMinor !== null && fetched.paidMinor < row.amountMinor) || (fetched.currency !== null && fetched.currency !== row.currency.toUpperCase()));
+  if (short) {
+    status = 'failed';
+    await audit({ action: 'payment.underpaid', entityType: 'provider_payment', entityId: row.id, details: { provider: row.provider, intentId: row.intentId, expected: row.amountMinor, paid: fetched.paidMinor, currency: fetched.currency } });
+    await emitToStaff(
+      'payments.manual_refund_needed',
+      L('A mobile-money payment was short', 'Un paiement mobile money est incomplet', { es: 'Un pago por dinero móvil está incompleto', pt: 'Um pagamento por dinheiro móvel ficou incompleto', sw: 'Malipo ya pesa kwa simu hayakukamilika', ar: 'دفعة عبر محفظة الهاتف المحمول غير مكتملة' }),
+      L(`${row.provider} payment ${row.intentId} was for less than asked (or another currency), so it was not applied. Refund what was paid.`, `Le paiement ${row.provider} ${row.intentId} est inférieur au montant demandé (ou dans une autre devise) : il n’a pas été appliqué. Remboursez ce qui a été payé.`),
+      '/dashboard/admin/payouts',
+      ['ADMIN', 'SUPER_ADMIN', 'ACCOUNTING_OPERATOR']
+    );
+  }
   if (status === 'pending') {
     await db.update(pp).set({ providerStatus: raw.slice(0, 40), updatedAt: new Date() }).where(eq(pp.id, row.id));
     return 'PENDING';
@@ -188,17 +212,23 @@ export async function confirmInvestment(investmentId: string, paymentReference: 
   const result = await db.transaction(async (tx) => {
     const [inv] = await tx.select().from(schema.investments).where(eq(schema.investments.id, investmentId)).for('update');
     if (!inv) throw new ApiError(404, 'Investment not found.');
-    if (inv.status === 'PAID') return null; // Already processed.
+    // Only a payment still being waited for is counted. A paid, refunded or held investment is never counted again
+    // (a replayed checkout or webhook would otherwise add it to the raise a second time).
+    if (!['CREATED', 'PAYMENT_PENDING', 'CANCELLED'].includes(inv.status)) return null;
+
+    // One payment at a time per raise, so the target is never passed by payments landing together.
+    const [current] = await tx.select().from(schema.projects).where(eq(schema.projects.id, inv.projectId)).for('update');
 
     await tx
       .update(schema.investments)
       .set({ status: 'PAID', paymentReference, updatedAt: new Date() })
       .where(eq(schema.investments.id, inv.id));
 
-    // A payment that lands after its raise stopped taking money and went back to the founder (a withdrawn raise an
-    // admin restored as a draft, for example) does not count towards it: it is refunded below.
-    const [current] = await tx.select().from(schema.projects).where(eq(schema.projects.id, inv.projectId));
-    if (current && !['LIVE', 'FUNDED', 'CLOSED'].includes(current.status)) return { inv: { ...inv, status: 'PAID' as const, paymentReference }, project: current, late: true };
+    // A payment that lands after its raise stopped taking money (closed, withdrawn, or already full) does not
+    // count towards it: it is refunded below.
+    const closed = current && (!!current.outcome || !['LIVE', 'FUNDED'].includes(current.status));
+    const full = current && current.fundingTarget > 0 && current.raisedAmount + inv.amount > current.fundingTarget;
+    if (current && (closed || full)) return { inv: { ...inv, status: 'PAID' as const, paymentReference }, project: current, late: true, full: !closed && full };
 
     const [{ priorPaid }] = await tx
       .select({ priorPaid: sql<number>`count(*)::int` })
@@ -225,13 +255,13 @@ export async function confirmInvestment(investmentId: string, paymentReference: 
     if (project.status === 'LIVE' && project.raisedAmount >= project.fundingTarget && project.fundingTarget > 0) {
       await tx.update(schema.projects).set({ status: 'FUNDED' }).where(eq(schema.projects.id, project.id));
     }
-    return { inv, project, late: false };
+    return { inv, project, late: false, full: false };
   });
 
   if (result?.late) {
     const { refundInvestment } = await import('./lifecycle');
     await audit({ actorId: result.inv.investorId, action: 'investment.paid_late', entityType: 'investment', entityId: result.inv.id, details: { amount: result.inv.amount, projectId: result.project.id, status: result.project.status, paymentReference } });
-    await refundInvestment(result.inv, result.project.title, 'withdrawn').catch(async (e) => {
+    await refundInvestment(result.inv, result.project.title, result.full ? 'full' : 'withdrawn').catch(async (e) => {
       // The daily job does not cover this case, so staff are told to refund it by hand.
       await audit({ action: 'refund.failed', entityType: 'investment', entityId: result.inv.id, details: { error: e instanceof Error ? e.message : String(e), late: true } });
       await emitToStaff(

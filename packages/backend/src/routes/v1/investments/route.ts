@@ -32,63 +32,74 @@ export const POST = route(async (req) => {
   await assertEmailConfirmed(user.id, 'invest');
 
   const db = getDb();
-  const [project] = await db.select().from(schema.projects).where(eq(schema.projects.id, input.projectId));
-  if (!project || project.status !== 'LIVE') throw new ApiError(400, 'This project is not open for investment.', 'NOT_OPEN');
-  if (project.ownerId === user.id) throw new ApiError(400, 'You cannot invest in your own project.');
-  if (project.endDate && project.endDate < new Date()) throw new ApiError(400, 'This raise has closed.', 'CLOSED');
-
-  const remaining = Math.max(0, project.fundingTarget - project.raisedAmount);
-  if (input.amount > remaining) {
-    throw new ApiError(400, `Only ${remaining.toLocaleString()} ${project.currency} is left in this raise.`, 'OVER_TARGET');
-  }
-  // The last few dollars of a raise can always be taken, even below the usual minimum, so a raise can complete.
-  if (project.minimumInvestmentAmount && input.amount < project.minimumInvestmentAmount && input.amount !== remaining) {
-    throw new ApiError(400, `The minimum investment is ${project.minimumInvestmentAmount.toLocaleString()} ${project.currency}.`, 'BELOW_MIN');
-  }
-  if (project.maximumInvestmentAmount && input.amount > project.maximumInvestmentAmount) {
-    throw new ApiError(400, `The maximum investment is ${project.maximumInvestmentAmount.toLocaleString()} ${project.currency}.`, 'ABOVE_MAX');
-  }
-
   const mode = resolveMethod(input.method); // Throws a clear 503 if payments are not set up.
   const fee = investorFeeFor(input.amount);
-  // The card or mobile-money provider's fee is paid by the investor on top, so the 2% is never eaten by it.
-  const provider = await providerFeeLine(mode, input.amount + fee);
-  // Concentration limits (spec): one person may hold at most 2.5% of an equity issuer,
-  // or 2.5/49 of a royalty payout pool. Counts paid and in-flight investments.
-  const [held] = await db
-    .select({
-      amount: sql<number>`coalesce(sum(${schema.investments.amount}), 0)::float`,
-      pct: sql<number>`coalesce(sum(${schema.investments.equityPercentage}), 0)::float`,
-    })
-    .from(schema.investments)
-    .where(and(eq(schema.investments.investorId, user.id), eq(schema.investments.projectId, project.id), inArray(schema.investments.status, ['PAID', 'PAYMENT_PENDING'])));
-  const already = Number(held?.amount ?? 0);
-  const limit = maxInvestmentFor(project);
-  if (already + input.amount > limit) {
-    const room = Math.max(0, limit - already);
-    const rule = project.type === 'Royalty' ? `${EQUITY_RULES.singleInvestorMaxPct}/49 of the investor payout pool` : `${EQUITY_RULES.singleInvestorMaxPct}% of a company`;
-    throw new ApiError(
-      400,
-      `No single investor can hold more than ${rule}. ${room > 0 ? `You can invest up to ${room.toLocaleString('en-GB')} ${project.currency} more here.` : 'You have reached that limit for this opportunity.'}`,
-      'INDIVIDUAL_CAP',
-      { available: room }
-    );
-  }
-  // Royalty settlements never create shares or votes.
-  const equityPercentage = project.type === 'Equity' ? equityStakeFor(input.amount, project) : 0;
 
-  const [inv] = await db
-    .insert(schema.investments)
-    .values({
-      investorId: user.id,
-      projectId: project.id,
-      amount: input.amount,
-      processingFee: fee,
-      providerFeeMinor: Math.round(provider.amount * 100),
-      equityPercentage: Math.round(equityPercentage * 10000) / 10000,
-      status: 'PAYMENT_PENDING',
-    })
-    .returning();
+  // Checks and the new investment happen under a lock on the raise, so investments made at the same moment cannot
+  // together pass the target, the founder's maximum or the per-investor caps.
+  const { project, inv } = await db.transaction(async (tx) => {
+    const [project] = await tx.select().from(schema.projects).where(eq(schema.projects.id, input.projectId)).for('update');
+    if (!project || project.status !== 'LIVE' || project.outcome) throw new ApiError(400, 'This project is not open for investment.', 'NOT_OPEN');
+    if (project.ownerId === user.id) throw new ApiError(400, 'You cannot invest in your own project.');
+    if (project.endDate && project.endDate < new Date()) throw new ApiError(400, 'This raise has closed.', 'CLOSED');
+
+    // Checkouts still open count as taken until they are paid or expire.
+    const [open] = await tx
+      .select({ amount: sql<number>`coalesce(sum(${schema.investments.amount}), 0)::float` })
+      .from(schema.investments)
+      .where(and(eq(schema.investments.projectId, project.id), eq(schema.investments.status, 'PAYMENT_PENDING')));
+    const remaining = Math.max(0, project.fundingTarget - project.raisedAmount - Number(open?.amount ?? 0));
+    if (input.amount > remaining) {
+      throw new ApiError(400, remaining > 0 ? `Only ${remaining.toLocaleString()} ${project.currency} is left in this raise.` : 'This raise is fully taken for now. Places may free up if open payments are not completed.', 'OVER_TARGET');
+    }
+    // The last few dollars of a raise can always be taken, even below the usual minimum, so a raise can complete.
+    if (project.minimumInvestmentAmount && input.amount < project.minimumInvestmentAmount && input.amount !== remaining) {
+      throw new ApiError(400, `The minimum investment is ${project.minimumInvestmentAmount.toLocaleString()} ${project.currency}.`, 'BELOW_MIN');
+    }
+
+    // Concentration limits (spec): one person may hold at most 2.5% of an equity issuer,
+    // or 2.5/49 of a royalty payout pool. Counts paid and in-flight investments.
+    const [held] = await tx
+      .select({ amount: sql<number>`coalesce(sum(${schema.investments.amount}), 0)::float` })
+      .from(schema.investments)
+      .where(and(eq(schema.investments.investorId, user.id), eq(schema.investments.projectId, project.id), inArray(schema.investments.status, ['PAID', 'PAYMENT_PENDING', 'HELD'])));
+    const already = Number(held?.amount ?? 0);
+    // The founder's maximum is per investor, not per payment.
+    if (project.maximumInvestmentAmount && already + input.amount > project.maximumInvestmentAmount) {
+      const room = Math.max(0, project.maximumInvestmentAmount - already);
+      throw new ApiError(400, `The maximum investment is ${project.maximumInvestmentAmount.toLocaleString()} ${project.currency} per investor.${already ? ` You can invest up to ${room.toLocaleString()} ${project.currency} more here.` : ''}`, 'ABOVE_MAX', { available: room });
+    }
+    const limit = maxInvestmentFor(project);
+    if (already + input.amount > limit) {
+      const room = Math.max(0, limit - already);
+      const rule = project.type === 'Royalty' ? `${EQUITY_RULES.singleInvestorMaxPct}/49 of the investor payout pool` : `${EQUITY_RULES.singleInvestorMaxPct}% of a company`;
+      throw new ApiError(
+        400,
+        `No single investor can hold more than ${rule}. ${room > 0 ? `You can invest up to ${room.toLocaleString('en-GB')} ${project.currency} more here.` : 'You have reached that limit for this opportunity.'}`,
+        'INDIVIDUAL_CAP',
+        { available: room }
+      );
+    }
+    // Royalty settlements never create shares or votes.
+    const equityPercentage = project.type === 'Equity' ? equityStakeFor(input.amount, project) : 0;
+    // The card or mobile-money provider's fee is paid by the investor on top, so the 2% is never eaten by it.
+    const provider = await providerFeeLine(mode, input.amount + fee);
+
+    const [inv] = await tx
+      .insert(schema.investments)
+      .values({
+        investorId: user.id,
+        projectId: project.id,
+        amount: input.amount,
+        processingFee: fee,
+        providerFeeMinor: Math.round(provider.amount * 100),
+        equityPercentage: Math.round(equityPercentage * 10000) / 10000,
+        status: 'PAYMENT_PENDING',
+      })
+      .returning();
+    return { project, inv: { ...inv, provider } };
+  });
+  const provider = inv.provider;
   await audit({ actorId: user.id, action: 'investment.created', entityType: 'investment', entityId: inv.id, details: { amount: input.amount, projectId: project.id, mode } });
 
   if (mode === 'simulated') {

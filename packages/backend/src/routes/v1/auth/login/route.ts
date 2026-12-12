@@ -31,7 +31,7 @@ export const POST = route(async (req) => {
 
   if (user.totpEnabledAt) {
     // Password is right; the code from the authenticator app comes next.
-    return json({ twoFactorRequired: true, challenge: signChallenge(user.id) });
+    return json({ twoFactorRequired: true, challenge: signChallenge(user) });
   }
   return json({ user: await finishSignIn(req, user) });
 });

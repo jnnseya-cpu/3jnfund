@@ -42,15 +42,9 @@ export const onProjectLive = (projectId: string) =>
     // Search and social-share text for the public raise page.
     const { refreshProjectSeo } = await import('../seo');
     await refreshProjectSeo(projectId).catch((e) => console.error('[seo] could not write search text', projectId, e instanceof Error ? e.message : e));
-    const [latest] = await getDb()
-      .select({ at: schema.riskAssessments.createdAt })
-      .from(schema.riskAssessments)
-      .where(eq(schema.riskAssessments.projectId, projectId))
-      .orderBy(desc(schema.riskAssessments.createdAt))
-      .limit(1);
-    if (!latest || Date.now() - latest.at.getTime() > 86400_000) {
-      await runAgent(riskAssessorAgent, { trigger: 'event', subjectId: projectId });
-    }
+    // The rating investors see is always one the platform made at launch, never one the founder asked for (a
+    // founder can rerun the assessment while preparing the raise, and could otherwise keep the kindest one).
+    await runAgent(riskAssessorAgent, { trigger: 'event', subjectId: projectId });
     // Every language ready for investors (only what changed since submission is translated again).
     const { queueTranslations } = await import('../translate-raise');
     await queueTranslations(projectId).catch((e) => console.error('[translate]', projectId, e instanceof Error ? e.message : e));

@@ -1,7 +1,7 @@
 import 'server-only';
 import { z } from 'zod';
 import { route, json, readJson, rateLimit, ApiError } from './http';
-import { requireUser, isStaff, type Role } from './auth';
+import { requireUser, isStaff, STAFF_ROLES, type Role } from './auth';
 import { adjustAcu } from './wallet';
 import { runAi, AiNotConfiguredError, ProviderRefusalError, anyProviderConfigured } from './ai/gateway';
 import { discoverNiches } from '@3jn/backend/flows/discover-niches';
@@ -67,6 +67,10 @@ export const aiGatewayPOST = route(async (req) => {
   if (feature.roles !== 'any' && !feature.roles.includes(user.role) && !(user.role === 'SUPER_ADMIN')) {
     throw new ApiError(403, 'This AI tool is not available for your account.', 'FORBIDDEN');
   }
+  // A staff-only tool also needs staff powers (two-step sign-in on), like every other staff action.
+  if (feature.roles !== 'any' && feature.roles.every((r) => STAFF_ROLES.includes(r)) && !staff) {
+    throw new ApiError(403, 'Turn on two-step sign-in to use staff tools.', 'TWO_FACTOR_REQUIRED');
+  }
   if (!(await anyProviderConfigured())) {
     throw new ApiError(503, 'AI features are not configured yet. Please try again later.', 'AI_NOT_CONFIGURED');
   }
@@ -91,10 +95,21 @@ export const aiGatewayPOST = route(async (req) => {
     }
   }
 
+  // Credits are taken before the AI runs (so parallel requests cannot all run on the same credits) and given back,
+  // to the same kind of balance, if it fails.
+  const debit = charge > 0 ? await adjustAcu({ userId: user.id, amount: -charge, type: 'AI_DEBIT', note: input.feature }) : null;
+  const giveBack = async () => {
+    if (!debit) return;
+    const promo = debit.fromPromo;
+    if (charge - promo > 0) await adjustAcu({ userId: user.id, amount: charge - promo, type: 'REVERSAL', note: `${input.feature} (failed)` }).catch(() => undefined);
+    if (promo > 0) await adjustAcu({ userId: user.id, amount: promo, type: 'PROMO_GRANT', note: `${input.feature} (failed)` }).catch(() => undefined);
+  };
+
   let result: unknown;
   try {
     result = await feature.flow(flowInput);
   } catch (e) {
+    await giveBack();
     if (e instanceof z.ZodError) throw new ApiError(400, `Missing or invalid details: ${e.issues[0]?.path.join('.') || 'input'}.`, 'VALIDATION_ERROR');
     if (e instanceof AiNotConfiguredError) throw new ApiError(503, 'AI features are not configured yet.', 'AI_NOT_CONFIGURED');
     if (e instanceof ProviderRefusalError) throw new ApiError(422, 'The AI declined this request. Please rephrase it.', 'AI_REFUSED');
@@ -102,9 +117,6 @@ export const aiGatewayPOST = route(async (req) => {
     throw new ApiError(502, 'The AI service could not complete this request. You have not been charged.', 'AI_FAILED');
   }
 
-  if (charge > 0) {
-    await adjustAcu({ userId: user.id, amount: -charge, type: 'AI_DEBIT', note: input.feature });
-  }
   return json({ result: JSON.stringify(result), acuCharged: charge });
 });
 

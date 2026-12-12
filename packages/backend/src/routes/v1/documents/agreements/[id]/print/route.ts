@@ -3,6 +3,9 @@ import { getDb, schema } from '@3jn/backend/db';
 import { route, ApiError } from '@3jn/backend/http';
 import { requireUser, isStaff } from '@3jn/backend/auth';
 
+/** Agreements (with the signer's address and device) are for compliance, accounting and admins, not support. */
+const agreementStaff = (u: Parameters<typeof isStaff>[0] & { role: string }) => isStaff(u) && ['SUPER_ADMIN', 'ADMIN', 'COMPLIANCE_OFFICER', 'ACCOUNTING_OPERATOR'].includes(u.role);
+
 type Ctx = { params: Promise<{ id: string }> };
 export const dynamic = 'force-dynamic';
 
@@ -14,7 +17,7 @@ export const GET = route<Ctx>(async (_req, { params }) => {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) throw new ApiError(404, 'Agreement not found.', 'NOT_FOUND');
   const [a] = await getDb().select().from(schema.agreements).where(eq(schema.agreements.id, id));
-  if (!a || (a.partyId !== user.id && !isStaff(user))) throw new ApiError(404, 'Agreement not found.', 'NOT_FOUND');
+  if (!a || (a.partyId !== user.id && !agreementStaff(user))) throw new ApiError(404, 'Agreement not found.', 'NOT_FOUND');
   const record =
     a.status === 'SIGNED'
       ? `<section class="sig"><h2>Signature record</h2><dl><dt>Signed by</dt><dd>${esc(a.signerName ?? '')}</dd><dt>Date and time (UTC)</dt><dd>${a.signedAt?.toISOString().replace('T', ' ').slice(0, 19)}</dd><dt>Text fingerprint (SHA-256)</dt><dd><code>${a.contentHash}</code></dd><dt>Signature fingerprint</dt><dd><code>${a.signatureHash}</code></dd></dl></section>`

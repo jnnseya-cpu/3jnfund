@@ -11,6 +11,8 @@ type Segment = { kind: 'static'; value: string } | { kind: 'param'; name: string
 
 export const ROUTE_COUNT = ROUTES.length;
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /** Static segments win over [param], which wins over [...rest] (the same rules as the file layout implies). */
 const table = ROUTES.map((r) => ({
   ...r,
@@ -55,6 +57,8 @@ function match(pathname: string) {
       if (s.kind === 'static' && s.value !== parts[i]) { ok = false; break; }
       if (s.kind === 'param') params[s.name] = parts[i];
     }
+    // Every [id] in the API is a UUID: anything else is simply not found (it never reaches the database).
+    if (ok && i === parts.length && typeof params.id === 'string' && !UUID.test(params.id)) return null;
     if (ok && i === parts.length) return { mod: r.mod, params };
   }
   return null;

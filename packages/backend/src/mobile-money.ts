@@ -106,11 +106,14 @@ export function normaliseStatus(raw: string | undefined): NormalisedStatus {
 }
 
 /** The provider's own record of the payment: the only source of truth. */
-export async function fetchStatus(p: MobileProvider, intentId: string): Promise<{ status: NormalisedStatus; raw: string }> {
+export async function fetchStatus(p: MobileProvider, intentId: string): Promise<{ status: NormalisedStatus; raw: string; paidMinor: number | null; currency: string | null }> {
   const r = await call(p, 'GET', p === 'bitripay' ? `/payment_intents/${encodeURIComponent(intentId)}` : `/intents/${encodeURIComponent(intentId)}`);
   const data = obj(r.data) ?? r;
   const raw = str(data.status) ?? str(data.state) ?? '';
-  return { status: normaliseStatus(raw), raw };
+  // What was actually paid, when the provider says (so an underpayment is never taken as the full amount).
+  const paid = Number(data.amount_received_minor ?? data.amount_minor ?? NaN);
+  const currency = str(data.currency)?.toUpperCase() ?? null;
+  return { status: normaliseStatus(raw), raw, paidMinor: Number.isFinite(paid) ? paid : null, currency };
 }
 
 /** BitriPay refunds the payer automatically; KODA payments need a person to refund them. */

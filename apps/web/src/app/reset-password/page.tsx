@@ -2,7 +2,7 @@
 
 import { PasswordInput } from '@/components/password-input';
 import Link from 'next/link';
-import { Suspense, useState } from 'react';
+import { Suspense, useState, useSyncExternalStore } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowRight, Loader2 } from 'lucide-react';
 import { apiRequest } from '@/lib/api-client';
@@ -12,7 +12,14 @@ import { useT } from '@/lib/i18n';
 
 function ResetForm() {
   const t = useT();
-  const token = useSearchParams().get('token') ?? '';
+  // The link carries the token after "#" (never sent to servers or analytics); older links had it in "?token=".
+  const fromQuery = useSearchParams().get('token');
+  const fromHash = useSyncExternalStore(
+    () => () => undefined,
+    () => new URLSearchParams(window.location.hash.slice(1)).get('token') ?? '',
+    () => null
+  );
+  const token = fromQuery ?? fromHash ?? '';
   const router = useRouter();
   const { refreshUser } = useAuth();
   const [password, setPassword] = useState('');
@@ -20,6 +27,7 @@ function ResetForm() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  if (fromHash === null && !fromQuery) return <Loader2 className="animate-spin" size={20} aria-hidden />;
   if (!token) {
     return <p>{t('This page needs the link from your email.')} <Link href="/forgot-password" className="text-[hsl(var(--lux-gold))] underline">{t('Ask for a new link')}</Link>.</p>;
   }

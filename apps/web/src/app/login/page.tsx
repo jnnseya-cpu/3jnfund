@@ -11,8 +11,15 @@ import { useT } from '@/lib/i18n';
 import { useHumanCheck } from '@/components/human-check';
 
 function safeNext(next: string | null) {
-  // Only allow same-site relative paths to avoid open redirects.
-  return next && next.startsWith('/') && !next.startsWith('//') ? next : '/dashboard';
+  // Only a path on this site: "/\\evil.com", "/\t/evil.com" and the like resolve to other sites, so the result is
+  // checked as the browser itself reads it.
+  if (!next || !next.startsWith('/') || /[\\\u0000-\u001f\u007f]/.test(next)) return '/dashboard';
+  try {
+    const u = new URL(next, window.location.origin);
+    return u.origin === window.location.origin ? u.pathname + u.search + u.hash : '/dashboard';
+  } catch {
+    return '/dashboard';
+  }
 }
 
 function LoginForm() {

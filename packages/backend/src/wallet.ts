@@ -35,6 +35,7 @@ export async function adjustAcu(
 
     let paid = u.paid;
     let promo = u.promo;
+    let fromPromo = 0;
     if (amount > 0) {
       if (opts.type === 'WELCOME_BONUS' || opts.type === 'PROMO_GRANT') promo += amount;
       else paid += amount;
@@ -43,7 +44,7 @@ export async function adjustAcu(
       if (paid + promo < debit) {
         throw new ApiError(402, 'Not enough AI credits. Please top up your wallet.', 'INSUFFICIENT_CREDITS');
       }
-      const fromPromo = Math.min(promo, debit);
+      fromPromo = Math.min(promo, debit);
       promo -= fromPromo;
       paid -= debit - fromPromo;
     }
@@ -64,7 +65,8 @@ export async function adjustAcu(
         createdBy: opts.createdBy ?? null,
       })
       .returning();
-    return entry;
+    // fromPromo: how much of a debit came out of promotional credits (so a refund can put it back where it was).
+    return { ...entry, fromPromo };
   };
   return tx ? run(tx) : getDb().transaction(run);
 }

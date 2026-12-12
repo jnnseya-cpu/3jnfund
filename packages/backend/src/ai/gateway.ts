@@ -328,8 +328,9 @@ async function saveBrief(key: string, task: string, brief: string, sources: WebS
 
 /** Keeps only cited sources that the research actually retrieved (no invented links). */
 function keepRetrievedSources(output: unknown, retrieved: WebSource[]): unknown {
-  if (!retrieved.length || !output || typeof output !== 'object') return output;
-  const allowed = new Map(retrieved.map((s) => [s.url, s]));
+  // With nothing retrieved, every cited link would be invented: all are dropped. Only web links are ever kept.
+  if (!output || typeof output !== 'object') return output;
+  const allowed = new Map(retrieved.filter((s) => /^https?:\/\//i.test(s.url)).map((s) => [s.url, s]));
   const clean = (v: unknown): unknown => {
     if (Array.isArray(v)) return v.map(clean);
     if (!v || typeof v !== 'object') return v;

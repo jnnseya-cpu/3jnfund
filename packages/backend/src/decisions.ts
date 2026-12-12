@@ -60,6 +60,8 @@ export async function decideProject(opts: {
     .innerJoin(schema.users, eq(schema.projects.ownerId, schema.users.id))
     .where(eq(schema.projects.id, projectId));
   if (!row) throw new ApiError(404, 'Project not found.');
+  // Nobody reviews their own raise.
+  if (reviewerId && reviewerId === row.project.ownerId) throw new ApiError(403, 'You cannot review your own raise. Another reviewer must decide it.', 'REVIEW_SEPARATION');
   // A raise waiting for review can be decided by anyone allowed; a person (never the AI) can also overrule an earlier
   // "changes requested" or "rejected" decision, for example one made by the AI reviewer.
   const waiting = ['PENDING_REVIEW', 'SUBMITTED'].includes(row.project.status);

@@ -1,7 +1,7 @@
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { assertHuman, humanCheckConfig, humanCheckStatus } from '@3jn/backend/human-check';
 
-const KEYS = ['TURNSTILE_SECRET_KEY', 'TURNSTILE_SITE_KEY', 'RECAPTCHA_SECRET_KEY', 'NEXT_PUBLIC_RECAPTCHA_SITE_KEY'];
+const KEYS = ['TRUST_PROXY', 'TURNSTILE_SECRET_KEY', 'TURNSTILE_SITE_KEY', 'RECAPTCHA_SECRET_KEY', 'NEXT_PUBLIC_RECAPTCHA_SITE_KEY'];
 const req = new Request('https://example.test/api/v1/auth/signup', { method: 'POST', headers: { 'x-forwarded-for': '203.0.113.9' } });
 
 afterEach(() => {
@@ -19,6 +19,8 @@ describe('the "I am human" check', () => {
   });
 
   it('asks the provider with the secret key and refuses a missing or failed answer', async () => {
+    // Behind a trusted proxy, which adds the visitor's address to x-forwarded-for.
+    process.env.TRUST_PROXY = 'true';
     process.env.TURNSTILE_SECRET_KEY = 'secret';
     process.env.TURNSTILE_SITE_KEY = 'site';
     expect(humanCheckConfig()?.provider).toBe('turnstile');

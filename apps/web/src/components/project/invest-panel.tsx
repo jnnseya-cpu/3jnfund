@@ -36,7 +36,7 @@ export function InvestPanel({ project }: { project: Project }) {
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
 
-  const fee = Math.round(amount * INVESTOR_FEE_RATE);
+  const fee = Math.ceil(Math.round(amount * INVESTOR_FEE_RATE * 100) / 100);
   const ownership = project.type === 'Equity' ? equityStakeFor(amount || 0, project) : 0;
   const revenueShare = project.type === 'Royalty' ? revenueShareFor(amount || 0, project) : 0;
   const maxBack = project.type === 'Royalty' ? Math.round((amount || 0) * project.royaltyRepaymentCap) : 0;

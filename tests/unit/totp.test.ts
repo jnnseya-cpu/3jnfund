@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { base32Decode, base32Encode, codeAt, hashRecovery, matchCode, newRecoveryCodes, readChallenge, seal, signChallenge, unseal } from '@3jn/backend/security/totp';
+import { base32Decode, base32Encode, codeAt, hashRecovery, matchCode, newRecoveryCodes, readChallenge, seal, signChallenge, unseal, challengeStamp } from '@3jn/backend/security/totp';
 
 // RFC 6238 appendix B test secret ("12345678901234567890").
 const SECRET = base32Encode(Buffer.from('12345678901234567890'));
@@ -31,10 +31,14 @@ describe('two-step sign-in codes', () => {
     expect(() => unseal(tampered)).toThrow();
 
     const now = Date.now();
-    const c = signChallenge('user-1', now);
-    expect(readChallenge(c, now)).toBe('user-1');
+    const u = { id: 'user-1', passwordHash: 'scrypt$a', totpEnabledAt: new Date(0) };
+    const c = signChallenge(u, now);
+    expect(readChallenge(c, now)?.userId).toBe('user-1');
+    expect(readChallenge(c, now)?.stamp).toBe(challengeStamp(u));
     expect(readChallenge(c, now + 6 * 60_000)).toBeNull();
     expect(readChallenge(c.replace('user-1', 'user-2'), now)).toBeNull();
+    // A new password (or two-step sign-in set up again) changes the stamp, so older challenges no longer match.
+    expect(challengeStamp({ ...u, passwordHash: 'scrypt$b' })).not.toBe(readChallenge(c, now)?.stamp);
 
     const codes = newRecoveryCodes();
     expect(codes).toHaveLength(10);

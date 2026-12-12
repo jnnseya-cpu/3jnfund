@@ -20,10 +20,13 @@ const isDev = process.env.NODE_ENV !== 'production';
 // Third parties this site actually loads: the "I am human" check (Cloudflare Turnstile, Google reCAPTCHA,
 // hCaptcha), analytics (Google Tag Manager, Meta pixel), bank linking (Plaid) and embedded videos.
 const captcha = ['https://challenges.cloudflare.com', 'https://www.google.com', 'https://www.gstatic.com', 'https://js.hcaptcha.com', 'https://*.hcaptcha.com'];
+// Scripts only from the captcha providers' script paths: the rest of www.google.com serves pages that can be
+// abused to run code on a site that trusts the whole host.
+const captchaScripts = ['https://challenges.cloudflare.com', 'https://www.google.com/recaptcha/', 'https://www.gstatic.com/recaptcha/', 'https://js.hcaptcha.com'];
 const analytics = ['https://www.googletagmanager.com', 'https://*.google-analytics.com', 'https://*.analytics.google.com', 'https://connect.facebook.net', 'https://www.facebook.com'];
 const contentSecurityPolicy = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' ${isDev ? "'unsafe-eval' " : ''}${[...captcha, ...analytics, 'https://cdn.plaid.com'].join(' ')}`,
+  `script-src 'self' 'unsafe-inline' ${isDev ? "'unsafe-eval' " : ''}${[...captchaScripts, ...analytics, 'https://cdn.plaid.com'].join(' ')}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https:",

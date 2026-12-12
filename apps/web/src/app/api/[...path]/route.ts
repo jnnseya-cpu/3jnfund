@@ -29,13 +29,14 @@ async function handle(req: Request): Promise<Response> {
     } catch (e) {
       // The backend could not load (missing setting, file or package): say so instead of an empty 500.
       console.error('[api] backend failed to load', e);
-      return Response.json({ error: 'The service could not start. Please try again shortly.', code: 'BACKEND_LOAD_FAILED', detail: errorLine(e), where: stackFrames(e) }, { status: 500 });
+      console.error('[api] start-up failure', errorLine(e), stackFrames(e).join(' | '));
+      return Response.json({ error: 'The service could not start. Please try again shortly.', code: 'BACKEND_LOAD_FAILED' }, { status: 500 });
     }
     try {
       return await handleRequest(req);
     } catch (e) {
       console.error('[api] unhandled error', new URL(req.url).pathname, e);
-      return Response.json({ error: 'Something went wrong. Please try again.', code: 'INTERNAL', detail: errorLine(e) }, { status: 500 });
+      return Response.json({ error: 'Something went wrong. Please try again.', code: 'INTERNAL' }, { status: 500 });
     }
   }
   return proxy(req);
@@ -60,6 +61,8 @@ async function proxy(req: Request): Promise<Response> {
   const url = new URL(req.url);
   const headers = new Headers(req.headers);
   for (const h of HOP) headers.delete(h);
+  // A visitor could send x-real-ip to pose as any address; only Vercel's edge sets it for real.
+  if (process.env.VERCEL !== '1') headers.delete('x-real-ip');
   // The backend checks Origin against the host the browser used.
   const host = req.headers.get('x-forwarded-host') ?? req.headers.get('host') ?? url.host;
   headers.set('x-forwarded-host', host);

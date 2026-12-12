@@ -52,6 +52,8 @@ export const GET = route<Ctx>(async (req, { params }) => {
   const q = new URL(req.url).searchParams;
   // (Anyone allowed to open the raise reads it translated: investors, and the founder and reviewers before it is live.)
   const base = toPublicProject(row.project, row.ownerName) as Record<string, unknown>;
+  // The reviewer's notes are for the founder and staff.
+  if (!own) delete base.reviewNotes;
   const t = q.get('original') !== '1'
     ? await translated(row.project.id, q.get('lang'), base, (risk ?? null) as Record<string, unknown> | null)
     : { project: base, risk: (risk ?? null) as Record<string, unknown> | null, translation: null };

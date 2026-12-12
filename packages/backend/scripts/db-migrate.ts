@@ -67,11 +67,16 @@ async function ensureAdmin(pool: Pool) {
   const hash = await hashPassword(password);
   if (rows[0]) {
     await pool.query(
-      `update users set role = 'SUPER_ADMIN', password_hash = $2, kyc_status = 'APPROVED', account_status = 'ACTIVE', updated_at = now() where id = $1`,
+      // Whoever registered this email before keeps nothing that could control the admin account: no two-step
+      // sign-in of theirs, no payout account, no reset link.
+      `update users set role = 'SUPER_ADMIN', password_hash = $2, kyc_status = 'APPROVED', account_status = 'ACTIVE',
+         totp_secret_enc = null, totp_pending_enc = null, totp_enabled_at = null, totp_last_step = null, totp_recovery_hashes = null,
+         stripe_account_id = null, stripe_connect_status = 'NOT_STARTED', updated_at = now() where id = $1`,
       [rows[0].id, hash]
     );
     // Sign out every device of the account that held this email before.
     await pool.query('delete from sessions where user_id = $1', [rows[0].id]);
+    await pool.query('delete from password_resets where user_id = $1', [rows[0].id]);
     console.log(`Existing account ${email} is now the super admin (password set from ADMIN_PASSWORD).`);
   } else {
     await pool.query(

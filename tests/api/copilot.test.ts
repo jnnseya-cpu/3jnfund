@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { Client, signup, approveKyc, PNG, sql } from './helpers';
+import { Client, signup, approveKyc, PNG, sql, staff } from './helpers';
 
 async function upload(c: Client, purpose: string, bytes: Buffer, name: string) {
   const form = new FormData();
@@ -104,7 +104,15 @@ describe('AI Launch Copilot', () => {
     expect(sub.data.tradingMarkets).toEqual(['Ghana', 'Togo']);
     expect(sub.data.campaignShortPitch).toBe('Back CoolCatch from $75: aligned with the final offer.');
 
-    // The AI reviewers assess risk and publish it.
+    // The AI reviewers assess risk and recommend the raise; a person confirms it goes live.
+    const admin = await staff('ADMIN');
+    let review: any = null;
+    for (let i = 0; i < 80 && !review; i++) {
+      review = (await admin.c.get(`/api/v1/admin/agents/runs?agent=listing-review&subjectId=${ready.project.id}`)).data.runs.find((r: any) => r.status === 'AWAITING_APPROVAL');
+      if (!review) await sleep(150);
+    }
+    expect(review?.proposedAction).toMatchObject({ decision: 'LIVE' });
+    expect((await admin.c.post(`/api/v1/admin/agents/runs/${review.id}/decision`, { approve: true })).status).toBe(200);
     let status = '';
     for (let i = 0; i < 60 && status !== 'LIVE'; i++) {
       status = (await f.c.get(`/api/v1/projects/${ready.project.slug}`)).data.status;

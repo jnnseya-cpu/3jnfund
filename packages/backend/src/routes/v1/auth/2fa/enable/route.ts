@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { and, eq, isNull } from 'drizzle-orm';
 import { getDb, schema } from '@3jn/backend/db';
 import { route, json, readJson, rateLimit, ApiError } from '@3jn/backend/http';
-import { requireUser } from '@3jn/backend/auth';
+import { requireUser, destroyAllSessionsForUser, createSession } from '@3jn/backend/auth';
 import { audit } from '@3jn/backend/audit';
 import { hashRecovery, matchCode, newRecoveryCodes, unseal } from '@3jn/backend/security/totp';
 import { twoStepNotice } from '@3jn/backend/security/two-step-notice';
@@ -26,6 +26,9 @@ export const POST = route(async (req) => {
     .where(and(eq(schema.users.id, user.id), isNull(schema.users.totpEnabledAt)))
     .returning({ id: schema.users.id });
   if (!done) throw new ApiError(409, 'Two-step sign-in is already on.', 'ALREADY_ON');
+  // Anyone else signed in to this account (perhaps the reason it is being secured) is signed out.
+  await destroyAllSessionsForUser(user.id);
+  await createSession(user.id);
   await audit({ actorId: user.id, action: 'auth.two_step_on', entityType: 'user', entityId: user.id });
   await twoStepNotice(user.id, true);
   return json({ recoveryCodes });

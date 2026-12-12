@@ -1,4 +1,5 @@
 import 'server-only';
+import { paymentsSimulated } from './payments';
 import { and, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 import { getDb, schema } from './db';
 import { getStripe, isStripeConfigured } from '@3jn/backend/stripe';
@@ -31,7 +32,7 @@ export function raiseSucceeded(p: { raisedAmount: number; fundingTarget: number;
   return p.minimumFundingThreshold > 0 ? p.raisedAmount >= p.minimumFundingThreshold : p.raisedAmount >= p.fundingTarget && p.fundingTarget > 0;
 }
 
-const simulated = () => !isStripeConfigured() && process.env.PAYMENTS_SIMULATE === 'true';
+const simulated = () => paymentsSimulated();
 
 /** Tries one founder payout now (staff can trigger it; the daily job does the same). Signature and document checks still apply. */
 export async function attemptPayout(payoutId: string) {
@@ -87,7 +88,7 @@ export async function attemptPayout(payoutId: string) {
 }
 
 /** Refunds one paid investment: `failed` when the raise missed its minimum, `withdrawn` when the raise was withdrawn (by its founder or by 3JN Fund). */
-export async function refundInvestment(inv: typeof schema.investments.$inferSelect, title: string, reason: 'failed' | 'withdrawn' = 'failed') {
+export async function refundInvestment(inv: typeof schema.investments.$inferSelect, title: string, reason: 'failed' | 'withdrawn' | 'full' = 'failed') {
   const db = getDb();
   const total = inv.amount + inv.processingFee;
   const ref = inv.paymentReference ?? '';
@@ -98,7 +99,7 @@ export async function refundInvestment(inv: typeof schema.investments.$inferSele
     const [row] = await db.select().from(pp).where(and(eq(pp.provider, providerName), eq(pp.intentId, intentId)));
     if (!row) throw new Error(`No mobile-money payment for investment ${inv.id}`);
     // The investment and the 2% are refunded; the provider's fee is not (the provider keeps it).
-    const r = await refundMobile(providerName, intentId, row.id, reason === 'withdrawn' ? `${title} was withdrawn` : `${title} did not reach its minimum`, inv.providerFeeMinor ? Math.round(total * 100) : undefined);
+    const r = await refundMobile(providerName, intentId, row.id, reason === 'withdrawn' ? `${title} was withdrawn` : reason === 'full' ? `${title} was already fully funded` : `${title} did not reach its minimum`, inv.providerFeeMinor ? Math.round(total * 100) : undefined);
     if (!r.automatic) {
       await db.update(pp).set({ status: 'REFUND_MANUAL', updatedAt: new Date() }).where(eq(pp.id, row.id));
       // HELD: money to be returned by hand; staff mark it refunded (and the investor is told) once done.
@@ -125,6 +126,10 @@ export async function refundInvestment(inv: typeof schema.investments.$inferSele
     await getStripe().refunds.create({ payment_intent: paymentIntent, ...(inv.providerFeeMinor ? { amount: Math.round(total * 100) } : {}), metadata: { investmentId: inv.id } }, { idempotencyKey: `refund-${inv.id}` });
   }
   await db.update(schema.investments).set({ status: 'REFUNDED', updatedAt: new Date() }).where(eq(schema.investments.id, inv.id));
+  if (reason === 'full') {
+    await emit('investment.refunded', inv.investorId, L('Investment refunded', 'Investissement remboursé', { es: 'Inversión reembolsada', pt: 'Investimento reembolsado', sw: 'Uwekezaji umerejeshwa', ar: 'تم استرداد الاستثمار' }), L(`${title} was already fully funded when your payment arrived, so your investment and the 2% processing fee (${total.toLocaleString('en-GB')}) have been refunded. The card or mobile-money provider's fee is not refundable.`, `${title} était déjà entièrement financé à l’arrivée de votre paiement : votre investissement et les frais de traitement de 2 % (${total.toLocaleString('fr-FR')}) vous ont été remboursés. Les frais du prestataire de carte ou de mobile money ne sont pas remboursables.`, { es: `${title} ya estaba totalmente financiado cuando llegó su pago, por lo que se le han reembolsado su inversión y la comisión de procesamiento del 2 % (${total.toLocaleString('es-ES')}). La comisión del proveedor de tarjeta o dinero móvil no es reembolsable.`, pt: `${title} já estava totalmente financiado quando o seu pagamento chegou, pelo que o seu investimento e a taxa de processamento de 2% (${total.toLocaleString('pt-PT')}) foram reembolsados. A taxa do fornecedor do cartão ou do dinheiro móvel não é reembolsável.`, sw: `${title} kilikuwa kimefadhiliwa kikamilifu malipo yako yalipofika, kwa hivyo uwekezaji wako na ada ya uchakataji ya 2% (${total.toLocaleString('sw-KE')}) vimerejeshwa. Ada ya mtoa huduma wa kadi au pesa kwa simu hairejeshwi.`, ar: `كان ${title} ممولًا بالكامل عند وصول دفعتك، لذا تم رد استثمارك ورسوم المعالجة البالغة 2% (${total.toLocaleString('en-US')}). رسوم مزوّد البطاقة أو محفظة الهاتف المحمول غير قابلة للاسترداد.` }), '/dashboard/portfolio');
+    return;
+  }
   if (reason === 'withdrawn') {
     await emit('investment.refunded', inv.investorId, L('Investment refunded', 'Investissement remboursé', { es: 'Inversión reembolsada', pt: 'Investimento reembolsado', sw: 'Uwekezaji umerejeshwa', ar: 'تم استرداد الاستثمار' }), L(`${title} was withdrawn, so your investment and the 2% processing fee (${total.toLocaleString('en-GB')}) have been refunded. The card or mobile-money provider's fee is not refundable.`, `${title} a été retiré : votre investissement et les frais de traitement de 2 % (${total.toLocaleString('fr-FR')}) vous ont été remboursés. Les frais du prestataire de carte ou de mobile money ne sont pas remboursables.`, { es: `${title} fue retirado, por lo que se le han reembolsado su inversión y la comisión de procesamiento del 2 % (${total.toLocaleString('es-ES')}). La comisión del proveedor de tarjeta o dinero móvil no es reembolsable.`, pt: `${title} foi retirado, pelo que o seu investimento e a taxa de processamento de 2% (${total.toLocaleString('pt-PT')}) foram reembolsados. A taxa do fornecedor do cartão ou do dinheiro móvel não é reembolsável.`, sw: `${title} kimeondolewa, kwa hivyo uwekezaji wako na ada ya uchakataji ya 2% (${total.toLocaleString('sw-KE')}) vimerejeshwa. Ada ya mtoa huduma wa kadi au pesa kwa simu hairejeshwi.`, ar: `تم سحب ${title}، لذا تم رد استثمارك ورسوم المعالجة البالغة 2% (${total.toLocaleString('en-US')}). رسوم مزوّد البطاقة أو محفظة الهاتف المحمول غير قابلة للاسترداد.` }), '/dashboard/portfolio');
     return;

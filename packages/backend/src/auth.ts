@@ -6,7 +6,7 @@ import { deleteCookie, readCookie, requestHeader, setCookie } from './context';
 import { and, eq, gt, lt } from 'drizzle-orm';
 import { getDb, schema } from './db';
 import type { UserRow } from './db/schema';
-import { ApiError } from './http';
+import { ApiError, ipFromHeaders } from './http';
 import { emailConfirmed } from './email-verify';
 import { staffTwoFactorRequired } from './security/totp';
 
@@ -16,6 +16,9 @@ export const SESSION_COOKIE = 'jn_session';
 const SESSION_DAYS = 30;
 /** Sessions are extended when less than this much time is left. */
 const SESSION_REFRESH_DAYS = 15;
+/** However often it is used, a session ends this long after sign-in: 90 days, or 7 days for staff accounts. */
+const SESSION_MAX_DAYS = 90;
+const STAFF_SESSION_MAX_DAYS = 7;
 
 /* -------------------------------------------------------------------------- */
 /* Passwords                                                                   */
@@ -58,7 +61,7 @@ const hashToken = (token: string) => createHash('sha256').update(token).digest('
 async function clientMeta() {
   return {
     userAgent: requestHeader('user-agent')?.slice(0, 500) ?? null,
-    ip: process.env.TRUST_PROXY === 'true' || process.env.VERCEL === '1' ? (requestHeader('x-real-ip') ?? requestHeader('x-forwarded-for')?.split(',').pop() ?? '').trim().slice(0, 64) || null : null,
+    ip: ipFromHeaders(requestHeader),
   };
 }
 
@@ -102,7 +105,7 @@ export async function getCurrentUser(): Promise<UserRow | null> {
   if (!token) return null;
   const db = getDb();
   const rows = await db
-    .select({ user: schema.users, expiresAt: schema.sessions.expiresAt, sessionId: schema.sessions.id })
+    .select({ user: schema.users, expiresAt: schema.sessions.expiresAt, sessionId: schema.sessions.id, createdAt: schema.sessions.createdAt })
     .from(schema.sessions)
     .innerJoin(schema.users, eq(schema.sessions.userId, schema.users.id))
     .where(and(eq(schema.sessions.id, hashToken(token)), gt(schema.sessions.expiresAt, new Date())))
@@ -110,10 +113,15 @@ export async function getCurrentUser(): Promise<UserRow | null> {
   const row = rows[0];
   if (!row) return null;
   if (row.user.accountStatus !== 'ACTIVE') return null;
+  const hardEnd = row.createdAt.getTime() + (hasStaffRole(row.user) ? STAFF_SESSION_MAX_DAYS : SESSION_MAX_DAYS) * 86400_000;
+  if (hardEnd <= Date.now()) {
+    await db.delete(schema.sessions).where(eq(schema.sessions.id, row.sessionId));
+    return null;
+  }
 
-  // Sliding expiry.
-  if (row.expiresAt.getTime() - Date.now() < SESSION_REFRESH_DAYS * 86400_000) {
-    const expiresAt = new Date(Date.now() + SESSION_DAYS * 86400_000);
+  // Sliding expiry, never past the session's absolute end.
+  if (row.expiresAt.getTime() - Date.now() < SESSION_REFRESH_DAYS * 86400_000 && row.expiresAt.getTime() < hardEnd) {
+    const expiresAt = new Date(Math.min(Date.now() + SESSION_DAYS * 86400_000, hardEnd));
     await db.update(schema.sessions).set({ expiresAt }).where(eq(schema.sessions.id, row.sessionId));
     try {
       await setSessionCookie(token, expiresAt);

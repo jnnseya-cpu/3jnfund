@@ -15,7 +15,7 @@ let ipCounter = Math.floor(Math.random() * 4_000_000);
 export class Client {
   constructor(public base = BASE) {}
   cookie = '';
-  /** Each simulated browser gets its own address (the test server trusts x-real-ip). */
+  /** Each simulated browser gets its own address (the test server sits behind a trusted proxy, which adds it to x-forwarded-for). */
   ip = ((n) => `10.${(n >> 16) & 255}.${(n >> 8) & 255}.${n & 255}`)(ipCounter++);
   async req(method: string, path: string, body?: unknown, headers: Record<string, string> = {}) {
     const isForm = body instanceof FormData;
@@ -24,7 +24,7 @@ export class Client {
       headers: {
         ...(body !== undefined && !isForm ? { 'Content-Type': 'application/json' } : {}),
         ...(this.cookie ? { Cookie: this.cookie } : {}),
-        'x-real-ip': this.ip,
+        'x-forwarded-for': this.ip,
         ...headers,
       },
       body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),

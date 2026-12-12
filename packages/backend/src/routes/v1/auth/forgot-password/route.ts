@@ -1,3 +1,4 @@
+import { background } from '@3jn/backend/context';
 import { createHash, randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { and, eq, isNull } from 'drizzle-orm';
@@ -70,6 +71,12 @@ export const POST = route(async (req) => {
   await assertHuman(req, humanToken);
   await rateLimit(`pwreset-email:${email}`, 3, 60 * 60_000);
 
+  // The answer and its timing are the same whether or not the account exists: the work happens after replying.
+  background(() => sendResetLink(email), 'password-reset');
+  return json({ ok: true, emailEnabled: emailEnabled() });
+});
+
+async function sendResetLink(email: string) {
   const db = getDb();
   const [user] = await db.select({ id: schema.users.id, name: schema.users.name, status: schema.users.accountStatus, role: schema.users.role, lang: schema.users.preferredLanguage }).from(schema.users).where(eq(schema.users.email, email)).limit(1);
   if (user && user.status === 'ACTIVE' && emailEnabled()) {
@@ -81,7 +88,8 @@ export const POST = route(async (req) => {
       userId: user.id,
       expiresAt: new Date(Date.now() + VALID_MINUTES * 60_000),
     });
-    const href = `${siteUrl()}/reset-password?token=${token}`;
+    // In the fragment (#), which browsers never send to any server or analytics tag.
+    const href = `${siteUrl()}/reset-password#token=${token}`;
     const first = user.name.split(' ')[0];
     const m = RESET_EMAIL[isLang(user.lang) ? user.lang : 'en'](first);
     await sendEmail({
@@ -93,5 +101,4 @@ export const POST = route(async (req) => {
     });
     await audit({ actorId: user.id, action: 'auth.password_reset_requested', entityType: 'user', entityId: user.id });
   }
-  return json({ ok: true, emailEnabled: emailEnabled() });
-});
+}

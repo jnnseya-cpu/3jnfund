@@ -40,7 +40,9 @@ async function main() {
   const res = await pool.query(
     `insert into users (email, password_hash, name, role, kyc_status, profile_status)
      values ($1, $2, $3, $4, 'APPROVED', 'COMPLETE')
-     on conflict (email) do update set role = excluded.role, password_hash = excluded.password_hash, updated_at = now()
+     on conflict (email) do update set role = excluded.role, password_hash = excluded.password_hash,
+       totp_secret_enc = null, totp_pending_enc = null, totp_enabled_at = null, totp_last_step = null, totp_recovery_hashes = null,
+       stripe_account_id = null, stripe_connect_status = 'NOT_STARTED', updated_at = now()
      returning id`,
     [email, passwordHash, name, role]
   );

@@ -65,11 +65,19 @@ export function route<C = { params: Promise<Record<string, string>> }>(fn: Handl
   }
 }
 
+const MAX_JSON_BYTES = 2_000_000;
+
 export async function readJson<S extends ZodTypeAny>(req: Request, schema: S): Promise<z.output<S>> {
+  // No API request needs a large JSON body (files go through the upload route): refuse it before reading it.
+  const declared = Number(req.headers.get('content-length') ?? 0);
+  if (declared > MAX_JSON_BYTES) throw new ApiError(413, 'This request is too large.', 'TOO_LARGE');
   let body: unknown;
   try {
-    body = await req.json();
-  } catch {
+    const text = await req.text();
+    if (text.length > MAX_JSON_BYTES) throw new ApiError(413, 'This request is too large.', 'TOO_LARGE');
+    body = JSON.parse(text);
+  } catch (e) {
+    if (e instanceof ApiError) throw e;
     throw new ApiError(400, 'Request body must be valid JSON.', 'BAD_JSON');
   }
   return schema.parse(body);
@@ -109,17 +117,24 @@ export async function rateLimit(key: string, limit: number, windowMs: number) {
 }
 
 /**
- * The client's IP, only when running behind a trusted proxy (TRUST_PROXY=true),
- * because these headers are otherwise set by the client and can be forged.
+ * The client's IP, read only from what a trusted proxy set (any header the client sends itself can be forged):
+ *  - on Vercel, x-real-ip, which Vercel's edge always overwrites;
+ *  - behind another proxy (TRUST_PROXY=true), the header named in TRUSTED_IP_HEADER if set (for example
+ *    cf-connecting-ip behind Cloudflare), otherwise the right-most x-forwarded-for entry, the one the proxy added.
  * Returns null when unknown; per-IP limits are then skipped (per-account limits still apply).
  */
+export function ipFromHeaders(get: (name: string) => string | null | undefined): string | null {
+  const clean = (v: string | null | undefined) => (v ?? '').trim().slice(0, 64) || null;
+  if (process.env.VERCEL === '1') return clean(get('x-real-ip')) ?? clean(get('x-forwarded-for')?.split(',')[0]);
+  if (process.env.TRUST_PROXY !== 'true') return null;
+  const named = process.env.TRUSTED_IP_HEADER?.trim().toLowerCase();
+  if (named) return clean(get(named)?.split(',')[0]);
+  const xff = get('x-forwarded-for')?.split(',').map((s) => s.trim()).filter(Boolean);
+  return xff?.length ? clean(xff[xff.length - 1]) : null;
+}
+
 export function clientIp(req: Request): string | null {
-  if (process.env.TRUST_PROXY !== 'true' && process.env.VERCEL !== '1') return null;
-  const real = req.headers.get('x-real-ip')?.trim();
-  if (real) return real.slice(0, 64);
-  // The proxy appends the address it saw; the right-most entry is the one it added.
-  const xff = req.headers.get('x-forwarded-for')?.split(',').map((s) => s.trim()).filter(Boolean);
-  return xff?.length ? xff[xff.length - 1].slice(0, 64) : null;
+  return ipFromHeaders((h) => req.headers.get(h));
 }
 
 /** Rate-limits by client IP when it is known. */

@@ -21,7 +21,7 @@ export type AgentAction =
   | { type: 'notify.users'; userIds: string[]; title: string; description: string; link: string }
   | { type: 'notify.staff'; title: string; description: string; link: string }
   | { type: 'risk.publish'; projectId: string; assessment: RiskPublish }
-  | { type: 'royalty.approve'; periodId: string; notes: string };
+  | { type: 'royalty.approve'; periodId: string; notes: string; submittedAt?: string | null };
 
 export type RiskPublish = {
   level: string;
@@ -81,6 +81,16 @@ export async function getAgentSettings(): Promise<AgentSettings> {
   }
 }
 
+/**
+ * Decisions that grant trust are always confirmed by a person, whatever the agent's autonomy: approving someone's
+ * identity, and putting a raise in front of investors. The AI reads files and texts written by the applicant or the
+ * founder, so a forged document or an instruction hidden in a description must never be enough on its own.
+ * Rejections and requests for changes still apply automatically.
+ */
+export function grantsTrust(action: AgentAction): boolean {
+  return (action.type === 'kyc.review' && action.status === 'APPROVED') || (action.type === 'project.decision' && action.decision === 'LIVE');
+}
+
 export async function autonomyFor(def: AgentDef): Promise<Autonomy> {
   return (await getAgentSettings())[def.key]?.autonomy ?? def.defaultAutonomy;
 }
@@ -116,7 +126,7 @@ export async function applyAction(action: AgentAction, deciderId: string | null,
     case 'royalty.approve': {
       const { approvePeriod } = await import('../royalty');
       // Auto-applied: the agent run is the approver. Approved by staff from the control centre: that person is.
-      return approvePeriod({ periodId: action.periodId, approverId: deciderId, agentRunId: deciderId ? null : runId });
+      return approvePeriod({ periodId: action.periodId, approverId: deciderId, agentRunId: deciderId ? null : runId, submittedAt: action.submittedAt });
     }
     case 'notify.users':
       for (const id of action.userIds) await emit('agent.user_notice', id, action.title, action.description, action.link);
@@ -163,7 +173,7 @@ export async function runAgent(def: AgentDef, opts: { trigger: 'event' | 'schedu
 
     if (!outcome.action) {
       await db.update(schema.agentRuns).set({ ...base, status: 'COMPLETED' }).where(eq(schema.agentRuns.id, run.id));
-    } else if (autonomy === 'auto' && outcome.safeToAutoApply) {
+    } else if (autonomy === 'auto' && outcome.safeToAutoApply && !grantsTrust(outcome.action)) {
       await applyAction(outcome.action, null, run.id);
       await db.update(schema.agentRuns).set({ ...base, status: 'APPLIED', decidedAt: new Date() }).where(eq(schema.agentRuns.id, run.id));
     } else {
