@@ -196,6 +196,21 @@ describe('mobile money with BitriPay and KODA (on only when their keys are set)'
     expect(p).toMatchObject({ raised_amount: '500', investor_count: 1 });
   });
 
+  it('does not accept a payment for less than the amount due', async () => {
+    const { c } = await investor();
+    const projectId = await liveProject();
+    const r = await c.post('/api/v1/investments', { projectId, amount: 400, acceptRisk: true, method: 'bitripay' });
+    const intentId = r.data.checkoutUrl.split('/').pop();
+    const it = bitripay.intents.get(intentId)!;
+    it.amount = 100; // the payer was charged far less than asked
+    it.status = 'SUCCEEDED';
+    expect(await bitripayWebhook({ type: 'payment_intent.succeeded', data: { object: { id: intentId } } })).toBe(200);
+    const [inv] = await sql('select status from investments where id = $1', [r.data.investmentId]);
+    expect(inv.status).not.toBe('PAID');
+    const [p] = await sql('select raised_amount from projects where id = $1', [projectId]);
+    expect(p.raised_amount).toBe('0');
+  });
+
   it('refunds a payment that arrives after its raise went back to the founder as a draft', async () => {
     const { c } = await investor();
     const projectId = await liveProject();
