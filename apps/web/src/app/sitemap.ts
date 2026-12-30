@@ -86,6 +86,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const morePages: MetadataRoute.Sitemap = [
     { url: `${baseUrl}/blog`, lastModified: posts[0]?.updatedAt ?? new Date(), changeFrequency: 'weekly', priority: 0.7 },
     { url: `${baseUrl}/signup`, changeFrequency: 'yearly', priority: 0.6 },
+    { url: `${baseUrl}/security`, changeFrequency: 'monthly', priority: 0.5 },
     { url: `${baseUrl}/risks`, changeFrequency: 'yearly', priority: 0.4 },
     { url: `${baseUrl}/terms`, changeFrequency: 'yearly', priority: 0.3 },
     { url: `${baseUrl}/privacy`, changeFrequency: 'yearly', priority: 0.3 },

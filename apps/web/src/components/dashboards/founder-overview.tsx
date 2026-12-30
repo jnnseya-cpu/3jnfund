@@ -1,6 +1,8 @@
 'use client';
 
 import { ShareRaise } from '@/components/project/share-raise';
+import { PromoteRaise } from '@/components/project/promote-raise';
+import type { ChannelStat } from '@3jn/shared/promotion';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, CheckCircle2, ChevronDown, ChevronUp, Circle, Download, ExternalLink, Landmark, Loader2, PlusCircle, Rocket, ShieldAlert, Sparkles } from 'lucide-react';
@@ -22,6 +24,7 @@ type Raise = Project & {
   series: { day: string; cumulative: number }[];
   expectedPayout: { gross: number; successFee: number; net: number };
   payout: { status: string; netAmount: number; successFee: number; paidAt: string | null } | null;
+  channels?: ChannelStat[];
   aiReview: { readinessScore: number | null; summary: string; issues: { field: string; severity: string; problem: string; fix: string }[] } | null;
 };
 type Data = { projects: Raise[]; payoutAccount: string; identity: string; documentsToUpload: number; agreementsToSign: number };
@@ -248,6 +251,8 @@ function RaiseCard({ r, onRemoved }: { r: Raise; onRemoved: () => void }) {
   const s = STATUS[r.status] ?? STATUS.DRAFT;
   const days = r.endDate ? Math.max(0, Math.ceil((new Date(r.endDate).getTime() - Date.now()) / 86400_000)) : null;
   const [showRisk, setShowRisk] = useState(false);
+  const canPromote = ['LIVE', 'FUNDED'].includes(r.status) && !r.hidden;
+  const [promote, setPromote] = useState(false);
   return (
     <div className="panel overflow-hidden">
       <div className="h-1" style={{ background: color }} />
@@ -266,9 +271,16 @@ function RaiseCard({ r, onRemoved }: { r: Raise; onRemoved: () => void }) {
           <div className="flex flex-wrap items-center gap-2">
             {['LIVE', 'FUNDED', 'CLOSED'].includes(r.status) && <Link href={`/projects/${r.slug}`} className="btn-ghost !h-9 !px-4 !text-sm">{t('View public page')}</Link>}
             {['LIVE', 'FUNDED', 'CLOSED'].includes(r.status) && !r.hidden && <ShareRaise slug={r.slug} title={r.title} compact />}
+            {canPromote && (
+              <button type="button" onClick={() => setPromote((v) => !v)} aria-expanded={promote} className="btn-gold !h-9 !px-4 !text-sm">
+                {promote ? t('Hide promotion kit') : t('Promote')}
+              </button>
+            )}
             <DeleteRaiseButton r={r} onRemoved={onRemoved} />
           </div>
         </div>
+
+        {canPromote && promote && <PromoteRaise r={r} />}
 
         <div className="mt-6 grid gap-6 lg:grid-cols-[auto_1fr]">
           <div className="flex items-center gap-5">

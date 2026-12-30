@@ -339,11 +339,27 @@ export const investments = pgTable(
     equityPercentage: doublePrecision('equity_percentage').notNull().default(0),
     status: investmentStatus('status').notNull().default('CREATED'),
     paymentReference: varchar('payment_reference', { length: 120 }),
+    /** The share channel that brought the investor (see @3jn/shared/promotion), if known. */
+    source: varchar('source', { length: 24 }),
     ...timestamps,
   },
   (t) => ({
     investorIdx: index('investments_investor_idx').on(t.investorId),
     projectIdx: index('investments_project_idx').on(t.projectId),
+  })
+);
+
+/** Visits to a public raise page per day and share channel, so founders can see what brings people in. */
+export const raiseVisits = pgTable(
+  'raise_visits',
+  {
+    projectId: uuid('project_id').notNull().references(() => projects.id, { onDelete: 'cascade' }),
+    source: varchar('source', { length: 24 }).notNull(),
+    day: varchar('day', { length: 10 }).notNull(),
+    visits: integer('visits').notNull().default(0),
+  },
+  (t) => ({
+    key: uniqueIndex('raise_visits_key').on(t.projectId, t.source, t.day),
   })
 );
 

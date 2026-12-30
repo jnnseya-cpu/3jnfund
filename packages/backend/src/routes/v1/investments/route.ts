@@ -6,6 +6,7 @@ import { getDb, schema } from '@3jn/backend/db';
 import { route, json, readJson, rateLimit, ApiError } from '@3jn/backend/http';
 import { requireUser, hasStaffRole } from '@3jn/backend/auth';
 import { investorFeeFor } from '@3jn/backend/projects';
+import { shareSource } from '@3jn/shared/promotion';
 import { resolveMethod, createCheckout, confirmInvestment } from '@3jn/backend/payments';
 import { audit } from '@3jn/backend/audit';
 import { providerFeeLine } from '@3jn/backend/payment-fees';
@@ -17,6 +18,8 @@ const body = z.object({
   acceptRisk: z.literal(true, { message: 'Please confirm you have read the risk warning.' }),
   /** card (Stripe), bitripay or koda; defaults to the first available. */
   method: z.enum(['card', 'bitripay', 'koda']).optional(),
+  /** The share channel that brought the investor to the raise (utm_source), for the founder's channel figures. */
+  source: z.string().max(40).optional(),
 });
 
 export const POST = route(async (req) => {
@@ -95,6 +98,7 @@ export const POST = route(async (req) => {
         providerFeeMinor: Math.round(provider.amount * 100),
         equityPercentage: Math.round(equityPercentage * 10000) / 10000,
         status: 'PAYMENT_PENDING',
+        source: input.source ? shareSource(input.source) : null,
       })
       .returning();
     return { project, inv: { ...inv, provider } };

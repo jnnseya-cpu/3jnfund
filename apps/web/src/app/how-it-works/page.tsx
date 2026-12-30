@@ -46,7 +46,7 @@ export default async function HowItWorksPage() {
       <Block id="investors" title={t('For investors')} intro={t('From sign-up to your first payment.')}>
         <Steps
           items={[
-            { title: t('Create an account'), body: t('Free. Takes a minute.') },
+            { title: t('Create an account'), body: t('Free. Takes a minute, in English, French, Spanish, Portuguese, Swahili or Arabic. Turn on two-step sign-in for extra protection.') },
             { title: t('Verify your identity'), body: t('A photo ID and a selfie. Our AI compliance checks usually finish within minutes.') },
             { title: t('Choose an opportunity'), body: <>{t('Filter by sector, stage, country and risk. Every listing shows an AI risk assessment.')} <Link href="/projects" className="text-[#d9c99f] underline">{t('Browse now')}</Link>.</> },
             { title: t('Invest'), body: t('Pay by card through Stripe, or by mobile money where available. You see your stake or share of revenue, and the 2% fee, before paying.') },
@@ -64,7 +64,7 @@ export default async function HowItWorksPage() {
             { title: t('Let AI build your raise'), body: t('The Launch Copilot finds the opportunity and writes your plan, terms, projections and pitch, researched live for your country and sector. Already running a business? Write a short summary and the AI drafts the rest.') },
             { title: t('Choose your deal'), body: t('Offer up to 49% equity, or a share of revenue with a ceiling and term you set.') },
             { title: t('Submit for review'), body: t('Before you submit, an AI analyst risk-rates your raise exactly as investors will see it. AI reviewers then check the listing, usually within minutes, and a person reviews anything unclear.') },
-            { title: t('Raise'), body: t('Your raise goes live for 30 to 90 days. Investors back you, and you watch the money arrive on your dashboard.') },
+            { title: t('Raise and promote'), body: t('Your raise goes live for 30 to 90 days, translated automatically for investors in six languages. Your promotion kit gives you ready-made posts, a QR code and figures showing which channel brings investors.') },
             { title: t('Get paid'), body: t('If you reach your goal, the money is sent to your bank. Revenue-share founders then report each period and pay investors their share.') },
           ]}
         />

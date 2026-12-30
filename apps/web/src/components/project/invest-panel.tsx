@@ -8,6 +8,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowRight, CheckCircle2, Loader2, Lock, ShieldCheck } from 'lucide-react';
 import type { Project } from '@3jn/shared/types';
 import { useAuth } from '@/lib/auth';
+import { recalledSource } from '@/lib/share-source';
 import { apiRequest, ApiRequestError } from '@/lib/api-client';
 import { formatMoney } from '@/components/charts';
 import { cn } from '@/lib/utils';
@@ -57,7 +58,7 @@ export function InvestPanel({ project }: { project: Project }) {
     try {
       const res = await apiRequest<{ checkoutUrl?: string; status: string }>('/investments', {
         method: 'POST',
-        body: { projectId: project.id, amount, acceptRisk: true, method: pay.method },
+        body: { projectId: project.id, amount, acceptRisk: true, method: pay.method, source: recalledSource(project.slug) },
       });
       if (res.checkoutUrl) {
         window.location.href = res.checkoutUrl; // Card or mobile-money checkout

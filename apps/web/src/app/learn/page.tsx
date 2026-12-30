@@ -67,6 +67,8 @@ export default async function LearnPage() {
             { q: t('What is the AI risk level on each deal?'), a: t('An assessment of eight areas such as finances, market, team and terms, scored by our AI risk assessor and turned into a level by fixed rules. It helps you compare deals; it is not advice or a guarantee.') },
             { q: t('Can I sell my investment?'), a: t('Not on the platform at the moment. Plan to hold until the company is sold, lists, or the revenue-share contract ends.') },
             { q: t('What is the smallest amount I can invest?'), a: t('Each founder sets a minimum, often $50 to $100.') },
+            { q: t('Is my money safe while a raise is open?'), a: <>{t('Your payment is confirmed directly with the payment provider, and if the raise misses its goal you are refunded in full, including the fee. Your account is protected by identity checks and optional two-step sign-in.')} <Link href="/security" className="text-[#d9c99f] underline">{t('How we keep you safe')}</Link>.</> },
+            { q: t('Which languages can I use?'), a: t('English, French, Spanish, Portuguese, Swahili and Arabic. The site follows your device language, and every raise is translated automatically; you can switch language at any time.') },
             { q: t('What do I pay?'), a: <>{t("2% on top of your investment, refunded if the raise fails, plus the card or mobile-money provider's fee.")} <Link href="/fee-policy" className="text-[#d9c99f] underline">{t('See the fees')}</Link>.</> },
           ]}
         />

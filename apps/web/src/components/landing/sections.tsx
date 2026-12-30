@@ -231,6 +231,8 @@ const protections = [
   { icon: ShieldCheck, color: 'var(--viz-3)', title: 'Independent risk ratings', body: 'An AI analyst researches every deal live, from country and currency to competitors, and publishes its risk rating before the raise opens.' },
   { icon: RotateCcw, color: 'var(--viz-2)', title: 'Money back if it falls short', body: 'If a raise misses its goal, every investor is refunded in full: investment and fee.' },
   { icon: CreditCard, color: 'var(--viz-1)', title: 'Secure payments', body: 'Card payments run through Stripe. We never see or store your card number.' },
+  { icon: ShieldCheck, color: 'var(--viz-5)', title: 'Protected accounts', body: 'Two-step sign-in, guarded logins and every payment confirmed directly with the provider.', href: '/security' },
+  { icon: BadgeCheck, color: 'var(--viz-3)', title: 'People in charge', body: 'AI does the checking, but a person confirms every identity approval and every raise that goes live.' },
   { icon: FileText, color: 'var(--viz-7)', title: 'Signed agreements', body: 'Every investment comes with a signed agreement you can download and keep.' },
   { icon: Receipt, color: 'var(--viz-4)', title: 'Transparent fees', body: 'A 2% processing fee for investors plus the payment provider\'s fee, and a 5% success fee for founders. All shown before you pay.', href: '/fee-policy' },
 ];
@@ -251,7 +253,7 @@ export function LuxProtection() {
               <p className="mt-2 text-sm leading-relaxed text-[hsl(var(--lux-muted))]">{t(p.body)}</p>
               {p.href && (
                 <Link href={p.href} className="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-[#d9c99f] hover:underline">
-                  {t('Fee policy')} <ArrowRight size={14} />
+                  {t(p.href === '/security' ? 'How we keep you safe' : 'Fee policy')} <ArrowRight size={14} />
                 </Link>
               )}
             </Reveal>
@@ -303,7 +305,7 @@ export function LuxClosing() {
 
 const footerCols = [
   { title: 'Platform', links: [['Opportunities', '/projects'], ['How it works', '/how-it-works'], ['Raise capital', '/signup?role=owner'], ['Fees', '/fee-policy']] },
-  { title: 'Company', links: [['About', '/about'], ['Learn', '/learn'], ['Journal', '/blog'], ['Contact', '/contact']] },
+  { title: 'Company', links: [['About', '/about'], ['Learn', '/learn'], ['Journal', '/blog'], ['Security', '/security'], ['Contact', '/contact']] },
   { title: 'Legal', links: [['Terms', '/terms'], ['Privacy', '/privacy'], ['Risk warning', '/risks']] },
 ];
 

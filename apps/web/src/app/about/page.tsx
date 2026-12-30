@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
 import { Block, CallToAction, ContentPage } from '@/components/landing/content-page';
 import { getT } from '@/lib/i18n-server';
 
@@ -16,6 +17,8 @@ const PRINCIPLES: [string, string][] = [
   ['Every fee shown first', 'Investors see the 2% fee before paying. Founders pay 5% only if their raise succeeds.'],
   ['Checked before listed', 'Identity checks for everyone, and an AI review and risk assessment for every opportunity, with people deciding anything unclear.'],
   ['Money handled by rules', 'Raises close automatically: successful ones pay out, failed ones refund everyone in full.'],
+  ['In your language', 'The site and every raise are available in English, French, Spanish, Portuguese, Swahili and Arabic, translated automatically.'],
+  ['Security built in', 'Two-step sign-in, payments confirmed directly with the provider, and documents seen only by the team that needs them.'],
 ];
 
 export default async function AboutPage() {
@@ -44,7 +47,9 @@ export default async function AboutPage() {
         </div>
       </Block>
 
-      <Block title={t('AI, with people in charge')} intro={t('AI agents do much of the day-to-day work: checking identity documents, reviewing listings, assessing risk and checking revenue reports. Each one can be set to recommend only, and they never reject anyone on their own. AI never guarantees success or returns.')} />
+      <Block title={t('AI, with people in charge')} intro={t('AI agents do much of the day-to-day work: checking identity documents, reviewing listings, assessing risk and checking revenue reports. Approving an identity or putting a raise live is always confirmed by a person, and AI never rejects anyone on its own. AI never guarantees success or returns.')}>
+        <Link href="/security" className="text-sm font-semibold text-[#d9c99f] underline">{t('How we keep you safe')}</Link>
+      </Block>
 
       <CallToAction />
     </ContentPage>

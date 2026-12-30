@@ -45,6 +45,7 @@ export function ShareRaise({ slug, title, className, compact }: Props) {
     { key: 'linkedin', label: 'LinkedIn', icon: <span className="text-xs font-black">in</span>, href: (u) => `https://www.linkedin.com/sharing/share-offsite/?url=${enc(u)}` },
     { key: 'x', label: 'X', icon: <span className="text-sm font-black">𝕏</span>, href: (u) => `https://twitter.com/intent/tweet?text=${enc(message)}&url=${enc(u)}` },
     { key: 'telegram', label: 'Telegram', icon: <Send size={16} />, href: (u) => `https://t.me/share/url?url=${enc(u)}&text=${enc(message)}` },
+    { key: 'sms', label: t('Text message'), icon: <MessageCircle size={16} />, href: (u) => `sms:?&body=${enc(`${message} ${u}`)}` },
     { key: 'email', label: t('Email'), icon: <Mail size={16} />, href: (u) => `mailto:?subject=${enc(title)}&body=${enc(`${message}\n\n${u}`)}` },
   ];
 

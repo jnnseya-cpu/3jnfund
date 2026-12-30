@@ -12,6 +12,7 @@ import { LuxFooter } from '@/components/landing/sections';
 import { Concierge } from '@/components/concierge';
 import { InvestPanel } from '@/components/project/invest-panel';
 import { ShareRaise } from '@/components/project/share-raise';
+import { VisitBeacon } from '@/components/project/visit-beacon';
 import { TranslationNotice } from '@/components/project/translation-notice';
 import { ProjectVideo } from '@/components/project/video';
 import { UseOfFundsChart, ForecastChart, FundingRing } from '@/components/project/project-charts';
@@ -207,6 +208,7 @@ export default async function ProjectPage({ params, searchParams }: Props) {
             <ReadinessBadge score={project.aiReadinessScore} size="md" />
             {project.status === 'FUNDED' && <span className="rounded-full bg-[#0aac23] px-3 py-1.5 text-sm font-extrabold text-white">{t('Fully funded')}</span>}
             {['LIVE', 'FUNDED', 'CLOSED'].includes(project.status) && !project.hidden && <ShareRaise slug={project.slug} title={project.title} compact className="sm:ml-auto" />}
+            {['LIVE', 'FUNDED', 'CLOSED'].includes(project.status) && !project.hidden && <VisitBeacon slug={project.slug} />}
           </div>
           <TranslationNotice slug={project.slug} translation={project.translation} original={original} lang={lang} />
           <h1 className="font-display mt-5 max-w-4xl text-5xl leading-[0.98] sm:text-6xl lg:text-7xl">{project.title}</h1>
