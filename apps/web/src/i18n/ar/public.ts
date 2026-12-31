@@ -607,4 +607,8 @@ export const ar_public: Record<string, string> = {
   "Copied link": "رابط منسوخ",
   "Shared from a phone": "مُشارك من هاتف",
   "Direct or search": "مباشر أو بحث",
+  "Update: {title} is {pct}% funded, thanks to its first investor.": "تحديث: تم تمويل {title} بنسبة {pct}٪ بفضل أول مستثمر.",
+  "Post copied: paste it into your post before sharing.": "تم نسخ المنشور: الصقه في منشورك قبل المشاركة.",
+  "For LinkedIn and Facebook. The buttons copy the post for you to paste, as these apps only take the link.": "لـ LinkedIn وFacebook. تنسخ الأزرار المنشور لتلصقه بنفسك، فهذه التطبيقات تأخذ الرابط فقط.",
+  "Your headline is being translated into this language. It is added to the posts as soon as it is ready.": "تجري ترجمة عنوانك إلى هذه اللغة، وسيُضاف إلى المنشورات فور جاهزيته.",
 };

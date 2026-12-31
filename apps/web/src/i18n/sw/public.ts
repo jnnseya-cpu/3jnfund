@@ -607,4 +607,8 @@ export const sw_public: Record<string, string> = {
   "Copied link": "Kiungo kilichonakiliwa",
   "Shared from a phone": "Imeshirikiwa kutoka simu",
   "Direct or search": "Moja kwa moja au utafutaji",
+  "Update: {title} is {pct}% funded, thanks to its first investor.": "Taarifa: {title} imefadhiliwa {pct}%, kutokana na mwekezaji wake wa kwanza.",
+  "Post copied: paste it into your post before sharing.": "Chapisho limenakiliwa: libandike kwenye chapisho lako kabla ya kushiriki.",
+  "For LinkedIn and Facebook. The buttons copy the post for you to paste, as these apps only take the link.": "Kwa LinkedIn na Facebook. Vitufe vinanakili chapisho ili ulibandike, kwa kuwa programu hizi huchukua kiungo tu.",
+  "Your headline is being translated into this language. It is added to the posts as soon as it is ready.": "Kichwa chako kinatafsiriwa kwa lugha hii. Kitaongezwa kwenye machapisho mara kitakapokuwa tayari.",
 };

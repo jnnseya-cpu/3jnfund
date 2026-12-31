@@ -29,6 +29,41 @@ export function PromoteRaise({ r }: { r: Raise }) {
   const [postLang, setPostLang] = useState<Lang>(lang);
   const [copied, setCopied] = useState<string | null>(null);
   const [qr, setQr] = useState<string | null>(null);
+  // The founder's headline in the posts' language: the raise's own translation (the same text readers see on the
+  // raise page). Until it is ready the posts leave the headline out, so a post never mixes two languages.
+  const [headlines, setHeadlines] = useState<Partial<Record<Lang, string>>>({});
+  const [translating, setTranslating] = useState(false);
+  const [hint, setHint] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (headlines[postLang] !== undefined) return;
+    let stop = false;
+    let tries = 0;
+    async function load() {
+      try {
+        const res = await fetch(`/api/v1/projects/${encodeURIComponent(r.slug)}?lang=${postLang}`);
+        const p = (await res.json()) as Pick<Project, 'campaignHeadline' | 'shortSummary' | 'translation'>;
+        if (stop) return;
+        const status = p.translation?.status;
+        if (!p.translation || status === 'READY' || status === 'SAME') {
+          setHeadlines((h) => ({ ...h, [postLang]: (p.campaignHeadline || p.shortSummary || '').trim() }));
+          setTranslating(false);
+        } else if (status === 'PENDING' && tries++ < 15) {
+          setTranslating(true);
+          setTimeout(load, 6000);
+        } else {
+          setHeadlines((h) => ({ ...h, [postLang]: '' }));
+          setTranslating(false);
+        }
+      } catch {
+        if (!stop) setTranslating(false);
+      }
+    }
+    load();
+    return () => {
+      stop = true;
+    };
+  }, [postLang, r.slug, headlines]);
 
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
   const link = (source: string) => `${origin}/projects/${r.slug}?utm_source=${source}&utm_medium=share`;
@@ -45,7 +80,7 @@ export function PromoteRaise({ r }: { r: Raise }) {
     const money = (v: number) => formatMoney(v, r.currency);
     const pct = r.fundingTarget ? Math.floor((r.raisedAmount / r.fundingTarget) * 100) : 0;
     const days = r.status === 'LIVE' && r.endDate ? Math.max(0, Math.ceil((new Date(r.endDate).getTime() - Date.now()) / 86400_000)) : null;
-    const headline = (r.campaignHeadline || r.shortSummary || '').trim();
+    const headline = headlines[postLang] ?? '';
     const deal = r.type === 'Royalty'
       ? tr('Investors receive {pct}% of its revenue, up to {cap}× what they put in.', { pct: r.profitShareOffered, cap: r.royaltyRepaymentCap })
       : tr('Investors can own {pct}% of the company.', { pct: r.equityOffered });
@@ -77,7 +112,7 @@ export function PromoteRaise({ r }: { r: Raise }) {
       {
         key: 'long',
         title: t('Longer post'),
-        hint: t('For LinkedIn and Facebook. Paste it in, as these apps only take the link.'),
+        hint: t('For LinkedIn and Facebook. The buttons copy the post for you to paste, as these apps only take the link.'),
         text: (l) => para(
           tr('Big news: {title} is now open for investment on 3JN Fund.', { title: r.title }),
           headline,
@@ -112,7 +147,9 @@ export function PromoteRaise({ r }: { r: Raise }) {
         title: t('Progress update'),
         hint: t('Post one each time you pass a milestone.'),
         text: (l) => para(
-          tr('Update: {title} is {pct}% funded, thanks to {n} investors.', { title: r.title, pct, n: r.investorCount }),
+          r.investorCount === 1
+            ? tr('Update: {title} is {pct}% funded, thanks to its first investor.', { title: r.title, pct })
+            : tr('Update: {title} is {pct}% funded, thanks to {n} investors.', { title: r.title, pct, n: r.investorCount }),
           left,
           `${tr('Help us get over the line:')} ${l}`,
           risk,
@@ -135,7 +172,20 @@ export function PromoteRaise({ r }: { r: Raise }) {
       });
     }
     return out;
-  }, [postLang, r, t]);
+  }, [postLang, r, t, headlines]);
+
+  /** LinkedIn and Facebook take only the link: copy the post first, so the founder can paste it in. */
+  async function openApp(e: React.MouseEvent, linkOnly: boolean, text: string) {
+    if (!linkOnly) return;
+    try {
+      await navigator.clipboard.writeText(text);
+      setHint(t('Post copied: paste it into your post before sharing.'));
+      setTimeout(() => setHint(null), 6000);
+    } catch {
+      // The app still opens with the link.
+    }
+    void e;
+  }
 
   async function copy(key: string, text: string) {
     try {
@@ -150,7 +200,7 @@ export function PromoteRaise({ r }: { r: Raise }) {
   const channels = r.channels ?? [];
 
   return (
-    <div className="mt-6 rounded-2xl border hairline bg-white/[0.02] p-5">
+    <div className="mt-6 min-w-0 rounded-2xl border hairline bg-white/[0.02] p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h4 className="flex items-center gap-2 text-lg font-bold"><Megaphone size={18} className="text-[#d9c99f]" /> {t('Promote your raise')}</h4>
         <label className="flex items-center gap-2 text-sm text-[hsl(var(--lux-muted))]">
@@ -162,16 +212,19 @@ export function PromoteRaise({ r }: { r: Raise }) {
       </div>
       <p className="mt-2 text-sm text-[hsl(var(--lux-muted))]">{t('Every post has its own tagged link, so the figures below show which channel brings visitors and investors. Your raise page opens in each reader\'s own language.')}</p>
 
-      <div className="mt-5 grid gap-4 lg:grid-cols-2">
+      {translating && <p className="mt-3 text-xs text-[hsl(var(--lux-muted))]">{t('Your headline is being translated into this language. It is added to the posts as soon as it is ready.')}</p>}
+      {hint && <p role="status" className="mt-3 rounded-lg bg-[#0aac23]/15 px-3 py-2 text-sm text-[#53c556]">{hint}</p>}
+
+      <div className="mt-5 grid min-w-0 gap-4 lg:grid-cols-2">
         {posts.map((p) => {
           const text = p.text(link(p.open[0]?.source ?? 'copy'));
           const copyText = p.text(link('copy'));
           return (
-            <div key={p.key} className="panel flex flex-col p-4">
+            <div key={p.key} className="panel flex min-w-0 flex-col p-4">
               <p className="font-bold">{p.title}</p>
               <p className="text-xs text-[hsl(var(--lux-muted))]">{p.hint}</p>
               {p.subject && <p className="mt-3 text-sm"><span className="text-[hsl(var(--lux-faint))]">{t('Subject')}:</span> {p.subject}</p>}
-              <pre dir="auto" className="mt-3 max-h-56 flex-1 overflow-auto whitespace-pre-wrap rounded-xl bg-black/30 p-3 font-body text-sm leading-relaxed text-[hsl(var(--lux-text)/0.9)]">{text}</pre>
+              <pre dir="auto" className="mt-3 max-h-56 flex-1 overflow-auto whitespace-pre-wrap [overflow-wrap:anywhere] rounded-xl bg-black/30 p-3 font-body text-sm leading-relaxed text-[hsl(var(--lux-text)/0.9)]">{text}</pre>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button type="button" onClick={() => copy(p.key, (p.subject ? `${p.subject}\n\n` : '') + copyText)} className="btn-ghost inline-flex !h-9 items-center gap-1.5 !px-3 !text-sm">
                   {copied === p.key ? <Check size={14} /> : <Copy size={14} />} {copied === p.key ? t('Copied') : t('Copy')}
@@ -179,7 +232,7 @@ export function PromoteRaise({ r }: { r: Raise }) {
                 {p.open.map((o) => {
                   const l = link(o.source);
                   return (
-                    <a key={o.source} href={o.href(p.text(l), l, p.subject)} target="_blank" rel="noopener noreferrer" className="btn-ghost inline-flex !h-9 items-center !px-3 !text-sm">
+                    <a key={o.source} href={o.href(p.text(l), l, p.subject)} target="_blank" rel="noopener noreferrer" onClick={(e) => openApp(e, o.source === 'linkedin' || o.source === 'facebook', p.text(l))} className="btn-ghost inline-flex !h-9 items-center !px-3 !text-sm">
                       {o.label}
                     </a>
                   );
@@ -190,7 +243,7 @@ export function PromoteRaise({ r }: { r: Raise }) {
         })}
       </div>
 
-      <div className="mt-5 grid gap-4 lg:grid-cols-[auto_1fr]">
+      <div className="mt-5 grid min-w-0 gap-4 lg:grid-cols-[auto_1fr]">
         <div className="panel flex flex-col items-center p-4 text-center">
           <p className="flex items-center gap-2 font-bold"><QrCode size={16} /> {t('QR code')}</p>
           {qr ? (
@@ -207,28 +260,28 @@ export function PromoteRaise({ r }: { r: Raise }) {
           )}
         </div>
 
-        <div className="panel p-4">
+        <div className="panel min-w-0 p-4">
           <p className="font-bold">{t('Where your visitors come from')}</p>
           {channels.length === 0 ? (
             <p className="mt-3 text-sm text-[hsl(var(--lux-muted))]">{t('Figures appear here as people open your share links.')}</p>
           ) : (
             <div className="mt-3 overflow-x-auto">
-              <table className="tnum w-full text-sm">
+              <table className="tnum w-full text-xs sm:text-sm">
                 <thead>
                   <tr className="text-left text-xs text-[hsl(var(--lux-faint))]">
-                    <th className="py-1.5 pr-3 font-semibold">{t('Channel')}</th>
-                    <th className="py-1.5 pr-3 text-right font-semibold">{t('Visitors')}</th>
-                    <th className="py-1.5 pr-3 text-right font-semibold">{t('Investors')}</th>
+                    <th className="py-1.5 pr-2 font-semibold">{t('Channel')}</th>
+                    <th className="py-1.5 pr-2 text-right font-semibold">{t('Visitors')}</th>
+                    <th className="py-1.5 pr-2 text-right font-semibold">{t('Investors')}</th>
                     <th className="py-1.5 text-right font-semibold">{t('Raised')}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {channels.map((c) => (
                     <tr key={c.source} className="border-t hairline">
-                      <td className="py-2 pr-3">{t(SHARE_SOURCE_LABELS[c.source])}</td>
-                      <td className="py-2 pr-3 text-right">{c.visits.toLocaleString()}</td>
-                      <td className="py-2 pr-3 text-right">{c.investors}</td>
-                      <td className="py-2 text-right">{formatMoney(c.amount, r.currency)}</td>
+                      <td className="py-2 pr-2">{t(SHARE_SOURCE_LABELS[c.source])}</td>
+                      <td className="py-2 pr-2 text-right">{c.visits.toLocaleString()}</td>
+                      <td className="py-2 pr-2 text-right">{c.investors}</td>
+                      <td className="whitespace-nowrap py-2 text-right">{formatMoney(c.amount, r.currency, c.amount >= 100000)}</td>
                     </tr>
                   ))}
                 </tbody>

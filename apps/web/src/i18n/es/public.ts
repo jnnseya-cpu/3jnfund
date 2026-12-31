@@ -607,4 +607,8 @@ export const es_public: Record<string, string> = {
   "Copied link": "Enlace copiado",
   "Shared from a phone": "Compartido desde un móvil",
   "Direct or search": "Directo o búsqueda",
+  "Update: {title} is {pct}% funded, thanks to its first investor.": "Actualización: {title} está financiada al {pct} %, gracias a su primer inversor.",
+  "Post copied: paste it into your post before sharing.": "Publicación copiada: pégala en tu publicación antes de compartir.",
+  "For LinkedIn and Facebook. The buttons copy the post for you to paste, as these apps only take the link.": "Para LinkedIn y Facebook. Los botones copian la publicación para que la pegues, porque estas apps solo toman el enlace.",
+  "Your headline is being translated into this language. It is added to the posts as soon as it is ready.": "Tu titular se está traduciendo a este idioma. Se añadirá a las publicaciones en cuanto esté listo.",
 };

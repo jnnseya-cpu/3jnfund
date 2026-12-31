@@ -616,4 +616,8 @@ export const fr_public: Record<string, string> = {
   "Copied link": "Lien copié",
   "Shared from a phone": "Partagé depuis un téléphone",
   "Direct or search": "Direct ou recherche",
+  "Update: {title} is {pct}% funded, thanks to its first investor.": "Point d'étape : {title} est financé à {pct} %, grâce à son premier investisseur.",
+  "Post copied: paste it into your post before sharing.": "Publication copiée : collez-la dans votre publication avant de partager.",
+  "For LinkedIn and Facebook. The buttons copy the post for you to paste, as these apps only take the link.": "Pour LinkedIn et Facebook. Les boutons copient la publication pour que vous la colliez, car ces applications ne reprennent que le lien.",
+  "Your headline is being translated into this language. It is added to the posts as soon as it is ready.": "Votre accroche est en cours de traduction dans cette langue. Elle sera ajoutée aux publications dès qu'elle sera prête.",
 };
