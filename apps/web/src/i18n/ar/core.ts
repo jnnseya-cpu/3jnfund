@@ -127,7 +127,7 @@ export const ar_core: Record<string, string> = {
   "Create a free account and we will tell you the moment new opportunities open.": "أنشئ حسابًا مجانيًا وسنخبرك فور فتح فرص جديدة.",
   "Fully funded": "ممولة بالكامل",
   "Last day": "اليوم الأخير",
-  "{n} days left": "متبقٍ {n} أيام",
+  "{n} days left": "الأيام المتبقية: {n}",
   "of {amount}": "من {amount}",
   "Minimum": "الحد الأدنى",
   "Stage": "المرحلة",

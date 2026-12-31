@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import QRCode from 'qrcode';
 import { Check, Copy, Download, Lightbulb, Megaphone, QrCode } from 'lucide-react';
 import type { Project } from '@3jn/shared/types';
-import { LANGS, type Lang } from '@3jn/shared/i18n';
+import { LANGS, localeOf, type Lang } from '@3jn/shared/i18n';
 import { SHARE_SOURCE_LABELS, type ChannelStat } from '@3jn/shared/promotion';
 import { formatMoney } from '@3jn/shared/format';
 import { translate } from '@/i18n/translate';
@@ -34,28 +34,30 @@ export function PromoteRaise({ r, voice = 'founder', className }: { r: Raise; vo
   const [qr, setQr] = useState<string | null>(null);
   // The founder's headline in the posts' language: the raise's own translation (the same text readers see on the
   // raise page). Until it is ready the posts leave the headline out, so a post never mixes two languages.
-  const [headlines, setHeadlines] = useState<Partial<Record<Lang, string>>>({});
+  // Headlines in each language, per raise (the same kit can be reopened for another raise).
+  const [headlines, setHeadlines] = useState<Record<string, { title: string; headline: string }>>({});
+  const hKey = `${r.slug}:${postLang}`;
   const [translating, setTranslating] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
 
   useEffect(() => {
-    if (headlines[postLang] !== undefined) return;
+    if (headlines[hKey] !== undefined) return;
     let stop = false;
     let tries = 0;
     async function load() {
       try {
         const res = await fetch(`/api/v1/projects/${encodeURIComponent(r.slug)}?lang=${postLang}`);
-        const p = (await res.json()) as Pick<Project, 'campaignHeadline' | 'shortSummary' | 'translation'>;
+        const p = (await res.json()) as Pick<Project, 'title' | 'campaignHeadline' | 'shortSummary' | 'translation'>;
         if (stop) return;
         const status = p.translation?.status;
         if (!p.translation || status === 'READY' || status === 'SAME') {
-          setHeadlines((h) => ({ ...h, [postLang]: (p.campaignHeadline || p.shortSummary || '').trim() }));
+          setHeadlines((h) => ({ ...h, [hKey]: { title: (p.title || '').trim(), headline: (p.campaignHeadline || p.shortSummary || '').trim() } }));
           setTranslating(false);
         } else if (status === 'PENDING' && tries++ < 15) {
           setTranslating(true);
           setTimeout(load, 6000);
         } else {
-          setHeadlines((h) => ({ ...h, [postLang]: '' }));
+          setHeadlines((h) => ({ ...h, [hKey]: { title: '', headline: '' } }));
           setTranslating(false);
         }
       } catch {
@@ -66,7 +68,7 @@ export function PromoteRaise({ r, voice = 'founder', className }: { r: Raise; vo
     return () => {
       stop = true;
     };
-  }, [postLang, r.slug, headlines]);
+  }, [postLang, r.slug, headlines, hKey]);
 
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
   const link = (source: string) => `${origin}/projects/${r.slug}?utm_source=${source}&utm_medium=${investor ? 'investor' : 'share'}`;
@@ -84,10 +86,14 @@ export function PromoteRaise({ r, voice = 'founder', className }: { r: Raise; vo
     const money = (v: number) => formatMoney(v, r.currency);
     const pct = r.fundingTarget ? Math.floor((r.raisedAmount / r.fundingTarget) * 100) : 0;
     const days = r.status === 'LIVE' && r.endDate ? Math.max(0, Math.ceil((new Date(r.endDate).getTime() - Date.now()) / 86400_000)) : null;
-    const headline = headlines[postLang] ?? '';
+    const got = headlines[`${r.slug}:${postLang}`];
+    const headline = got?.headline ?? '';
+    // The raise's name in the post's language where it is translated (else as the founder wrote it).
+    const title = got?.title || r.title;
+    const num = (v: number) => new Intl.NumberFormat(localeOf(postLang), { maximumFractionDigits: 2 }).format(v);
     const deal = r.type === 'Royalty'
-      ? tr('Investors receive {pct}% of its revenue, up to {cap}× what they put in.', { pct: r.profitShareOffered, cap: r.royaltyRepaymentCap })
-      : tr('Investors can own {pct}% of the company.', { pct: r.equityOffered });
+      ? tr('Investors receive {pct}% of its revenue, up to {cap}× what they put in.', { pct: num(r.profitShareOffered), cap: num(r.royaltyRepaymentCap) })
+      : tr('Investors can own {pct}% of the company.', { pct: num(r.equityOffered) });
     const progress = r.raisedAmount > 0
       ? tr('{pct}% funded so far: {raised} of {target}.', { pct, raised: money(r.raisedAmount), target: money(r.fundingTarget) })
       : tr('Raising {target}.', { target: money(r.fundingTarget) });
@@ -99,11 +105,19 @@ export function PromoteRaise({ r, voice = 'founder', className }: { r: Raise; vo
 
     const whatsapp = { label: 'WhatsApp', source: 'whatsapp', href: (text: string) => `https://wa.me/?text=${enc(text)}` };
     const sms = { label: tr('Text message'), source: 'sms', href: (text: string) => `sms:?&body=${enc(text)}` };
-    const x = { label: 'X', source: 'x', href: (text: string) => `https://twitter.com/intent/tweet?text=${enc(text)}` };
+    // X takes 280 characters (a link counts as 23): it gets a short version of the post (opening line, deal, link, risk).
+    const opener = investor ? tr("I've just backed {title} on 3JN Fund.", { title }) : tr("I'm raising money for {title} on 3JN Fund.", { title });
+    const xText = (l: string) => {
+      const look = `${investor ? tr('Take a look:') : tr('Take a look and invest here:')} ${l}`;
+      const fits = (t: string) => t.replace(l, 'x'.repeat(23)).length <= 280;
+      const full = para(`${opener} ${deal}`, look, risk);
+      return fits(full) ? full : para(opener, look, risk);
+    };
+    const x = { label: 'X', source: 'x', href: (_: string, l: string) => `https://twitter.com/intent/tweet?text=${enc(xText(l))}` };
     const linkedin = { label: 'LinkedIn', source: 'linkedin', href: (_: string, l: string) => `https://www.linkedin.com/sharing/share-offsite/?url=${enc(l)}` };
     const facebook = { label: 'Facebook', source: 'facebook', href: (_: string, l: string) => `https://www.facebook.com/sharer/sharer.php?u=${enc(l)}` };
     const telegram = { label: 'Telegram', source: 'telegram', href: (text: string, l: string) => `https://t.me/share/url?url=${enc(l)}&text=${enc(text.replace(l, '').trim())}` };
-    const email = { label: tr('Email'), source: 'email', href: (text: string, _l: string, subject?: string) => `mailto:?subject=${enc(subject ?? r.title)}&body=${enc(text)}` };
+    const email = { label: tr('Email'), source: 'email', href: (text: string, _l: string, subject?: string) => `mailto:?subject=${enc(subject ?? title)}&body=${enc(text)}` };
 
     if (investor) {
       const nfa = tr('This is not financial advice: decide for yourself, and only invest what you can afford to lose.');
@@ -112,7 +126,7 @@ export function PromoteRaise({ r, voice = 'founder', className }: { r: Raise; vo
           key: 'short',
           title: t('Short message'),
           hint: t('For WhatsApp, text messages, Telegram and X.'),
-          text: (l) => para(tr("I've just backed {title} on 3JN Fund.", { title: r.title }) + (headline ? ` ${headline}` : ''), facts, `${tr('Take a look:')} ${l}`, risk),
+          text: (l) => para(tr("I've just backed {title} on 3JN Fund.", { title }) + (headline ? ` ${headline}` : ''), facts, `${tr('Take a look:')} ${l}`, risk),
           open: [whatsapp, sms, telegram, x],
         },
         {
@@ -120,7 +134,7 @@ export function PromoteRaise({ r, voice = 'founder', className }: { r: Raise; vo
           title: t('Longer post'),
           hint: t('For LinkedIn and Facebook. The buttons copy the post for you to paste, as these apps only take the link.'),
           text: (l) => para(
-            tr("I've invested in {title} through 3JN Fund.", { title: r.title }),
+            tr("I've invested in {title} through 3JN Fund.", { title }),
             headline,
             facts,
             tr("Every raise on 3JN Fund is identity-checked and risk-rated before it opens, and if it doesn't reach its goal, every investor is refunded in full."),
@@ -134,10 +148,10 @@ export function PromoteRaise({ r, voice = 'founder', className }: { r: Raise; vo
           key: 'email',
           title: t('Email to people you know'),
           hint: t('A personal note to friends who might be interested.'),
-          subject: tr('Have a look at {title}', { title: r.title }),
+          subject: tr('Have a look at {title}', { title }),
           text: (l) => para(
             tr('Hi,'),
-            tr("I've just invested in {title} on 3JN Fund and thought you might like to see it.", { title: r.title }) + (headline ? ` ${headline}` : ''),
+            tr("I've just invested in {title} on 3JN Fund and thought you might like to see it.", { title }) + (headline ? ` ${headline}` : ''),
             facts,
             tr("If it doesn't reach its goal, everyone gets their money back in full."),
             `${tr('You can see everything, including the risks, here:')} ${l}`,
@@ -153,7 +167,7 @@ export function PromoteRaise({ r, voice = 'founder', className }: { r: Raise; vo
           title: t('Final days'),
           hint: t('Deadlines move people: share this in the last week.'),
           text: (l) => para(
-            days <= 1 ? tr('Last day to back {title}.', { title: r.title }) : tr('Only {n} days left to back {title}.', { n: days, title: r.title }),
+            days <= 1 ? tr('Last day to back {title}.', { title }) : tr('Only {n} days left to back {title}.', { n: days, title }),
             [progress, min].filter(Boolean).join(' '),
             `${tr('Take a look:')} ${l}`,
             risk,
@@ -169,7 +183,7 @@ export function PromoteRaise({ r, voice = 'founder', className }: { r: Raise; vo
         key: 'short',
         title: t('Short message'),
         hint: t('For WhatsApp, text messages, Telegram and X.'),
-        text: (l) => para(tr("I'm raising money for {title} on 3JN Fund.", { title: r.title }) + (headline ? ` ${headline}` : ''), facts, `${tr('Take a look and invest here:')} ${l}`, risk),
+        text: (l) => para(tr("I'm raising money for {title} on 3JN Fund.", { title }) + (headline ? ` ${headline}` : ''), facts, `${tr('Take a look and invest here:')} ${l}`, risk),
         open: [whatsapp, sms, telegram, x],
       },
       {
@@ -177,7 +191,7 @@ export function PromoteRaise({ r, voice = 'founder', className }: { r: Raise; vo
         title: t('Longer post'),
         hint: t('For LinkedIn and Facebook. The buttons copy the post for you to paste, as these apps only take the link.'),
         text: (l) => para(
-          tr('Big news: {title} is now open for investment on 3JN Fund.', { title: r.title }),
+          tr('Big news: {title} is now open for investment on 3JN Fund.', { title }),
           headline,
           facts,
           tr("Every raise on 3JN Fund is identity-checked and risk-rated before it opens, and if we don't reach our goal, every investor is refunded in full."),
@@ -191,10 +205,10 @@ export function PromoteRaise({ r, voice = 'founder', className }: { r: Raise; vo
         key: 'email',
         title: t('Email to people you know'),
         hint: t('Personal messages to people who know you bring the first investors.'),
-        subject: tr('Would you back {title}?', { title: r.title }),
+        subject: tr('Would you back {title}?', { title }),
         text: (l) => para(
           tr('Hi,'),
-          tr('I wanted you to hear it from me first: {title} is raising money on 3JN Fund.', { title: r.title }) + (headline ? ` ${headline}` : ''),
+          tr('I wanted you to hear it from me first: {title} is raising money on 3JN Fund.', { title }) + (headline ? ` ${headline}` : ''),
           facts,
           tr("If we don't reach our goal, you get your money back in full."),
           `${tr('You can see everything, including the risks, here:')} ${l}`,
@@ -211,8 +225,8 @@ export function PromoteRaise({ r, voice = 'founder', className }: { r: Raise; vo
         hint: t('Post one each time you pass a milestone.'),
         text: (l) => para(
           r.investorCount === 1
-            ? tr('Update: {title} is {pct}% funded, thanks to its first investor.', { title: r.title, pct })
-            : tr('Update: {title} is {pct}% funded, thanks to {n} investors.', { title: r.title, pct, n: r.investorCount }),
+            ? tr('Update: {title} is {pct}% funded, thanks to its first investor.', { title, pct })
+            : tr('Update: {title} is {pct}% funded, thanks to {n} investors.', { title, pct, n: r.investorCount }),
           left,
           `${tr('Help us get over the line:')} ${l}`,
           risk,
@@ -226,7 +240,7 @@ export function PromoteRaise({ r, voice = 'founder', className }: { r: Raise; vo
         title: t('Final days'),
         hint: t('Deadlines move people: share this in the last week.'),
         text: (l) => para(
-          days <= 1 ? tr('Last day to invest in {title}.', { title: r.title }) : tr('Last {n} days to invest in {title}.', { n: days, title: r.title }),
+          days <= 1 ? tr('Last day to invest in {title}.', { title }) : tr('Last {n} days to invest in {title}.', { n: days, title }),
           [progress, min].filter(Boolean).join(' '),
           `${tr('If you have been meaning to look, now is the time:')} ${l}`,
           risk,

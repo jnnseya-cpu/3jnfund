@@ -208,7 +208,7 @@ export function InvestorOverview({ share }: { share?: string | null } = {}) {
           </div>
           {sharing && (
             <div ref={kitRef} className="scroll-mt-24">
-              <PromoteRaise r={sharing} voice="investor" className="mt-0" />
+              <PromoteRaise key={sharing.slug} r={sharing} voice="investor" className="mt-0" />
             </div>
           )}
         </>
