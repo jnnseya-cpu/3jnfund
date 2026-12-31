@@ -71,8 +71,8 @@ export const EVENTS: CommsEvent[] = [
   e('kyc.rejected', 'Identity verification', 'Verification needs attention', 'warning', ['inapp', 'email', 'sms', 'whatsapp'], 'user', { title: 'Verification needs attention', body: 'The photo of your ID was unreadable. Please upload a clearer one.', link: '/kyc' }, true),
 
   // Investing
-  e('investment.confirmed', 'Investing', 'Investment confirmed', 'success', ['inapp', 'email', 'push'], 'investor', { title: 'Investment confirmed', body: 'Your investment in Kivu Highlands Coffee is confirmed.', link: '/dashboard/portfolio' }),
-  e('investment.refunded', 'Investing', 'Investment refunded', 'warning', ['inapp', 'email', 'sms', 'whatsapp'], 'investor', { title: 'Investment refunded', body: 'Kivu Highlands Coffee did not reach its minimum, so your $1,020 payment (including fees) has been refunded in full.', link: '/dashboard/portfolio' }, true),
+  e('investment.confirmed', 'Investing', 'Investment confirmed', 'success', ['inapp', 'email', 'push'], 'investor', { title: 'Investment confirmed', body: 'Your investment in Kivu Highlands Coffee is confirmed.', link: '/dashboard' }),
+  e('investment.refunded', 'Investing', 'Investment refunded', 'warning', ['inapp', 'email', 'sms', 'whatsapp'], 'investor', { title: 'Investment refunded', body: 'Kivu Highlands Coffee did not reach its minimum, so your $1,020 payment (including fees) has been refunded in full.', link: '/dashboard' }, true),
 
   // Raising
   e('raise.investment_received', 'Raising', 'New investment received', 'success', ['inapp', 'email', 'push'], 'founder', { title: 'New investment received', body: 'Kivu Highlands Coffee received a new investment.', link: '/dashboard' }),

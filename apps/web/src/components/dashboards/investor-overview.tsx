@@ -2,8 +2,9 @@
 
 import { Approx } from '@/lib/currency';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { ArrowRight, Loader2, UserCheck } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowRight, Loader2, Share2, UserCheck } from 'lucide-react';
+import { PromoteRaise } from '@/components/project/promote-raise';
 import { apiRequest } from '@/lib/api-client';
 import { useAuth } from '@/lib/auth';
 import { AreaLine, BarList, DEAL_COLORS, Donut, Legend, StatTile, formatMoney } from '@/components/charts';
@@ -26,6 +27,9 @@ type Data = {
   suggestions: Project[];
 };
 
+/** Investors can share a raise they backed while it is still open for investment. */
+const canShare = (h: Data['holdings'][number]) => h.projectStatus === 'LIVE' && h.status !== 'REFUNDED';
+
 function statusText(h: Data['holdings'][number], t: (s: string, v?: Record<string, string | number>) => string) {
   if (h.status === 'REFUNDED') return { text: t('Refunded'), cls: 'bg-white/10 text-white/70' };
   if (h.outcome === 'SUCCESS' || h.projectStatus === 'FUNDED') return { text: t('Funded'), cls: 'bg-[#0aac23]/20 text-[#53c556]' };
@@ -33,16 +37,50 @@ function statusText(h: Data['holdings'][number], t: (s: string, v?: Record<strin
   return { text: t(h.projectStatus.charAt(0) + h.projectStatus.slice(1).toLowerCase()), cls: 'bg-white/10 text-white/70' };
 }
 
-export function InvestorOverview() {
+/** `share`: an investment id to open the share kit for (after returning from a card or mobile-money checkout). */
+export function InvestorOverview({ share }: { share?: string | null } = {}) {
   const { t, lang } = useI18n();
   const loc = localeOf(lang);
   const { user } = useAuth();
   const [d, setD] = useState<Data | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const [sharing, setSharing] = useState<Project | null>(null);
+  const [opening, setOpening] = useState<string | null>(null);
+  const kitRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     apiRequest<Data>('/dashboard/investor').then(setD).catch((e) => setError(e.message));
   }, []);
+
+  async function openShare(slug: string) {
+    if (sharing?.slug === slug) return setSharing(null);
+    setOpening(slug);
+    try {
+      setSharing(await apiRequest<Project>(`/projects/${encodeURIComponent(slug)}?lang=${lang}`));
+      setTimeout(() => kitRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+    } catch {
+      setSharing(null);
+    } finally {
+      setOpening(null);
+    }
+  }
+
+  // Back from checkout: offer to share the raise just backed, while it is still raising.
+  const shared = useRef(false);
+  const retries = useRef(0);
+  useEffect(() => {
+    if (!d || !share || shared.current) return;
+    const h = d.holdings.find((x) => x.id === share);
+    // A card or mobile-money payment can take a few seconds to be confirmed: look again for up to half a minute.
+    if (!h && retries.current++ < 10) {
+      const id = setTimeout(() => apiRequest<Data>('/dashboard/investor').then(setD).catch(() => {}), 3000);
+      return () => clearTimeout(id);
+    }
+    shared.current = true;
+    if (h && canShare(h)) void openShare(h.slug);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [d, share]);
 
   if (error) return <p className="text-[#ff8a8a]">{error}</p>;
   if (!d) return <div className="flex h-64 items-center justify-center"><Loader2 className="animate-spin" /></div>;
@@ -151,7 +189,16 @@ export function InvestorOverview() {
                         <td data-l={t('Risk')} className="px-3 py-3.5"><span className="flex flex-wrap gap-1.5"><RiskBadge risk={h.risk ?? undefined} /><ReadinessBadge score={h.readiness} /></span></td>
                         <td data-l={t('Invested')} className="tnum px-3 py-3.5 text-right font-semibold">{money(h.amount)}</td>
                         <td data-l={t('Stake')} className="tnum px-3 py-3.5 text-right text-[hsl(var(--lux-muted))]">{h.equityPct ? `${h.equityPct.toFixed(3)}%` : '—'}</td>
-                        <td data-l={t('Status')} className="px-6 py-3.5"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${s.cls}`}>{s.text}</span></td>
+                        <td data-l={t('Status')} className="px-6 py-3.5">
+                          <span className="flex flex-wrap items-center gap-2">
+                            <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${s.cls}`}>{s.text}</span>
+                            {canShare(h) && (
+                              <button type="button" onClick={() => openShare(h.slug)} aria-expanded={sharing?.slug === h.slug} className="btn-ghost inline-flex !h-8 items-center gap-1.5 !px-3 !text-xs">
+                                {opening === h.slug ? <Loader2 size={13} className="animate-spin" /> : <Share2 size={13} />} {t('Share')}
+                              </button>
+                            )}
+                          </span>
+                        </td>
                       </tr>
                     );
                   })}
@@ -159,6 +206,11 @@ export function InvestorOverview() {
               </table>
             </div>
           </div>
+          {sharing && (
+            <div ref={kitRef} className="scroll-mt-24">
+              <PromoteRaise r={sharing} voice="investor" className="mt-0" />
+            </div>
+          )}
         </>
       )}
 

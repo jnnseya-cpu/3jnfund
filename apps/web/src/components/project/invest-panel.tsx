@@ -36,6 +36,7 @@ export function InvestPanel({ project }: { project: Project }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const [investmentId, setInvestmentId] = useState<string | null>(null);
 
   const fee = Math.ceil(Math.round(amount * INVESTOR_FEE_RATE * 100) / 100);
   const ownership = project.type === 'Equity' ? equityStakeFor(amount || 0, project) : 0;
@@ -56,7 +57,7 @@ export function InvestPanel({ project }: { project: Project }) {
     setBusy(true);
     setError(null);
     try {
-      const res = await apiRequest<{ checkoutUrl?: string; status: string }>('/investments', {
+      const res = await apiRequest<{ checkoutUrl?: string; status: string; investmentId?: string }>('/investments', {
         method: 'POST',
         body: { projectId: project.id, amount, acceptRisk: true, method: pay.method, source: recalledSource(project.slug) },
       });
@@ -64,6 +65,7 @@ export function InvestPanel({ project }: { project: Project }) {
         window.location.href = res.checkoutUrl; // Card or mobile-money checkout
         return;
       }
+      setInvestmentId(res.investmentId ?? null);
       setDone(true);
       await refreshUser();
       router.refresh();
@@ -80,7 +82,12 @@ export function InvestPanel({ project }: { project: Project }) {
         <CheckCircle2 size={44} className="mx-auto text-[#0aac23]" />
         <h3 className="font-display mt-4 text-2xl">{t("You're in.")}</h3>
         <p className="mt-2 text-sm text-[hsl(var(--lux-muted))]">{t("Your investment of {amount} in {project} is confirmed. You'll find it in your portfolio.", { amount: formatMoney(amount, cur), project: project.title })}</p>
-        <Link href="/dashboard/portfolio" className="btn-gold mt-6 w-full justify-center">{t('View my portfolio')} <ArrowRight size={16} /></Link>
+        <Link href="/dashboard" className="btn-gold mt-6 w-full justify-center">{t('View my portfolio')} <ArrowRight size={16} /></Link>
+        {project.status === 'LIVE' && investmentId && (
+          <Link href={`/dashboard?investment=${investmentId}`} className="btn-ghost mt-3 w-full justify-center">
+            {t('Invite others to back it too')}
+          </Link>
+        )}
       </div>
     );
   }

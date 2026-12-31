@@ -20,11 +20,14 @@ type Post = { key: string; title: string; hint: string; subject?: string; text: 
 const enc = encodeURIComponent;
 
 /**
- * A founder's promotion kit: ready-made posts in any of the platform's languages (each with a tagged link, so the
+ * A promotion kit. For the founder: ready-made posts in any of the platform's languages (each with a tagged link, so the
  * channel figures below show what works), a printable QR code, and visitors, investors and money per channel.
+ * For an investor who backed the raise (voice="investor"): posts in their own voice that never mention how much they
+ * put in, links tagged as investor shares, and no founder figures or QR code.
  * Every post keeps a risk warning: a raise is a financial promotion and must never promise returns.
  */
-export function PromoteRaise({ r }: { r: Raise }) {
+export function PromoteRaise({ r, voice = 'founder', className }: { r: Raise; voice?: 'founder' | 'investor'; className?: string }) {
+  const investor = voice === 'investor';
   const { t, lang } = useI18n();
   const [postLang, setPostLang] = useState<Lang>(lang);
   const [copied, setCopied] = useState<string | null>(null);
@@ -66,9 +69,10 @@ export function PromoteRaise({ r }: { r: Raise }) {
   }, [postLang, r.slug, headlines]);
 
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
-  const link = (source: string) => `${origin}/projects/${r.slug}?utm_source=${source}&utm_medium=share`;
+  const link = (source: string) => `${origin}/projects/${r.slug}?utm_source=${source}&utm_medium=${investor ? 'investor' : 'share'}`;
 
   useEffect(() => {
+    if (investor) return;
     QRCode.toDataURL(link('qr'), { width: 720, margin: 2, errorCorrectionLevel: 'M' })
       .then(setQr)
       .catch(() => setQr(null));
@@ -100,6 +104,65 @@ export function PromoteRaise({ r }: { r: Raise }) {
     const facebook = { label: 'Facebook', source: 'facebook', href: (_: string, l: string) => `https://www.facebook.com/sharer/sharer.php?u=${enc(l)}` };
     const telegram = { label: 'Telegram', source: 'telegram', href: (text: string, l: string) => `https://t.me/share/url?url=${enc(l)}&text=${enc(text.replace(l, '').trim())}` };
     const email = { label: tr('Email'), source: 'email', href: (text: string, _l: string, subject?: string) => `mailto:?subject=${enc(subject ?? r.title)}&body=${enc(text)}` };
+
+    if (investor) {
+      const nfa = tr('This is not financial advice: decide for yourself, and only invest what you can afford to lose.');
+      const inv: Post[] = [
+        {
+          key: 'short',
+          title: t('Short message'),
+          hint: t('For WhatsApp, text messages, Telegram and X.'),
+          text: (l) => para(tr("I've just backed {title} on 3JN Fund.", { title: r.title }) + (headline ? ` ${headline}` : ''), facts, `${tr('Take a look:')} ${l}`, risk),
+          open: [whatsapp, sms, telegram, x],
+        },
+        {
+          key: 'long',
+          title: t('Longer post'),
+          hint: t('For LinkedIn and Facebook. The buttons copy the post for you to paste, as these apps only take the link.'),
+          text: (l) => para(
+            tr("I've invested in {title} through 3JN Fund.", { title: r.title }),
+            headline,
+            facts,
+            tr("Every raise on 3JN Fund is identity-checked and risk-rated before it opens, and if it doesn't reach its goal, every investor is refunded in full."),
+            `${tr('See the plan, the terms and the risks here:')} ${l}`,
+            nfa,
+            risk,
+          ),
+          open: [linkedin, facebook],
+        },
+        {
+          key: 'email',
+          title: t('Email to people you know'),
+          hint: t('A personal note to friends who might be interested.'),
+          subject: tr('Have a look at {title}', { title: r.title }),
+          text: (l) => para(
+            tr('Hi,'),
+            tr("I've just invested in {title} on 3JN Fund and thought you might like to see it.", { title: r.title }) + (headline ? ` ${headline}` : ''),
+            facts,
+            tr("If it doesn't reach its goal, everyone gets their money back in full."),
+            `${tr('You can see everything, including the risks, here:')} ${l}`,
+            nfa,
+            risk,
+          ),
+          open: [email],
+        },
+      ];
+      if (days !== null && days <= 10) {
+        inv.push({
+          key: 'final',
+          title: t('Final days'),
+          hint: t('Deadlines move people: share this in the last week.'),
+          text: (l) => para(
+            days <= 1 ? tr('Last day to back {title}.', { title: r.title }) : tr('Only {n} days left to back {title}.', { n: days, title: r.title }),
+            [progress, min].filter(Boolean).join(' '),
+            `${tr('Take a look:')} ${l}`,
+            risk,
+          ),
+          open: [whatsapp, sms, linkedin, x],
+        });
+      }
+      return inv;
+    }
 
     const out: Post[] = [
       {
@@ -172,7 +235,7 @@ export function PromoteRaise({ r }: { r: Raise }) {
       });
     }
     return out;
-  }, [postLang, r, t, headlines]);
+  }, [postLang, r, t, headlines, investor]);
 
   /** LinkedIn and Facebook take only the link: copy the post first, so the founder can paste it in. */
   async function openApp(e: React.MouseEvent, linkOnly: boolean, text: string) {
@@ -200,9 +263,9 @@ export function PromoteRaise({ r }: { r: Raise }) {
   const channels = r.channels ?? [];
 
   return (
-    <div className="mt-6 min-w-0 rounded-2xl border hairline bg-white/[0.02] p-4 sm:p-5">
+    <div className={`min-w-0 rounded-2xl border hairline bg-white/[0.02] p-4 sm:p-5 ${className ?? 'mt-6'}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h4 className="flex items-center gap-2 text-lg font-bold"><Megaphone size={18} className="text-[#d9c99f]" /> {t('Promote your raise')}</h4>
+        <h4 className="flex items-center gap-2 text-lg font-bold"><Megaphone size={18} className="text-[#d9c99f]" /> {investor ? t('Tell others about {title}', { title: r.title }) : t('Promote your raise')}</h4>
         <label className="flex items-center gap-2 text-sm text-[hsl(var(--lux-muted))]">
           {t('Write the posts in')}
           <select value={postLang} onChange={(e) => setPostLang(e.target.value as Lang)} className="rounded-lg bg-white/5 px-2 py-1.5 text-sm text-white ring-1 ring-white/10">
@@ -210,7 +273,11 @@ export function PromoteRaise({ r }: { r: Raise }) {
           </select>
         </label>
       </div>
-      <p className="mt-2 text-sm text-[hsl(var(--lux-muted))]">{t('Every post has its own tagged link, so the figures below show which channel brings visitors and investors. Your raise page opens in each reader\'s own language.')}</p>
+      <p className="mt-2 text-sm text-[hsl(var(--lux-muted))]">
+        {investor
+          ? t('Know someone who might want to back it too? Pick a ready-made post. None of them mention how much you invested, and the raise page opens in each reader\'s own language.')
+          : t('Every post has its own tagged link, so the figures below show which channel brings visitors and investors. Your raise page opens in each reader\'s own language.')}
+      </p>
 
       {translating && <p className="mt-3 text-xs text-[hsl(var(--lux-muted))]">{t('Your headline is being translated into this language. It is added to the posts as soon as it is ready.')}</p>}
       {hint && <p role="status" className="mt-3 rounded-lg bg-[#0aac23]/15 px-3 py-2 text-sm text-[#53c556]">{hint}</p>}
@@ -243,6 +310,18 @@ export function PromoteRaise({ r }: { r: Raise }) {
         })}
       </div>
 
+      {investor && (
+        <div className="panel mt-5 p-4">
+          <p className="flex items-center gap-2 font-bold"><Lightbulb size={16} className="text-[#f2b84b]" /> {t('Sharing well')}</p>
+          <ul className="mt-2 space-y-1.5 text-sm text-[hsl(var(--lux-muted))]">
+            <li>• {t('Share with people you think would genuinely be interested.')}</li>
+            <li>• {t('Never tell anyone they will make money: every investment can be lost.')}</li>
+            <li>• {t('More investors help the raise reach its goal. If it falls short, everyone is refunded in full.')}</li>
+          </ul>
+        </div>
+      )}
+
+      {!investor && (
       <div className="mt-5 grid min-w-0 gap-4 lg:grid-cols-[auto_1fr]">
         <div className="panel flex flex-col items-center p-4 text-center">
           <p className="flex items-center gap-2 font-bold"><QrCode size={16} /> {t('QR code')}</p>
@@ -297,6 +376,7 @@ export function PromoteRaise({ r }: { r: Raise }) {
           </ul>
         </div>
       </div>
+      )}
     </div>
   );
 }

@@ -122,7 +122,7 @@ export const POST = route(async (req) => {
       { name: 'Processing fee (2%)', amount: fee },
       { name: provider.name, amount: provider.amount },
     ],
-    successPath: `/dashboard/portfolio?investment=${inv.id}`,
+    successPath: `/dashboard?investment=${inv.id}`,
     cancelPath: `/projects/${project.slug}?cancelled=1`,
     method: mode,
     userId: user.id,

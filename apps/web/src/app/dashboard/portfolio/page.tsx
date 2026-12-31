@@ -1,35 +1,16 @@
-
 'use client';
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import Image from "next/image";
-import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/lib/auth";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { 
-    Briefcase, 
-    PlusCircle, 
-    Zap, 
-    CheckCircle2, 
-    Share2, 
-    Target, 
-    Globe, 
-    Bot,
-    Copy,
-    Link as LinkIcon,
-    ArrowUpRight,
-    Loader2,
-    Activity,
-    Landmark
-} from "lucide-react";
-import type { Project, InvestmentNode, User as AppUser, ShareAssets } from "@3jn/shared/types";
+import { Zap, Target, Globe, Bot, Copy, Loader2, Activity } from "lucide-react";
+import type { Project, User as AppUser, ShareAssets } from "@3jn/shared/types";
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHeader, TableRow, TableHead } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
-import { getPlaceholderImage } from "@/lib/assets/placeholder-images";
-import { getUserCampaigns, getUserInvestments } from "@/lib/api-frontend-services";
+import { getUserCampaigns } from "@/lib/api-frontend-services";
 import { formatCurrency } from "@/lib/utils";
 import { motion } from "framer-motion";
 
@@ -37,6 +18,7 @@ import { useToast } from "@/hooks/use-toast";
 import { runAiFeature } from '@/lib/api-frontend-services';
 import { useT } from '@/lib/i18n';
 import { DeleteRaiseButton } from '@/components/delete-raise';
+import { InvestorOverview } from '@/components/dashboards/investor-overview';
 
 function ShareWarRoom({ project }: { project: Project }) {
     const t = useT();
@@ -186,57 +168,6 @@ function ShareWarRoom({ project }: { project: Project }) {
     );
 }
 
-function InvestorPortfolioView({ investments: allInvestments, type }: { investments: InvestmentNode[], type: 'All' | 'Equity' | 'Royalty' }) {
-    const investments = type === 'All' ? allInvestments : allInvestments.filter(inv => inv.project.type === type);
-    const t = useT();
-    const totalInvested = useMemo(() => investments.reduce((sum, inv) => sum + (inv.investmentAmount || 0), 0), [investments]);
-    
-    return (
-        <div className="space-y-10">
-            <div className="grid gap-6 md:grid-cols-3">
-                <Card className="bg-[#020617] text-white border-none shadow-2xl flex flex-col justify-center p-10">
-                    <p className="text-xs font-bold text-primary mb-6">{t('Capital Deployment')}</p>
-                    <div className="text-6xl font-bold leading-none">{formatCurrency(totalInvested)}</div>
-                    <p className="text-xs font-mono opacity-50 mt-4">{t('{n} Active Yield Nodes', { n: investments.length })}</p>
-                </Card>
-                <Card className="border-primary/10 bg-card p-10 flex flex-col justify-center shadow-xl">
-                    <p className="text-xs font-bold opacity-40 mb-3 text-muted-foreground">{t('Portfolio Alpha')}</p>
-                    <div className="text-4xl font-bold text-green-600">+14.2%</div>
-                </Card>
-            </div>
-
-            <div className="space-y-10">
-                {investments.map(inv => {
-                    const image = getPlaceholderImage(inv.project.imageHint || 'asset-node-1');
-                    return (
-                        <Card key={inv.id} className="border-2 border-primary/5 hover:border-primary/20 transition-all shadow-xl bg-card overflow-hidden group">
-                            <div className="flex flex-col lg:flex-row min-h-[300px]">
-                                <div className="relative w-full lg:w-80 h-64 lg:h-auto bg-[#020617]">
-                                    <Image src={image.imageUrl} alt={inv.project.title} fill className="object-cover opacity-60" />
-                                </div>
-                                <div className="flex-1 p-10 flex flex-col justify-between">
-                                    <div className="flex justify-between items-start">
-                                        <div className="space-y-2">
-                                            <h3 className="text-2xl font-bold">{inv.project.title}</h3>
-                                            <Badge className="text-xs font-bold h-6 px-3 bg-primary text-primary-foreground border-none">{t('{type} NODE', { type: t(inv.project.type) })}</Badge>
-                                        </div>
-                                        <Badge variant="outline" className="font-bold text-xs border-primary/20">{inv.status}</Badge>
-                                    </div>
-                                    <div className="grid grid-cols-2 md:grid-cols-3 gap-8 pt-8 border-t border-primary/5">
-                                        <div><p className="text-xs font-bold opacity-40 mb-1">{t('Position size')}</p><p className="text-xl font-bold">{formatCurrency(inv.investmentAmount)}</p></div>
-                                        <div><p className="text-xs font-bold opacity-40 mb-1">{t('Equity Alpha')}</p><p className="text-xl font-bold text-primary">{(inv.equityPercentagePurchased || 0).toFixed(2)}%</p></div>
-                                        <div className="flex items-end justify-end"><Button variant="outline" size="sm" className="font-bold text-xs h-10 px-6" asChild><Link href={`/projects/${inv.project.slug}`}>{t('View Technical Annex')} <ArrowUpRight size={14} className="ml-2"/></Link></Button></div>
-                                    </div>
-                                </div>
-                            </div>
-                        </Card>
-                    );
-                })}
-            </div>
-        </div>
-    )
-}
-
 function OwnerCampaignsView({ myCampaigns, onRemoved }: { myCampaigns: Project[]; onRemoved: (id: string) => void }) {
     const t = useT();
     const [selectedProject, setSelectedProject] = useState<Project | null>(null);
@@ -313,33 +244,36 @@ function OwnerCampaignsView({ myCampaigns, onRemoved }: { myCampaigns: Project[]
 export default function PortfolioPage() {
     const t = useT();
     const { user } = useAuth();
-    const [myInvestments, setMyInvestments] = useState<InvestmentNode[]>([]);
     const [myCampaigns, setMyCampaigns] = useState<Project[]>([]);
     const [loading, setLoading] = useState(true);
-    
+    const [share, setShare] = useState<string | null>(null);
+
     const appUser = user as AppUser | null;
     const isInvestor = appUser?.role === 'INVESTOR';
 
+    // Back from a card or mobile-money checkout: ?investment=<id> opens the share kit for that raise.
+    useEffect(() => setShare(new URLSearchParams(window.location.search).get('investment')), []);
+
     useEffect(() => {
         async function fetchData() {
-            if (!appUser?.id) return;
+            if (!appUser?.id || isInvestor) return setLoading(false);
             setLoading(true);
             try {
-                if (isInvestor) {
-                    const data = await getUserInvestments();
-                    setMyInvestments(data.investments || []);
-                } else if (appUser.role === 'PROJECT_OWNER') {
+                if (appUser.role === 'PROJECT_OWNER') {
                     const data = await getUserCampaigns();
                     setMyCampaigns(data.campaigns || []);
                 }
             } catch (error) {
-                console.error("TELEMETRY_INGESTION_FAULT:", error);
+                console.error('[portfolio] could not load raises', error);
             } finally {
                 setLoading(false);
             }
         }
         fetchData();
-    }, [appUser?.id, isInvestor]);
+    }, [appUser?.id, appUser?.role, isInvestor]);
+
+    // Investors see their real portfolio, the same as the dashboard.
+    if (isInvestor) return <InvestorOverview share={share} />;
 
     if (loading) return <div className="flex items-center justify-center h-64"><Loader2 className="animate-spin text-primary h-12 w-12" /></div>;
 
@@ -347,10 +281,10 @@ export default function PortfolioPage() {
         <div className="space-y-16">
             <header className="border-b-2 border-primary/10 pb-10 space-y-4">
                 <div className="flex items-center gap-3"><div className="h-2 w-2 rounded-full bg-green-500 animate-pulse"/><span className="text-xs font-bold text-primary">{t('AI assistant ready')}</span></div>
-                <h1 className="text-5xl font-bold">{isInvestor ? t('Asset Portfolio') : t('Infrastructure Pipelines')}</h1>
+                <h1 className="text-5xl font-bold">{t('Infrastructure Pipelines')}</h1>
             </header>
 
-            {isInvestor ? <InvestorPortfolioView investments={myInvestments} type="All" /> : <OwnerCampaignsView myCampaigns={myCampaigns} onRemoved={(id) => setMyCampaigns((cs) => cs.filter((c) => c.id !== id))} />}
+            <OwnerCampaignsView myCampaigns={myCampaigns} onRemoved={(id) => setMyCampaigns((cs) => cs.filter((c) => c.id !== id))} />
         </div>
     )
 }

@@ -5,7 +5,7 @@ import { ProviderReturn } from '@/components/provider-return';
 import { CurrencyPicker } from '@/lib/currency';
 import { LanguagePicker, useI18n, useT } from '@/lib/i18n';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import {
   Bell, Bot, Bug, Briefcase, FileText, Calculator, ClipboardCheck, Coins, Compass, FileClock, FilePen, Gauge, LayoutDashboard, Lightbulb, LogOut,
@@ -131,15 +131,22 @@ function Shell({ children }: { children: React.ReactNode }) {
   const t = useT();
   const { user, logout } = useAuth();
   const pathname = usePathname();
+  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const role = (user?.role ?? 'INVESTOR') as UserRole;
+  // Older links (emails, notifications, checkout returns) sent investors to /dashboard/portfolio, which is the
+  // founders' "My raises" page: take them to their own portfolio, keeping ?investment=, ?cs= and ?pp=.
+  const toOverview = user?.role === 'INVESTOR' && pathname === '/dashboard/portfolio';
+  useEffect(() => {
+    if (toOverview) router.replace(`/dashboard${window.location.search}`);
+  }, [toOverview, router]);
   const items = NAV.filter((i) => i.roles === 'all' || i.roles.includes(role) || (role === 'SUPER_ADMIN' && i.roles.includes('ADMIN')));
   const groups = items.reduce<Record<string, NavItem[]>>((acc, i) => ((acc[i.group ?? ''] ??= []).push(i), acc), {});
   const current = [...items].sort((a, b) => b.href.length - a.href.length).find((i) => pathname === i.href || pathname.startsWith(`${i.href}/`));
   // Pages are shown only to the roles that may use them (the API enforces the same rules).
   const allows = (roles: UserRole[] | 'all') => roles === 'all' || roles.includes(role) || (role === 'SUPER_ADMIN' && roles.includes('ADMIN'));
   const owner = [...NAV].sort((a, b) => b.href.length - a.href.length).find((i) => i.href !== '/dashboard' && (pathname === i.href || pathname.startsWith(`${i.href}/`)));
-  const denied = user ? (owner ? !allows(owner.roles) : pathname.startsWith('/dashboard/admin') && !STAFF.includes(role)) : false;
+  const denied = user && !toOverview ? (owner ? !allows(owner.roles) : pathname.startsWith('/dashboard/admin') && !STAFF.includes(role)) : false;
   const initials = (user?.name ?? '?').split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase();
 
   const nav = (
